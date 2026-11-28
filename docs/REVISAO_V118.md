@@ -7,8 +7,10 @@ Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
 - 6 falas enriquecidas só com o que o jogo já afirma (pontes seladas, ofício de cada povo, o ataque), em português e inglês: Guardião das pontes, mercador Dvernara, mercadora Aelvara, moradora Fiadhra, representante Morghara, cortesã de Myriadd.
 
 ## Tileset de mármore
-- Palácio e Mirante usam o tileset de mármore enviado pelo autor, só reduzido (0,4×). Pedra quente, pedra lilás, friso dourado liso e friso de estrelas.
-- As peças não emendavam sozinhas; cada pedra é repetida espelhada. O friso de estrelas foi cortado em 2 períodos exatos.
+- Cada mapa usa um conjunto só: o **Palácio** usa o mármore quente com o friso dourado; o **Mirante**, o mármore lilás com o friso de estrelas. Só reduzidos (0,4×) a partir da arte enviada.
+- Antes o Palácio misturava três tons por trecho de coluna (trono, meio e fundo); agora é um material do começo ao fim.
+- As peças não emendavam sozinhas; cada pedra é repetida espelhada para a emenda ficar contínua. O friso de estrelas foi cortado em 2 períodos exatos.
+- A escadaria do cofre é uma arte pintada à parte e não foi alterada.
 
 ## Interface
 - **Diálogo:** o texto aparece a ~45 letras por segundo, com pausa curta em vírgulas e maior em pontos (antes: 60 por segundo, sem pausa). Nova opção na pausa: "Velocidade do texto" (calma, normal, rápida), salva entre sessões. Depois que a fala termina, há uma trava de 8 quadros contra pular sem querer.
