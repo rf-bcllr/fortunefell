@@ -7,10 +7,12 @@ Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
 - 6 falas enriquecidas só com o que o jogo já afirma (pontes seladas, ofício de cada povo, o ataque), em português e inglês: Guardião das pontes, mercador Dvernara, mercadora Aelvara, moradora Fiadhra, representante Morghara, cortesã de Myriadd.
 
 ## Tileset de mármore
-- **Palácio e Mirante** usam o conjunto da estrela: pedra lilás nas paredes e no piso, e o friso de estrelas e losangos só no teto. Só reduzidos a partir da arte enviada.
+- **Palácio:** pedra lilás nas paredes e no piso, com a moldura de linha dourada na borda do piso; teto liso, sem estrelas.
+- **Mirante:** a mesma pedra, com o friso de estrelas e losangos na borda do piso. É o único lugar com as estrelas.
+- Tudo só reduzido a partir da arte enviada.
 - **Piso alinhado:** a peça de pedra tem 128 px de altura (4 tiles); as juntas caem a menos de 2 px das linhas de tile, então todo piso começa numa fiada inteira.
 - **Sem espelho e sem corte abrupto:** a pedra foi remontada a partir das juntas da própria arte. Cada fiada fica entre duas juntas horizontais que atravessam o painel e é formada encadeando os blocos entre juntas verticais inteiras, então toda emenda cai numa junta. A largura da peça (900 px na fonte) foi escolhida para nenhuma fiada terminar numa lasca (menor sobra: 159 px).
-- **Friso:** dois períodos exatos (273 px cada), começando em x=56, onde a diferença na emenda (4,7) é igual à de duas colunas vizinhas da arte (3,6).
+- **Frisos sem emenda visível:** o de estrelas usa dois períodos exatos (273 px cada) a partir de x=56; o de linha dourada usa 629 px a partir de x=107. Nos dois, a diferença na emenda é igual à de duas colunas vizinhas da arte.
 - Antes o Palácio misturava três tons por trecho de coluna; agora é um material só.
 - A escadaria do cofre é uma arte pintada à parte e não foi alterada.
 
