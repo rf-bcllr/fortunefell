@@ -21,5 +21,12 @@
     "commit": "17188b7c1ccb5c6d233ec091b5ddf89c77069122",
     "summary": "Chamas animadas, ondulações no Rio da Mata Alta, bancos de nuvens nos Terraços e areia rosa emitida pelo núcleo central da Guardiã de Gileád. Raios ao fundo de Éhrein e folhas animadas nas copas da rota alta da Mata Alta. Novos panoramas para o Jardim, os Terraços e os arredores do castelo de Myriadd, com canais, pontes e cascatas. Três variações de cipreste, canais com reflexos animados e quedas PixelFX nos cenários externos de Myriadd. A água percorre toda a largura das pontes do Jardim. Calhas alimentam as quedas dos Terraços e dos arredores. O jardim tem áreas plantadas e Myriadd tem novos planos de nuvens em parallax. As cascatas descem das nuvens, continuam sobre os abismos e respingam em Idhrí. A alvenaria encontra os canteiros em bordas escalonadas. Novo atlas de alvenaria no Jardim e bancos de nuvens brancas abaixo da trilha dos Terraços. Relevo nativo com lajes embutidas e vegetação nas bordas, cascatas contínuas atrás das nuvens e respingos durante o salto.",
     "checks": "Quatro mapas verificados no Chromium, incluindo as duas fases da Guardiã e o congelamento dos projéteis. Integridade do ZIP conferida. Novo clima conferido no Chromium em três mapas externos e dois interiores. Três cenários conferidos no Chromium. Idhrí atravessou as duas pontes do Jardim. Ciprestes e quedas verificados nos três mapas, com reflexo nos canais do Jardim. Largura dos canais e apoios das calhas conferidos no Chromium. Origens das cascatas, vãos, respingos e travessia das pontes verificados no Chromium."
+  },
+  {
+    "version": "v118-revisao",
+    "entry": "demos/v118-revisao/myriadd/jogo.html",
+    "commit": "v117-revisao-v118",
+    "summary": "Revisão da v117. Mármore novo no Palácio e no Mirante. Falas fora de Éhrein em português normal e Éhrein mais coerente no tom medieval. Chancelaria com cartas abertas sobre a mesa e carta aberta em folha inteira. Diálogo com ritmo mais calmo e opção de velocidade do texto. Oficina e Tesouro organizados. Pausa curta e vibração ao quebrar estátuas. Luz no Palácio, brasas na forja e pétalas nos Jardins. Crossfade entre as trilhas.",
+    "checks": "27 mapas sem erro de console. Chancelaria, carta aberta, Oficina, Tesouro, diálogo e pausa conferidos no navegador. Efeitos medidos por comparação de quadros. Troca de trilha sem queda de volume. Sem jogo completo do início ao fim; vibração e música não conferidas em controle e áudio reais."
   }
 ]

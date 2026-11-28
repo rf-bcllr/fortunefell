@@ -1,0 +1,42 @@
+# Revisão v118 (sobre a v117)
+
+Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
+
+## Textos
+- 38 falas corrigidas no registro: fora de Éhrein, português normal (sem "vós", "quereis", "dai"). Idhrí fala normal mesmo em Éhrein. Éhrein ficou mais consistente no tom medieval.
+- 6 falas enriquecidas só com o que o jogo já afirma (pontes seladas, ofício de cada povo, o ataque), em português e inglês: Guardião das pontes, mercador Dvernara, mercadora Aelvara, moradora Fiadhra, representante Morghara, cortesã de Myriadd.
+
+## Tileset de mármore
+- Palácio e Mirante usam o tileset de mármore enviado pelo autor, só reduzido (0,4×). Pedra quente, pedra lilás, friso dourado liso e friso de estrelas.
+- As peças não emendavam sozinhas; cada pedra é repetida espelhada. O friso de estrelas foi cortado em 2 períodos exatos.
+
+## Interface
+- **Diálogo:** o texto aparece a ~45 letras por segundo, com pausa curta em vírgulas e maior em pontos (antes: 60 por segundo, sem pausa). Nova opção na pausa: "Velocidade do texto" (calma, normal, rápida), salva entre sessões. Depois que a fala termina, há uma trava de 8 quadros contra pular sem querer.
+- **Escolhas do diálogo:** as cartas ficam alinhadas; a escolhida avança e ganha um filete dourado, como carta puxada da mão.
+- **Chancelaria:** as solicitações aparecem como cartas abertas sobre a mesa: papel, selo do reino, remetente, título, trecho e carimbo de estado (Nova, Lida, Em andamento, Atendida, Descartada, Expirada). As ações ficam numa linha separada.
+- **Carta aberta:** folha inteira com remetente, destinatário, texto, assinatura e um livro-caixa (custo, Tesouro, aprovação, ou o progresso da missão). Corrige um bug: o botão "Decidir depois" saía da tela.
+- **Oficina:** grade regular, sem cartas sobrepostas; a saída ocupa a vaga livre e não estoura a tela.
+- **Tesouro:** fichas numa linha e ações em grade, com rótulos de uma linha.
+- **Prólogo:** a dica "Esc: pular" ficou maior e legível.
+
+## Acabamento
+- **Impacto:** pausa de 3 quadros ao quebrar estátuas e de 2 ao levar dano, e vibração do controle (desliga junto com "Tremor de tela").
+- **Palácio:** feixes de luz das janelas e poeira em suspensão, discretos.
+- **Oficina:** brasas subindo da boca da forja.
+- **Jardins:** pétalas de glicínia no ar.
+- **Música:** as faixas trocam com crossfade de 1,4 s, sem a queda de volume de antes, e cada faixa volta de onde parou.
+
+## Verificações
+- Os 27 mapas abrem e desenham sem erro de console.
+- Chancelaria, carta aberta, Oficina, Tesouro, diálogo e pausa conferidos no navegador.
+- Efeitos medidos por comparação de quadros: Palácio ~7% dos pixels (+5 tons em média), Oficina e Jardim poucos pontos.
+- Troca de trilha conferida sem queda de volume.
+- Não verificados: jogo completo do início ao fim, vibração num controle real, audição da música.
+
+## Fica para depois
+- Primeira entrada em `em` e `witchclearing` adiciona ~1 s de tela preta (decodificação de imagens). Acontece sob o fade; pré-decodificar tudo custaria ~316 MB de memória.
+- Idhrí só tem arte para até 2 anéis; um terceiro anel precisa de arte nova.
+- Loop sem emenda das faixas em MP3 exigiria decodificar cada faixa inteira na memória.
+
+## Fonte das mudanças
+Módulo `acabamento-v118` no fim de `myriadd/jogo-d6ca5ca280fb.js` (instalado por último na corrente de `installFinalArt`), crossfade no fim de `base71-fdc3bb0b3428.js`. `window.__ff.v118` expõe contadores dos efeitos para teste.
