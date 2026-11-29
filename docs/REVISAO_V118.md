@@ -7,8 +7,9 @@ Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
 - 6 falas enriquecidas só com o que o jogo já afirma (pontes seladas, ofício de cada povo, o ataque), em português e inglês: Guardião das pontes, mercador Dvernara, mercadora Aelvara, moradora Fiadhra, representante Morghara, cortesã de Myriadd.
 
 ## Tileset de mármore
-- **Palácio:** pedra lilás nas paredes e no piso, com a moldura de linha dourada na borda do piso; teto liso, sem estrelas.
-- **Mirante:** a mesma pedra, com o friso de estrelas e losangos na borda do piso. É o único lugar com as estrelas.
+- **Palácio:** pedra lilás, friso de estrelas e losangos no teto e moldura de linha dourada no chão.
+- **Mirante:** a mesma pedra, com o friso de estrelas no chão (o Mirante não tem teto).
+- **Resolução:** depois da redução, uma nitidez leve (máscara de 1 px) mantém a pedra e os frisos definidos no jogo.
 - Tudo só reduzido a partir da arte enviada.
 - **Piso alinhado:** a peça de pedra tem 128 px de altura (4 tiles); as juntas caem a menos de 2 px das linhas de tile, então todo piso começa numa fiada inteira.
 - **Sem espelho e sem corte abrupto:** a pedra foi remontada a partir das juntas da própria arte. Cada fiada fica entre duas juntas horizontais que atravessam o painel e é formada encadeando os blocos entre juntas verticais inteiras, então toda emenda cai numa junta. A largura da peça (900 px na fonte) foi escolhida para nenhuma fiada terminar numa lasca (menor sobra: 159 px).

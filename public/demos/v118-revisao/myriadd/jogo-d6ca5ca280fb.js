@@ -16863,8 +16863,8 @@ function paintRefinedPalace(ctx,map,surface,native) {
       if(!solid(start,row))continue;
       const floor=row>1&&!solid(start,row-1);
       const ceiling=row===1&&!solid(start,row+1);
-      if(!floor)continue; // friso só no piso: linha dourada no Palácio, estrelas no Mirante; teto liso
-      const id=tone(start),cap=map.id==='castle'?trim[0]:trim[id];
+      if(!floor&&!ceiling||map.id==='mir'&&!floor)continue; // Mirante não tem teto
+      const id=tone(start),cap=map.id==='castle'&&floor?trim[0]:trim[2]; // Palácio: estrelas no teto, moldura dourada no chão; Mirante: estrelas no chão
       while(col<map.w&&tone(col)===id&&solid(col,row)&&(floor?!solid(col,row-1):!solid(col,row+1)))col++;
       const y=floor?row*TS*2:(row+1)*TS*2-cap.height;
       for(let i=start*TS*2;i<col*TS*2;i+=cap.width){
