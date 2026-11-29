@@ -25,8 +25,8 @@
   {
     "version": "v118-revisao",
     "entry": "demos/v118-revisao/myriadd/jogo.html",
-    "commit": "v117-revisao-v118",
-    "summary": "Revisão da v117. Mármore novo no Palácio e no Mirante. Falas fora de Éhrein em português normal e Éhrein mais coerente no tom medieval. Chancelaria com cartas abertas sobre a mesa e carta aberta em folha inteira. Diálogo com ritmo mais calmo e opção de velocidade do texto. Oficina e Tesouro organizados. Pausa curta e vibração ao quebrar estátuas. Luz no Palácio, brasas na forja e pétalas nos Jardins. Crossfade entre as trilhas.",
-    "checks": "27 mapas sem erro de console. Chancelaria, carta aberta, Oficina, Tesouro, diálogo e pausa conferidos no navegador. Efeitos medidos por comparação de quadros. Troca de trilha sem queda de volume. Sem jogo completo do início ao fim; vibração e música não conferidas em controle e áudio reais."
+    "commit": "ab09369",
+    "summary": "Revisão da v117. Palácio e Mirante com o mármore novo (estrelas no teto do Palácio e no chão do Mirante, moldura dourada no chão do Palácio). Falas fora de Éhrein em português normal. Chancelaria com cartas abertas. Diálogo mais calmo, com velocidade do texto. Oficina e Tesouro organizados. Impacto ao quebrar estátuas. Chamas que oscilam, poças de luz, brilho emissivo, névoa em Éhrein, na Charneca e no Campo dos Monumentos, calor na forja e crossfade nas trilhas.",
+    "checks": "27 mapas sem erro de console. Telas novas, mármore e efeitos conferidos no navegador. Quadro mais pesado: 5,4 ms (corte de Éhrein). Sem jogo completo do início ao fim; vibração e música não conferidas em controle e áudio reais."
   }
 ]
