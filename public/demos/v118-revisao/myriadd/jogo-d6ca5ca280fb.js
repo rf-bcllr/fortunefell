@@ -17649,7 +17649,7 @@ installFinalArt = function () {
 function installV118() {
   if (installV118.done) return;
   installV118.done = true;
-  const stats = { palace: 0, embers: 0, petals: 0, hitstop: 0 };
+  const stats = { palace: 0, embers: 0, petals: 0, hitstop: 0, pools: 0, emissive: 0, fog: 0, heat: 0 };
   if (window.__ff) window.__ff.v118 = stats; // contador para testes; não altera o jogo
   /* ---------- Diálogo: ritmo com pausa na pontuação, velocidade escolhida e trava contra pular sem querer ---------- */
   const TEXT_SPEED = { calma: .5, normal: .75, rapida: 1.5 };
@@ -17781,7 +17781,7 @@ function installV118() {
     const result = foregroundBeforeFinish.call(this, x, ...rest);
     if (stats.off) return result;
     if (G.map?.id === 'castle') drawPalaceLight(x);
-    else if (G.map?.id === 'workshop') drawForgeEmbers(x);
+    else if (G.map?.id === 'workshop') { drawForgeEmbers(x); drawForgeHeat(x); }
     return result;
   };
   const airBeforeFinish = drawRealmAir;
@@ -17791,6 +17791,143 @@ function installV118() {
     if (G.map?.id === 'garden') drawGardenPetals(x);
     return result;
   };
+
+  /* ---------- Luz: oscilação, halo com dither, poças no chão, brilho emissivo, névoa e calor ---------- */
+  // Ruído de gradiente intercalado: limiar quase "blue noise", barato e estável por pixel.
+  const ign = (x, y) => { const v = 52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1); return v - Math.floor(v); };
+  const ditherCache = new Map();
+  function ditherSprite(key, w, h, profile, color) {
+    let c = ditherCache.get(key); if (c) return c;
+    c = mkc(w, h); const g = c.getContext('2d'); g.fillStyle = color;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = profile(x, y); if (v > 0 && v > ign(x, y)) g.fillRect(x, y, 1, 1); }
+    ditherCache.set(key, c); return c;
+  }
+  const DARK_THEMES = new Set(['ehrein', 'ehreinC', 'ehreinD', 'gileadD', 'iomadhD']);
+  const darkness = () => !G.map ? 0 : (DARK_THEMES.has(G.map.theme) || G.map.id === 'witchhut') ? 1 : G.map.outdoor ? 0 : .75;
+  function flicker(seed) {
+    const t = G.tick;
+    let f = .86 + .08 * Math.sin(t * .13 + seed) + .05 * Math.sin(t * .37 + seed * 2.1) + .03 * Math.sin(t * .91 + seed * .7);
+    if (hash2(Math.floor(t / 7) + Math.round(seed * 10), 77) > .94) f -= .1; // pequenas quedas da chama
+    return f;
+  }
+  const solidAt = (col, row) => { const t = tileAt(col, row); return t === T_SOLID || t === T_ONEWAY; };
+  function floorBelow(light) {
+    const col = Math.floor(light.x / TS);
+    let row = Math.floor(light.y / TS) + 1;
+    while (row < G.map.h && !solidAt(col, row)) row++;
+    return row < G.map.h ? row * TS : null;
+  }
+  const flamesBeforeFinish = drawRegionalFlames;
+  drawRegionalFlames = function (ctx, cam) {
+    const dark = darkness();
+    drawEmissive(ctx, cam, dark);
+    for (const light of G.lights) {
+      const x = light.x - cam.x, y = light.y - cam.y;
+      if (x < -90 || x > W + 90 || y < -90 || y > H + 90) continue;
+      const seed = light.x * .46 + light.y * .21, f = flicker(seed);
+      drawLocalBloom(ctx, x, y, Math.round(light.r * (.95 + .07 * f)), light.color, light.power * f * .9);
+      // Halo leve (halation): um anel largo, suave e fraco em volta da chama.
+      drawLocalBloom(ctx, x, y, Math.round(light.r * 1.7), light.color, (.07 + .08 * dark) * f);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      // Poça de luz no chão logo abaixo da chama.
+      const gy = dark > 0 ? floorBelow(light) : null, dist = gy === null ? 999 : gy - light.y;
+      if (dist < 120) {
+        const pw = Math.round(light.r * 1.7 * (1 - dist / 260)), ph = Math.max(3, Math.round(pw / 4.5));
+        ctx.globalAlpha = .3 * dark * f * (1 - dist / 150);
+        ctx.drawImage(ditherSprite('p' + pw + 'x' + ph + light.color, pw * 2, ph * 2, (px, py) => { const q = ((px - pw + .5) / pw) ** 2 + ((py - ph + .5) / ph) ** 2; return q >= 1 ? 0 : (1 - q) ** 1.4; }, light.color), Math.round(x - pw), Math.round(gy - cam.y - ph));
+        stats.pools++;
+      }
+      ctx.restore();
+      const core = light.kind === 'hearth' ? 12 : 5;
+      drawLocalBloom(ctx, x, y, core, '#ffbb62', .54 * f);
+      const hearth = light.kind === 'hearth', candle = light.kind === 'candle' || light.kind === 'chandelier';
+      if (light.kind === 'torch' || hearth || candle)
+        drawPixelFx(ctx, 'flame', x, y + (hearth ? 4 : 2), (G.tick + Math.round(seed)) / 3, hearth ? .68 : candle ? .20 : .37, hearth ? .54 : candle ? .46 : .65);
+    }
+  };
+  void flamesBeforeFinish;
+
+  // Brilho emissivo: nos mapas escuros, janelas acesas e ouro do próprio cenário brilham de leve.
+  const emissiveCache = new Map();
+  function emissiveFor(map) {
+    if (emissiveCache.has(map)) return emissiveCache.get(map);
+    const src = G.mapCNative || G.mapC; let glow = null;
+    if (src && src.width) {
+      const k = src.width / (map.w * TS), sw = Math.ceil(map.w * TS / 4), sh = Math.ceil(map.h * TS / 4);
+      const small = mkc(sw, sh), g = small.getContext('2d', { willReadFrequently: true });
+      g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, src.width, src.height, 0, 0, sw, sh);
+      const img = g.getImageData(0, 0, sw, sh), d = img.data;
+      let lit = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], gg = d[i + 1], b = d[i + 2], a = d[i + 3];
+        const warm = a > 200 && r > 170 && gg > 110 && r - b > 55 && r + gg > 330;
+        if (warm) { d[i] = 255; d[i + 1] = 196; d[i + 2] = 112; d[i + 3] = 255; lit++; } else d[i + 3] = 0;
+      }
+      if (lit > 12) {
+        g.putImageData(img, 0, 0);
+        glow = mkc(sw, sh); const gb = glow.getContext('2d'); gb.filter = 'blur(1.5px)'; gb.drawImage(small, 0, 0);
+      }
+      void k;
+    }
+    emissiveCache.set(map, glow); return glow;
+  }
+  function drawEmissive(ctx, cam, dark) {
+    if (dark < 1 || !G.map) return;
+    const glow = emissiveFor(G.map); if (!glow) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = .2 + .04 * Math.sin(G.tick * .02);
+    ctx.drawImage(glow, cam.x / 4, cam.y / 4, W / 4, H / 4, 0, 0, W, H);
+    ctx.restore(); stats.emissive++;
+  }
+
+  // Névoa em camadas: Charneca e Éhrein. Faixa pré-desenhada, repetida na horizontal, com dither.
+  const FOG_MAPS = new Set(['eh', 'em', 'witchclearing']);
+  let fogStrip = null;
+  function fogLayer() {
+    if (fogStrip) return fogStrip;
+    // Névoa de transparência contínua; o ruído (quase blue noise) só desfaz as faixas do degradê.
+    const w = 256, h = 40, vals = [];
+    for (let i = 0; i < 9; i++) vals.push(hash2(i, 91));
+    const noise = x => { const u = ((x % w + w) % w / w) * 8, i = Math.floor(u), f = u - i, a = vals[i % 8], b = vals[(i + 1) % 8], s = f * f * (3 - 2 * f); return a + (b - a) * s; };
+    fogStrip = mkc(w, h); const g = fogStrip.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const band = Math.sin((y / (h - 1)) * Math.PI) ** 1.8, v = band * (.45 + .4 * noise(x) + .15 * noise(x * 3));
+      const o = (y * w + x) * 4; d[o] = 201; d[o + 1] = 210; d[o + 2] = 234; d[o + 3] = Math.max(0, Math.min(255, Math.round(v * 255 + (ign(x, y) - .5) * 6)));
+    }
+    g.putImageData(img, 0, 0);
+    return fogStrip;
+  }
+  function drawFog(x, near) {
+    if (!G.map || !FOG_MAPS.has(G.map.id)) return;
+    const strip = fogLayer(), par = near ? 1.1 : .35, drift = G.tick * (near ? .1 : .04);
+    const off = Math.round(((G.cam.x * par + drift) % strip.width + strip.width) % strip.width);
+    const p = G.player, feet = p ? Math.round(p.y - G.cam.y) : Math.round(H * .8);
+    const y = near ? feet - 26 : Math.round(H * .42);
+    x.save(); x.imageSmoothingEnabled = true; x.globalAlpha = near ? .14 : .32;
+    for (let px = -off; px < W; px += strip.width) x.drawImage(strip, px, y, strip.width, near ? 34 : 56);
+    x.restore(); stats.fog++;
+  }
+  const lightBeforeFog = drawRealmLight;
+  drawRealmLight = function (x, ...rest) { const r = lightBeforeFog.call(this, x, ...rest); if (!stats.off) drawFog(x, false); return r; };
+  const airBeforeFog = drawRealmAir;
+  drawRealmAir = function (x, ...rest) { const r = airBeforeFog.call(this, x, ...rest); if (!stats.off) drawFog(x, true); return r; };
+
+  // Distorção de calor sobre a boca da forja: faixas finas deslocadas no máximo 1 pixel.
+  let heatBuf = null;
+  function drawForgeHeat(x) {
+    const m = x.getTransform(), cv = x.canvas, sx = Math.round((186 - G.cam.x) * m.a + m.e), sy = Math.round((54 - G.cam.y) * m.d + m.f);
+    const sw = Math.round(28 * m.a), sh = Math.round(46 * m.d);
+    if (sx < 0 || sy < 0 || sx + sw > cv.width || sy + sh > cv.height) return;
+    heatBuf ||= mkc(sw, sh);
+    const hb = heatBuf.getContext('2d'); hb.clearRect(0, 0, sw, sh); hb.drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false;
+    const step = Math.max(1, Math.round(m.d));
+    for (let row = 0; row < sh; row += step) {
+      const k = 1 - row / sh, dx = Math.round(Math.sin(G.tick * .16 + row * .42) * k * m.a * .5);
+      if (dx) x.drawImage(heatBuf, 0, row, sw, step, sx + dx, sy + row, sw, step);
+    }
+    x.restore(); stats.heat++;
+  }
 
   /* ---------- Chancelaria: cartas abertas sobre a mesa ---------- */
   const STATE_LABEL = {

@@ -33,6 +33,16 @@ Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
 - **Jardins:** pétalas de glicínia no ar.
 - **Música:** as faixas trocam com crossfade de 1,4 s, sem a queda de volume de antes, e cada faixa volta de onde parou.
 
+## Luz e atmosfera
+- **Luminárias** (tochas, candelabros, lustres, lampiões e lareiras): a chama oscila de forma irregular, com pequenas quedas, e o brilho acompanha.
+- **Halo leve** em volta de cada chama, suave e fraco.
+- **Poças de luz:** em interiores e em Éhrein, uma poça quente no chão logo abaixo de cada chama, com a borda em dither de ruído quase azul para não formar faixas.
+- **Brilho emissivo:** nos mapas escuros (Éhrein, santuários e cabana da Bruxa), as janelas acesas e o ouro do próprio cenário brilham de leve. A máscara é calculada uma vez por mapa.
+- **Névoa em camadas:** em Éhrein e na Charneca, uma bruma de fundo entre as colinas e outra rente aos pés, com paralaxe e deriva lenta.
+- **Calor sobre a forja:** distorção de no máximo 1 pixel acima da boca da forja.
+- **Sombras de contato:** já existiam no jogo (macias, encolhem com o pulo) e foram mantidas.
+- **Custo:** no pior mapa (corte de Éhrein) o quadro foi de 2,9 para 5,4 ms; nos demais, menos de 1 ms a mais. O limite para 60 fps é 16 ms.
+
 ## Verificações
 - Os 27 mapas abrem e desenham sem erro de console.
 - Chancelaria, carta aberta, Oficina, Tesouro, diálogo e pausa conferidos no navegador.
