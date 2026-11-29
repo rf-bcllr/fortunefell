@@ -17881,29 +17881,36 @@ function installV118() {
   }
 
   // Névoa em camadas: Charneca e Éhrein. Faixa pré-desenhada, repetida na horizontal, com dither.
-  const FOG_MAPS = new Set(['eh', 'em', 'witchclearing']);
-  let fogStrip = null;
-  function fogLayer() {
-    if (fogStrip) return fogStrip;
+  // Por mapa: cor e opacidade das camadas de fundo e da frente. No Campo dos Monumentos a bruma é lilás e rala,
+  // para os Ecos continuarem visíveis.
+  const FOG_MAPS = new Map([
+    ['eh', { rgb: [201, 210, 234], far: .32, near: .14 }],
+    ['em', { rgb: [201, 210, 234], far: .32, near: .14 }],
+    ['witchclearing', { rgb: [201, 210, 234], far: .32, near: .14 }],
+    ['gm', { rgb: [214, 200, 236], far: .24, near: .07 }],
+  ]);
+  const fogStrips = new Map();
+  function fogLayer(rgb) {
+    const key = rgb.join(','); if (fogStrips.has(key)) return fogStrips.get(key);
     // Névoa de transparência contínua; o ruído (quase blue noise) só desfaz as faixas do degradê.
     const w = 256, h = 40, vals = [];
     for (let i = 0; i < 9; i++) vals.push(hash2(i, 91));
     const noise = x => { const u = ((x % w + w) % w / w) * 8, i = Math.floor(u), f = u - i, a = vals[i % 8], b = vals[(i + 1) % 8], s = f * f * (3 - 2 * f); return a + (b - a) * s; };
-    fogStrip = mkc(w, h); const g = fogStrip.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    const fogStrip = mkc(w, h); const g = fogStrip.getContext('2d'), img = g.createImageData(w, h), d = img.data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const band = Math.sin((y / (h - 1)) * Math.PI) ** 1.8, v = band * (.45 + .4 * noise(x) + .15 * noise(x * 3));
-      const o = (y * w + x) * 4; d[o] = 201; d[o + 1] = 210; d[o + 2] = 234; d[o + 3] = Math.max(0, Math.min(255, Math.round(v * 255 + (ign(x, y) - .5) * 6)));
+      const o = (y * w + x) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = Math.max(0, Math.min(255, Math.round(v * 255 + (ign(x, y) - .5) * 6)));
     }
     g.putImageData(img, 0, 0);
-    return fogStrip;
+    fogStrips.set(key, fogStrip); return fogStrip;
   }
   function drawFog(x, near) {
-    if (!G.map || !FOG_MAPS.has(G.map.id)) return;
-    const strip = fogLayer(), par = near ? 1.1 : .35, drift = G.tick * (near ? .1 : .04);
+    const cfg = G.map && FOG_MAPS.get(G.map.id); if (!cfg) return;
+    const strip = fogLayer(cfg.rgb), par = near ? 1.1 : .35, drift = G.tick * (near ? .1 : .04);
     const off = Math.round(((G.cam.x * par + drift) % strip.width + strip.width) % strip.width);
     const p = G.player, feet = p ? Math.round(p.y - G.cam.y) : Math.round(H * .8);
     const y = near ? feet - 26 : Math.round(H * .42);
-    x.save(); x.imageSmoothingEnabled = true; x.globalAlpha = near ? .14 : .32;
+    x.save(); x.imageSmoothingEnabled = true; x.globalAlpha = near ? cfg.near : cfg.far;
     for (let px = -off; px < W; px += strip.width) x.drawImage(strip, px, y, strip.width, near ? 34 : 56);
     x.restore(); stats.fog++;
   }

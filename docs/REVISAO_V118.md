@@ -38,7 +38,7 @@ Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
 - **Halo leve** em volta de cada chama, suave e fraco.
 - **Poças de luz:** em interiores e em Éhrein, uma poça quente no chão logo abaixo de cada chama, com a borda em dither de ruído quase azul para não formar faixas.
 - **Brilho emissivo:** nos mapas escuros (Éhrein, santuários e cabana da Bruxa), as janelas acesas e o ouro do próprio cenário brilham de leve. A máscara é calculada uma vez por mapa.
-- **Névoa em camadas:** em Éhrein e na Charneca, uma bruma de fundo entre as colinas e outra rente aos pés, com paralaxe e deriva lenta.
+- **Névoa em camadas:** em Éhrein e na Charneca, uma bruma de fundo entre as colinas e outra rente aos pés, com paralaxe e deriva lenta. No Campo dos Monumentos, a mesma bruma em lilás e mais rala, para os Ecos continuarem visíveis.
 - **Calor sobre a forja:** distorção de no máximo 1 pixel acima da boca da forja.
 - **Sombras de contato:** já existiam no jogo (macias, encolhem com o pulo) e foram mantidas.
 - **Custo:** no pior mapa (corte de Éhrein) o quadro foi de 2,9 para 5,4 ms; nos demais, menos de 1 ms a mais. O limite para 60 fps é 16 ms.
