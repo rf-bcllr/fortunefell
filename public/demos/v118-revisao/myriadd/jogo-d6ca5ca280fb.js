@@ -17936,6 +17936,63 @@ function installV118() {
     x.restore(); stats.heat++;
   }
 
+  /* ---------- Pedidos aceitos: o pedido vira uma opção da conversa, e os outros assuntos continuam ---------- */
+  const questFlowBeforeMenu = questFlow;
+  questFlow = function* (id, heardOffer = false, ...rest) {
+    const q = QUESTS[id], st = qState(id);
+    // Chamada explícita (o jogador já escolheu o pedido num menu, como na oficina de Halberd): segue direto.
+    if (heardOffer || !q || st.state !== 'active') return yield* questFlowBeforeMenu(id, heardOffer, ...rest);
+    const ready = st.n >= q.need, ehrein = id === 'dogs';
+    const prompt = ehrein ? ['Em que vos posso servir, Majestade?', 'How may I serve you, Your Majesty?'] : ['Em que posso ajudar, Majestade?', 'How can I help, Your Majesty?'];
+    const about = ready ? ['Entregar o pedido: ' + q.name[0], 'Hand in the request: ' + q.name[1]] : ['Perguntar sobre o pedido: ' + q.name[0], 'Ask about the request: ' + q.name[1]];
+    const r = yield* choose(q.giver, ...prompt, [about, ['Conversar sobre outras coisas', 'Talk about something else'], ['Encerrar conversa', 'End conversation']]);
+    if (r === 0) return yield* questFlowBeforeMenu(id, heardOffer, ...rest); // conclui o pedido ou dá notícias dele
+    if (r === 1) return false;                                               // segue para a conversa normal do NPC
+    return true;
+  };
+
+  /* ---------- Respiração de Idhrí: o quadro de respiração alinhado ao quadro parado ---------- */
+  // Na folha da Percepção o segundo quadro está 8 px (2×) à esquerda; o corpo pulava a cada respiração.
+  const heroBeforeIdleFix = idhriSprite, idleFixed = new Map();
+  const torsoX = c => { const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data; let s = 0, n = 0;
+    for (let y = Math.floor(h * .35); y < Math.floor(h * .75); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 100) { s += x; n++; }
+    return n ? s / n : w / 2; };
+  const shifted = (c, dx) => { const o = mkc(c.width, c.height); o.getContext('2d').drawImage(c, dx, 0); return o; };
+  idhriSprite = function (frame, rings, ...rest) {
+    if (frame !== 'idle1') return heroBeforeIdleFix.call(this, frame, rings, ...rest);
+    const name = artHairState(rings);
+    if (!name) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
+    if (idleFixed.has(name)) return idleFixed.get(name);
+    const a1 = Art.cell(name, 0, 48, 40, 12), b1 = Art.cell(name, 1, 48, 40, 12), a2 = Art.cell(name + '_2x', 0, 96, 80, 12), b2 = Art.cell(name + '_2x', 1, 96, 80, 12);
+    if (!a1 || !b1 || !a1.getContext || !b1.getContext) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
+    // Deslocamento em pixels 2× (sempre par, para 1× e 2× ficarem juntos).
+    const dx2 = 2 * Math.round((a2 && b2 && b2.getContext ? torsoX(a2) - torsoX(b2) : (torsoX(a1) - torsoX(b1)) * 2) / 2);
+    if (!dx2) { const plain = heroBeforeIdleFix.call(this, frame, rings, ...rest); idleFixed.set(name, plain); return plain; }
+    const pair = FA_pair(shifted(b1, dx2 / 2));
+    if (b2 && b2.getContext) attachSpriteDetail(pair, shifted(b2, dx2));
+    idleFixed.set(name, pair); stats.idleFix = (stats.idleFix || 0) + 1;
+    return pair;
+  };
+
+  /* ---------- Plataformas: pontas do bloco e miolo repetido, sem bloco partido ---------- */
+  // Uma plataforma de 4 tiles (64 px) com um bloco de 48 px desenhava um bloco inteiro e metade de outro.
+  const spanBeforeSlices = drawPlatformSpan;
+  drawPlatformSpan = function (ctx, image, left, top, width, density = 1) {
+    const nw = image.width / density, nh = image.height / density;
+    if (!nw || width % nw === 0) return spanBeforeSlices(ctx, image, left, top, width, density);
+    const cap = Math.max(2, Math.round(nw / 3));
+    if (width <= cap * 2) {
+      const lw = Math.ceil(width / 2), rw = width - lw;
+      ctx.drawImage(image, 0, 0, lw * density, image.height, left, top, lw, nh);
+      if (rw > 0) ctx.drawImage(image, (nw - rw) * density, 0, rw * density, image.height, left + lw, top, rw, nh);
+      return;
+    }
+    ctx.drawImage(image, 0, 0, cap * density, image.height, left, top, cap, nh);
+    ctx.drawImage(image, (nw - cap) * density, 0, cap * density, image.height, left + width - cap, top, cap, nh);
+    const midW = nw - 2 * cap, end = left + width - cap;
+    for (let x = left + cap; x < end;) { const seg = Math.min(midW, end - x); ctx.drawImage(image, cap * density, 0, seg * density, image.height, x, top, seg, nh); x += seg; }
+  };
+
   /* ---------- Chancelaria: cartas abertas sobre a mesa ---------- */
   const STATE_LABEL = {
     undefined: ['Nova', 'New'], read: ['Lida', 'Read'], active: ['Em andamento', 'In progress'],

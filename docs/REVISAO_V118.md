@@ -33,6 +33,12 @@ Demo: `public/demos/v118-revisao/myriadd/jogo.html`.
 - **Jardins:** pétalas de glicínia no ar.
 - **Música:** as faixas trocam com crossfade de 1,4 s, sem a queda de volume de antes, e cada faixa volta de onde parou.
 
+## Correções de jogo
+- **Pedidos aceitos:** com um pedido em andamento, o NPC oferece um menu: "Perguntar sobre o pedido" (ou "Entregar o pedido", quando os requisitos estão cumpridos), "Conversar sobre outras coisas" e "Encerrar conversa". Antes, o NPC só falava do pedido. A oficina de Halberd já funcionava assim e não mudou.
+- **Respiração de Idhrí:** na folha da Percepção, o quadro de respiração estava 8 px (2×) à esquerda do quadro parado, e o corpo pulava a cada respiração; no estado Percepção+Tempo o desvio era de 2 px. O quadro de respiração agora é alinhado ao quadro parado em todos os estados.
+- **Plataformas reveladas e móveis:** uma plataforma de 4 tiles (64 px) desenhada com o bloco de 48 px mostrava um bloco inteiro e metade de outro. Agora a pedra é desenhada com as duas pontas do bloco e o miolo repetido até a largura exata. Vale para a clareira da Bruxa e para as plataformas de 2 tiles dos santuários.
+- **Textos:** nova varredura de vícios de escrita de IA (travessão dramático, "não é X, é Y", "mais do que", "jornada", "tapeçaria", "de fato", e equivalentes em inglês) nos 1.400 textos do jogo. Nenhum caso a corrigir; os dois "journey" das falas de Írlyn ficaram, por serem naturais na voz de criança.
+
 ## Luz e atmosfera
 - **Luminárias** (tochas, candelabros, lustres, lampiões e lareiras): a chama oscila de forma irregular, com pequenas quedas, e o brilho acompanha.
 - **Halo leve** em volta de cada chama, suave e fraco.
