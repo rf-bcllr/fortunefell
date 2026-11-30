@@ -1,7 +1,7 @@
 uniform sampler2D sceneImage, waterMask;
 uniform float time;
 uniform int mode;
-uniform bool enabled;
+uniform bool enabled, quiet;
 varying vec2 vUv;
 
 const vec2 sceneSize = vec2(400.,225.);
@@ -101,7 +101,14 @@ vec3 magic(vec3 base, vec2 p) {
   float radius=length(q);
   if(radius>91.)return base;
   float age=fract(time*.37);
-  float reveal=smoothstep(.03,.16,age)*(1.-smoothstep(.64,.95,age));
+  float windup=smoothstep(0.,.045,age)*(1.-smoothstep(.16,.22,age));
+  vec2 floorMark=q-vec2(0.,42.);
+  float warning=stroke(ellipse(floorMark,vec2(36.,7.)),.54);
+  float force=quiet ? .85 : windup;
+  base=mix(base,vec3(1.,.77,.60),warning*force);
+  if(quiet)return base;
+
+  float reveal=smoothstep(.14,.24,age)*(1.-smoothstep(.52,.78,age));
   float spread=26.+42.*smoothstep(.06,.85,age);
   float turn=time*2.15;
   float hot=exp(-radius*radius/870.)*.39*reveal;
@@ -116,18 +123,20 @@ vec3 magic(vec3 base, vec2 p) {
     base=mix(base,vec3(1.,.76,.77),silk*reveal);
     base=mix(base,vec3(1.,.88,.74),tail*reveal);
   }
-  float flare=smoothstep(.09,.20,age)*(1.-smoothstep(.20,.31,age));
+  float flare=smoothstep(.15,.225,age)*(1.-smoothstep(.225,.29,age));
   float star=max(stroke(q.y,.55)*(1.-smoothstep(2.,14.,abs(q.x))),
                  stroke(q.x,.62)*(1.-smoothstep(2.,17.,abs(q.y))));
   base=mix(base,vec3(1.,.94,.83),star*flare);
   for(int i=0;i<15;i++){
     float key=float(i);
-    float life=fract(age+seed(key+7.)*.64);
+    float birth=.17+seed(key+7.)*.30;
+    float life=clamp((age-birth)/.47,0.,1.);
+    float visible=smoothstep(0.,.09,life)*(1.-life);
     float angle=TAU*seed(key)+life*.63;
-    vec2 spark=vec2(cos(angle),sin(angle))*(spread*.45+life*(26.+24.*seed(key+2.)));
+    vec2 spark=vec2(cos(angle),sin(angle))*(spread*.45+(1.-pow(1.-life,2.))*(26.+24.*seed(key+2.)));
     vec2 s=q-spark;
     float diamond=edge(abs(s.x)*.70+abs(s.y)*1.15-mix(1.65,.3,life));
-    base=mix(base,vec3(1.,.79,.66),diamond*(1.-life)*reveal);
+    base=mix(base,vec3(1.,.79,.66),diamond*visible);
   }
   return base;
 }

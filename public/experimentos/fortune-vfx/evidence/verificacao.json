@@ -5,12 +5,12 @@
     "Água": {
       "diff_bounds": [
         314,
-        218,
-        737,
+        217,
+        739,
         512
       ],
-      "raf_median_ms": 66.6,
-      "raf_p95_ms": 100
+      "raf_median_ms": 66.7,
+      "raf_p95_ms": 133.4
     },
     "Fogo": {
       "diff_bounds": [
@@ -19,21 +19,21 @@
         707,
         400
       ],
-      "raf_median_ms": 66.6,
-      "raf_p95_ms": 100
+      "raf_median_ms": 66.7,
+      "raf_p95_ms": 133.3
     },
     "Magia": {
       "diff_bounds": [
-        153,
-        112,
-        451,
-        391
+        163,
+        107,
+        467,
+        388
       ],
       "raf_median_ms": 83.3,
-      "raf_p95_ms": 133.4
+      "raf_p95_ms": 166.7
     },
     "magia_800x450": {
-      "raf_median_ms": 33.3,
+      "raf_median_ms": 50,
       "raf_p95_ms": 66.7
     }
   },
