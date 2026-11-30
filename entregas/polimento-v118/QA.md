@@ -62,3 +62,5 @@ Folhas de contato da revisão por região: [Myriadd](qa/depois-completo/contato-
 O pacote jogável inclui as folhas de contato e as comparações principais. Os quadros individuais apontados pelos índices da auditoria estão na pasta de trabalho.
 
 As quatro variações com anéis no quarto usam mechas redesenhadas e compostas sobre o mesmo enquadramento. A sonda abriu a cena original do quarto com zero, um e dois anéis nas duas ordens possíveis. [Mechas na cutscene em execução](prologo-evidence/mechas-no-jogo.png)
+
+A progressão visual do cabelo foi conferida no sprite e na cutscene do boneco. Com um anel, os sprites existentes de Tempo e Percepção já traziam a mecha branca frontal. A cutscene passou a desenhar a mesma mecha. Com ambos os anéis, os 12 quadros em cada ordem de aquisição receberam +3 px lógicos no topo. A linha dos pés foi preservada. A sonda verificou 120 combinações de pose, direção e estado. Na cutscene de Percepção, os fios cobreados na parte inferior esquerda foram refeitos com faixas contínuas de cor para reduzir o granulado. [Sprite em jogo](prologo-evidence/topete-idhrí.png) · [Cinco estados na cutscene](prologo-evidence/mechas-no-jogo.png)

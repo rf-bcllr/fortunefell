@@ -5196,16 +5196,27 @@ function FA_wrapEntity(type, patch) {
   ENT[type] = e => { const o = factory(e); patch(o); return o; };
 }
 
+const heroRaisedCrown = name => name === 'idhri_vo' || name === 'idhri_ov';
+function heroArtCell(name, frame, detail=false) {
+  const tall = heroRaisedCrown(name);
+  const scale = detail ? 2 : 1;
+  const suffix = detail ? '_2x' : '';
+  if (tall) {
+    const cell = Art.cell(name+'_crown'+suffix,frame,48*scale,44*scale,12);
+    if (cell) return cell;
+  }
+  return Art.cell(name+suffix,frame,48*scale,40*scale,12);
+}
 function FA_installCharacters() {
   idhriSprite = function (frame, rings) {
     const name = artHairState(rings), fi = FA_heroFrames[frame];
     if (name && fi !== undefined) {
       const key = `${name}:${fi}:final`;
       if (FA_cache[key]) return FA_cache[key];
-      const c = Art.cell(name, fi, 48, 40, 12);
+      const c = heroArtCell(name,fi);
       if (c) {
         const pair = FA_pair(c);
-        attachSpriteDetail(pair, Art.cell(name+'_2x',fi,96,80,12));
+        attachSpriteDetail(pair, heroArtCell(name,fi,true));
         return (FA_cache[key] = pair);
       }
     }
@@ -17052,6 +17063,13 @@ Art.preload=async function(){
   Object.assign(window.FF_R7_ART,renovationExports);
   ART_PNG.toy_coach_prologue = 'terrenos/polimento-prologo/carruagem-sete-rodas.png';
   ASSET_SPEC.toy_coach_prologue = {width:126,height:114,alpha:true,category:'decoration'};
+  for (const state of ['vo','ov']) {
+    for (const scale of [1,2]) {
+      const key = 'idhri_' + state + '_crown' + (scale===2?'_2x':'');
+      ART_PNG[key] = 'terrenos/polimento-prologo/idhri-' + state + '-coroa' + (scale===2?'@2x':'') + '.png';
+      ASSET_SPEC[key] = {width:576*scale,height:44*scale,alpha:true,category:'hero'};
+    }
+  }
   const coachScenes = {toy_coach_garden_scene:'cutscene-jardim'};
   for (const hair of ['0','v','o','vo','ov']) coachScenes['toy_coach_bedroom_' + hair] = 'cutscene-quarto-' + hair;
   for (const [key,file] of Object.entries(coachScenes)) {
@@ -18144,7 +18162,8 @@ function installV118() {
     const name = artHairState(rings);
     if (!name) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
     if (idleFixed.has(name)) return idleFixed.get(name);
-    const a1 = Art.cell(name, 0, 48, 40, 12), b1 = Art.cell(name, 1, 48, 40, 12), a2 = Art.cell(name + '_2x', 0, 96, 80, 12), b2 = Art.cell(name + '_2x', 1, 96, 80, 12);
+    const a1 = heroArtCell(name,0), b1 = heroArtCell(name,1);
+    const a2 = heroArtCell(name,0,true), b2 = heroArtCell(name,1,true);
     if (!a1 || !b1 || !a1.getContext || !b1.getContext) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
     // Deslocamento em pixels 2× (sempre par, para 1× e 2× ficarem juntos).
     const dx2 = 2 * Math.round((a2 && b2 && b2.getContext ? torsoX(a2) - torsoX(b2) : (torsoX(a1) - torsoX(b1)) * 2) / 2);
