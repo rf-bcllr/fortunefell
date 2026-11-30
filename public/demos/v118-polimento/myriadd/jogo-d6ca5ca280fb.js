@@ -17860,33 +17860,57 @@ function installV118() {
   const dialogueText = $('dlgText');
   const paper = document.createElement('div');
   paper.innerHTML = `<svg class="speech-shape" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
-    <path class="paper"/><path class="shine"/><path class="speech-accent" d="M280 -1l5 -8m1 11l9 -5"/>
-  </svg><svg class="speech-tail" viewBox="0 0 25 20" aria-hidden="true">
-    <path d="M1 0C8 3 10 9 12 19C14 10 18 3 24 0"/>
+    <defs><linearGradient id="speech-parchment" x2="0" y2="1">
+      <stop offset="0" class="paper-light"/><stop offset="1" class="paper-shade"/>
+    </linearGradient></defs>
+    <path class="paper" style="--paper-fill:url(#speech-parchment)"/><path class="shine"/>
+    <path class="paper-flourish" d="M286 46l2 4-2 4-2-4z"/>
+    <path class="speech-accent" d="M274 6l1-12m6 14l6-10m0 15l9-6"/>
   </svg><span class="speech-question" aria-hidden="true"><i>✧</i></span>`;
   const name = $('dlgName');
   const body = $('dlgBody');
   const portraitFrame = document.createElement('div');
   portraitFrame.className = 'speech-tarot';
-  const fitsTone = {
-    normal: 'M18 3Q144 -2 276 3Q292 3 294 17L298 37Q302 56 297 71L293 87Q290 98 272 97Q151 102 21 97Q8 96 6 85L2 69Q-2 48 3 28L7 14Q9 5 18 3Z',
-    surprise: 'M21 6Q71 -3 104 3Q149 0 195 3Q243 -2 280 7Q286 14 297 21L294 35Q303 45 298 59L295 69L299 78Q282 87 277 95Q223 102 174 97Q128 102 78 98Q40 101 17 92Q11 80 2 77L6 64Q-1 53 3 40L7 28L2 22Q16 16 21 6Z',
-    shout: 'M0 5L19 11L27 3L84 6L108 1L153 4L198 1L220 6L273 3L281 11L300 5L292 26L298 39L295 58L300 76L290 80L297 98L277 90L267 97L224 94L204 100L151 96L100 100L77 94L32 97L21 90L3 98L10 79L0 76L6 59L2 39L8 26Z'
-  };
+  const outline = paper.querySelector('.paper');
+  const engraving = paper.querySelector('.shine');
+
+  let lastOutline = '';
+  function drawSpeechOutline(side, target, height) {
+    const tone = dialogue.dataset.tone;
+    const key = [side, target, height, tone].join('/');
+    if (key === lastOutline) return;
+    lastOutline = key;
+    const length = 28 * 100 / Math.max(80, height);
+    const tip = tone === 'shout' ? clamp(target, 64, 229) : clamp(target, 44, 251);
+    const top = side === 'below' ? `H${tip - 6} Q${tip - 2} 3 ${tip + 1} ${-length} Q${tip + 4} -4 ${tip + 7} 0` : '';
+    const bottom = side === 'above' ? `H${tip + 7} Q${tip + 3} 103 ${tip + 1} ${100 + length} Q${tip - 4} 109 ${tip - 8} 100` : '';
+    let shape;
+    if (tone === 'shout') {
+      shape = `M0 15 Q29 32 26 -3 Q41 7 55 0 ${top} H239 Q255 0 267 -9 Q266 21 299 14 Q274 33 300 47 Q280 56 295 71 Q282 76 297 96 Q271 84 265 108 Q254 100 239 100 ${bottom} H50 Q29 99 21 108 Q25 88 0 91 Q23 73 0 64 Q18 54 0 45 Q20 29 0 15Z`;
+    } else if (tone === 'surprise') {
+      shape = `M0 22 Q8 15 18 6 Q25 0 36 0 ${top} H255 Q263 0 271 8 L291 29 Q299 38 299 47 V59 Q299 69 293 76 L276 94 Q269 100 256 100 ${bottom} H33 Q24 100 17 94 L0 79Z`;
+    } else {
+      shape = `M0 0 ${top} H286 L297 10 Q300 14 300 20 V80 Q300 86 297 90 L286 100 ${bottom} H0Z`;
+    }
+    outline.setAttribute('d', shape);
+    engraving.setAttribute('d', shape);
+  }
   const spoken = document.createElement('span');
   const measure = document.createElement('span');
   measure.className = 'speech-measure';
   measure.setAttribute('aria-hidden', 'true');
 
-  let speaker = null, speakerHeight = 0, speechW = 0, speechH = 0, paperX = 0, paperW = 0, frame = 0;
+  let speaker = null, speakerHeight = 0, speechW = 0, speechH = 0, paperX = 0, paperW = 0, paperH = 0, paperTop = 0, frame = 0;
   function measureSpeech() {
     speechW = dialogue.offsetWidth;
     speechH = dialogue.offsetHeight;
     paperX = body.offsetLeft;
     paperW = paper.offsetWidth;
+    paperH = paper.offsetHeight;
+    paperTop = paper.offsetTop;
   }
   let lastPosition = '', lastScale = 0;
-  const gap = 13, margin = 10;
+  const gap = 31, margin = 20;
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
   function positionSpeech() {
@@ -17894,7 +17918,7 @@ function installV118() {
     const s = VIEW.s, width = W * s, height = H * s;
     if (s !== lastScale) {
       lastScale = s;
-      dialogue.style.setProperty('--choices-max', Math.max(68, Math.floor(height * .35)) + 'px');
+      dialogue.style.setProperty('--choices-max', Math.max(68, Math.floor(height * .45)) + 'px');
       measureSpeech();
     }
     const sx = speaker && (speaker.x - G.cam.x - VIEW.x) * s;
@@ -17907,9 +17931,10 @@ function installV118() {
     let y = visible && feet < height / 2 ? height - speechH - margin : margin;
     if (visible) {
       x = clamp(sx - paperX - paperW * .45, margin, width - speechW - margin);
-      if (head - gap - speechH >= margin) {
+      const above = head - Math.max(speechH + 6, paperTop + paperH + gap);
+      if (above >= margin) {
         side = 'above';
-        y = head - gap - speechH;
+        y = above;
       } else if (feet + gap + speechH <= height - margin) {
         side = 'below';
         y = feet + gap;
@@ -17917,12 +17942,12 @@ function installV118() {
     }
     const tip = Math.round(clamp(sx - x - paperX, 13, paperW - 13));
     const px = Math.round(x), py = Math.round(y);
-    const position = [side, px, py, tip].join('/');
+    const position = [side, px, py, tip, paperW, paperH].join('/');
     if (lastPosition !== position) {
       dialogue.dataset.side = side;
       dialogue.style.left = px + 'px';
       dialogue.style.top = py + 'px';
-      dialogue.style.setProperty('--tip', tip + 'px');
+      drawSpeechOutline(side, paperW ? tip * 300 / paperW : 150, paperH);
       lastPosition = position;
     }
   }
@@ -17976,26 +18001,33 @@ function installV118() {
     if (!image?.width || !image.height) return;
     const ctx = card.getContext('2d');
     const bounds = visiblePortrait(image);
-    const scale = Math.min(111 / bounds[2], 134 / bounds[3]);
+    const scale = Math.min((who === 'idhri' ? 150 : 133) / bounds[2], 164 / bounds[3]);
     const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
     const illustrated = !!tarotIllustration.naturalWidth;
-    portraitFrame.classList.toggle('illustrated', illustrated);
     if (illustrated) {
       const ink = ctx.createLinearGradient(0, 15, 0, 170);
       ink.addColorStop(0, '#49354a');
       ink.addColorStop(1, '#201323');
       ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.roundRect(4, 14, 120, 169, 9);
+      ctx.roundRect(4, 14, 120, 176, 9);
       ctx.fill();
     } else ctx.drawImage(cardFrame(who), 0, 0);
     ctx.imageSmoothingEnabled = image.width >= 100;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, ...bounds, Math.round((128 - w) / 2), 164 - h, w, h);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(5, 13, 118, 175, 6);
+    ctx.clip();
+    const focus = who === 'idhri' && G.rings.length === 0 ? .56 : .5;
+    ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), 186 - h, w, h);
+    ctx.restore();
     if (illustrated) {
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(tarotIllustration, 0, 0, card.width, card.height);
+      // The frame ends at the portrait. The name plaque is real text and grows independently.
+      const aperture = Math.round(tarotIllustration.naturalHeight * .892);
+      ctx.drawImage(tarotIllustration, 0, 0, tarotIllustration.naturalWidth, aperture, 0, 0, card.width, card.height);
     }
     ctx.imageSmoothingEnabled = false;
   }
@@ -18048,8 +18080,6 @@ function installV118() {
     }
     speakerHeight = who === 'idhri' ? 36 : speaker?.look ? (npcSprite(speaker.look, 0)[0]?.height || 39) : 39;
     dialogue.dataset.tone = tone;
-    paper.querySelector('.paper').setAttribute('d', fitsTone[tone] || fitsTone.normal);
-    paper.querySelector('.shine').setAttribute('d', 'M36 8Q128 4 259 8');
     spoken.textContent = '';
     measure.textContent = text;
     dialogueText.replaceChildren(spoken, measure);
