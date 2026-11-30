@@ -149,7 +149,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg,transparent,#23172bea 15%,#23172bea 85%,transparent);
+  background: radial-gradient(ellipse closest-side,#21182bed 32%,#21182b99 70%,transparent 100%);
 }
 #dlg.speech:has(#dlgChoices:not([hidden])) .speech-question { display: block; }
 .speech-question::before, .speech-question::after {
@@ -159,16 +159,18 @@
   height: 1px;
   background: linear-gradient(90deg,transparent,#f2c588 21% 79%,transparent);
 }
-.speech-question::before { top: 0; }
+.speech-question::before {
+  top: 0;
+  background: linear-gradient(90deg, transparent, #f2c588 23%, #f2c588 calc(50% - 14px), transparent calc(50% - 11px) calc(50% + 11px), #f2c588 calc(50% + 14px) 77%, transparent);
+}
 .speech-question::after { bottom: 0; }
 .speech-question i {
   position: absolute;
   top: 0;
   left: 50%;
   translate: -50% -50%;
-  padding: 0 7px;
-  color: #edbd81;
-  background: #28192a;
+  color: #ffe0a1;
+  text-shadow: 0 1px 1px #231524, 0 0 5px #241626;
   font: normal 18px/1 Georgia, serif;
 }
 #stage.arcana #dlg.speech #dlgChoices {
@@ -228,4 +230,37 @@
 @media (prefers-reduced-motion: reduce) {
   #stage.arcana #dlg.speech #dlgChoices .tarot.deal,
   .speech-entering :is(.speech-paper,.speech-tarot) { animation: none; transition: none; }
+}
+
+
+/* Open HUD ornaments use soft contrast around the content. */
+#stage.arcana #gold.ui {
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  isolation: isolate;
+  text-shadow: 0 1px 1px #1c1020, 0 2px 4px #1c1020, 0 0 8px #1c1020;
+}
+#stage.arcana #gold.ui::before,
+#stage.arcana #obj.ui .oc::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+#stage.arcana #gold.ui::before {
+  inset: -30% -14%;
+  background: radial-gradient(ellipse closest-side,#1a1025c9 20%,#1a102573 59%,transparent 100%);
+}
+#stage.arcana #gold.ui::after { display: none; }
+#stage.arcana #obj.ui .oc {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: none !important;
+  text-shadow: 0 1px 1px #170e1e, 0 2px 5px #170e1e, 0 0 8px #170e1e;
+}
+#stage.arcana #obj.ui .oc::before {
+  inset: -43% -15% -40% -20%;
+  background: radial-gradient(ellipse closest-side,#191122ee 32%,#191122ae 66%,transparent 100%);
 }
