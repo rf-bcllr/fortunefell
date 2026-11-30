@@ -108,5 +108,15 @@
     "branch": null,
     "evidence": null,
     "note": "Entrega parcial 59e6fd2 na branch entrega-visual-p1: casas/forja visíveis, fundos ga/gd separados, arquivista anterior e 13 sheets reexportados. Sete mapas sem erros; sem run completa. Faltam masters da galeria para retrabalho, revisão artística final e ferramenta para substituir o site original."
+  },
+  {
+    "id": "FF-012",
+    "title": "Publicar polimento visual v118 e estudo de efeitos",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-012-polimento-v118",
+    "evidence": null,
+    "note": "Publicação da build validadada em 27 mapas e do experimento WebGL."
   }
 ]
