@@ -60,3 +60,5 @@ São 90 chamadas por cena e versão. O Jardim continua o caso mais caro. No sant
 Folhas de contato da revisão por região: [Myriadd](qa/depois-completo/contato-myriadd-1.jpg), [Gileád](qa/depois-completo/contato-gilead-1.jpg), [Iomadh](qa/depois-completo/contato-iomadh-1.jpg) e [Éhrein](qa/depois-completo/contato-ehrein-1.jpg).
 
 O pacote jogável inclui as folhas de contato e as comparações principais. Os quadros individuais apontados pelos índices da auditoria estão na pasta de trabalho.
+
+As quatro variações com anéis no quarto usam mechas redesenhadas e compostas sobre o mesmo enquadramento. A sonda abriu a cena original do quarto com zero, um e dois anéis nas duas ordens possíveis. [Mechas na cutscene em execução](prologo-evidence/mechas-no-jogo.png)

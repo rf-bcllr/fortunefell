@@ -112,11 +112,11 @@
   {
     "id": "FF-012",
     "title": "Publicar polimento visual v118 e estudo de efeitos",
-    "status": "doing",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-012-polimento-v118",
-    "evidence": null,
-    "note": "Publicação da build validadada em 27 mapas e do experimento WebGL."
+    "evidence": "Pages confirmado na execução 46431833844. Chromium: 27 mapas e 200 quadros por build; porta Palácio–Jardim; sete sprites de anéis e cinco estados de cabelo no quarto validados. Relatório em entregas/polimento-v118/QA.md.",
+    "note": "Material validado e publicado como v118-polimento."
   }
 ]
