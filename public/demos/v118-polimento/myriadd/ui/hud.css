@@ -1,0 +1,82 @@
+/* Palace gilt and heraldry anchor the existing HUD across the four regions. */
+#stage.arcana {
+  --hud-night:#1b1626;
+  --hud-bronze:#96704b;
+  --hud-gilt:#efca8a;
+  --hud-paper:#fff0d7;
+  --hud-inset:clamp(7px, calc(var(--u)*6), 18px);
+}
+#stage.arcana #arcanaHud .hearts, #stage.arcana #gold {
+  top:var(--hud-inset);
+  border-radius:0;
+  background:var(--hud-night) !important;
+  box-shadow:inset 0 1px var(--hud-gilt), inset 0 -2px #5d3d39, 0 2px 0 #140e192b !important;
+}
+#stage.arcana #arcanaHud .hearts {
+  left:var(--hud-inset);
+  padding:calc(var(--u)*2.2) calc(var(--u)*5);
+  gap:calc(var(--u)*1.8);
+}
+#stage.arcana #gold { right:var(--hud-inset); }
+#stage.arcana #arcanaHud .hearts::before,
+#stage.arcana #gold::after {
+  content:"";
+  position:absolute;
+  bottom:-1px;
+  width:calc(var(--u)*2.4);
+  height:calc(var(--u)*2.4);
+  background:var(--hud-gilt);
+  rotate:45deg;
+}
+#stage.arcana #arcanaHud .hearts::before {left:0}
+#stage.arcana #gold::after {right:0}
+#stage.arcana #arcanaHud .hearts .gi.empty {
+  fill:#302333;
+  stroke:#a98583;
+  opacity:1;
+}
+#stage.arcana #obj {
+  top:calc(var(--hud-inset) + var(--u)*15.5);
+  left:var(--hud-inset);
+  max-width:min(37%,calc(var(--u)*139));
+}
+#stage.arcana #obj .oc {
+  background:#1b1626f5;
+  border-radius:0;
+  border-left:2px solid var(--kc,var(--hud-gilt));
+  box-shadow:inset 0 -1px #825957,0 2px 0 #140e1955 !important;
+  column-gap:calc(var(--u)*2);
+}
+#stage.arcana #obj .oc b {color:var(--hud-gilt);letter-spacing:.13em}
+#stage.arcana #obj .oc .ot,
+#stage.arcana #obj .oc.side span {
+  color:var(--hud-paper);
+  font-size:clamp(10px,calc(var(--u)*6.5),19px);
+}
+#stage.arcana #zone {max-width:46%;padding-inline:0}
+#stage.arcana #zone .zb-band {
+  max-width:100%;
+  gap:calc(var(--u)*3);
+  justify-content:center;
+  padding:calc(var(--u)*2) calc(var(--u)*9);
+  background:linear-gradient(90deg,#1b162600,var(--hud-night) 14% 86%,#1b162600);
+  box-shadow:inset 0 -1px #b6945f;
+}
+#stage.arcana #zone .zb-band::before,
+#stage.arcana #zone .zb-band::after {display:none}
+#stage.arcana #zone .zb-p {
+  color:var(--hud-paper);
+  font-size:clamp(13px,calc(var(--u)*11),32px);
+  text-align:center;
+  white-space:normal;
+  text-wrap:balance;
+}
+#stage.arcana #zone .zb-d {flex:none}
+#stage.arcana #zone .zb-a {
+  color:var(--hud-paper);
+  background:#1b1626f2;
+  border-radius:0;
+  box-shadow:inset 0 -1px var(--kc,var(--hud-bronze));
+  text-align:center;
+}
+#stage.arcana #zone .zb-a > .gi {flex:none}
