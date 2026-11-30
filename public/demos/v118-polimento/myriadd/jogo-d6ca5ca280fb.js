@@ -2837,7 +2837,7 @@ const Dlg = {
     if (adv) { this.close(); I.pressedSet = {}; }
   },
 };
-function* say(who, pt, en) { yield Dlg.open(who, TR(pt, en)); }
+function* say(who, pt, en, tone) { yield Dlg.open(who, TR(pt, en), tone); }
 function* choose(who, pt, en, opts) { yield Dlg.choice(who, TR(pt, en), opts.map(o => TR(o[0], o[1]))); return Dlg.result; }
 
 /* ---------- MENU ---------- */
@@ -4265,8 +4265,8 @@ function* audience() {
   yield () => sol.walkTo === null;
   shake(5); Snd.music('tension'); Snd.fx('slam');
   G.overlay = (x, t) => { x.fillStyle = '#c0304a'; x.globalAlpha = (Math.sin(t * .09) + 1) * .1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }; G.overlayT = 0;
-  yield* say('soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da praça viram o arco-íris apagar de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch in the square saw the rainbow go dark from end to end!');
-  yield* say('idhri', 'Destruída? Essas pontes resistem desde Mhoirín.', 'Destroyed? Those bridges have stood since Mhoirín.');
+  yield* say('soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da praça viram o arco-íris apagar de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch in the square saw the rainbow go dark from end to end!', 'shout');
+  yield* say('idhri', 'Destruída? Essas pontes resistem desde Mhoirín.', 'Destroyed? Those bridges have stood since Mhoirín.', 'surprise');
   yield* say('courtHerald', 'Sem a ponte, Éhrein fica sozinha lá fora. Só um poder já ergueu essas pontes, Majestade: Myrdhórin, o arco guardado no cofre.', 'Without the bridge, Éhrein stands alone out there. Only one power ever raised those bridges, Your Majesty: Myrdhórin, the bow kept in the vault.');
   yield* say('idhri', 'Abram o cofre.', 'Open the vault.');
   G.overlay = null; G.camFocus = null;
@@ -6188,6 +6188,7 @@ function drawWorld(x) {
   drawGardenRailings(x,G.map,c);
   drawMyriaddGardenLip(x, G.map, c);
   for (const e of G.ents) if (e.layer >= 3 && e.draw) e.draw(x);
+  if (G.map.id === 'terr') window.FFTerraceClouds?.(x, c, W, H, quietWeather.matches ? 0 : G.tick - G.tick % 3);
   drawMyriaddForeground(x,G.map,c);
   for (const f of G.fx) { x.fillStyle = f.col; x.fillRect(Math.round(f.x - c.x), Math.round(f.y - c.y), f.s || 1, f.s || 1); }
   if (G.theme && G.theme.rain && G.map.outdoor) drawRain(x, c); // nunca chove dentro de santuários e salões
@@ -10955,7 +10956,7 @@ Talk.podhraic = () => (function* () {
     yield* say('idhri', 'A ponte entre Myriadd e Éhrein foi destruída. Estou procurando uma forma de ajudar o reino.', 'The bridge between Myriadd and Éhrein was destroyed. I am looking for a way to help the kingdom.');
     yield 18;
     podhraicShocked = true;
-    yield* say('podhraic', 'A ponte... caiu? Eu tinha três cartas para mandar por ela!', 'The bridge… fell? I had three letters to send across it!');
+    yield* say('podhraic', 'A ponte... caiu? Eu tinha três cartas para mandar por ela!', 'The bridge… fell? I had three letters to send across it!', 'surprise');
     podhraicShocked = false;
     yield* say('podhraic', 'Com licença, Majestade. Se perguntarem, saí com toda a dignidade. Para Myriadd!', 'Excuse me, Your Majesty. If anyone asks, I left with great dignity. To Myriadd!');
     const chancellor = G.ents.find(e => e.id === 'podhraic' && e.podhraicAt === 'river');
@@ -17855,8 +17856,190 @@ function installV118() {
   const LONG_PAUSE = /[.!?…]/, SHORT_PAUSE = /[,;:—]/;
   G.opts.textSpeed ??= 'normal';
   const textSpeed = () => TEXT_SPEED[G.opts.textSpeed] || TEXT_SPEED.normal;
+  const dialogue = $('dlg');
+  const dialogueText = $('dlgText');
+  const paper = document.createElement('div');
+  paper.innerHTML = `<svg class="speech-shape" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="paper"/><path class="shine"/><path class="speech-accent" d="M280 -1l5 -8m1 11l9 -5"/>
+  </svg><svg class="speech-tail" viewBox="0 0 25 20" aria-hidden="true">
+    <path d="M1 0C8 3 10 9 12 19C14 10 18 3 24 0"/>
+  </svg><span class="speech-question" aria-hidden="true"></span>`;
+  const name = $('dlgName');
+  const body = $('dlgBody');
+  const portraitFrame = document.createElement('div');
+  portraitFrame.className = 'speech-tarot';
+  const fitsTone = {
+    normal: 'M18 3Q144 -2 276 3Q292 3 294 17L298 37Q302 56 297 71L293 87Q290 98 272 97Q151 102 21 97Q8 96 6 85L2 69Q-2 48 3 28L7 14Q9 5 18 3Z',
+    surprise: 'M21 6Q71 -3 104 3Q149 0 195 3Q243 -2 280 7Q286 14 297 21L294 35Q303 45 298 59L295 69L299 78Q282 87 277 95Q223 102 174 97Q128 102 78 98Q40 101 17 92Q11 80 2 77L6 64Q-1 53 3 40L7 28L2 22Q16 16 21 6Z',
+    shout: 'M0 5L19 11L27 3L84 6L108 1L153 4L198 1L220 6L273 3L281 11L300 5L292 26L298 39L295 58L300 76L290 80L297 98L277 90L267 97L224 94L204 100L151 96L100 100L77 94L32 97L21 90L3 98L10 79L0 76L6 59L2 39L8 26Z'
+  };
+  const spoken = document.createElement('span');
+  const measure = document.createElement('span');
+  measure.className = 'speech-measure';
+  measure.setAttribute('aria-hidden', 'true');
+
+  let speaker = null, speakerHeight = 0, speechW = 0, speechH = 0, paperX = 0, paperW = 0, frame = 0;
+  function measureSpeech() {
+    speechW = dialogue.offsetWidth;
+    speechH = dialogue.offsetHeight;
+    paperX = body.offsetLeft;
+    paperW = paper.offsetWidth;
+  }
+  let lastPosition = '', lastScale = 0;
+  const gap = 13, margin = 10;
+  const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+  function positionSpeech() {
+    if (!Dlg.active || !dialogue.classList.contains('speech')) return;
+    const s = VIEW.s, width = W * s, height = H * s;
+    if (s !== lastScale) {
+      lastScale = s;
+      dialogue.style.setProperty('--choices-max', Math.max(68, Math.floor(height * .35)) + 'px');
+      measureSpeech();
+    }
+    const sx = speaker && (speaker.x - G.cam.x - VIEW.x) * s;
+    const feet = speaker && (speaker.y - G.cam.y - VIEW.y) * s;
+    const head = feet - speakerHeight * s;
+    const visible = speaker && sx > margin && sx < width - margin && feet > margin && head < height - margin;
+    let side = 'dock';
+    let x = (width - speechW) / 2;
+    // Leave the speaker visible if the balloon needs the full width at either edge.
+    let y = visible && feet < height / 2 ? height - speechH - margin : margin;
+    if (visible) {
+      x = clamp(sx - paperX - paperW * .45, margin, width - speechW - margin);
+      if (head - gap - speechH >= margin) {
+        side = 'above';
+        y = head - gap - speechH;
+      } else if (feet + gap + speechH <= height - margin) {
+        side = 'below';
+        y = feet + gap;
+      }
+    }
+    const tip = Math.round(clamp(sx - x - paperX, 13, paperW - 13));
+    const px = Math.round(x), py = Math.round(y);
+    const position = [side, px, py, tip].join('/');
+    if (lastPosition !== position) {
+      dialogue.dataset.side = side;
+      dialogue.style.left = px + 'px';
+      dialogue.style.top = py + 'px';
+      dialogue.style.setProperty('--tip', tip + 'px');
+      lastPosition = position;
+    }
+  }
+
+  new ResizeObserver(() => {
+    if (!Dlg.active || !dialogue.classList.contains('speech')) return;
+    measureSpeech();
+    positionSpeech();
+  }).observe(dialogue);
+
+  function trackSpeech() {
+    frame = 0;
+    if (!Dlg.active || !dialogue.classList.contains('speech')) return;
+    positionSpeech();
+    if (speaker) frame = requestAnimationFrame(trackSpeech);
+  }
+
+  function drawSmallTarot(who) {
+    const card = $('dlgP');
+    const image = who === 'idhri' ? heroPortrait(G.rings) : portrait(who, G.rings);
+    if (!image?.width || !image.height) return;
+    const ctx = card.getContext('2d');
+    const scale = Math.min(111 / image.width, 134 / image.height);
+    const w = Math.round(image.width * scale), h = Math.round(image.height * scale);
+    ctx.clearRect(0, 0, card.width, card.height);
+    ctx.drawImage(cardFrame(who), 0, 0);
+    ctx.imageSmoothingEnabled = image.width >= 100;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, Math.round((128 - w) / 2), 161 - h, w, h);
+    ctx.imageSmoothingEnabled = false;
+  }
+
   const openBeforePacing = Dlg.open;
-  Dlg.open = function (...args) { this._acc = 0; this._wait = 0; this._readyAt = 0; return openBeforePacing.apply(this, args); };
+  Dlg.open = function (who, text, tone = 'normal') {
+    this._acc = 0;
+    this._wait = 0;
+    this._readyAt = 0;
+    const wait = openBeforePacing.call(this, who, text);
+    const useSpeech = !!who && !G.paint && G.state === 'play';
+    const wasSpeech = dialogue.classList.contains('speech');
+    const previous = speaker;
+    dialogue.classList.toggle('speech', useSpeech);
+    dialogue.classList.remove('speech-entering');
+    if (wasSpeech !== useSpeech) {
+      if (useSpeech) {
+        paper.className = 'speech-paper';
+        paper.append(dialogueText);
+        body.prepend(paper);
+        portraitFrame.append($('dlgP'), name);
+        dialogue.prepend(portraitFrame);
+      } else {
+        body.prepend(name, dialogueText);
+        dialogue.prepend($('dlgP'));
+        portraitFrame.remove();
+        paper.remove();
+      }
+    }
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!useSpeech) {
+      speaker = null;
+      dialogue.style.removeProperty('left');
+      dialogue.style.removeProperty('top');
+      lastPosition = '';
+      return wait;
+    }
+
+    speaker = who === 'idhri' ? G.player : null;
+    if (who !== 'idhri') {
+      let distance = Infinity;
+      for (const entity of G.ents) {
+        const speaks = entity.id === who || (who === 'soldier' && entity.id === 'soldierTemp');
+        if (!speaks || !entity.draw || entity.x < G.cam.x || entity.x > G.cam.x + W ||
+            entity.y < G.cam.y || entity.y > G.cam.y + H + 8) continue;
+        const next = G.player ? Math.hypot(entity.x - G.player.x, entity.y - G.player.y) : 0;
+        if (next < distance) { speaker = entity; distance = next; }
+      }
+    }
+    speakerHeight = who === 'idhri' ? 36 : speaker?.look ? (npcSprite(speaker.look, 0)[0]?.height || 39) : 39;
+    dialogue.dataset.tone = tone;
+    paper.querySelector('.paper').setAttribute('d', fitsTone[tone] || fitsTone.normal);
+    paper.querySelector('.shine').setAttribute('d', 'M36 8Q128 4 259 8');
+    spoken.textContent = '';
+    measure.textContent = text;
+    dialogueText.replaceChildren(spoken, measure);
+    drawSmallTarot(who);
+    lastScale = 0;
+    lastPosition = '';
+    positionSpeech();
+    if (!wasSpeech || previous !== speaker || tone !== 'normal') dialogue.classList.add('speech-entering');
+    if (speaker) frame = requestAnimationFrame(trackSpeech);
+    return wait;
+  };
+
+  const closeBeforeSpeech = Dlg.close;
+  Dlg.close = function () {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    closeBeforeSpeech.call(this);
+  };
+
+  $('dlgChoices').addEventListener('wheel', event => {
+    if (dialogue.classList.contains('speech')) event.stopPropagation();
+  });
+
+  const markDialogueChoice = Dlg.mark;
+  Dlg.mark = function () {
+    markDialogueChoice.call(this);
+    if (!dialogue.classList.contains('speech')) return;
+    const choices = $('dlgChoices'), card = choices.children[this.sel];
+    if (!card) return;
+    const top = card.getBoundingClientRect().top - choices.getBoundingClientRect().top + choices.scrollTop;
+    if (top < choices.scrollTop) choices.scrollTop = top - 2;
+    else if (top + card.offsetHeight > choices.scrollTop + choices.clientHeight) {
+      choices.scrollTop = top + card.offsetHeight - choices.clientHeight + 4;
+    }
+  };
   Dlg.update = function () {
     if (!this.active) return;
     if (this.choices) {
@@ -17883,7 +18066,8 @@ function installV118() {
         }
       }
       if (this.shown !== before) {
-        $('dlgText').textContent = this.full.slice(0, this.shown);
+        const textTarget = dialogue.classList.contains('speech') ? spoken : dialogueText;
+        textTarget.textContent = this.full.slice(0, this.shown);
         if (!adv && Math.floor(this.shown / 3) !== Math.floor(before / 3)) Snd.fx('text');
       }
       if (this.shown >= this.full.length) {

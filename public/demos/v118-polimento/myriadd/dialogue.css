@@ -1,0 +1,266 @@
+#stage.arcana #dlg.speech:not(.narr) {
+  --paper: #241c2bea;
+  --paper-light: #ffe0a333;
+  --rim: #e4bf86;
+  --ink-text: #fff0d6;
+  --portrait-width: clamp(50px, var(--u) * 22, 68px);
+  --speech-gap: 0px;
+  inset: 0 auto auto 0;
+  display: grid;
+  grid-template-columns: var(--portrait-width) minmax(0,1fr);
+  align-items: start;
+  position: absolute;
+  width: min(calc(100% - 22px), clamp(290px, var(--u) * 171, 520px));
+  min-height: 0;
+  padding: 0;
+  gap: var(--speech-gap);
+  background: none !important;
+  box-shadow: none !important;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#stage.arcana #dlg.speech::before,
+#stage.arcana #dlg.speech::after { display: none; }
+#stage.arcana:has(#dlg.speech:not([hidden])) { touch-action: pan-y; }
+
+#stage.arcana #dlg.speech[data-tone="surprise"] {
+  --paper: #282033ed;
+  --paper-light: #ffe8b45e;
+}
+#stage.arcana #dlg.speech[data-tone="shout"] {
+  --paper: #322033f2;
+  --paper-light: #ffe2ac58;
+  --rim: #f4c68b;
+}
+#dlg.speech .speech-tarot {
+  position: relative;
+  translate: 2px -5px;
+  z-index: 1;
+  filter: drop-shadow(0 3px 2px #150a1c91);
+}
+#dlg.speech .speech-tarot::before {
+  content: '✦';
+  background: #241829;
+  color: #f5ce87;
+  border: 1px solid #dbad6b;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  border-radius: 50%;
+  translate: -50% -38%;
+  font-size: 12px;
+  line-height: 15px;
+  width: 15px;
+  text-align: center;
+}
+#stage.arcana #dlg.speech #dlgP {
+  position: static;
+  width: var(--portrait-width);
+  height: auto;
+  border-radius: 6px;
+  display: block;
+  box-shadow: none !important;
+}
+#stage.arcana #dlg.speech #dlgName {
+  color: #ffdfaa;
+  position: absolute;
+  bottom: 0;
+  left: 1px;
+  right: 1px;
+  margin: 0;
+  padding: 2px 1px;
+  background: #241929;
+  border: 1px solid #c69961;
+  border-radius: 0 0 5px 5px;
+  font-size: clamp(9px, var(--u) * 3.6, 12px);
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+#stage.arcana #dlg.speech #dlgBody {
+  display: grid;
+  gap: 7px;
+  max-width: none;
+}
+.speech-paper {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(12px, var(--u) * 6.2, 20px) clamp(15px, var(--u) * 7.3, 25px);
+  pointer-events: auto;
+}
+.speech-shape {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 1px #1f0c20a8);
+}
+.speech-shape .paper {
+  fill: var(--paper);
+  stroke: var(--rim);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.speech-shape .shine {
+  fill: none;
+  stroke: var(--paper-light);
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+}
+.speech-tail {
+  position: absolute;
+  width: 25px;
+  height: 20px;
+  left: var(--tip, 50%);
+  top: calc(100% - 3px);
+  translate: -56% 0;
+  overflow: visible;
+  z-index: -2;
+}
+.speech-tail path { fill: var(--paper); stroke: var(--rim); stroke-width: 1.2; }
+.speech[data-side="below"] .speech-tail { top: auto; bottom: calc(100% - 3px); scale: 1 -1; }
+.speech[data-side="dock"] .speech-tail { display: none; }
+
+#stage.arcana #dlg.speech #dlgText {
+  display: grid;
+  font-size: clamp(14px, var(--u) * 6.65, 21px);
+  line-height: 1.27;
+  overflow-wrap: anywhere;
+  color: var(--ink-text);
+}
+#dlg.speech #dlgText > span { grid-area: 1 / 1; }
+#dlg.speech #dlgText .speech-measure { visibility: hidden; user-select: none; }
+#stage.arcana #dlg.speech:is([data-tone="shout"],[data-tone="surprise"]) #dlgText { font-style: italic; }
+#stage.arcana #dlg.speech[data-tone="shout"] #dlgText { font-weight: 650; }
+#dlg.speech:is([data-tone="shout"],[data-tone="surprise"]) .speech-paper .speech-shape {
+  overflow: visible;
+}
+.speech-accent { display: none; fill: none; stroke: var(--rim); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.speech[data-tone="surprise"] .speech-accent, .speech[data-tone="shout"] .speech-accent { display: block; }
+#dlg.speech.ready .speech-paper::after {
+  content: '⌄';
+  color: #f7d28d;
+  position: absolute;
+  right: 13px;
+  bottom: 5px;
+  font-size: 18px;
+  line-height: .75;
+}
+
+#stage.arcana #dlg.speech #dlgChoices {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  max-height: var(--choices-max);
+  overflow: auto;
+  margin: 0 0 0 3px;
+  padding: 2px 8px 4px 1px;
+  scrollbar-width: thin;
+  scrollbar-color: #b4844c #26182d;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot {
+  --choice-gold: #bd8d54;
+  --choice-shadow: #2f1e39;
+  position: relative;
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  background: linear-gradient(108deg,#4d314d,var(--choice-shadow) 64%) !important;
+  color: #f7e4c8;
+  border: 1px solid var(--choice-gold);
+  border-radius: 2px 8px 2px 8px;
+  min-height: clamp(32px, var(--u) * 13, 41px);
+  padding: 4px 19px 4px 8px;
+  text-align: left;
+  transition: translate 140ms, color 140ms;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot .tc-name {
+  color: inherit;
+  font-size: clamp(13px, var(--u) * 5.6, 18px);
+  overflow-wrap: anywhere;
+  line-height: 1.13;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot .tc-art {
+  flex: none;
+  width: clamp(15px, var(--u) * 7, 24px);
+  height: auto;
+  color: #ddb771;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot.on {
+  translate: 4px 0 !important;
+  background: linear-gradient(110deg,#ffe5aa,#f0cd8d) !important;
+  color: #432435;
+  box-shadow: inset 3px 0 0 #a87041;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot::after {
+  content: '';
+  position: absolute;
+  display: block;
+  right: 8px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: none;
+  border: 1px solid #e1b476;
+  transform: rotate(45deg);
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot.on::after {
+  background: #8a422c;
+  border-color: #8a422c;
+  box-shadow: 0 0 0 2px #f4d390, 0 0 0 3px #b27845;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot.on .tc-art { color: #784428; }
+#stage.arcana #dlg.speech #dlgChoices .tarot.deal { animation: speech-deal 245ms both cubic-bezier(.17,.7,.23,1); animation-delay: calc(min(var(--i,0), 5) * 55ms); }
+.speech-entering .speech-paper, .speech-entering > .speech-tarot { animation: speech-bloom 185ms both ease-out; }
+@keyframes speech-bloom {
+  from { opacity: 0; scale: .955; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes speech-deal {
+  from { opacity: 0; transform: translate(-13px,-3px) rotate(-2deg); }
+  to { opacity: 1; transform: none; }
+}
+#stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) .speech-paper {
+  padding: 8px 12px 10px;
+  text-align: center;
+  color: #fff0d6;
+}
+#stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) #dlgText {
+  text-align: center;
+  font-style: italic;
+  text-shadow: 0 1px 2px #150817;
+}
+.speech-question {
+  display: none;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  color: #f4cc89;
+  background: linear-gradient(90deg,transparent,#27182cef 17%,#27182cef 83%,transparent);
+  pointer-events: none;
+}
+.speech-question::before, .speech-question::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,transparent,#dfae6c 30%,#dfae6c 70%,transparent);
+}
+.speech-question::before { top: 0; }
+.speech-question::after { bottom: 0; }
+#dlg.speech:has(#dlgChoices:not([hidden])) :is(.speech-shape,.speech-tail) { display: none; }
+#dlg.speech:has(#dlgChoices:not([hidden])) .speech-question { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  #stage.arcana #dlg.speech #dlgChoices .tarot.deal,
+  .speech-entering .speech-paper, .speech-entering > .speech-tarot { animation: none; transition: none; }
+}
