@@ -1,14 +1,19 @@
-# Fortune Fell · Estudo de efeitos
+# Fortune Fell · estudo de efeitos 2D
 
-Rode `python -m http.server 3200` nesta pasta e abra `http://localhost:3200`. Selecione Água, Fogo ou Magia e use **Ativar efeito** para comparar com a mesma captura sem a camada do estudo. O efeito respeita a preferência de movimento reduzido do navegador.
+A prova mostra água, fogo e a magia de areia rosa no estilo de efeitos desenhados para animação. A captura do jogo continua na grade de 400 × 225. O shader desenha as curvas numa resolução independente, com três opções até 1200 × 675. Use **Repetir** para reiniciar a sequência e **Ativar efeito** para comparar com a captura original.
 
-Uma única operação de desenho WebGL empilha a captura pixelada do contexto do jogo e o efeito procedural em 400 × 225. A água desloca texels da reflexão presente na captura com máscara da piscina, acrescentando anéis de chuva. O fogo usa um contorno oscilante em três tons junto às fontes quentes. A areia rosa usa uma curva polar em espiral e grãos com semente determinística. Os resultados são amostrados em coordenadas inteiras e ampliados com nearest.
+## Técnica
 
-O teste mantém as cenas estáticas para avaliar o efeito e a linguagem visual. A reflexão de Idhrí em movimento pertence à revisão Canvas 2D da demo. Uma integração WebGL teria que medir a transferência de uma faixa dinâmica do Canvas, ou reutilizar somente a textura do sprite e os dados de pose, evitando ler a tela de volta. Compare no mesmo hardware o custo de CPU, de GPU e de transferência, e teste água, magia e fogo juntos antes de substituir qualquer efeito aprovado.
+- **Água** usa a máscara original de arquitetura para manter os reflexos dentro das piscinas. Elipses que se expandem, linhas de espuma e longas pinceladas brancas atravessam a superfície e a queda.
+- **Fogo** usa uma silhueta curva com contorno escuro, três faixas de cor e brasas que sobem a velocidades diferentes.
+- **Areia rosa** combina três crescentes cônicos, uma linha de luz em cada fita e grãos em órbita. A entrada, expansão e dissipação saem de funções do tempo.
 
-- Anéis procedurais e técnicas de amostragem local consultadas em [GLSL Studies](https://github.com/gokayfem/glsl-studies/blob/f3d2025/liquids/lib/14_rain_rings_on_a_pond.glsl).
-- Separação entre textura refletida e superfície consultada em [threejs-water](https://github.com/jeantimex/threejs-water). O estudo 2D implementa sua própria máscara, sem o simulador 3D.
-- Tempo determinístico, camadas, curvas e estilo pixel consultados na [VFX.LAB](https://github.com/spellbound-labs/vfx.lab).
-- O endereço do [post de dextune](https://x.com/dextune/status/2127228625493602521) retornou 403 neste ambiente.
+O fundo é uma captura estática. O mesmo passe WebGL mantém o fundo amostrado em pixels e desenha os efeitos continuamente. As rotinas atuais de Fortune Fell continuam no Canvas 2D. A avaliação de desempenho do experimento cobre esses quadros estáticos.
 
-O código dos efeitos e a composição foram escritos para este experimento. As capturas vêm de Fortune Fell e Three.js acompanha o projeto sob a licença em `vendor/LICENSE`. `verify.py` roda em Chromium e salva as capturas e os intervalos de apresentação. As métricas de SwiftShader caracterizam esta prova isolada e não medem o custo de integração com o jogo.
+## Referências
+
+Os estudos de [GLSL Studies](https://github.com/gokayfem/glsl-studies), [threejs-water](https://github.com/jeantimex/threejs-water) e [VFX.LAB](https://github.com/spellbound-labs/vfx.lab) deram base à versão de shaders procedurais. A referência mais recente de [Nopia31 na BOOTH](https://nopia31.booth.pm/items/8562321) retornou 403 neste ambiente. Os três efeitos foram escritos para Fortune Fell a partir da direção visual pedida. Para usar o pacote de Nopia31, os termos do item precisam cobrir distribuição num jogo web e eventuais adaptações. O formato dos arquivos define se o caminho é exportar quadros RGBA ou portar a geometria, materiais e curvas.
+
+## Executar e testar
+
+Abra a página publicada ou sirva esta pasta por HTTP na porta 3200. `verify.py` abre a prova no Chromium, alterna a resolução, desativa cada efeito e registra captura, intervalo entre quadros e erros. As capturas usam Chromium com SwiftShader. Three.js acompanha sua licença em `vendor/LICENSE`.
