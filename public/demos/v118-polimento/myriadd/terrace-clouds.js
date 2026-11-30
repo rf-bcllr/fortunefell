@@ -2,7 +2,7 @@
   'use strict';
 
   // One low-resolution, transparent pass. Created only when the terraces are visible.
-  const height = 135;
+  const height = 132;
   const fragment = `
     precision highp float;
     uniform vec2 origin;
@@ -82,7 +82,8 @@
 
     void main() {
       vec2 p = vec2(gl_FragCoord.x, size.y-gl_FragCoord.y) + origin;
-      float curve = 427.0 - 94.0*smoothstep(260.0,1170.0,p.x) + 8.0*sin(p.x*.005);
+      // One low elevation in world space, independent of camera and platform heights.
+      float curve = 406.0 + 6.0*sin(p.x*.008) + 10.0*(1.0-smoothstep(125.0,225.0,p.x));
       vec3 c = vec3(-1.0);
       float distance = p.y - curve;
       if (distance > -37.0 && distance < 27.0) c = layer(c,p,curve,52.0,13.0,5.0,.13);
@@ -154,7 +155,7 @@
   window.FFTerraceClouds = (ctx, camera, width, viewHeight, tick) => {
     const x = Math.round(camera.x), y = Math.round(camera.y);
     // Keep ample space above the brightest crest for the wind and the attached leaves.
-    const worldTop = Math.max(y + viewHeight - height, 277);
+    const worldTop = Math.max(y + viewHeight - height, 355);
     const screenTop = worldTop - y;
     if (screenTop >= viewHeight) return;
     if (pass === undefined) pass = makePass(width);

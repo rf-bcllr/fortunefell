@@ -6188,8 +6188,8 @@ function drawWorld(x) {
   drawGardenRailings(x,G.map,c);
   drawMyriaddGardenLip(x, G.map, c);
   for (const e of G.ents) if (e.layer >= 3 && e.draw) e.draw(x);
-  if (G.map.id === 'terr') window.FFTerraceClouds?.(x, c, W, H, quietWeather.matches ? 0 : G.tick - G.tick % 3);
   drawMyriaddForeground(x,G.map,c);
+  if (G.map.id === 'terr') window.FFTerraceClouds?.(x, c, W, H, quietWeather.matches ? 0 : G.tick - G.tick % 3);
   for (const f of G.fx) { x.fillStyle = f.col; x.fillRect(Math.round(f.x - c.x), Math.round(f.y - c.y), f.s || 1, f.s || 1); }
   if (G.theme && G.theme.rain && G.map.outdoor) drawRain(x, c); // nunca chove dentro de santuários e salões
   if(!cottage){
@@ -17863,7 +17863,7 @@ function installV118() {
     <path class="paper"/><path class="shine"/><path class="speech-accent" d="M280 -1l5 -8m1 11l9 -5"/>
   </svg><svg class="speech-tail" viewBox="0 0 25 20" aria-hidden="true">
     <path d="M1 0C8 3 10 9 12 19C14 10 18 3 24 0"/>
-  </svg><span class="speech-question" aria-hidden="true"></span>`;
+  </svg><span class="speech-question" aria-hidden="true"><i>✧</i></span>`;
   const name = $('dlgName');
   const body = $('dlgBody');
   const portraitFrame = document.createElement('div');
@@ -17940,18 +17940,63 @@ function installV118() {
     if (speaker) frame = requestAnimationFrame(trackSpeech);
   }
 
+  const tarotIllustration = new Image();
+  tarotIllustration.addEventListener('load', () => {
+    if (Dlg.active && dialogue.classList.contains('speech')) drawSmallTarot(Dlg.who);
+  });
+  tarotIllustration.src = 'dialogue-tarot.png';
+  const portraitBounds = new WeakMap();
+  const portraitSampler = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+
+  function visiblePortrait(image) {
+    if (portraitBounds.has(image)) return portraitBounds.get(image);
+    const { width, height } = image;
+    portraitSampler.canvas.width = width;
+    portraitSampler.canvas.height = height;
+    portraitSampler.drawImage(image, 0, 0);
+    const alpha = portraitSampler.getImageData(0, 0, width, height).data;
+    let top = height, bottom = 0, left = width, right = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (alpha[(y * width + x) * 4 + 3] === 0) continue;
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+      }
+    }
+    const bounds = right && bottom ? [left, top, right - left, bottom - top] : [0, 0, width, height];
+    portraitBounds.set(image, bounds);
+    return bounds;
+  }
+
   function drawSmallTarot(who) {
     const card = $('dlgP');
     const image = who === 'idhri' ? heroPortrait(G.rings) : portrait(who, G.rings);
     if (!image?.width || !image.height) return;
     const ctx = card.getContext('2d');
-    const scale = Math.min(111 / image.width, 134 / image.height);
-    const w = Math.round(image.width * scale), h = Math.round(image.height * scale);
+    const bounds = visiblePortrait(image);
+    const scale = Math.min(111 / bounds[2], 134 / bounds[3]);
+    const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
-    ctx.drawImage(cardFrame(who), 0, 0);
+    const illustrated = !!tarotIllustration.naturalWidth;
+    portraitFrame.classList.toggle('illustrated', illustrated);
+    if (illustrated) {
+      const ink = ctx.createLinearGradient(0, 15, 0, 170);
+      ink.addColorStop(0, '#49354a');
+      ink.addColorStop(1, '#201323');
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.roundRect(4, 14, 120, 169, 9);
+      ctx.fill();
+    } else ctx.drawImage(cardFrame(who), 0, 0);
     ctx.imageSmoothingEnabled = image.width >= 100;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, Math.round((128 - w) / 2), 161 - h, w, h);
+    ctx.drawImage(image, ...bounds, Math.round((128 - w) / 2), 164 - h, w, h);
+    if (illustrated) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(tarotIllustration, 0, 0, card.width, card.height);
+    }
     ctx.imageSmoothingEnabled = false;
   }
 

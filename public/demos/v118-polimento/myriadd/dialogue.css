@@ -1,9 +1,9 @@
 #stage.arcana #dlg.speech:not(.narr) {
-  --paper: #241c2bea;
-  --paper-light: #ffe0a333;
-  --rim: #e4bf86;
-  --ink-text: #fff0d6;
-  --portrait-width: clamp(50px, var(--u) * 22, 68px);
+  --paper: #e9d0acd9;
+  --paper-light: #fff1cf;
+  --rim: #92653e;
+  --ink-text: #362037;
+  --portrait-width: clamp(55px, var(--u) * 27, 87px);
   --speech-gap: 0px;
   inset: 0 auto auto 0;
   display: grid;
@@ -25,17 +25,17 @@
 #stage.arcana:has(#dlg.speech:not([hidden])) { touch-action: pan-y; }
 
 #stage.arcana #dlg.speech[data-tone="surprise"] {
-  --paper: #282033ed;
-  --paper-light: #ffe8b45e;
+  --paper: #f3ddb9ef;
+  --paper-light: #fff1d4;
 }
 #stage.arcana #dlg.speech[data-tone="shout"] {
-  --paper: #322033f2;
-  --paper-light: #ffe2ac58;
-  --rim: #f4c68b;
+  --paper: #f0cca6f2;
+  --paper-light: #fff3d7;
+  --rim: #915e3f;
 }
 #dlg.speech .speech-tarot {
   position: relative;
-  translate: 2px -5px;
+  translate: 3px -8px;
   z-index: 1;
   filter: drop-shadow(0 3px 2px #150a1c91);
 }
@@ -58,7 +58,7 @@
   position: static;
   width: var(--portrait-width);
   height: auto;
-  border-radius: 6px;
+  border-radius: 8px;
   display: block;
   box-shadow: none !important;
 }
@@ -66,14 +66,15 @@
   color: #ffdfaa;
   position: absolute;
   bottom: 0;
-  left: 1px;
-  right: 1px;
+  left: 2px;
+  right: 2px;
   margin: 0;
-  padding: 2px 1px;
+  padding: 3px 2px;
   background: #241929;
   border: 1px solid #c69961;
   border-radius: 0 0 5px 5px;
   font-size: clamp(9px, var(--u) * 3.6, 12px);
+  text-transform: none;
   font-weight: 600;
   text-align: center;
   letter-spacing: 0;
@@ -89,6 +90,7 @@
   position: relative;
   isolation: isolate;
   padding: clamp(12px, var(--u) * 6.2, 20px) clamp(15px, var(--u) * 7.3, 25px);
+  align-self: start;
   pointer-events: auto;
 }
 .speech-shape {
@@ -144,9 +146,9 @@
 .speech[data-tone="surprise"] .speech-accent, .speech[data-tone="shout"] .speech-accent { display: block; }
 #dlg.speech.ready .speech-paper::after {
   content: '⌄';
-  color: #f7d28d;
+  color: #56303d;
   position: absolute;
-  right: 13px;
+  right: 15px;
   bottom: 5px;
   font-size: 18px;
   line-height: .75;
@@ -168,22 +170,23 @@
 }
 #stage.arcana #dlg.speech #dlgChoices .tarot {
   --choice-gold: #bd8d54;
-  --choice-shadow: #2f1e39;
   position: relative;
   width: 100%;
   display: flex;
   gap: 8px;
-  background: linear-gradient(108deg,#4d314d,var(--choice-shadow) 64%) !important;
-  color: #f7e4c8;
+  background: linear-gradient(108deg,#f4dfbc,#e2c69f 64%) !important;
+  color: #412a3c;
   border: 1px solid var(--choice-gold);
-  border-radius: 2px 8px 2px 8px;
+  box-shadow: inset 0 0 0 2px #d8b68129, 0 1px 2px #150a1c91;
+  border-radius: 5px;
   min-height: clamp(32px, var(--u) * 13, 41px);
-  padding: 4px 19px 4px 8px;
+  padding: 4px 12px 4px 8px;
   text-align: left;
   transition: translate 140ms, color 140ms;
 }
 #stage.arcana #dlg.speech #dlgChoices .tarot .tc-name {
   color: inherit;
+  font-weight: 500;
   font-size: clamp(13px, var(--u) * 5.6, 18px);
   overflow-wrap: anywhere;
   line-height: 1.13;
@@ -192,33 +195,15 @@
   flex: none;
   width: clamp(15px, var(--u) * 7, 24px);
   height: auto;
-  color: #ddb771;
+  color: #895e43;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot.on {
+#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) {
   translate: 4px 0 !important;
-  background: linear-gradient(110deg,#ffe5aa,#f0cd8d) !important;
-  color: #432435;
-  box-shadow: inset 3px 0 0 #a87041;
+  background: linear-gradient(110deg,#3c243d,#291b34) !important;
+  color: #fff0d0;
+  box-shadow: inset 0 0 0 2px #ba8a585e, 0 2px 4px #120914a0;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot::after {
-  content: '';
-  position: absolute;
-  display: block;
-  right: 8px;
-  top: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: none;
-  border: 1px solid #e1b476;
-  transform: rotate(45deg);
-}
-#stage.arcana #dlg.speech #dlgChoices .tarot.on::after {
-  background: #8a422c;
-  border-color: #8a422c;
-  box-shadow: 0 0 0 2px #f4d390, 0 0 0 3px #b27845;
-}
-#stage.arcana #dlg.speech #dlgChoices .tarot.on .tc-art { color: #784428; }
+#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) .tc-art { color: #edc37e; }
 #stage.arcana #dlg.speech #dlgChoices .tarot.deal { animation: speech-deal 245ms both cubic-bezier(.17,.7,.23,1); animation-delay: calc(min(var(--i,0), 5) * 55ms); }
 .speech-entering .speech-paper, .speech-entering > .speech-tarot { animation: speech-bloom 185ms both ease-out; }
 @keyframes speech-bloom {
@@ -233,8 +218,10 @@
   padding: 8px 12px 10px;
   text-align: center;
   color: #fff0d6;
+  translate: 0 -2px;
 }
 #stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) #dlgText {
+  color: #ffedd4;
   text-align: center;
   font-style: italic;
   text-shadow: 0 1px 2px #150817;
@@ -263,4 +250,39 @@
 @media (prefers-reduced-motion: reduce) {
   #stage.arcana #dlg.speech #dlgChoices .tarot.deal,
   .speech-entering .speech-paper, .speech-entering > .speech-tarot { animation: none; transition: none; }
+}
+
+#dlg.speech .speech-tarot.illustrated::before { display: none; }
+#stage.arcana #dlg.speech .speech-tarot.illustrated #dlgP { border-radius: 0; }
+#stage.arcana #dlg.speech .speech-tarot.illustrated #dlgName {
+  bottom: 3.5%;
+  left: 6%;
+  right: 6%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #ffe4b3;
+  font-size: clamp(7.6px, var(--u) * 3.45, 10.5px);
+  overflow-wrap: normal;
+  text-wrap: balance;
+  text-shadow: 0 1px 1px #140914;
+}
+
+#stage.arcana #dlg.speech:not(:has(#dlgChoices:not([hidden]))) #dlgBody { align-self: center; }
+#stage.arcana #dlg.speech[data-tone="surprise"]:not(:has(#dlgChoices:not([hidden]))) {
+  width: min(calc(100% - 22px), clamp(255px, var(--u) * 134, 420px));
+}
+#stage.arcana #dlg.speech:is([data-tone="surprise"],[data-tone="shout"]) #dlgText {
+  text-align: center;
+}
+.speech-question i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -49%;
+  padding-inline: 4px;
+  color: #ffe0a5;
+  text-shadow: 0 0 3px #4c2539, 0 1px #4c2539;
+  font-size: 15px;
+  font-style: normal;
 }
