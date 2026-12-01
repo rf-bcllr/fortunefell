@@ -17244,7 +17244,36 @@ ENT.roomFixtureEffect=e=>Object.assign(e,{
 function roomFixtureEffect(room,x,y,effect,offset,scale){
   ent(LEVELS[room],'roomFixtureEffect',(x-8)/TS,y/TS,{effect,offset,scale});
 }
-roomFixtureEffect('oracle_tower',162,130,'pixelfx_oracle_mist',0,.65);
+const incenseMist = memo('oracle:incense-mist', () => {
+  const c = mkc(64,24), ctx = c.getContext('2d');
+  ctx.translate(32,12);
+  ctx.scale(1,.375);
+  const mist = ctx.createRadialGradient(0,0,0,0,0,32);
+  mist.addColorStop(0,'rgba(255,255,255,.55)');
+  mist.addColorStop(.46,'rgba(255,255,255,.28)');
+  mist.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(-32,-32,64,64);
+  return c;
+});
+ENT.oracleIncenseMist = e => Object.assign(e,{
+  layer:0,
+  draw(ctx) {
+    const x = this.x - G.cam.x, y = this.y - G.cam.y;
+    const t = quietWeather.matches ? 0 : G.tick * .004;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    for (let i=0; i<7; i++) {
+      const age = (t+i/7)%1;
+      const width = 7+age*38, height = 5+age*5;
+      const drift = age*25+Math.sin(age*4+i*1.3)*age*7;
+      ctx.globalAlpha = Math.sin(age*Math.PI)*.48;
+      ctx.drawImage(incenseMist,x+drift-width/2,y-age*9-height/2,width,height);
+    }
+    ctx.restore();
+  }
+});
+ent(LEVELS.oracle_tower,'oracleIncenseMist',(162-8)/TS,130/TS);
 roomFixtureEffect('chancery_room',201,126,'pixelfx_oracle_candle',5,.42);
 roomFixtureEffect('chancery_room',208,128,'pixelfx_oracle_candle',27,.40);
 for(const [x,y,offset,scale] of [[173.1,130.6,2,0.45],[175.25,127.6,17,0.55],[177.25,132.4,29,0.42],[243.25,128.6,36,0.5],[245.5,132.5,8,0.43],[247.5,127.5,23,0.53]])
