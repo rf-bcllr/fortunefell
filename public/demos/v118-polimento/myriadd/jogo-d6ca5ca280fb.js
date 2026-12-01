@@ -72,7 +72,7 @@ function route(m, x, floor, o = {}) {
 function arena(m, ax, floor, top, w, exitFloor, key) {
   carve(m, ax, top, ax + w - 1, floor - 1);
   carve(m, ax - 1, floor - 5, ax - 1, floor - 1);
-  ent(m, 'gate', ax - 1, floor, { h: 5, shutIf: key + '_start', openIf: key + '_won' });
+  ent(m, 'gate', ax - 1, floor, { h: 5, shutIf: key + '_start', openIf: key + '_won', totemSeal: key === 'i' });
   ent(m, 'trigger', ax + 7, floor, { w: 2, h: 8, id: key + '_start', once: true });
   if (exitFloor !== null) {
     const f = exitFloor, s = m.t;
@@ -80,7 +80,7 @@ function arena(m, ax, floor, top, w, exitFloor, key) {
       const a = y === f ? ax : left ? ax + 1 : ax + 6;
       setT(m, a, y, a + 4, y, T_ONEWAY);
     }
-    ent(m, 'gate', ax - 1, f, { h: 8, needs: key + '_won' });
+    ent(m, 'gate', ax - 1, f, { h: 8, needs: key + '_won', totemSeal: key === 'i' });
     void s;
   }
 }
@@ -473,7 +473,7 @@ function room(id, w, h, theme, music) {
   b.put('sign', 0, { key: 's_p2' })
     .put('glyph', 4, { sym: 2 }, -4)
     .put('lever', 8, { sym: 0, door: 'idoor', right: 2 }).put('lever', 10, { sym: 1, door: 'idoor', right: 2 }).put('lever', 12, { sym: 2, door: 'idoor', right: 2 })
-    .put('cwdoor', 15, { id: 'idoor', h: 9, lever: true }).flat(18);
+    .put('cwdoor', 15, { id: 'idoor', h: 9, lever: true, totemSeal: true }).flat(18);
   b.put('checkpoint', 1).flat(3);
   b.put('sign', 0, { key: 's_p3' }).put('enemy', 6, { kind: 'plant', hidden: true }).dec('bushD', 3).put('enemy', 11, { kind: 'plant', hidden: true }).dec('bushD', 8).flat(14);
   b.put('checkpoint', 1).flat(3);
@@ -3121,6 +3121,31 @@ ENT.bgate = e => Object.assign(e, {
     if (broken) { x.fillStyle = '#120b1a'; x.fillRect(px - 3, py - 40, 2, 14); x.fillRect(px + 4, py - 30, 2, 12); }
   },
 });
+function drawIomadhTotemSeal(ctx, gate, solid) {
+  if (!gate.totemSeal) return false;
+  const art = Art.get('iomadh_shrine_seals');
+  if (!art) return false;
+  const width = TS + 4;
+  const left = Math.round(gate.x - G.cam.x - width / 2);
+  const top = Math.round(solid.y - G.cam.y);
+  const visible = Math.round(solid.h);
+  const moduleHeight = TS;
+  const lifted = gate.h * moduleHeight - visible;
+
+  // The entire stack moves within the doorway, so masks keep their seams as it rises.
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.beginPath();
+  ctx.rect(left, top, width, visible);
+  ctx.clip();
+  for (let row = Math.floor(lifted / moduleHeight); row < gate.h; row++) {
+    const face = row % 5;
+    ctx.drawImage(art, face * 32, 0, 32, 32,
+      left, top + row * moduleHeight - lifted, width, moduleHeight);
+  }
+  ctx.restore();
+  return true;
+}
 ENT.gate = e => Object.assign(e, {
   open: 0, w: 14,
   isOpen() { if (this.openIf && flag(this.openIf)) return true; if (this.shutIf) return !flag(this.shutIf); if (this.needs) return flag(this.needs); return true; },
@@ -5571,6 +5596,7 @@ function FA_installObjects() {
 
   FA_wrapEntity('gate', o => { const old = o.draw; o.draw = function (x) {
     const s = this.solid(); if (!s) return;
+    if (drawIomadhTotemSeal(x, this, s)) return;
     const name = this.style === 'vault' ? 'gate_vault' : this.style === 'wood' ? 'gate_wood' : 'gate_stone', img = Art.get(name);
     if (!img) return old.call(this, x);
     FA_repeatY(x, img, Math.round(s.x - 1 - G.cam.x), Math.round(s.y - G.cam.y), 16, Math.round(s.h));
@@ -5599,7 +5625,7 @@ function FA_installObjects() {
   }; });
 
   FA_wrapEntity('cwdoor', o => { const old = o.draw; o.draw = function (x) {
-    const s = this.solid(); if (!s) return; const img = Art.get('door_cw'); if (!img) return old.call(this, x);
+    const s = this.solid(); if (!s || drawIomadhTotemSeal(x, this, s)) return; const img = Art.get('door_cw'); if (!img) return old.call(this, x);
     const left = Math.round(s.x - G.cam.x), top = Math.round(s.y - G.cam.y), height = Math.round(s.h);
     const detail = Art.get('door_cw_2x');
     if (!detail) { FA_repeatY(x, img, left, top, 16, height); return; }
@@ -14463,6 +14489,8 @@ for (const [kind,file,height] of [['wall','parede',64],['standard','pedestal',84
 ART_PNG.gilead_chronicle_tablet = 'terrenos/canone-gilead/tabua-cronica.png';
 ASSET_SPEC.gilead_chronicle_tablet = {width:32,height:32,alpha:true,category:'decoration'};
 
+ART_PNG.iomadh_shrine_seals = 'terrenos/canone-iomadh/selos-do-santuario.png';
+ASSET_SPEC.iomadh_shrine_seals = {width:160,height:32,alpha:true,category:'decoration'};
 ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=redesenhado';
 ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
 function drawSourceScenery(ctx,map,cam){
