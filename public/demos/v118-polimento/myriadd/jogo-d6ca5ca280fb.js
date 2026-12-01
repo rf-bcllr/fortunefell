@@ -7747,8 +7747,7 @@ paintBridgeCut = function (x, t, k) {
   const jit = (t > 66 && t < 78) || (t > BREAK - 2 && t < BREAK + 14) ? ((t >> 1) & 1) * 2 - 1 : 0;
   const img = t < BREAK ? A : Bk, S = A.height * 2 > 205 ? 1 : 2 /* arte nova (143 px) já cabe inteira em 1× */, w = img.width * S, h = img.height * S, cx = W / 2 + jit, base = 215;
   x.fillStyle = '#20152a'; x.fillRect(0, base, W, H - base); x.fillStyle = '#4a3a5a'; x.fillRect(0, base, W, 2);
-  const detail = Art.get(t < BREAK ? 'canon_portal_ehrein' : 'canon_portal_ehrein_broken');
-  x.imageSmoothingEnabled = false; x.drawImage(detail || img, Math.round(cx - w / 2), base - h, w, h);
+  x.imageSmoothingEnabled = false; x.drawImage(img, Math.round(cx - w / 2), base - h, w, h);
   const top = base - h + Math.round(h * .64), RB = ['#f78399', '#ffbc72', '#ffe7a0', '#85e8b0', '#78d2ff', '#9da6ff', '#d49ef0'];
   if (t < BREAK) { // a luz da ponte ainda sobe pelo arco
     for (let i = 0; i < 9; i++) { const f = (t * .012 + i / 9) % 1; x.globalAlpha = (1 - f) * .8; x.fillStyle = RB[i % 7]; x.fillRect(Math.round(cx - 28 + ((i * 13) % 56)), Math.round(base - 8 - f * 70), 2, 2); }
@@ -7756,12 +7755,11 @@ paintBridgeCut = function (x, t, k) {
   } else { // pedaços do arco-íris caem no vão
     const f = t - BREAK;
     // o arco-íris de dentro do portão se parte em blocos que despencam (recortados da arte inteira)
-    if (!A._chunks) { const c = mkc(A.width, A.height), q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(Art.get('canon_portal_ehrein') || A, 0, 0, A.width, A.height); const d = q.getImageData(0, 0, A.width, A.height).data, out = [];
+    if (!A._chunks) { const c = mkc(A.width, A.height), q = c.getContext('2d'); q.drawImage(A, 0, 0); const d = q.getImageData(0, 0, A.width, A.height).data, out = [];
       for (let j = 0; j < A.height; j += 4) for (let i = 0; i < A.width; i += 4) { const k = ((j + 2) * A.width + i + 2) * 4, r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (d[k + 3] && mx > 170 && mx - mn > 90 && j > A.height * .45) out.push([i, j]); }
       A._chunks = out; }
     const x0 = Math.round(cx - w / 2), y0 = base - h;
-    for (const [i, j] of A._chunks) { const hv = hash2(i, j), dx = (hv - .5) * 1.4 * f, dy = f * f * (.025 + hash2(j, i) * .03) - f * .3 * hv; if (f > 100) break; x.globalAlpha = Math.max(0, 1 - f / 100); const intactDetail = Art.get('canon_portal_ehrein'), d = intactDetail ? 2 : 1;
-      x.drawImage(intactDetail || A, i*d, j*d, 4*d, 4*d, Math.round(x0 + i * S + dx), Math.round(y0 + j * S + dy), 4 * S, 4 * S); }
+    for (const [i, j] of A._chunks) { const hv = hash2(i, j), dx = (hv - .5) * 1.4 * f, dy = f * f * (.025 + hash2(j, i) * .03) - f * .3 * hv; if (f > 100) break; x.globalAlpha = Math.max(0, 1 - f / 100); x.drawImage(A, i, j, 4, 4, Math.round(x0 + i * S + dx), Math.round(y0 + j * S + dy), 4 * S, 4 * S); }
     x.globalAlpha = 1;
     for (let i = 0; i < 48; i++) { const sx = cx - 40 + hash2(i, 3) * 80, sy = top - 60 + hash2(i, 5) * 60 + f * f * .02 * (1 + hash2(i, 7)) + f * .5; if (sy > H) continue; x.globalAlpha = Math.max(0, 1 - f / 120); x.fillStyle = RB[i % 7]; x.fillRect(Math.round(sx + Math.sin(i + f * .05) * 6), Math.round(sy), 2, 2); }
     if (f < 10) { x.globalAlpha = 1 - f / 10; x.fillStyle = '#fff6e0'; x.fillRect(0, 0, W, H); }
@@ -8469,22 +8467,20 @@ kingdomPortal = function (x, o, k, closed, broken) {
   if (!img) return genericPortal26(x, o, k, closed, broken);
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
-  const detail = Art.get('canon_portal_' + k + (brokenArt ? '_broken' : ''));
-  x.save(); x.imageSmoothingEnabled = false;
-  x.drawImage(detail || img, px - (img.width >> 1), fy, img.width, img.height);
+  x.save(); x.imageSmoothingEnabled = false; x.drawImage(img, px - (img.width >> 1), fy);
   if (brokenArt) {
     for (let i = 0; i < 6; i++) { const z = (G.tick * .016 + i * .2) % 1; x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[(i % 6) + 1]; x.fillRect(px - R(5) + (i * 7 % R(11)), Y(76) + Math.round(z * 12), 1, 1); }
     x.restore(); return true;
   }
   if (!closed) {
-    x.save(); archPath(x, px, Y(k === 'gilead' ? 33 : 28), py - 3, R(k === 'gilead' ? 17 : 19)); x.clip();
+    x.save(); archPath(x, px, Y(28), py - 3, R(19)); x.clip();
     const top = Y(72), span = py - 4 - top;
     for (let i = 0; i < 6; i++) { const z = (G.tick * .006 + i / 6) % 1, f = z * z, yy = Math.round(top + f * span), r = Math.round(2 + f * R(17)); x.globalAlpha = .08 + f * .15; x.fillStyle = '#fff5cf'; x.fillRect(px - r, yy, r * 2, 1); }
     for (let i = 0; i < 9; i++) { const z = (G.tick * .008 + i * .111) % 1, X = px - R(15) + ((i * 11) % R(31)), yy = py - 5 - Math.round(z * 58 * sy); x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[i % 7]; x.fillRect(X, yy, 1, 1); }
     x.restore();
   } else { // selo mágico: a ponte está fechada por ordem real (no lugar das tábuas)
-    const t = G.tick, top = Y(k === 'gilead' ? 33 : 28), rw = R(k === 'gilead' ? 17 : 20), cy = Math.round((top + rw + py) / 2), K = KB.myriadd;
-    x.save(); archPath(x, px, top, detail ? py : py - 2, rw); x.clip();
+    const t = G.tick, top = Y(28), rw = R(20), cy = Math.round((top + rw + py) / 2), K = KB.myriadd;
+    x.save(); archPath(x, px, top, py - 2, rw); x.clip();
     x.fillStyle = '#1a1030'; x.fillRect(px - rw - 1, top - 1, rw * 2 + 2, py - top + 2);
     x.globalCompositeOperation = 'lighter';
     const span = py - top;
@@ -18711,21 +18707,8 @@ function installV118() {
 }
 
 // Canonical Gileád textiles. Reuse the oracle's expressions and four-frame idle.
-const gileadMilitaryArt = {
-  army_gilead_soldier_f: 'guarda-gilead-2x',
-  gilead_officer_veteran: 'veterana-gilead-2x',
-};
 const preloadBeforeGileadTextiles = Art.preload;
 Art.preload = async function () {
-  for (const file of Object.values(gileadMilitaryArt)) {
-    ART_PNG[file] = 'terrenos/canone-gilead/' + file + '.png';
-    ASSET_SPEC[file] = {width:320,height:96,alpha:true,category:'sprite'};
-  }
-  for (const realm of ["airgead", "ehrein", "ehrein_broken", "fiodhor", "gilead", "iomadh", "morgwang", "myriadd", "nemet"]) {
-    const key = 'canon_portal_' + realm;
-    ART_PNG[key] = 'terrenos/guarnicoes/portal-' + realm + '.png';
-    ASSET_SPEC[key] = {width:264,height:286,alpha:true,category:'decoration'};
-  }
   for (const state of ['neutral', 'listening', 'reaction']) {
     const name = 'portrait_oracle_' + state;
     ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png?v=redesenho';
@@ -18743,21 +18726,19 @@ installFinalArt = function () {
   installBeforeGileadTextiles();
   const previous = npcSprite, textileFrames = new Map();
   npcSprite = function (name, frame, offset) {
-    const asset = name === 'oracle' ? 'canon_oracle_textile_2x' : gileadMilitaryArt[name];
-    if (!asset) return previous(name, frame, offset);
+    if (name !== 'oracle') return previous(name, frame, offset);
     const phase = npcIdlePhase(name, offset);
-    const key = asset + ':' + phase;
-    if (!textileFrames.has(key)) {
-      const detail = Art.cell(asset,phase,80,96,4);
+    if (!textileFrames.has(phase)) {
+      const detail = Art.cell('canon_oracle_textile_2x',phase,80,96,4);
       if (!detail) return previous(name, frame, offset);
       const logical = mkc(40,48), context = logical.getContext('2d');
       context.imageSmoothingEnabled = false;
       context.drawImage(detail,0,0,40,48);
       const pair = FA_pair(logical);
       attachSpriteDetail(pair,detail);
-      textileFrames.set(key,pair);
+      textileFrames.set(phase,pair);
     }
-    return textileFrames.get(key);
+    return textileFrames.get(phase);
   };
 };
 
