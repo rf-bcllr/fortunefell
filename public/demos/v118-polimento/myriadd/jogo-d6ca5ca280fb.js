@@ -18660,4 +18660,17 @@ function installV118() {
   document.body.appendChild(css);
 }
 
+// Canonical Gileád textiles. Reuse the oracle's expressions and four-frame idle.
+const preloadBeforeGileadTextiles = Art.preload;
+Art.preload = async function () {
+  for (const state of ['neutral', 'listening', 'reaction']) {
+    const name = 'portrait_oracle_' + state;
+    ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png';
+    ASSET_SPEC['exp_' + name] = {width:128,height:128,alpha:true,category:'portrait'};
+  }
+  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png';
+  ASSET_SPEC.exp_oracle_idle = {width:160,height:48,alpha:true,category:'sprite'};
+  return preloadBeforeGileadTextiles.call(this);
+};
+
 })();
