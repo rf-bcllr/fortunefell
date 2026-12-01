@@ -12213,6 +12213,7 @@ function arcanaGhost(card) {
   const r = card.getBoundingClientRect(), sr = stage.getBoundingClientRect();
   if (!r.width) return;
   const g = card.cloneNode(true); g.classList.remove('deal'); g.classList.add('arcana-ghost', 'on'); g.removeAttribute('id'); g.disabled = true; g.tabIndex = -1; g.setAttribute('aria-hidden', 'true');
+  if (card.closest('#dlg.speech')) g.classList.add('speech-dealt');
   Object.assign(g.style, { left: (r.left - sr.left) + 'px', top: (r.top - sr.top) + 'px', width: r.width + 'px', height: r.height + 'px', rotate: getComputedStyle(card).rotate });
   stage.appendChild(g); setTimeout(() => g.remove(), 420);
 }
@@ -18513,7 +18514,7 @@ function installV118() {
   css.id = 'v118-acabamento';
   const parchmentStyle = document.createElement('link');
   parchmentStyle.rel = 'stylesheet';
-  parchmentStyle.href = 'ui/chancelaria.css?v=hud-chanfros';
+  parchmentStyle.href = 'ui/chancelaria.css?v=glass';
   // The stylesheet must follow the v118 theme in cascade order.
   queueMicrotask(() => document.head.append(parchmentStyle));
   const items = $('menuItems');

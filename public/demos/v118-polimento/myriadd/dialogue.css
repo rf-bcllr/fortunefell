@@ -179,53 +179,68 @@
   max-height: var(--choices-max);
   overflow: auto;
   margin: 0 0 0 3px;
-  padding: 2px 8px 4px 1px;
+  padding: 6px 9px 6px 5px;
   scrollbar-width: thin;
   scrollbar-color: #b4844c #26182d;
   touch-action: pan-y;
   overscroll-behavior: contain;
   pointer-events: auto;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot {
-  --choice-gold: #bd8d54;
-  position: relative;
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) {
   width: 100%;
   display: flex;
-  gap: 8px;
-  background: linear-gradient(108deg,#f4dfbc,#e2c69f 64%) !important;
-  color: #412a3c;
-  border: 1px solid var(--choice-gold);
-  box-shadow: inset 0 0 0 2px #d8b68129, 0 1px 2px #150a1c91;
-  border-radius: 5px;
-  min-height: clamp(32px, var(--u) * 13, 41px);
+  gap: 9px;
+  align-items: center;
+  color: #fff0da;
+  background: linear-gradient(153deg,#583d56d1 0%,#291f38e6 58%,#191425ed 100%) !important;
+  border: 1px solid #a17e67;
+  box-shadow: inset 0 1px #f5dbc75f, inset 0 -1px #140b1f, 0 2px 4px #1b101b8a;
+  clip-path: polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+  border-radius: 0;
+  min-height: clamp(33px, var(--u) * 13, 45px);
   padding: 4px 12px 4px 8px;
   text-align: left;
-  transition: translate 140ms, color 140ms;
+  backdrop-filter: blur(3px);
+  transition: translate 140ms;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot .tc-name {
+#stage.arcana .arcana-ghost.speech-dealt { position: absolute; z-index: 11; }
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-name {
   color: inherit;
   font-weight: 500;
-  font-size: clamp(13px, var(--u) * 5.6, 18px);
+  font-size: clamp(14px, var(--u) * 5.7, 19px);
   overflow-wrap: anywhere;
-  line-height: 1.13;
+  line-height: 1.15;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot .tc-art {
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-art {
   flex: none;
   width: clamp(15px, var(--u) * 7, 24px);
   height: auto;
-  color: #895e43;
+  color: #e2b585;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) {
-  translate: 4px 0 !important;
-  background: linear-gradient(110deg,#3c243d,#291b34) !important;
-  color: #fff0d0;
-  box-shadow: inset 0 0 0 2px #ba8a585e, 0 2px 4px #120914a0;
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt):is(.on,:focus-visible) {
+  background: linear-gradient(132deg,#875661e8,#4d314df0 60%,#30233ef5) !important;
+  color: #fff5de;
+  border-color: #ffd68e;
+  box-shadow: inset 0 1px #ffecbbaa, inset 0 -1px #c18a4a, 0 2px 4px #170d1c;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) .tc-art { color: #edc37e; }
-#stage.arcana #dlg.speech #dlgChoices .tarot.deal { animation: speech-deal 245ms both cubic-bezier(.17,.7,.23,1); animation-delay: calc(min(var(--i,0), 5) * 55ms); }
+#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) { translate: 4px 0 !important; }
+#stage.arcana #dlg.speech #dlgChoices .tarot:focus-visible { outline: 2px solid #ffeec7; outline-offset: -4px; }
+#stage.arcana #dlg.speech #dlgChoices .tarot.deal {
+  animation: speech-deal 375ms both cubic-bezier(.18,.71,.24,1);
+  animation-delay: calc(min(var(--i,0), 7) * 70ms);
+  transform-origin: 21% center;
+}
 .speech-entering :is(.speech-paper,.speech-tarot) { animation: speech-bloom 185ms both ease-out; }
 @keyframes speech-bloom { from { opacity: 0; scale: .965; } to { opacity: 1; scale: 1; } }
-@keyframes speech-deal { from { opacity: 0; transform: translateX(-13px); } to { opacity: 1; transform: none; } }
+@keyframes speech-deal {
+  0% {
+    opacity: 0;
+    transform: perspective(650px) translate(-23px,12px) rotate(-5deg) rotateY(-34deg) scale(.94);
+  }
+  48% { opacity: 1; }
+  75% { transform: perspective(650px) translate(1px,-1px) rotate(.6deg) rotateY(4deg); }
+  100% { opacity: 1; transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   #stage.arcana #dlg.speech #dlgChoices .tarot.deal,
   .speech-entering :is(.speech-paper,.speech-tarot) { animation: none; transition: none; }
