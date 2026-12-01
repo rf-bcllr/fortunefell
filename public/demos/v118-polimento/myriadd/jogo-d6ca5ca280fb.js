@@ -3573,38 +3573,6 @@ const portalArch = k => memo('parch' + k, () => spr(44, 56, P => {
   ell(P, '#1a0f22', 22, 26, 13, 14); P('#1a0f22', 9, 26, 26, 30);
   for (let i = 0; i < 11; i++) { const t = Math.PI + i * Math.PI / 10; P('#f8c044', Math.round(22 + Math.cos(t) * 16), Math.round(24 + Math.sin(t) * 16), 2, 2); }
   P('#f8c044', 18, 0, 8, 8); P('#fff4b8', 20, 2, 3, 3); P('#b86a22', 23, 3, 3, 5); P('#b86a22', 6, 52, 2, 4); P('#f8c044', 0, 54, 12, 2); P('#f8c044', 32, 54, 12, 2);
-  // Regional masonry and joinery on the existing portal frame.
-  const trim = {
-    myriadd: ['#f8e5bd', '#b98238'], ehrein: ['#8193b0', '#343653'],
-    gilead: ['#c4adda', '#645070'], airgead: ['#e19d53', '#57323a'],
-    nemet: ['#e9cf99', '#7b9ba9'], fiodhor: ['#adc273', '#45533c'],
-    morgwang: ['#c3dcca', '#376679'],
-  }[k];
-  if (trim) {
-    const [light, dark] = trim;
-    for (const x of [2, 35]) {
-      P(dark, x + 1, 25, 6, 26);
-      if (k === 'ehrein' || k === 'gilead' || k === 'fiodhor') {
-        for (const y of [26, 34, 42]) {
-          P(light, x, y, 7, 2);
-          P(light, x + (k === 'ehrein' ? 2 : 4), y + 2, 2, k === 'gilead' ? 5 : 3);
-        }
-      } else {
-        P(light, x + 1, 25, 1, 25);
-        P(light, x + 5, 25, 1, 25);
-        for (const y of [27, 36, 45]) {
-          P(light, x + 2, y, 3, 2);
-          if (k === 'morgwang' || k === 'nemet') P(light, x + 3, y - 2, 2, 2);
-        }
-      }
-      P(dark, x - 1, 52, 8, 2);
-      P(light, x - 1, 54, 9, 1);
-    }
-    P(dark, 18, 0, 8, 7);
-    P(light, 20, 1, 4, 4);
-    P(dark, 21, 2, 2, 2);
-  }
-
 }));
 function drawPortal(x, cx, y0, y1, rw, t, dim = 0) {
   // Espiral de arco-íris: anéis coloridos que correm para dentro, com miolo branco.
@@ -8459,41 +8427,7 @@ kingdomPortal = function (x, o, k, closed, broken) {
   if (!img) return genericPortal26(x, o, k, closed, broken);
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
-  const accents = {
-    myriadd: ['#f7e7bf','#b6814b'], ehrein: ['#8597b4','#343851'],
-    gilead: ['#c6add9','#665277'], airgead: ['#ecab61','#63333b'],
-    nemet: ['#efcf92','#537d93'], fiodhor: ['#a7c773','#48654b'],
-    morgwang: ['#c6e0e2','#3e7082'],
-  }[k];
-  const decorated = accents && !brokenArt ? memo('canon-arch:' + k, () => {
-    const c = mkc(img.width, img.height), g = c.getContext('2d'), center = img.width >> 1;
-    g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'source-atop';
-    const [light, shade] = accents;
-    for (const dir of [-1, 1]) {
-      const left = center + dir * R(28);
-      for (const row of [58, 72, 86]) {
-        const y = Math.round(row * sy);
-        g.fillStyle = shade;
-        g.fillRect(left - 4, y, 9, 8);
-        g.fillStyle = light;
-        if (k === 'gilead' || k === 'fiodhor') {
-          g.fillRect(left - 3, y + 1, 6, 2);
-          g.fillRect(left, y + 3, 3, 2);
-          g.fillRect(left + 2, y + 5, 2, 2);
-        } else if (k === 'airgead' || k === 'ehrein') {
-          g.fillRect(left - 3, y + 1, 7, 1);
-          g.fillRect(left - 2, y + 4, 2, 2);
-          g.fillRect(left + 1, y + 4, 2, 2);
-        } else {
-          g.fillRect(left - 1, y + 1, 3, 5);
-          g.fillRect(left - 3, y + 3, 7, 1);
-        }
-      }
-    }
-    return c;
-  }) : img;
-  x.save(); x.imageSmoothingEnabled = false; x.drawImage(decorated, px - (img.width >> 1), fy);
+  x.save(); x.imageSmoothingEnabled = false; x.drawImage(img, px - (img.width >> 1), fy);
   if (brokenArt) {
     for (let i = 0; i < 6; i++) { const z = (G.tick * .016 + i * .2) % 1; x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[(i % 6) + 1]; x.fillRect(px - R(5) + (i * 7 % R(11)), Y(76) + Math.round(z * 12), 1, 1); }
     x.restore(); return true;
@@ -18668,9 +18602,9 @@ Art.preload = async function () {
     ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png?v=redesenho';
     ASSET_SPEC['exp_' + name] = {width:128,height:128,alpha:true,category:'portrait'};
   }
-  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=proporcoes';
+  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=sprite-novo';
   ASSET_SPEC.exp_oracle_idle = {width:160,height:48,alpha:true,category:'sprite'};
-  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=proporcoes';
+  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=sprite-novo';
   ASSET_SPEC.canon_oracle_textile_2x = {width:320,height:96,alpha:true,category:'sprite'};
   for (const kind of ['soldier','officer']) {
     const key = 'bridge_gilead_' + kind;
