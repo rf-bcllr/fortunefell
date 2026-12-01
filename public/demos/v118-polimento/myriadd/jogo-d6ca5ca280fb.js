@@ -6137,7 +6137,9 @@ function drawWorld(x) {
     x.filter='none';
     x.fillStyle='#000';
     x.fillRect(0,0,W,H);
-    x.drawImage(cottage,-c.x,-c.y,W,G.map.h*TS);
+    const tower = G.map.id === 'oracle_tower' && Art.get('oracle_tower_windows');
+    if (tower) drawOracleTowerVista(x, c);
+    x.drawImage(tower || cottage,-c.x,-c.y,W,G.map.h*TS);
     x.restore();
   }
   else{
@@ -14440,9 +14442,13 @@ function* introduceEhreinScales(scales){
   };
 }
 
+ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png';
+ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
 function drawSourceScenery(ctx,map,cam){
   if(map.outdoor&&map.id!=='eh'&&map.id!=='garden')return;
-  const column=map.outdoor ? null : Art.cell('realm_pilaster_2x',SIGN_K[FA_themeKingdom(map.theme)] ?? 0,56,172,4);
+  const kingdom = FA_themeKingdom(map.theme);
+  const totem = kingdom === 'iomadh' && Art.get('iomadh_totem_pilaster');
+  const column = map.outdoor ? null : totem || Art.cell('realm_pilaster_2x',SIGN_K[kingdom] ?? 0,56,172,4);
   const house=map.id==='eh' && Art.get('house_ehrein_a');
   const desk=map.id==='castle' && Art.get('chanceller_desk_2x');
   const garden=map.id==='garden';
@@ -16727,6 +16733,31 @@ const roomPlates = {
 };
 // Primeira linha visível das artes na escala lógica de 400×225.
 const roomArtTops={witchhut:70,workshop:85,vault:90,royal_bed:77,chancery_room:82,irlyn_room:86,oracle_tower:38};
+ART_PNG.oracle_tower_windows = 'terrenos/canone-gilead/torre-janelas.png';
+ASSET_SPEC.oracle_tower_windows = {width:800,height:448,alpha:true,category:'decoration'};
+let oracleVista;
+function drawOracleTowerVista(ctx, cam) {
+  oracleVista ??= finishBg(makeBackground('gilead'), 'gilead');
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  ctx.beginPath();
+  ctx.rect(96, 62, 22, 77);
+  ctx.rect(282, 62, 22, 77);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = false;
+  const scale = .56;
+  const horizon = 105;
+  for (const [index, layer] of oracleVista.entries()) {
+    const drift = quietWeather.matches ? 0 : G.tick * (layer.drift || 0);
+    const offset = Math.round((cam.x * layer.par + drift + index * 32) * scale);
+    const width = Math.ceil(layer.c.width * scale);
+    const left = -((offset % width + width) % width);
+    for (let x = left; x < 305; x += width) {
+      ctx.drawImage(layer.c, x, horizon - 150 * scale, width, Math.ceil(layer.c.height * scale));
+    }
+  }
+  ctx.restore();
+}
 const ROOM_SCREEN_TOP=48;
 // The vault's shallower composition needs its own screen position.
 const roomScreenTops={vault:76};
