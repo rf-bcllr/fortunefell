@@ -3573,6 +3573,38 @@ const portalArch = k => memo('parch' + k, () => spr(44, 56, P => {
   ell(P, '#1a0f22', 22, 26, 13, 14); P('#1a0f22', 9, 26, 26, 30);
   for (let i = 0; i < 11; i++) { const t = Math.PI + i * Math.PI / 10; P('#f8c044', Math.round(22 + Math.cos(t) * 16), Math.round(24 + Math.sin(t) * 16), 2, 2); }
   P('#f8c044', 18, 0, 8, 8); P('#fff4b8', 20, 2, 3, 3); P('#b86a22', 23, 3, 3, 5); P('#b86a22', 6, 52, 2, 4); P('#f8c044', 0, 54, 12, 2); P('#f8c044', 32, 54, 12, 2);
+  // Regional masonry and joinery on the existing portal frame.
+  const trim = {
+    myriadd: ['#f8e5bd', '#b98238'], ehrein: ['#8193b0', '#343653'],
+    gilead: ['#c4adda', '#645070'], airgead: ['#e19d53', '#57323a'],
+    nemet: ['#e9cf99', '#7b9ba9'], fiodhor: ['#adc273', '#45533c'],
+    morgwang: ['#c3dcca', '#376679'],
+  }[k];
+  if (trim) {
+    const [light, dark] = trim;
+    for (const x of [2, 35]) {
+      P(dark, x + 1, 25, 6, 26);
+      if (k === 'ehrein' || k === 'gilead' || k === 'fiodhor') {
+        for (const y of [26, 34, 42]) {
+          P(light, x, y, 7, 2);
+          P(light, x + (k === 'ehrein' ? 2 : 4), y + 2, 2, k === 'gilead' ? 5 : 3);
+        }
+      } else {
+        P(light, x + 1, 25, 1, 25);
+        P(light, x + 5, 25, 1, 25);
+        for (const y of [27, 36, 45]) {
+          P(light, x + 2, y, 3, 2);
+          if (k === 'morgwang' || k === 'nemet') P(light, x + 3, y - 2, 2, 2);
+        }
+      }
+      P(dark, x - 1, 52, 8, 2);
+      P(light, x - 1, 54, 9, 1);
+    }
+    P(dark, 18, 0, 8, 7);
+    P(light, 20, 1, 4, 4);
+    P(dark, 21, 2, 2, 2);
+  }
+
 }));
 function drawPortal(x, cx, y0, y1, rw, t, dim = 0) {
   // Espiral de arco-íris: anéis coloridos que correm para dentro, com miolo branco.
