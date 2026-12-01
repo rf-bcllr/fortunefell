@@ -18665,12 +18665,34 @@ const preloadBeforeGileadTextiles = Art.preload;
 Art.preload = async function () {
   for (const state of ['neutral', 'listening', 'reaction']) {
     const name = 'portrait_oracle_' + state;
-    ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png';
+    ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png?v=redesenho';
     ASSET_SPEC['exp_' + name] = {width:128,height:128,alpha:true,category:'portrait'};
   }
-  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png';
+  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=redesenho';
   ASSET_SPEC.exp_oracle_idle = {width:160,height:48,alpha:true,category:'sprite'};
+  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=redesenho';
+  ASSET_SPEC.canon_oracle_textile_2x = {width:320,height:96,alpha:true,category:'sprite'};
   return preloadBeforeGileadTextiles.call(this);
+};
+
+const installBeforeGileadTextiles = installFinalArt;
+installFinalArt = function () {
+  installBeforeGileadTextiles();
+  const previous = npcSprite, oracleFrames = [];
+  npcSprite = function (name, frame, offset) {
+    if (name !== 'oracle') return previous(name, frame, offset);
+    const phase = npcIdlePhase(name, offset);
+    if (!oracleFrames[phase]) {
+      const detail = Art.cell('canon_oracle_textile_2x',phase,80,96,4);
+      if (!detail) return previous(name, frame, offset);
+      const logical = mkc(40,48), context = logical.getContext('2d');
+      context.imageSmoothingEnabled = false;
+      context.drawImage(detail,0,0,40,48);
+      oracleFrames[phase] = FA_pair(logical);
+      attachSpriteDetail(oracleFrames[phase],detail);
+    }
+    return oracleFrames[phase];
+  };
 };
 
 })();
