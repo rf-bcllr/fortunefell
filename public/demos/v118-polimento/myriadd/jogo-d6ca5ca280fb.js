@@ -14491,7 +14491,7 @@ for (const [kind,file,height] of [['wall','parede',64],['standard','pedestal',84
 ART_PNG.gilead_chronicle_tablet = 'terrenos/canone-gilead/tabua-cronica.png';
 ASSET_SPEC.gilead_chronicle_tablet = {width:32,height:32,alpha:true,category:'decoration'};
 
-ART_PNG.iomadh_shrine_seals = 'terrenos/canone-iomadh/selos-do-santuario.png?v=relevo';
+ART_PNG.iomadh_shrine_seals = 'terrenos/canone-iomadh/selos-do-santuario.png?v=compactos-redesenhados';
 ASSET_SPEC.iomadh_shrine_seals = {width:360,height:72,alpha:true,category:'decoration'};
 ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=redesenhado';
 ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
