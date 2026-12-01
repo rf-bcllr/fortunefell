@@ -18603,9 +18603,9 @@ Art.preload = async function () {
     ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png?v=redesenho';
     ASSET_SPEC['exp_' + name] = {width:128,height:128,alpha:true,category:'portrait'};
   }
-  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=sprite-padrao';
+  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=vestido-redesenhado';
   ASSET_SPEC.exp_oracle_idle = {width:160,height:48,alpha:true,category:'sprite'};
-  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=sprite-padrao';
+  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=vestido-redesenhado';
   ASSET_SPEC.canon_oracle_textile_2x = {width:320,height:96,alpha:true,category:'sprite'};
   for (const kind of ['soldier','officer']) {
     const key = 'bridge_gilead_' + kind;
