@@ -3125,8 +3125,8 @@ function drawIomadhTotemSeal(ctx, gate, solid) {
   if (!gate.totemSeal) return false;
   const art = Art.get('iomadh_shrine_seals');
   if (!art) return false;
-  const size = TS + 5;
-  const rimOverlap = 3;
+  const size = TS + 3;
+  const rimOverlap = Math.ceil((size - TS) / 2);
   const left = Math.round(gate.x - G.cam.x - size / 2);
   const top = Math.round(solid.y - G.cam.y);
   const visible = Math.round(solid.h);
