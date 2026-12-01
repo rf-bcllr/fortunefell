@@ -3125,23 +3125,25 @@ function drawIomadhTotemSeal(ctx, gate, solid) {
   if (!gate.totemSeal) return false;
   const art = Art.get('iomadh_shrine_seals');
   if (!art) return false;
-  const width = TS + 4;
-  const left = Math.round(gate.x - G.cam.x - width / 2);
+  const size = TS + 5;
+  const rimOverlap = 3;
+  const left = Math.round(gate.x - G.cam.x - size / 2);
   const top = Math.round(solid.y - G.cam.y);
   const visible = Math.round(solid.h);
   const moduleHeight = TS;
+  const cell = art.naturalHeight;
   const lifted = gate.h * moduleHeight - visible;
 
   // The entire stack moves within the doorway, so masks keep their seams as it rises.
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.beginPath();
-  ctx.rect(left, top, width, visible);
+  ctx.rect(left, top, size, visible);
   ctx.clip();
-  for (let row = Math.floor(lifted / moduleHeight); row < gate.h; row++) {
+  for (let row = Math.max(0, Math.floor((lifted - rimOverlap) / moduleHeight)); row < gate.h; row++) {
     const face = row % 5;
-    ctx.drawImage(art, face * 32, 0, 32, 32,
-      left, top + row * moduleHeight - lifted, width, moduleHeight);
+    ctx.drawImage(art, face * cell, 0, cell, cell,
+      left, top + row * moduleHeight - lifted - rimOverlap, size, size);
   }
   ctx.restore();
   return true;
@@ -6279,7 +6281,7 @@ function render() {
   // A classe restaura a mira automaticamente ao retornar a uma dungeon.
   $('stage').classList.toggle('peaceful', G.state !== 'play' || !combatMap(G.map));
   const inMap = !!G.map && !G.paint && (G.state === 'play' || G.state === 'paused');
-  const density=G.paint?.density ?? (G.paint?.highResolution?4:inMap?2:1);
+  const density=G.paint?.density ?? (G.paint?.highResolution?4:inMap?(G.map.id === 'id' && VIEW.s * (window.devicePixelRatio || 1) >= 3 ? 3 : 2):1);
   if(canvas.width!==W*density||canvas.height!==H*density){canvas.width=W*density;canvas.height=H*density;}
   const x = ctx;
   x.imageSmoothingEnabled = false;
@@ -14489,8 +14491,8 @@ for (const [kind,file,height] of [['wall','parede',64],['standard','pedestal',84
 ART_PNG.gilead_chronicle_tablet = 'terrenos/canone-gilead/tabua-cronica.png';
 ASSET_SPEC.gilead_chronicle_tablet = {width:32,height:32,alpha:true,category:'decoration'};
 
-ART_PNG.iomadh_shrine_seals = 'terrenos/canone-iomadh/selos-do-santuario.png';
-ASSET_SPEC.iomadh_shrine_seals = {width:160,height:32,alpha:true,category:'decoration'};
+ART_PNG.iomadh_shrine_seals = 'terrenos/canone-iomadh/selos-do-santuario.png?v=relevo';
+ASSET_SPEC.iomadh_shrine_seals = {width:360,height:72,alpha:true,category:'decoration'};
 ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=redesenhado';
 ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
 function drawSourceScenery(ctx,map,cam){
