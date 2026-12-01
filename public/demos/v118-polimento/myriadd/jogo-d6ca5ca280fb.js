@@ -8467,7 +8467,9 @@ kingdomPortal = function (x, o, k, closed, broken) {
   if (!img) return genericPortal26(x, o, k, closed, broken);
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
-  x.save(); x.imageSmoothingEnabled = false; x.drawImage(img, px - (img.width >> 1), fy);
+  const detail = !brokenArt && k === 'gilead' && Art.get('canon_gilead_portal_2x');
+  x.save(); x.imageSmoothingEnabled = false;
+  x.drawImage(detail || img, px - (img.width >> 1), fy, img.width, img.height);
   if (brokenArt) {
     for (let i = 0; i < 6; i++) { const z = (G.tick * .016 + i * .2) % 1; x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[(i % 6) + 1]; x.fillRect(px - R(5) + (i * 7 % R(11)), Y(76) + Math.round(z * 12), 1, 1); }
     x.restore(); return true;
@@ -8480,7 +8482,7 @@ kingdomPortal = function (x, o, k, closed, broken) {
     x.restore();
   } else { // selo mágico: a ponte está fechada por ordem real (no lugar das tábuas)
     const t = G.tick, top = Y(28), rw = R(20), cy = Math.round((top + rw + py) / 2), K = KB.myriadd;
-    x.save(); archPath(x, px, top, py - 2, rw); x.clip();
+    x.save(); archPath(x, px, top, detail ? py : py - 2, rw); x.clip();
     x.fillStyle = '#1a1030'; x.fillRect(px - rw - 1, top - 1, rw * 2 + 2, py - top + 2);
     x.globalCompositeOperation = 'lighter';
     const span = py - top;
@@ -18707,8 +18709,18 @@ function installV118() {
 }
 
 // Canonical Gileád textiles. Reuse the oracle's expressions and four-frame idle.
+const gileadMilitaryArt = {
+  army_gilead_soldier_f: 'guarda-gilead-2x',
+  gilead_officer_veteran: 'veterana-gilead-2x',
+};
 const preloadBeforeGileadTextiles = Art.preload;
 Art.preload = async function () {
+  for (const file of Object.values(gileadMilitaryArt)) {
+    ART_PNG[file] = 'terrenos/canone-gilead/' + file + '.png';
+    ASSET_SPEC[file] = {width:320,height:96,alpha:true,category:'sprite'};
+  }
+  ART_PNG.canon_gilead_portal_2x = 'terrenos/canone-gilead/portal-gilead-2x.png';
+  ASSET_SPEC.canon_gilead_portal_2x = {width:264,height:286,alpha:true,category:'decoration'};
   for (const state of ['neutral', 'listening', 'reaction']) {
     const name = 'portrait_oracle_' + state;
     ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png?v=redesenho';
@@ -18726,19 +18738,21 @@ installFinalArt = function () {
   installBeforeGileadTextiles();
   const previous = npcSprite, textileFrames = new Map();
   npcSprite = function (name, frame, offset) {
-    if (name !== 'oracle') return previous(name, frame, offset);
+    const asset = name === 'oracle' ? 'canon_oracle_textile_2x' : gileadMilitaryArt[name];
+    if (!asset) return previous(name, frame, offset);
     const phase = npcIdlePhase(name, offset);
-    if (!textileFrames.has(phase)) {
-      const detail = Art.cell('canon_oracle_textile_2x',phase,80,96,4);
+    const key = asset + ':' + phase;
+    if (!textileFrames.has(key)) {
+      const detail = Art.cell(asset,phase,80,96,4);
       if (!detail) return previous(name, frame, offset);
       const logical = mkc(40,48), context = logical.getContext('2d');
       context.imageSmoothingEnabled = false;
       context.drawImage(detail,0,0,40,48);
       const pair = FA_pair(logical);
       attachSpriteDetail(pair,detail);
-      textileFrames.set(phase,pair);
+      textileFrames.set(key,pair);
     }
-    return textileFrames.get(phase);
+    return textileFrames.get(key);
   };
 };
 
