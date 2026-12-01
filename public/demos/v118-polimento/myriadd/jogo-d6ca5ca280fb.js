@@ -8459,7 +8459,41 @@ kingdomPortal = function (x, o, k, closed, broken) {
   if (!img) return genericPortal26(x, o, k, closed, broken);
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
-  x.save(); x.imageSmoothingEnabled = false; x.drawImage(img, px - (img.width >> 1), fy);
+  const accents = {
+    myriadd: ['#f7e7bf','#b6814b'], ehrein: ['#8597b4','#343851'],
+    gilead: ['#c6add9','#665277'], airgead: ['#ecab61','#63333b'],
+    nemet: ['#efcf92','#537d93'], fiodhor: ['#a7c773','#48654b'],
+    morgwang: ['#c6e0e2','#3e7082'],
+  }[k];
+  const decorated = accents && !brokenArt ? memo('canon-arch:' + k, () => {
+    const c = mkc(img.width, img.height), g = c.getContext('2d'), center = img.width >> 1;
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    const [light, shade] = accents;
+    for (const dir of [-1, 1]) {
+      const left = center + dir * R(28);
+      for (const row of [58, 72, 86]) {
+        const y = Math.round(row * sy);
+        g.fillStyle = shade;
+        g.fillRect(left - 4, y, 9, 8);
+        g.fillStyle = light;
+        if (k === 'gilead' || k === 'fiodhor') {
+          g.fillRect(left - 3, y + 1, 6, 2);
+          g.fillRect(left, y + 3, 3, 2);
+          g.fillRect(left + 2, y + 5, 2, 2);
+        } else if (k === 'airgead' || k === 'ehrein') {
+          g.fillRect(left - 3, y + 1, 7, 1);
+          g.fillRect(left - 2, y + 4, 2, 2);
+          g.fillRect(left + 1, y + 4, 2, 2);
+        } else {
+          g.fillRect(left - 1, y + 1, 3, 5);
+          g.fillRect(left - 3, y + 3, 7, 1);
+        }
+      }
+    }
+    return c;
+  }) : img;
+  x.save(); x.imageSmoothingEnabled = false; x.drawImage(decorated, px - (img.width >> 1), fy);
   if (brokenArt) {
     for (let i = 0; i < 6; i++) { const z = (G.tick * .016 + i * .2) % 1; x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[(i % 6) + 1]; x.fillRect(px - R(5) + (i * 7 % R(11)), Y(76) + Math.round(z * 12), 1, 1); }
     x.restore(); return true;

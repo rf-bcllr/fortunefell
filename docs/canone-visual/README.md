@@ -15,7 +15,7 @@ Transcrição de direção artística das pranchas enviadas pelo autor. As image
 
 ## Primeira auditoria
 
-- **Portões das pontes.** Mirante, cabeceiras e portas de ponte reutilizam `portalArch(k)`. O portão-base tinha a mesma alvenaria e o mesmo ornamento dourado em todos os reinos. A revisão inicial modifica a cantaria e os encaixes regionais dentro do sprite existente de 44 × 56. Conservar a abertura de passagem, o pé do sprite e os efeitos e estados da ponte.
+- **Portões das pontes.** O Mirante usa as molduras `portal_<reino>` de 132 × 143, com `portalArch(k)` de 44 × 56 como alternativa. A revisão inicial integra detalhes regionais nas laterais das molduras existentes e adapta os encaixes na alternativa. Conservar a abertura de passagem, o pé do sprite e os efeitos e estados da ponte.
 - **Militares do Mirante.** Os IDs `army_<reino>_soldier_<variante>` e `army_<reino>_mage_<variante>` também podem ser usados como guardas em outros mapas. Mapear cada ocorrência antes de substituir. Conservar pose, escala, contorno e sequência de idle. Há variantes documentadas de 30 × 40 e uma exceção de Éhrein com quatro quadros de 40 × 48.
 - **Seyrín.** A Torre usa `exp_oracle_idle` (quatro quadros 40 × 48) e os retratos `exp_portrait_oracle_{neutral,listening,reaction}` (128 × 128). Aplicar motivos escalonados, tramas geométricas, faixas de tecido e dourado envelhecido nas vestes já existentes. Preservar rosto, cabelo, poses, capuz e leitura da ampulheta. A arquitetura lavanda da Torre já é um ponto de continuidade.
 - **Colunas de Iomadh.** Manter a estrutura e as dimensões. Identificar as cabeças e a ordem dos povos com a referência 04 antes de atribuir uma representação a cada figura.
