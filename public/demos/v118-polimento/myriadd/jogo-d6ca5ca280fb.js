@@ -17864,8 +17864,7 @@ function installV118() {
       <stop offset="0" class="paper-light"/><stop offset="1" class="paper-shade"/>
     </linearGradient></defs>
     <path class="paper" style="--paper-fill:url(#speech-parchment)"/><path class="shine"/>
-    <path class="paper-flourish" d="M286 46l2 4-2 4-2-4z"/>
-    <path class="speech-accent" d="M274 6l1-12m6 14l6-10m0 15l9-6"/>
+    <path class="speech-accent" d="M284 8l5-11m2 17l10-8m-5 14l10-3"/>
   </svg><span class="speech-question" aria-hidden="true"><i>✧</i></span>`;
   const name = $('dlgName');
   const body = $('dlgBody');
@@ -17882,15 +17881,15 @@ function installV118() {
     lastOutline = key;
     const length = 28 * 100 / Math.max(80, height);
     const tip = tone === 'shout' ? clamp(target, 64, 229) : clamp(target, 44, 251);
-    const top = side === 'below' ? `H${tip - 6} Q${tip - 2} 3 ${tip + 1} ${-length} Q${tip + 4} -4 ${tip + 7} 0` : '';
-    const bottom = side === 'above' ? `H${tip + 7} Q${tip + 3} 103 ${tip + 1} ${100 + length} Q${tip - 4} 109 ${tip - 8} 100` : '';
+    const top = side === 'below' ? `H${tip - 8} L${tip + 1} ${-length} L${tip + 7} 0` : '';
+    const bottom = side === 'above' ? `H${tip + 7} L${tip + 1} ${100 + length} L${tip - 8} 100` : '';
     let shape;
     if (tone === 'shout') {
-      shape = `M0 15 Q29 32 26 -3 Q41 7 55 0 ${top} H239 Q255 0 267 -9 Q266 21 299 14 Q274 33 300 47 Q280 56 295 71 Q282 76 297 96 Q271 84 265 108 Q254 100 239 100 ${bottom} H50 Q29 99 21 108 Q25 88 0 91 Q23 73 0 64 Q18 54 0 45 Q20 29 0 15Z`;
+      shape = `M0 18 L18 21 L31 -7 L46 0 ${top} H248 L269 -8 L268 13 L300 22 L284 40 L300 53 L284 64 L300 82 L269 87 L272 108 L247 100 ${bottom} H49 L28 108 L19 81 L0 85 L9 63 L0 51 L9 37 Z`;
     } else if (tone === 'surprise') {
-      shape = `M0 22 Q8 15 18 6 Q25 0 36 0 ${top} H255 Q263 0 271 8 L291 29 Q299 38 299 47 V59 Q299 69 293 76 L276 94 Q269 100 256 100 ${bottom} H33 Q24 100 17 94 L0 79Z`;
+      shape = `M0 24 L22 0 ${top} H244 L270 8 L300 34 V66 L270 92 L244 100 ${bottom} H22 L0 76 Z`;
     } else {
-      shape = `M0 0 ${top} H286 L297 10 Q300 14 300 20 V80 Q300 86 297 90 L286 100 ${bottom} H0Z`;
+      shape = `M0 13 L10 0 ${top} H285 L300 19 V81 L285 100 ${bottom} H10 L0 87 Z`;
     }
     outline.setAttribute('d', shape);
     engraving.setAttribute('d', shape);
@@ -18514,7 +18513,7 @@ function installV118() {
   css.id = 'v118-acabamento';
   const parchmentStyle = document.createElement('link');
   parchmentStyle.rel = 'stylesheet';
-  parchmentStyle.href = 'ui/chancelaria.css';
+  parchmentStyle.href = 'ui/chancelaria.css?v=hud-chanfros';
   // The stylesheet must follow the v118 theme in cascade order.
   queueMicrotask(() => document.head.append(parchmentStyle));
   const items = $('menuItems');

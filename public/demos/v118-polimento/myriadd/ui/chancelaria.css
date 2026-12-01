@@ -1,4 +1,4 @@
-@import url("hud.css");
+@import url("hud.css?v=chanfros");
 #menu.chancery, #menu.letterView {
   --paper: url("papel.png");
   --ink: #332016;

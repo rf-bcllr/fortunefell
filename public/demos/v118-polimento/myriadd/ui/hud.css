@@ -6,34 +6,47 @@
   --hud-paper:#fff0d7;
   --hud-inset:clamp(7px, calc(var(--u)*6), 18px);
 }
-#stage.arcana #arcanaHud .hearts, #stage.arcana #gold {
-  top:var(--hud-inset);
-  border-radius:0;
-  background:var(--hud-night) !important;
-  box-shadow:inset 0 1px var(--hud-gilt), inset 0 -2px #5d3d39, 0 2px 0 #140e192b !important;
+/* Shared metalwork under the two counters. The content remains the silhouette. */
+#stage.arcana #arcanaHud .hearts,
+#stage.arcana #gold.ui {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  top: var(--hud-inset);
+  isolation: isolate;
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 2) calc(var(--u) * 2.75);
 }
-#stage.arcana #arcanaHud .hearts {
-  left:var(--hud-inset);
-  padding:calc(var(--u)*2.2) calc(var(--u)*5);
-  gap:calc(var(--u)*1.8);
+#stage.arcana #arcanaHud .hearts { left: var(--hud-inset); gap: calc(var(--u) * 2); }
+#stage.arcana #arcanaHud .hearts .gi {
+  filter: drop-shadow(0 1px 0 #221329) drop-shadow(0 1px 2px #221329c9);
 }
-#stage.arcana #gold { right:var(--hud-inset); }
-#stage.arcana #arcanaHud .hearts::before,
-#stage.arcana #gold::after {
-  content:"";
-  position:absolute;
-  bottom:-1px;
-  width:calc(var(--u)*2.4);
-  height:calc(var(--u)*2.4);
-  background:var(--hud-gilt);
-  rotate:45deg;
-}
-#stage.arcana #arcanaHud .hearts::before {left:0}
-#stage.arcana #gold::after {right:0}
 #stage.arcana #arcanaHud .hearts .gi.empty {
-  fill:#302333;
-  stroke:#a98583;
-  opacity:1;
+  fill: #27192f;
+  stroke: #c0a385;
+  opacity: 1;
+}
+#stage.arcana #gold.ui {
+  right: var(--hud-inset);
+  display: flex;
+  gap: calc(var(--u) * 3.25);
+  text-shadow: 1px 1px #1a1024, -1px -1px #1a1024, 0 2px 2px #1a1024;
+}
+#stage.arcana #gold.ui i .gi {
+  filter: drop-shadow(0 1px 0 #25152a) drop-shadow(0 -1px 0 #25152a);
+}
+#stage.arcana #gold.ui::before,
+#stage.arcana #arcanaHud .hearts::before { display: none; }
+#stage.arcana #gold.ui::after,
+#stage.arcana #arcanaHud .hearts::after {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--u) * 1.1);
+  background: linear-gradient(180deg, #f0cc85 42%, #5e3c32 60%);
+  clip-path: polygon(0 50%, 5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%);
+  pointer-events: none;
 }
 #stage.arcana #obj {
   top:calc(var(--hud-inset) + var(--u)*15.5);
