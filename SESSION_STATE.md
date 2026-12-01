@@ -20,3 +20,7 @@ Na última ponte, tentar atravessar com uma ressonância agora abre uma fala de 
 ## Validação dos penhascos
 
 O teste anterior posicionava Idhrí na cabeceira. A fala acrescentada para esse estado foi retirada. Em tools/qa/bridge_jumps.py, Idhrí começa no piso de aproximação e corre e salta pela física normal. Quatro pontos de impulso por reino, incluindo salto tardio. Com apenas o poder do outro reino, a subida máxima medida foi 50 px para desníveis de 112 px (Gileád) e 144 px (Iomadh). Nenhuma aterrissagem no penhasco. O teste separado da interação final continua cobrindo as duas ordens. Ainda falta atravessar os puzzles com disparos e concluir os percursos contínuos.
+
+## Retomada pelo menu
+
+O save agora registra a última ressonância selecionada. Com Ouro equipado, Q restaura a escolha anterior após fechar e reabrir o jogo. Saves anteriores usam a ressonância equipada ou a última adquirida como fallback. tools/qa/resume_routes.py prepara as duas ordens, aciona o salvamento ao entrar no Mirante e recarrega a página. Quatro casos em Chromium verificaram Continuar, mapa, ordem, poderes, Ouro, destino no objetivo e alternância por Q. Ainda falta uma travessia contínua dos puzzles desde os santuários.

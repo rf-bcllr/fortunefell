@@ -2562,7 +2562,7 @@ function artTerrainLayer(m) { // Terreno ao ar livre feito com as peças do tile
 // Fortune Fell · núcleo: estado, entrada, colisão, áudio, roteiros, interface.
 const $ = id => document.getElementById(id);
 const G = {
-  state: 'title', lang: 'pt', flags: {}, rings: [], res: 'gold', gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0,
+  state: 'title', lang: 'pt', flags: {}, rings: [], res: 'gold', lastRing: null, gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0,
   map: null, mapC: null, bg: null, ents: [], solids: [], reveals: [], fx: [], goldFlights: [], heartBreaks: [], cam: { x: 0, y: 0 }, player: null, frozen: null, cp: null,
   fade: 0, fadeTo: 0, fadeSp: 0, shake: 0, tick: 0, playFrames: 0, paint: null, lock: false, near: null, signText: null, opts: { sound: true, shake: true, assist: false },
   route: { first: null }, deaths: 0, quests: {},
@@ -5843,7 +5843,7 @@ function showZone(t) { showPlace(t); }
 
 /* ---------- SALVAMENTO ---------- */
 function saveGame() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ visualLayoutVersion: 5, flags: G.flags, rings: G.rings, res: G.res, gold: G.gold, maxHp: G.maxHp, up: G.up, route: G.route, cp: G.cp, playFrames: G.playFrames, deaths: G.deaths, picked: G.picked, quests: G.quests })); } catch (e) { /* armazenamento indisponível */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ visualLayoutVersion: 5, flags: G.flags, rings: G.rings, res: G.res, lastRing: G.lastRing, gold: G.gold, maxHp: G.maxHp, up: G.up, route: G.route, cp: G.cp, playFrames: G.playFrames, deaths: G.deaths, picked: G.picked, quests: G.quests })); } catch (e) { /* armazenamento indisponível */ }
 }
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* sem efeito */ } }
@@ -5854,7 +5854,7 @@ function resetRun() {
   G.prologue = false; $('stage').classList.remove('prologue');
   _capT = 0; $('caption').hidden = true;
   Script.gen = null; Script.wait = null; Script.queue = []; Dlg.close(); G.lock = false; G.fadeTo = G.fade; G.paintMotes = null; G.flash = 0; G.skippable = false; G.skip = false; $('skip').hidden = true;
-  Object.assign(G, { flags: {}, rings: [], res: 'gold', gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0, route: { first: null }, quests: {}, cp: null, playFrames: 0, deaths: 0, dead: false, paint: null, overlay: null, camFocus: null });
+  Object.assign(G, { flags: {}, rings: [], res: 'gold', lastRing: null, gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0, route: { first: null }, quests: {}, cp: null, playFrames: 0, deaths: 0, dead: false, paint: null, overlay: null, camFocus: null });
 }
 
 /* ---------- MENUS ---------- */
@@ -5882,6 +5882,7 @@ function startNew() {
 }
 function continueRun(sv) {
   hideTitle(); resetRun(); Object.assign(G, sv); Snd.unlock();
+  if (!G.rings.includes(G.lastRing)) G.lastRing = G.rings.includes(G.res) ? G.res : G.rings[G.rings.length - 1] || null;
   if (G.flags.petition) applyMyriaddPetition(Number(G.flags.petition));
   // Saves antigos podem conter o ângulo fixo de pêndulos do Santuário.
   for (const key of Object.keys(G.flags)) {
