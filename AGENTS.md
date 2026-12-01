@@ -21,3 +21,7 @@ O jogo original ainda não foi importado. Não recrie uma demo substituta nem tr
 Portal: python -m unittest discover -s tests -v; node --check public/app.js; python tools/build_portal.py.
 
 Use o venv /workspace/dev-tools/forge-venv quando precisar das ferramentas Python do Agent Sprite Forge neste ambiente. Não gere arte ou vídeo apenas para testar instalação.
+
+## Redesenho de sprites
+
+Solicitações de mudança visual em sprites exigem redesenhar o sprite inteiro e entregar a folha completa. O autor não aceita sobreposições, remendos por cima da arte anterior ou grafismos aplicados em tempo de execução como substituto de um redesenho. Use a folha em uso como referência de estilo, contorno, proporção, resolução, densidade de pixels, registro dos pés e animação. Confira o novo desenho em jogo na escala real, junto de Idhrí ou de um NPC equivalente.
