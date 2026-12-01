@@ -25,3 +25,5 @@ Use o venv /workspace/dev-tools/forge-venv quando precisar das ferramentas Pytho
 ## Redesenho de sprites
 
 Solicitações de mudança visual em sprites exigem redesenhar o sprite inteiro e entregar a folha completa. O autor não aceita sobreposições, remendos por cima da arte anterior ou grafismos aplicados em tempo de execução como substituto de um redesenho. Use a folha em uso como referência de estilo, contorno, proporção, resolução, densidade de pixels, registro dos pés e animação. Confira o novo desenho em jogo na escala real, junto de Idhrí ou de um NPC equivalente.
+
+A regra de redesenho integral também vale para objetos de cenário e mudanças de paleta. Aplique as novas cores na criação da arte inteira. Use scripts para o preparo técnico do arquivo, como recorte, escala, registro e exportação do canal alfa.

@@ -14463,7 +14463,7 @@ for (const [kind,file,height] of [['wall','parede',64],['standard','pedestal',84
 ART_PNG.gilead_chronicle_tablet = 'terrenos/canone-gilead/tabua-cronica.png';
 ASSET_SPEC.gilead_chronicle_tablet = {width:32,height:32,alpha:true,category:'decoration'};
 
-ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=terracota';
+ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=redesenhado';
 ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
 function drawSourceScenery(ctx,map,cam){
   if(map.outdoor&&map.id!=='eh'&&map.id!=='garden')return;
