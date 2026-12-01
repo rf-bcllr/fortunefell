@@ -16,3 +16,7 @@ A revisão anterior dos balões, escolhas e coluna de Iomadh está na base. Suas
 ## Segundo checkpoint — cabeceiras
 
 Na última ponte, tentar atravessar com uma ressonância agora abre uma fala de Idhrí indicando o santuário que falta. A travessia exige Tempo e Percepção. No resumo do personagem, o contador identifica ressonâncias em PT/EN. Em Chromium, tools/qa/bridge_routes.py exerceu a interação da entidade nas duas ordens, confirmou o texto no balão e a entrada em Éhrein com os dois poderes. Os quatro casos começam com estado preparado na cabeceira. O trajeto contínuo e o carregamento entre reinos continuam pendentes.
+
+## Validação dos penhascos
+
+O teste anterior posicionava Idhrí na cabeceira. A fala acrescentada para esse estado foi retirada. Em tools/qa/bridge_jumps.py, Idhrí começa no piso de aproximação e corre e salta pela física normal. Quatro pontos de impulso por reino, incluindo salto tardio. Com apenas o poder do outro reino, a subida máxima medida foi 50 px para desníveis de 112 px (Gileád) e 144 px (Iomadh). Nenhuma aterrissagem no penhasco. O teste separado da interação final continua cobrindo as duas ordens. Ainda falta atravessar os puzzles com disparos e concluir os percursos contínuos.

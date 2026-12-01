@@ -22,8 +22,5 @@ with sync_playwright() as pw:
             if unlocked:
                 page.wait_for_function("__ff.G.map.id==='eh' && __ff.G.flags.crossed",timeout=30000)
             else:
-                page.wait_for_function("__ff.Dlg.active")
-                page.keyboard.press('e')
-                page.wait_for_function("name=>document.querySelector('#dlg').innerText.includes(name)",arg=name)
                 assert page.evaluate("!__ff.G.flags.crossed")
-            print(first, 'crossed' if unlocked else 'guidance OK')
+            print(first, 'crossed' if unlocked else 'crossing blocked')

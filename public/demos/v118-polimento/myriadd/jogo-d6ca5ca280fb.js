@@ -4358,12 +4358,7 @@ const Story = {
   headUse(e) {
     if(!brokenBridge()) return Story.headAuto(e);
     if (flag('cut_' + e.k)) return run(say('idhri', 'Não há mais nada aqui. Preciso voltar a Myriadd e seguir pelo outro lado.', 'There is nothing left here. I must return to Myriadd and go around the other way.'));
-    if (!G.rings.includes('tempo') || !G.rings.includes('perc')) {
-      const needsTime = !G.rings.includes('tempo');
-      return run(say('idhri',
-        needsTime ? 'Ainda preciso levar Myrdhórin ao Santuário de Gileád.' : 'Ainda preciso levar Myrdhórin ao Santuário de Iomadh.',
-        needsTime ? 'I still need to take Myrdhórin to the Shrine of Gileád.' : 'I still need to take Myrdhórin to the Shrine of Iomadh.'));
-    }
+    if (!G.rings.includes('tempo') || !G.rings.includes('perc')) return;
     setFlag('crossed');
     travel('eh', 'bridge');
   },
