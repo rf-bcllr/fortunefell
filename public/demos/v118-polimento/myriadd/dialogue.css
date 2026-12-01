@@ -1,5 +1,5 @@
 #stage.arcana #dlg.speech:not(.narr) {
-  --ink: #342238;
+  --speech-ink: #342238;
   --portrait-width: clamp(94px, var(--u) * 40, 152px);
   inset: 0 auto auto 0;
   position: absolute;
@@ -73,17 +73,17 @@
   stroke-linejoin: bevel;
   vector-effect: non-scaling-stroke;
 }
-.speech-shape .paper-light { stop-color: #fbebd0; }
-.speech-shape .paper-shade { stop-color: #dfbd91; }
+.speech-shape .paper-light { stop-color: #fff1d7; }
+.speech-shape .paper-shade { stop-color: #e8c79b; }
 .speech-shape .shine {
   fill: none;
-  stroke: #ad8050;
+  stroke: #b58a58;
   stroke-width: 1.2px;
   stroke-linejoin: bevel;
   opacity: .8;
   vector-effect: non-scaling-stroke;
   transform-origin: 50% 50%;
-  scale: .984 .926;
+  scale: .978 .884;
 }
 .speech[data-tone="shout"] .paper-light { stop-color: #fae3c0; }
 .speech[data-tone="shout"] .paper-shade { stop-color: #e6bd93; }
@@ -99,7 +99,7 @@
 
 #stage.arcana #dlg.speech #dlgText {
   display: grid;
-  color: var(--ink);
+  color: var(--speech-ink);
   font: 500 clamp(19px, var(--u) * 7.8, 31px)/1.36 "Trebuchet MS", system-ui, sans-serif;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -187,44 +187,29 @@
   pointer-events: auto;
 }
 #stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) {
-  width: 100%;
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  color: #fff0da;
-  background: linear-gradient(153deg,#583d56d1 0%,#291f38e6 58%,#191425ed 100%) !important;
-  border: 1px solid #a17e67;
-  box-shadow: inset 0 1px #f5dbc75f, inset 0 -1px #140b1f, 0 2px 4px #1b101b8a;
-  clip-path: polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
-  border-radius: 0;
-  min-height: clamp(33px, var(--u) * 13, 45px);
-  padding: 4px 12px 4px 8px;
-  text-align: left;
-  backdrop-filter: blur(3px);
-  transition: translate 140ms;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(8px, var(--u) * 3.5, 15px);
+  min-height: clamp(41px, var(--u) * 17, 57px);
+  padding: .35em .8em;
 }
 #stage.arcana .arcana-ghost.speech-dealt { position: absolute; z-index: 11; }
 #stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-name {
-  color: inherit;
-  font-weight: 500;
-  font-size: clamp(14px, var(--u) * 5.7, 19px);
-  overflow-wrap: anywhere;
+  font-size: clamp(15px, var(--u) * 6.4, 23px);
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 #stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-art {
-  flex: none;
-  width: clamp(15px, var(--u) * 7, 24px);
+  width: clamp(20px, var(--u) * 8.5, 30px);
   height: auto;
-  color: #e2b585;
+  font-size: clamp(15px, var(--u) * 6.8, 22px);
 }
-#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt):is(.on,:focus-visible) {
-  background: linear-gradient(132deg,#875661e8,#4d314df0 60%,#30233ef5) !important;
-  color: #fff5de;
-  border-color: #ffd68e;
-  box-shadow: inset 0 1px #ffecbbaa, inset 0 -1px #c18a4a, 0 2px 4px #170d1c;
+#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) {
+  transform: none;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot:is(.on,:focus-visible) { translate: 4px 0 !important; }
-#stage.arcana #dlg.speech #dlgChoices .tarot:focus-visible { outline: 2px solid #ffeec7; outline-offset: -4px; }
+#stage.arcana #dlg.speech #dlgChoices .tarot:focus-visible {
+  outline: 2px solid var(--goldhi);
+  outline-offset: -4px;
+}
 #stage.arcana #dlg.speech #dlgChoices .tarot.deal {
   animation: speech-deal 375ms both cubic-bezier(.18,.71,.24,1);
   animation-delay: calc(min(var(--i,0), 7) * 70ms);
@@ -263,4 +248,24 @@
 #stage.arcana #obj.ui .oc::before {
   inset: -43% -15% -40% -20%;
   background: radial-gradient(ellipse closest-side,#191122ee 32%,#191122ae 66%,transparent 100%);
+}
+
+#stage.arcana #dlg.speech.portrait-right {
+  grid-template-columns: minmax(0, 1fr) var(--portrait-width);
+}
+#dlg.speech.portrait-right .speech-tarot {
+  grid-column: 2;
+  grid-row: 1;
+  translate: -9px 0;
+}
+#dlg.speech.portrait-right #dlgBody {
+  grid-column: 1;
+  grid-row: 1;
+}
+#stage.arcana #dlg.speech.speech-cinematic {
+  --portrait-width: clamp(82px, var(--u) * 32, 129px);
+  width: min(calc(100% - 40px), 760px);
+}
+#dlg.speech-cinematic .speech-paper {
+  min-height: clamp(90px, var(--u) * 35, 131px);
 }

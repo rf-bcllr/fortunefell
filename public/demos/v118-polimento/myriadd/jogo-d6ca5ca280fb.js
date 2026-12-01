@@ -14493,8 +14493,8 @@ ASSET_SPEC.gilead_chronicle_tablet = {width:32,height:32,alpha:true,category:'de
 
 ART_PNG.iomadh_shrine_seals = 'terrenos/canone-iomadh/selos-do-santuario.png?v=compactos-redesenhados';
 ASSET_SPEC.iomadh_shrine_seals = {width:360,height:72,alpha:true,category:'decoration'};
-ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=redesenhado';
-ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
+ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=maior';
+ASSET_SPEC.iomadh_totem_pilaster = {width:80,height:248,alpha:true,category:'decoration'};
 function drawSourceScenery(ctx,map,cam){
   if(map.outdoor&&map.id!=='eh'&&map.id!=='garden')return;
   const kingdom = FA_themeKingdom(map.theme);
@@ -14507,7 +14507,9 @@ function drawSourceScenery(ctx,map,cam){
   for(const item of map.deco){
     let source,left,top,w,h;
     if(item.kind==='column'&&column){
-      source=column;w=28;h=86;
+      source = column;
+      w = column === totem ? totem.naturalWidth / 2 : 28;
+      h = column === totem ? totem.naturalHeight / 2 : 86;
       left=Math.round(item.x*TS-w/2);
       top=Math.round(item.y*TS-h);
     }else if(house&&item.kind==='regionalHouse'&&item.art==='house_ehrein_a'){
@@ -17986,79 +17988,131 @@ function installV118() {
   const engraving = paper.querySelector('.shine');
 
   let lastOutline = '';
-  function drawSpeechOutline(side, target, height) {
+  function drawSpeechOutline(side, tip, tipY) {
     const tone = dialogue.dataset.tone;
-    const key = [side, target, height, tone].join('/');
+    const root = clamp(tip, 50, 248);
+    const key = [side, tip, tipY, tone].join('/');
     if (key === lastOutline) return;
     lastOutline = key;
-    const length = 28 * 100 / Math.max(80, height);
-    const tip = tone === 'shout' ? clamp(target, 64, 229) : clamp(target, 44, 251);
-    const top = side === 'below' ? `H${tip - 8} L${tip + 1} ${-length} L${tip + 7} 0` : '';
-    const bottom = side === 'above' ? `H${tip + 7} L${tip + 1} ${100 + length} L${tip - 8} 100` : '';
-    let shape;
-    if (tone === 'shout') {
-      shape = `M0 18 L18 21 L31 -7 L46 0 ${top} H248 L269 -8 L268 13 L300 22 L284 40 L300 53 L284 64 L300 82 L269 87 L272 108 L247 100 ${bottom} H49 L28 108 L19 81 L0 85 L9 63 L0 51 L9 37 Z`;
-    } else if (tone === 'surprise') {
-      shape = `M0 24 L22 0 ${top} H244 L270 8 L300 34 V66 L270 92 L244 100 ${bottom} H22 L0 76 Z`;
-    } else {
-      shape = `M0 13 L10 0 ${top} H285 L300 19 V81 L285 100 ${bottom} H10 L0 87 Z`;
+    const top = side === 'below' ? `H${root - 8} Q${root - 2} -3 ${tip} ${tipY} Q${root + 3} -4 ${root + 9} 0` : '';
+    const bottom = side === 'above' ? `H${root + 9} Q${root + 3} 104 ${tip} ${tipY} Q${root - 3} 103 ${root - 8} 100` : '';
+    function profile(topEdge, bottomEdge) {
+      if (tone === 'shout') {
+        return `M0 18 Q23 24 32 4 L40 -6 L52 0 ${topEdge} H244 L267 -7 Q264 12 300 18
+          Q282 29 294 42 L300 48 Q282 58 296 80 L300 84 Q275 84 270 104 L250 100
+          ${bottomEdge} H50 L33 106 Q27 88 0 83 Q16 69 4 53 L0 47 Q15 39 0 18 Z`;
+      }
+      if (tone === 'surprise') {
+        return `M0 24 Q12 9 27 0 ${topEdge} H252 Q273 1 284 20 L300 38 V63 L285 80
+          Q276 98 252 100 ${bottomEdge} H27 Q14 94 0 76 Z`;
+      }
+      return `M0 18 L10 5 Q14 0 23 0 ${topEdge} H277 Q285 0 290 6 L300 18 V82
+        L290 94 Q285 100 277 100 ${bottomEdge} H23 Q14 100 10 95 L0 82 Z`;
     }
-    outline.setAttribute('d', shape);
-    engraving.setAttribute('d', shape);
+    outline.setAttribute('d', profile(top, bottom));
+    engraving.setAttribute('d', profile('', ''));
   }
   const spoken = document.createElement('span');
   const measure = document.createElement('span');
   measure.className = 'speech-measure';
   measure.setAttribute('aria-hidden', 'true');
 
-  let speaker = null, speakerHeight = 0, speechW = 0, speechH = 0, paperX = 0, paperW = 0, paperH = 0, paperTop = 0, frame = 0;
+  let speaker = null, speechW = 0, speechH = 0, paperX = 0, paperW = 0, paperH = 0, paperTop = 0, frame = 0;
+  let headOffset = { x: 0, y: 36 };
+  const headCache = new WeakMap();
+  function headOf(actor) {
+    if (!actor || actor === G.player || !actor.look) return { x: 0, y: 36 };
+    const face = actor.type === 'npc' ? Number(actor.dirFace <= 0) : actor.tx % 2;
+    const image = npcSprite(actor.look, 0, actor.tx * 13 + actor.ty * 29)[face];
+    if (!image) return { x: 0, y: 36 };
+    if (!headCache.has(image)) {
+      const bounds = FA_bounds(image), sample = mkc(image.width, image.height);
+      const ctx = sample.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const height = Math.min(7, bounds.h);
+      const data = ctx.getImageData(0, bounds.y, image.width, height).data;
+      let x0 = image.width, x1 = -1;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 32) continue;
+        const x = (i / 4) % image.width;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+      headCache.set(image, { x: x1 < 0 ? 0 : (x0 + x1 - image.width) / 2, y: image.height - bounds.y });
+    }
+    return headCache.get(image);
+  }
+  function findSpeaker(who) {
+    if (who === 'idhri') return G.player;
+    // Some story actors speak while they are still decorative figures with only a look.
+    const actors = G.ents.filter(e => (e.type === 'npc' || e.type === 'fig') && typeof e.draw === 'function');
+    const exact = actors.filter(e => e.id === who || (who === 'soldier' && e.id === 'soldierTemp'));
+    const group = exact.length ? exact : actors.filter(e => e.look === who);
+    const onscreen = e => e.x >= G.cam.x && e.x <= G.cam.x + W;
+    return group.find(e => e === G.near && onscreen(e)) || group.find(onscreen) || group[0] || null;
+  }
   function measureSpeech() {
     speechW = dialogue.offsetWidth;
     speechH = dialogue.offsetHeight;
-    paperX = body.offsetLeft;
+    const outer = dialogue.getBoundingClientRect(), inner = paper.getBoundingClientRect();
+    paperX = inner.left - outer.left;
     paperW = paper.offsetWidth;
     paperH = paper.offsetHeight;
-    paperTop = paper.offsetTop;
+    paperTop = inner.top - outer.top;
   }
   let lastPosition = '', lastScale = 0;
-  const gap = 31, margin = 20;
+  const margin = 20;
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
   function positionSpeech() {
     if (!Dlg.active || !dialogue.classList.contains('speech')) return;
     const s = VIEW.s, width = W * s, height = H * s;
+    const sx = speaker && (speaker.x + headOffset.x - Math.round(G.cam.x) - VIEW.x) * s;
+    const feet = speaker && (speaker.y - Math.round(G.cam.y) - VIEW.y) * s;
+    const head = feet - headOffset.y * s;
+    const visible = speaker && sx > 0 && sx < width && feet > 0 && head < height - margin;
+    const portraitRight = Boolean(visible && sx < width * .31);
+    if (dialogue.classList.contains('portrait-right') !== portraitRight) {
+      dialogue.classList.toggle('portrait-right', portraitRight);
+      lastScale = 0;
+    }
     if (s !== lastScale) {
       lastScale = s;
       dialogue.style.setProperty('--choices-max', Math.max(68, Math.floor(height * .45)) + 'px');
       measureSpeech();
     }
-    const sx = speaker && (speaker.x - G.cam.x - VIEW.x) * s;
-    const feet = speaker && (speaker.y - G.cam.y - VIEW.y) * s;
-    const head = feet - speakerHeight * s;
-    const visible = speaker && sx > margin && sx < width - margin && feet > margin && head < height - margin;
+    const cinematic = dialogue.classList.contains('speech-cinematic');
+    const choosing = !$('dlgChoices').hidden;
     let side = 'dock';
     let x = (width - speechW) / 2;
-    // Leave the speaker visible if the balloon needs the full width at either edge.
-    let y = visible && feet < height / 2 ? height - speechH - margin : margin;
+    let y = cinematic || (visible && feet < height / 2) ? height - speechH - margin : margin;
     if (visible) {
-      x = clamp(sx - paperX - paperW * .45, margin, width - speechW - margin);
-      const above = head - Math.max(speechH + 6, paperTop + paperH + gap);
+      x = clamp(sx - paperX - paperW * .47, margin, width - speechW - margin);
+    }
+    if (visible && choosing) {
+      y = clamp(head - speechH - 14, margin, height - speechH - margin);
+    } else if (visible) {
+      const targetY = head - 5;
+      const above = targetY - paperTop - paperH - 27;
+      const below = feet + 29 - paperTop;
       if (above >= margin) {
         side = 'above';
-        y = above;
-      } else if (feet + gap + speechH <= height - margin) {
+        y = Math.min(above, height - speechH - margin);
+      } else if (below + speechH <= height - margin) {
         side = 'below';
-        y = feet + gap;
+        y = below;
       }
     }
-    const tip = Math.round(clamp(sx - x - paperX, 13, paperW - 13));
     const px = Math.round(x), py = Math.round(y);
-    const position = [side, px, py, tip, paperW, paperH].join('/');
+    const tip = visible ? Math.round((sx - px - paperX) * 300 / Math.max(1, paperW)) : 150;
+    const aimY = side === 'below' ? feet + 4 : head - 5;
+    const tipY = side === 'dock' ? 50 : Math.round((aimY - py - paperTop) * 100 / Math.max(1, paperH));
+    const position = [side, px, py, tip, tipY, paperW, paperH].join('/');
     if (lastPosition !== position) {
       dialogue.dataset.side = side;
       dialogue.style.left = px + 'px';
       dialogue.style.top = py + 'px';
-      drawSpeechOutline(side, paperW ? tip * 300 / paperW : 150, paperH);
+      drawSpeechOutline(side, tip, tipY);
       lastPosition = position;
     }
   }
@@ -18149,7 +18203,9 @@ function installV118() {
     this._wait = 0;
     this._readyAt = 0;
     const wait = openBeforePacing.call(this, who, text);
-    const useSpeech = !!who && !G.paint && G.state === 'play';
+    const cinematic = !!G.paint;
+    const useSpeech = !!who && (cinematic || G.state === 'play');
+    dialogue.classList.toggle('speech-cinematic', cinematic && useSpeech);
     const wasSpeech = dialogue.classList.contains('speech');
     const previous = speaker;
     dialogue.classList.toggle('speech', useSpeech);
@@ -18178,18 +18234,8 @@ function installV118() {
       return wait;
     }
 
-    speaker = who === 'idhri' ? G.player : null;
-    if (who !== 'idhri') {
-      let distance = Infinity;
-      for (const entity of G.ents) {
-        const speaks = entity.id === who || (who === 'soldier' && entity.id === 'soldierTemp');
-        if (!speaks || !entity.draw || entity.x < G.cam.x || entity.x > G.cam.x + W ||
-            entity.y < G.cam.y || entity.y > G.cam.y + H + 8) continue;
-        const next = G.player ? Math.hypot(entity.x - G.player.x, entity.y - G.player.y) : 0;
-        if (next < distance) { speaker = entity; distance = next; }
-      }
-    }
-    speakerHeight = who === 'idhri' ? 36 : speaker?.look ? (npcSprite(speaker.look, 0)[0]?.height || 39) : 39;
+    speaker = cinematic ? null : findSpeaker(who);
+    headOffset = headOf(speaker);
     dialogue.dataset.tone = tone;
     spoken.textContent = '';
     measure.textContent = text;
