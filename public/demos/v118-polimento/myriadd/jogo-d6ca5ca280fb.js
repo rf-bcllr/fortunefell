@@ -4358,7 +4358,12 @@ const Story = {
   headUse(e) {
     if(!brokenBridge()) return Story.headAuto(e);
     if (flag('cut_' + e.k)) return run(say('idhri', 'Não há mais nada aqui. Preciso voltar a Myriadd e seguir pelo outro lado.', 'There is nothing left here. I must return to Myriadd and go around the other way.'));
-    if (G.rings.length < 2) return;
+    if (!G.rings.includes('tempo') || !G.rings.includes('perc')) {
+      const needsTime = !G.rings.includes('tempo');
+      return run(say('idhri',
+        needsTime ? 'Ainda preciso levar Myrdhórin ao Santuário de Gileád.' : 'Ainda preciso levar Myrdhórin ao Santuário de Iomadh.',
+        needsTime ? 'I still need to take Myrdhórin to the Shrine of Gileád.' : 'I still need to take Myrdhórin to the Shrine of Iomadh.'));
+    }
     setFlag('crossed');
     travel('eh', 'bridge');
   },
@@ -12490,7 +12495,7 @@ function arcanaSide(show) {
   side.innerHTML = `<div class="side-card"><h4>${arcanaSvg('x_compass')}${TR('Objetivo', 'Objective')}</h4><p>${arcanaEsc(objectiveNow() || TR('Siga em frente.', 'Press on.'))}</p></div>`
     + `<div class="side-card"><h4>${arcanaSvg('m_requests')}${TR('Pedidos', 'Requests')}</h4><p>${quests.length ? quests.map(id => arcanaEsc(TR(QUESTS[id].name[0], QUESTS[id].name[1])) + ' · ' + G.quests[id].n + '/' + QUESTS[id].need).join('<br>') : TR('Nenhum pedido aceito. Converse com os moradores para encontrar trabalho.', 'No requests taken. Talk to the townsfolk to find work.')}</p></div>`
     + `<div class="side-card" style="--kc:${col}"><h4 style="color:${col}">${arcanaSvg(ARCANA_REALM_ICON[realm] || 'd_star')}${arcanaEsc(arcanaRealmName(realm))}</h4><p style="display:flex;justify-content:space-between;align-items:center">${arcanaEsc(arcanaRank(v))}${arcanaMeter(v, col)}</p></div>`
-    + `<div class="side-card"><div class="stats"><span>${arcanaSvg('t_coins')}${G.gold}</span><span aria-label="${TR('Anéis coletados', 'Rings collected')} ${G.rings.length}/7" title="${TR('Anéis coletados', 'Rings collected')}">${arcanaSvg('r_collection')}${G.rings.length}/7</span><span>${arcanaSvg('x_moon')}${time}</span></div></div>`;
+    + `<div class="side-card"><div class="stats"><span>${arcanaSvg('t_coins')}${G.gold}</span><span aria-label="${TR('Ressonâncias obtidas', 'Resonances acquired')} ${G.rings.length}/7" title="${TR('Ressonâncias obtidas', 'Resonances acquired')}">${arcanaSvg('r_collection')}${G.rings.length}/7</span><span>${arcanaSvg('x_moon')}${time}</span></div></div>`;
   side.hidden = false;
 }
 

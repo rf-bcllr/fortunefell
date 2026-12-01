@@ -12,3 +12,7 @@ Validação em Chromium no Jardim com Playwright. Executar python -m http.server
 4. P2. Medir áudio e transições entre salas. Conferir animações e registro dos pés segundo pp. 29–31.
 
 A revisão anterior dos balões, escolhas e coluna de Iomadh está na base. Suas capturas estão em entregas/interface-dialogo e entregas/canone-visual. O PDF de uso interno contém spoilers.
+
+## Segundo checkpoint — cabeceiras
+
+Na última ponte, tentar atravessar com uma ressonância agora abre uma fala de Idhrí indicando o santuário que falta. A travessia exige Tempo e Percepção. No resumo do personagem, o contador identifica ressonâncias em PT/EN. Em Chromium, tools/qa/bridge_routes.py exerceu a interação da entidade nas duas ordens, confirmou o texto no balão e a entrada em Éhrein com os dois poderes. Os quatro casos começam com estado preparado na cabeceira. O trajeto contínuo e o carregamento entre reinos continuam pendentes.
