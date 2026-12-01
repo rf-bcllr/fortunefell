@@ -2584,7 +2584,7 @@ const I = {
   pressed(a) { return !!this.pressedSet[a]; },
   flush() { this.pressedSet = {}; },
   aimAngle(p) {
-    if (this.padAim) return this.padAim;
+    if (this.padAim != null) return this.padAim;
     if (G.tick - this.mouse.last < 600 && this.mouse.on) return Math.atan2(this.mouse.y + G.cam.y - (p.y - 14), this.mouse.x + G.cam.x - p.x);
     const dx = (this.down('right') ? 1 : 0) - (this.down('left') ? 1 : 0), dy = (this.down('down') ? 1 : 0) - (this.down('up') ? 1 : 0);
     if (!dx && !dy) return p.face > 0 ? 0 : Math.PI;
@@ -2601,16 +2601,18 @@ addEventListener('keydown', e => {
   Snd.unlock();
 });
 addEventListener('keyup', e => { I.keys[e.code] = false; });
-addEventListener('blur', () => { I.keys = {}; I.mouse.l = I.mouse.r = false; if (G.state === 'play' && !window.__noPause) openPause(); });
+addEventListener('blur', () => { I.keys = {}; I.flush(); I.mouse.l = I.mouse.r = false; if (G.state === 'play' && !window.__noPause) openPause(); });
 function bindPointer(stage) {
   const pos = e => { const r = document.getElementById('game').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   stage.addEventListener('pointermove', e => { const [x, y] = pos(e); I.mouse.x = x; I.mouse.y = y; I.mouse.on = true; I.mouse.last = G.tick; });
   stage.addEventListener('pointerdown', e => {
     Snd.unlock(); const [x, y] = pos(e); I.mouse.x = x; I.mouse.y = y; I.mouse.on = true; I.mouse.last = G.tick;
     if (e.target.closest && e.target.closest('button')) return;
+    if (e.button !== 0 && e.button !== 2) return;
     if (e.button === 2) { I.mouse.r = true; I.pressedSet.melee = true; } else { I.mouse.l = true; I.pressedSet.shoot = true; }
   });
-  addEventListener('pointerup', e => { if (e.button === 2) I.mouse.r = false; else I.mouse.l = false; });
+  addEventListener('pointerup', e => { if (e.button === 2) I.mouse.r = false; else if (e.button === 0) I.mouse.l = false; });
+  addEventListener('pointercancel', () => { I.mouse.l = I.mouse.r = false; });
   stage.addEventListener('contextmenu', e => e.preventDefault());
   stage.addEventListener('wheel', e => { e.preventDefault(); I.pressedSet.cycle = true; }, { passive: false });
 }
@@ -5845,8 +5847,8 @@ function saveGame() {
 }
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* sem efeito */ } }
-function loadOpts() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opts') || 'null'); if (o) { Object.assign(G.opts, o.opts || {}); if (o.lang) G.lang = o.lang; } } catch (e) { /* sem preferências */ } }
-function saveOpts() { try { localStorage.setItem(SAVE_KEY + '-opts', JSON.stringify({ opts: G.opts, lang: G.lang })); } catch (e) { /* sem efeito */ } }
+function loadOpts() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opts') || 'null'); if (o) { Object.assign(G.opts, o.opts || {}); if (o.lang) G.lang = o.lang; } } catch (e) { /* sem preferências */ } document.documentElement.lang = G.lang === 'en' ? 'en' : 'pt-BR'; }
+function saveOpts() { document.documentElement.lang = G.lang === 'en' ? 'en' : 'pt-BR'; try { localStorage.setItem(SAVE_KEY + '-opts', JSON.stringify({ opts: G.opts, lang: G.lang })); } catch (e) { /* sem efeito */ } }
 function resetRun() {
   clearResourceEffects();
   G.prologue = false; $('stage').classList.remove('prologue');

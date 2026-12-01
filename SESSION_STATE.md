@@ -1,0 +1,14 @@
+# Auditoria de produção
+
+Base pública 0dd6baa. Branch de playtest codex-a/production-audit. A demo está em public/demos/v118-polimento/myriadd/jogo.html. O lote corrige mira horizontal no controle, botão central disparando o arco, captura de ponteiro cancelada e comandos pendentes ao perder o foco. O idioma do documento acompanha a preferência do jogo.
+
+Validação em Chromium no Jardim com Playwright. Executar python -m http.server 3221 --directory public e, em outro terminal, python tools/qa/input_smoke.py. O teste injeta estado de analógico e eventos de ponteiro. Falta testar com controle físico.
+
+## Backlog da vertical slice
+
+1. P1. Percorrer Gileád e Iomadh nas duas ordens, salvar entre reinos, conferir a convergência em Éhrein sem teleporte.
+2. P1. Conferir o que cada interlocutor sabe nas cenas das pontes e do conselho nas duas línguas. Bíblia interna v0.9, pp. 9–11, 26–27 e 32.
+3. P2. Conferir suportes de correntes e estandartes no enquadramento jogável. Atlas cultural pp. 14–17 e pranchas 35–38.
+4. P2. Medir áudio e transições entre salas. Conferir animações e registro dos pés segundo pp. 29–31.
+
+A revisão anterior dos balões, escolhas e coluna de Iomadh está na base. Suas capturas estão em entregas/interface-dialogo e entregas/canone-visual. O PDF de uso interno contém spoilers.
