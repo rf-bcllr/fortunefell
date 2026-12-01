@@ -18668,30 +18668,38 @@ Art.preload = async function () {
     ART_PNG['exp_' + name] = 'terrenos/canone-gilead/' + name + '.png?v=redesenho';
     ASSET_SPEC['exp_' + name] = {width:128,height:128,alpha:true,category:'portrait'};
   }
-  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=contorno';
+  ART_PNG.exp_oracle_idle = 'terrenos/canone-gilead/oracle_idle.png?v=proporcoes';
   ASSET_SPEC.exp_oracle_idle = {width:160,height:48,alpha:true,category:'sprite'};
-  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=contorno';
+  ART_PNG.canon_oracle_textile_2x = 'terrenos/canone-gilead/oracle_idle_2x.png?v=proporcoes';
   ASSET_SPEC.canon_oracle_textile_2x = {width:320,height:96,alpha:true,category:'sprite'};
+  for (const kind of ['soldier','officer']) {
+    const key = 'bridge_gilead_' + kind;
+    ART_PNG[key] = 'terrenos/canone-gilead/ponte-gilead-' + kind + '.png';
+    ASSET_SPEC[key] = {width:320,height:96,alpha:true,category:'sprite'};
+  }
   return preloadBeforeGileadTextiles.call(this);
 };
 
 const installBeforeGileadTextiles = installFinalArt;
 installFinalArt = function () {
   installBeforeGileadTextiles();
-  const previous = npcSprite, oracleFrames = [];
+  const previous = npcSprite, textileFrames = new Map();
   npcSprite = function (name, frame, offset) {
-    if (name !== 'oracle') return previous(name, frame, offset);
-    const phase = npcIdlePhase(name, offset);
-    if (!oracleFrames[phase]) {
-      const detail = Art.cell('canon_oracle_textile_2x',phase,80,96,4);
+    const bridgeRole = G.map?.id === 'mir' && (name === 'army_gilead_soldier_f' ? 'soldier' : name === 'gilead_officer_veteran' ? 'officer' : '');
+    if (name !== 'oracle' && !bridgeRole) return previous(name, frame, offset);
+    const asset = bridgeRole ? 'bridge_gilead_' + bridgeRole : 'canon_oracle_textile_2x';
+    const phase = npcIdlePhase(name, offset), key = asset + ':' + phase;
+    if (!textileFrames.has(key)) {
+      const detail = Art.cell(asset,phase,80,96,4);
       if (!detail) return previous(name, frame, offset);
       const logical = mkc(40,48), context = logical.getContext('2d');
       context.imageSmoothingEnabled = false;
       context.drawImage(detail,0,0,40,48);
-      oracleFrames[phase] = FA_pair(logical);
-      attachSpriteDetail(oracleFrames[phase],detail);
+      const pair = FA_pair(logical);
+      attachSpriteDetail(pair,detail);
+      textileFrames.set(key,pair);
     }
-    return oracleFrames[phase];
+    return textileFrames.get(key);
   };
 };
 
