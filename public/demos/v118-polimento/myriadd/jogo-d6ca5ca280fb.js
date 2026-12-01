@@ -5127,8 +5127,11 @@ function drawPlatformSpan(ctx, image, left, top, width, density = 1) {
   }
 }
 
+function kingdomBannerKey(kind, kingdom) {
+  return kingdom === 'gilead' ? 'canon_gilead_banner_' + kind : 'banner_' + kind + '_' + kingdom;
+}
 function FA_kingdomBanner(k) {
-  return Art.get(`banner_standard_${k}`) || Art.get('bannerT') || Art.get('banner');
+  return Art.get(kingdomBannerKey('standard', k)) || Art.get(`banner_standard_${k}`) || Art.get('bannerT') || Art.get('banner');
 }
 
 // Os Terraços de Nuvem têm uma linguagem material própria. O topo mantém a
@@ -5388,7 +5391,7 @@ function FA_installTerrainAndWorld() {
 
   stampDeco = function (x, d, theme, m) {
     const kingdom=FA_themeKingdom(theme);
-    const finalName=d.kind==='table'&&m?.id==='ic'?'table_council':(d.kind==='banner'||d.kind==='bannerT')?`banner_wall_${kingdom}`:d.kind==='tapestry'?`tapestry_${kingdom}`:d.kind;
+    const finalName=d.kind==='table'&&m?.id==='ic'?'table_council':(d.kind==='banner'||d.kind==='bannerT')?kingdomBannerKey('wall',kingdom):d.kind==='tapestry'?`tapestry_${kingdom}`:d.kind;
     const img = Art.get(finalName) || Art.get(d.kind);
     if (!img) { Art.noteFallback(d.kind, `deco ${theme}`); return FA_oldStampDeco(x, d, theme); }
     // Os fundos finais já têm grandes vãos envidraçados; janelas pequenas sobre
@@ -5650,14 +5653,21 @@ function FA_installObjects() {
   }; });
 
   FA_wrapEntity('questitem', o => { const old = o.draw; o.draw = function (x) {
-    if (!this.live()) return; const img = Art.get('symbol_star'); if (!img) return old.call(this, x);
-    const bob = Math.sin(G.tick * .08) > 0 ? 0 : -1; x.drawImage(img, Math.round(this.x - G.cam.x - 8), Math.round(this.y - G.cam.y - 16 + bob));
+    if (!this.live()) return;
+    const tablet = this.q === 'tablet' && Art.get('gilead_chronicle_tablet');
+    const img = tablet || Art.get('symbol_star');
+    if (!img) return old.call(this, x);
+    const bob = Math.sin(G.tick * .08) > 0 ? 0 : -1;
+    const px = Math.round(this.x - G.cam.x - 8);
+    const py = Math.round(this.y - G.cam.y - 16 + bob);
+    if (tablet) x.drawImage(img, px, py, 16, 16);
+    else x.drawImage(img, px, py);
   }; });
 
   FA_wrapEntity('kbanner', o => { const old = o.draw; o.draw = function (x) {
     const img = FA_kingdomBanner(this.k); if (!img) { Art.noteFallback('bannerT', 'kingdom banner'); return old.call(this, x); }
     const px = Math.round(this.x - G.cam.x), py = Math.round(this.y - G.cam.y), bx=Math.round(px-img.width/2), by=py-img.height;
-    const detail=Art.get('banner_standard_'+this.k+'_2x');
+    const detail=Art.get(kingdomBannerKey('standard',this.k)+'_2x');
     x.imageSmoothingEnabled=false;
     x.drawImage(detail||img,bx,by,img.width,img.height);
   }; });
@@ -14442,7 +14452,18 @@ function* introduceEhreinScales(scales){
   };
 }
 
-ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=morghara';
+for (const [kind,file,height] of [['wall','parede',64],['standard','pedestal',84]]) {
+  const key = 'canon_gilead_banner_' + kind;
+  const path = 'terrenos/canone-gilead/estandarte-' + file;
+  ART_PNG[key] = path + '.png';
+  ART_PNG[key + '_2x'] = path + '-2x.png';
+  ASSET_SPEC[key] = {width:48,height,alpha:true,category:'decoration'};
+  ASSET_SPEC[key + '_2x'] = {width:96,height:height*2,alpha:true,category:'decoration'};
+}
+ART_PNG.gilead_chronicle_tablet = 'terrenos/canone-gilead/tabua-cronica.png';
+ASSET_SPEC.gilead_chronicle_tablet = {width:32,height:32,alpha:true,category:'decoration'};
+
+ART_PNG.iomadh_totem_pilaster = 'terrenos/canone-iomadh/coluna-totem.png?v=terracota';
 ASSET_SPEC.iomadh_totem_pilaster = {width:56,height:172,alpha:true,category:'decoration'};
 function drawSourceScenery(ctx,map,cam){
   if(map.outdoor&&map.id!=='eh'&&map.id!=='garden')return;
@@ -15026,7 +15047,7 @@ function drawWallBanners(ctx,map,cam){
       return;
     }
   }
-  const key='banner_wall_'+FA_themeKingdom(map.theme);
+  const key=kingdomBannerKey('wall',FA_themeKingdom(map.theme));
   const art=Art.get(key+'_2x'),logical=Art.get(key);
   if(!art||!logical)return;
   ctx.save();
