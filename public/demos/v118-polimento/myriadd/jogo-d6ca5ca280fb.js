@@ -16802,8 +16802,8 @@ function drawOracleTowerVista(ctx, cam) {
   ctx.rect(282, 62, 22, 77);
   ctx.clip();
   ctx.imageSmoothingEnabled = false;
-  const scale = .56;
-  const horizon = 105;
+  const scale = .67;
+  const horizon = 111;
   for (const [index, layer] of oracleVista.entries()) {
     const drift = quietWeather.matches ? 0 : G.tick * (layer.drift || 0);
     const offset = Math.round((cam.x * layer.par + drift + index * 32) * scale);
@@ -17312,7 +17312,7 @@ for(const id of enclosedRooms){
 }
 palace.ents=palace.ents.filter(entity=>entity.look!=='smith');
 const forgeApprentice=LEVELS.workshop.ents.find(entity=>entity.look==='smith');
-forgeApprentice.tx=17.4;
+forgeApprentice.tx=15.8;
 const workshopSmith=LEVELS.workshop.ents.find(entity=>entity.id==='artificer');
 Object.assign(workshopSmith,{tx:(176-8)/TS,face:1});
 LEVELS.oracle_tower.ents.find(entity=>entity.id==='oracle').tx=18.25;
@@ -17583,6 +17583,8 @@ Object.assign(ASSET_SPEC,{"garden_roses_large":{"width":62,"height":18,"alpha":t
 const gardenRoseBeds = [
   { art:'garden_roses_large', x:1006, y:320 },
   { art:'garden_roses_small', x:912, y:320 },
+  { art:'garden_roses_small', x:1052, y:320 },
+  { art:'garden_roses_large', x:858, y:320 },
 ];
 const drawSourceSceneryBeforeRoses = drawSourceScenery;
 drawSourceScenery = function(ctx,map,cam) {

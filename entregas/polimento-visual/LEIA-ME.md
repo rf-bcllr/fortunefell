@@ -1,3 +1,6 @@
 - **01-carruagem**. A carruagem usa um terço do master original e mantém a proporção das rodas. [Antes acima, depois abaixo](01-carruagem.jpg)
 - **02-pombas**. As pombas ganharam silhueta maior, com os pés no mesmo apoio. [Antes acima, depois abaixo](02-pombas.jpg)
 - **03-roseiras**. Os canteiros usam a resolução nativa dos pequenos sprites florais. [Antes acima, depois abaixo](03-roseiras.jpg)
+- **04-jardim**. Os maciços alternam duas espécies em alturas diferentes ao longo da alameda. [Antes acima, depois abaixo](04-jardim.jpg)
+- **05-oficina**. O aprendiz ficou mais próximo da bancada e do artífice. [Antes acima, depois abaixo](05-oficina.jpg)
+- **06-vista**. A skyline de Gileád ocupa mais das duas frestas da torre. [Antes acima, depois abaixo](06-vista.jpg)
