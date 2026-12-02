@@ -17,3 +17,4 @@
 - **16-roseiras-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](16-roseiras-escala.jpg)
 - **18-fonte**. Removidos os dois canteiros acrescentados junto à fonte. [Antes acima, depois abaixo](18-fonte.jpg)
 - **19-nomes-conselho**. A placa acomoda palavras inteiras no Conselho de Iomadh. [Antes acima, depois abaixo](19-nomes-conselho.jpg)
+- **20-salas**. O fundo externo das salas ilustradas acompanha a margem do jogo. [Antes acima, depois abaixo](20-salas.jpg)

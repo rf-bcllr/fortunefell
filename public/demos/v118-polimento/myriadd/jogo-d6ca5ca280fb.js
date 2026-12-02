@@ -6177,11 +6177,11 @@ function drawWorld(x) {
   if(cottage){
     x.save();
     x.filter='none';
-    x.fillStyle='#000';
+    x.fillStyle='#100c19';
     x.fillRect(0,0,W,H);
     const tower = G.map.id === 'oracle_tower' && Art.get('oracle_tower_windows');
     if (tower) drawOracleTowerVista(x, c);
-    x.drawImage(tower || cottage,-c.x,-c.y,W,G.map.h*TS);
+    x.drawImage(roomSilhouette(tower || cottage),-c.x,-c.y,W,G.map.h*TS);
     x.restore();
   }
   else{
@@ -16792,6 +16792,36 @@ const roomPlates = {
 const roomArtTops={witchhut:70,workshop:85,vault:90,royal_bed:77,chancery_room:82,irlyn_room:86,oracle_tower:38};
 ART_PNG.oracle_tower_windows = 'terrenos/canone-gilead/torre-janelas.png';
 ASSET_SPEC.oracle_tower_windows = {width:800,height:448,alpha:true,category:'decoration'};
+// The exported plates carry a black matte outside the room silhouette.
+const roomSilhouettes = new WeakMap();
+function roomSilhouette(image) {
+  if (roomSilhouettes.has(image)) return roomSilhouettes.get(image);
+  const w=image.width, h=image.height, canvas=mkc(w,h), ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,w,h), data=pixels.data;
+  const queue=new Int32Array(w*h), visited=new Uint8Array(w*h);
+  let read=0, write=0;
+  function visit(i) {
+    if (visited[i]) return;
+    visited[i]=1;
+    const k=i*4;
+    if (data[k+3] && Math.max(data[k],data[k+1],data[k+2])>9) return;
+    data[k+3]=0;
+    queue[write++]=i;
+  }
+  for(let x=0;x<w;x++){ visit(x); visit((h-1)*w+x); }
+  for(let y=0;y<h;y++){ visit(y*w); visit(y*w+w-1); }
+  while(read<write){
+    const i=queue[read++], x=i%w;
+    if(x>0) visit(i-1);
+    if(x+1<w) visit(i+1);
+    if(i>=w) visit(i-w);
+    if(i+w<w*h) visit(i+w);
+  }
+  ctx.putImageData(pixels,0,0);
+  roomSilhouettes.set(image,canvas);
+  return canvas;
+}
 let oracleVista;
 function drawOracleTowerVista(ctx, cam) {
   oracleVista ??= finishBg(makeBackground('gilead'), 'gilead');
