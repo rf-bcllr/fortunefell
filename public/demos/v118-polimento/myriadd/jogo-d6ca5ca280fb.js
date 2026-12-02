@@ -360,6 +360,7 @@ function room(id, w, h, theme, music) {
   r.put('door', 2, { to: 'ih', spawn: 'dungeon', label: 'd_toCity', kind: 'arch' }).dec('bigtree', 6).flat(10);
   r.put('sign', 2, { key: 's_paths' }).put('enemy', 7, { kind: 'beetle' }).dec('tree', 4).flat(11);
   const a = r.x;
+  m.canopyStart = a;
   // Caminho alto: copas, sem inimigos no chão, com um tesouro.
   setT(m, a + 1, 17, a + 5, 17, T_ONEWAY); setT(m, a + 7, 14, a + 11, 14, T_ONEWAY); setT(m, a + 13, 11, a + 35, 11, T_ONEWAY);
   ent(m, 'enemy', a + 22, 11, { kind: 'beetle' }); ent(m, 'stash', a + 32, 11, { amount: 20, id: 'im_stash' });
@@ -541,6 +542,8 @@ const Art = {
   _fallbackSet: new Set(),
 
   async preload() {
+    ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
+    ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     const entries = Object.entries(ART_PNG), total = entries.length;
     let done = 0;
     const bar = document.getElementById('bootFill'), msg = document.getElementById('bootText');
@@ -1478,6 +1481,7 @@ function buildMapCanvas(m, density=1) {
   Art.paintMyriaddTerrain(x,m);
   for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
     const v = m.t[j * m.w + i], p = i * TS, q = j * TS;
+    if (v===T_ONEWAY && m.id==='im' && i>m.canopyStart && i<=m.canopyStart+47 && Art.get('highwoodsBough')) continue;
     if (v===T_ONEWAY&&drawsShrinePlatform(m)) continue;
     if (Art.specialMyriaddTile(x,m,v,p,q)) continue;
     if (v === T_ONEWAY) {
@@ -1501,6 +1505,19 @@ function buildMapCanvas(m, density=1) {
     else scene.drawImage(surface,0,0);
   }
   
+  if (m.id==='im' && Art.get('highwoodsBough')) {
+    const bough=Art.get('highwoodsBough');
+    for(let row=11;row<=17;row++){
+      for(let col=m.canopyStart+1;col<=m.canopyStart+47;col++){
+        if(m.t[row*m.w+col]!==T_ONEWAY)continue;
+        const first=col;
+        while(col<m.canopyStart+47 && m.t[row*m.w+col+1]===T_ONEWAY)col++;
+        const width=(col-first+1)*TS;
+        const height=width>100?31:12;
+        scene.drawImage(bough,first*TS,row*TS-1,width,height);
+      }
+    }
+  }
   paintShrinePlatforms(scene,m);
   terrainSurfaces.set(m,surface);
   for(const d of m.deco){
@@ -17762,7 +17779,15 @@ function drawIomadhTrees(ctx,map,cam){
   const frame=Math.floor(G.tick/6)/10;
   ctx.save();
   ctx.imageSmoothingEnabled=false;
+  const oak=map.id==='im' && Art.get('highwoodsOak');
+  if(oak){
+    const left=(map.canopyStart-1)*TS-cam.x;
+    const width=51*TS, height=360;
+    if(left<W && left+width>0)
+      ctx.drawImage(oak,left,20*TS+4-height-cam.y,width,height);
+  }
   for(const [tx,ty,variant] of placements){
+    if(oak && tx>=28 && tx<=54)continue;
     const name='iomadh_wind_'+variant;
     const art=Art.get(name);
     if(!art)continue;

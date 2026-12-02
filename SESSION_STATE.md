@@ -43,3 +43,6 @@ Lote 1 encerrado sem redesenho. Nos lotes 2 a 5: contorno externo das salas ilus
 
 ## Revisão visual das cartas
 Título, menus e diálogo compartilham acabamento de tarô e contraste da seleção. Comparativos em entregas/interface-dialogo/revisao-cartas/. Build atualizado em entregas/playtest-controles/.
+
+## Composição da Mata Alta
+Inspeção das entradas dos 27 mapas em Chromium. A bifurcação da Mata Alta recebeu um carvalho e galhos criados com ImageGen a partir da direção visual de Iomadh. Quatro pares de enquadramentos em entregas/composicao-mapas.
