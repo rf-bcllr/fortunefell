@@ -284,3 +284,57 @@
 #dlg.speech-cinematic .speech-paper {
   min-height: clamp(90px, var(--u) * 35, 131px);
 }
+
+/* One printed deck for title, services, pause and conversation. */
+#stage.arcana {
+  --deck-back: linear-gradient(142deg,#342c47,#211c31 57%,#292238);
+  --deck-face: linear-gradient(125deg,#fff0cf,#e6c99e 78%,#d8b784);
+  --deck-gilt: #b99a69;
+}
+#stage.arcana :is(#menu.onTitle,#menu,#dlg.speech #dlgChoices) .tarot {
+  color: #fff0d8;
+  background: var(--deck-back);
+  border-radius: 7px 2px;
+  box-shadow: inset 0 0 0 1px var(--deck-gilt), 0 3px 6px #140e1c9c;
+}
+#stage.arcana :is(#menu.onTitle,#menu,#dlg.speech #dlgChoices) .tarot:is(.on,:focus-visible) {
+  color: #342536;
+  background: var(--deck-face);
+  box-shadow: inset 0 0 0 1px #735537, inset 0 0 0 3px #fff1ce, 0 4px 8px #130b1bb5;
+}
+#stage.arcana :is(#menu,#dlg.speech #dlgChoices) .tarot:is(.on,:focus-visible) :is(.tc-name,.tc-art,.tc-sub,.coin) {
+  color: #39293a; text-shadow: none;
+}
+#stage.arcana #menu.onTitle #menuItems {
+  align-items: end;
+  gap: calc(var(--u)*3);
+}
+#stage.arcana #menu.onTitle .tarot {
+  min-height: calc(var(--u)*59);
+  padding-inline: calc(var(--u)*3);
+}
+#stage.arcana #menu.onTitle .tc-name,
+#stage.arcana #menu.pause .tc-name,
+#stage.arcana #menu.shop .tc-name {
+  font-family: Georgia,serif;
+  letter-spacing: .015em;
+}
+#stage.arcana #title.spread #tagline {
+  letter-spacing: .18em;
+  font-variant: small-caps;
+}
+#stage.arcana #dlg.speech .speech-shape .paper-light {stop-color:#fff4df}
+#stage.arcana #dlg.speech .speech-shape .paper-shade {stop-color:#e7cdae}
+#stage.arcana #dlg.speech[data-tone="shout"] .paper-shade {stop-color:#e4b995}
+#stage.arcana #dlg.speech .speech-shape .shine {stroke:#947047;stroke-width:1px}
+#stage.arcana #dlg.speech #dlgName {
+  background: var(--deck-back);
+  border-color: var(--deck-gilt);
+  box-shadow: 0 2px 3px #20121b7a;
+}
+#stage.arcana #dlg.speech .speech-paper {
+  --speech-ink:#352636;
+}
+#stage.arcana #dlg.speech #dlgChoices .tc-name {line-height:1.22}
+#stage.arcana #dlg.speech #dlgChoices .tarot {padding-inline:1em}
+#stage.arcana #menu .tarot:disabled {opacity:.65}

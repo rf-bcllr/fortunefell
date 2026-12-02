@@ -40,3 +40,6 @@ Base 7002177. Os 15 pares de capturas e as mudanças por cena estão em entregas
 ## Ciclo visual após 5e0b9d4
 
 Lote 1 encerrado sem redesenho. Nos lotes 2 a 5: contorno externo das salas ilustradas, impacto de Tempo nos blocos móveis, aviso de interação e silhueta durante invulnerabilidade. Comparações 20 a 23 em entregas/polimento-visual. Validação em cena no Chromium desktop, sem percurso de gameplay.
+
+## Revisão visual das cartas
+Título, menus e diálogo compartilham acabamento de tarô e contraste da seleção. Comparativos em entregas/interface-dialogo/revisao-cartas/. Build atualizado em entregas/playtest-controles/.
