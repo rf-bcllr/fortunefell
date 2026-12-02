@@ -18,3 +18,4 @@
 - **18-fonte**. Removidos os dois canteiros acrescentados junto à fonte. [Antes acima, depois abaixo](18-fonte.jpg)
 - **19-nomes-conselho**. A placa acomoda palavras inteiras no Conselho de Iomadh. [Antes acima, depois abaixo](19-nomes-conselho.jpg)
 - **20-salas**. O fundo externo das salas ilustradas acompanha a margem do jogo. [Antes acima, depois abaixo](20-salas.jpg)
+- **21-impacto-tempo**. O clarão de Tempo nasce no ponto da flecha quando o bloco está em movimento. [Antes acima, depois abaixo](21-impacto-tempo.jpg)

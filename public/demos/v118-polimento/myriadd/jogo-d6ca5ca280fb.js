@@ -3014,11 +3014,11 @@ function newArrow(x, y, a, mode) {
   };
 }
 function doReveal(x, y) { G.reveals.push({ x, y, r: 0, t: REVEAL_FRAMES }); Snd.fx('perc'); if (G.reveals.length > (G.up.pchain ? 3 : 2)) G.reveals.shift(); }
-function freeze(e) {
+function freeze(e, impact=e) {
   if (G.frozen === e && e.frozenT > 0) { e.frozenT = 0; G.frozen = null; Snd.fx('swap'); return; } // segunda flecha solta o objeto
   if (G.frozen && G.frozen !== e) { if (G.up.tchain) { for (const q of G.ents) if (q.frozenT > 0) q.frozenT = FREEZE_FRAMES; } else G.frozen.frozenT = 0; }
   G.frozen = e; e.frozenT = FREEZE_FRAMES; Snd.fx('tempo');
-  puffFx(e.x, (e.y ?? 0), 10, RING_COL.tempo, 1.2, 22, 0);
+  puffFx(impact.x, (impact.y ?? 0), 10, RING_COL.tempo, 1.2, 22, 0);
 }
 function meleeSwing(p) {
   if (!flag('hasBow') || p.melee) return;
@@ -3421,7 +3421,7 @@ ENT.fallb = e => Object.assign(e, {
     if (this.by > this.botY) { this.by = this.topY; this.vy = Math.min(.7, this.vmax || .7); this.wait = 20; puffFx(this.x, this.botY, 6, this.rainbow ? '#c78bff' : '#a79fbd', 1, 14); }
   },
   solid() { return this.frozenT > 0 ? { x: this.x - this.w / 2, y: this.by, w: this.w, h: this.h } : null; },
-  arrowAt(a) { if (!pointIn(a, { x: this.x - this.w / 2, y: this.by - 2, w: this.w, h: this.h + 6 })) return false; if (a.mode === 'tempo') { freeze(this); return true; } Snd.fx('tink'); return true; },
+  arrowAt(a) { if (!pointIn(a, { x: this.x - this.w / 2, y: this.by - 2, w: this.w, h: this.h + 6 })) return false; if (a.mode === 'tempo') { freeze(this, a); return true; } Snd.fx('tink'); return true; },
   draw(x) {
     const px = Math.round(this.x - this.w / 2 - G.cam.x), py = Math.round(this.by - G.cam.y), w = this.w;
     x.fillStyle = OUTLINE; x.fillRect(px - 1, py - 1, w + 2, TS + 2);
