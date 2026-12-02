@@ -16,3 +16,4 @@
 - **17-pombas-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](17-pombas-escala.jpg)
 - **16-roseiras-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](16-roseiras-escala.jpg)
 - **18-fonte**. Removidos os dois canteiros acrescentados junto à fonte. [Antes acima, depois abaixo](18-fonte.jpg)
+- **19-nomes-conselho**. A placa acomoda palavras inteiras no Conselho de Iomadh. [Antes acima, depois abaixo](19-nomes-conselho.jpg)
