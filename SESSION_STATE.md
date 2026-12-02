@@ -24,3 +24,7 @@ O teste anterior posicionava Idhrí na cabeceira. A fala acrescentada para esse 
 ## Retomada pelo menu
 
 O save agora registra a última ressonância selecionada. Com Ouro equipado, Q restaura a escolha anterior após fechar e reabrir o jogo. Saves anteriores usam a ressonância equipada ou a última adquirida como fallback. tools/qa/resume_routes.py prepara as duas ordens, aciona o salvamento ao entrar no Mirante e recarrega a página. Quatro casos em Chromium verificaram Continuar, mapa, ordem, poderes, Ouro, destino no objetivo e alternância por Q. Ainda falta uma travessia contínua dos puzzles desde os santuários.
+
+## Travessia das duas cabeceiras
+
+tools/qa/bridge_climbs.py passou nas duas ordens em Chromium. O teste prepara os poderes e a ponte destruída e posiciona Idhrí no chão antes do abismo. A partir daí o motor processa cada disparo, impacto, salto, aterrissagem, aproximação, diálogo e travessia até o mapa eh. Em Iomadh os dois degraus responderam à Percepção; em Gileád os dois blocos foram congelados separadamente no curso da queda. A chegada à cabeceira e a entrada em Éhrein ocorreram sem reposicionar Idhrí. Este teste cobre o segmento final depois dos santuários. O percurso desde a entrada dos santuários, incluindo seus Guardiões, continua pendente.
