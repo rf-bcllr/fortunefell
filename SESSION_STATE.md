@@ -32,3 +32,7 @@ tools/qa/bridge_climbs.py passou nas duas ordens em Chromium. O teste prepara os
 ## Salvamento durante a recompensa
 
 A cena de vitória agora grava o ponto pós-Guardião, a primeira rota e o poder assim que Myrdhórin ressoa, antes da animação. tools/qa/guardian_reward.py chama o evento de vitória, avança o diálogo, recarrega durante a animação e usa Continuar. Em Chromium, as duas retomadas preservaram sala, coordenadas de checkpoint, vitória, reino e ressonância. A luta em si segue pendente.
+
+## Polimento visual em cinco lotes
+
+Base 7002177. Os 15 pares de capturas e as mudanças por cena estão em entregas/polimento-visual/LEIA-ME.md. Capturas em Chromium desktop a 960×540, com entrada direta nas cenas e estados de animação preparados. O build de playtest inclui o JavaScript e CSS desses cinco lotes.
