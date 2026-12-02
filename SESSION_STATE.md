@@ -46,3 +46,8 @@ Título, menus e diálogo compartilham acabamento de tarô e contraste da seleç
 
 ## Composição da Mata Alta
 Inspeção das entradas dos 27 mapas em Chromium. A bifurcação da Mata Alta recebeu um carvalho e galhos criados com ImageGen a partir da direção visual de Iomadh. Quatro pares de enquadramentos em entregas/composicao-mapas.
+
+## Mata Alta, moinho e sprites dos santuários
+Com imagens de outra origem, dez mapas falhavam antes de desenhar os atores. A leitura opcional de pixels tem fallback para brilho emissivo, limites de sprites, interiores e retratos. Regressão em tools/qa/map_sprite_render.py.
+Na Mata Alta, o vão passa entre as raízes e cinco galhos usam o topo da colisão. Idhrí anuncia a busca na entrada, recusa a porta e retoma o objetivo após a conversa no moinho. Retiradas as placas de entrada dos três santuários.
+Carruagem redesenhada no jardim e quarto. Balões com contorno único. Capturas em entregas/mata-e-santuarios/cenas.jpg.

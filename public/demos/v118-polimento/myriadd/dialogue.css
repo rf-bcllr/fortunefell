@@ -81,16 +81,6 @@
 }
 .speech-shape .paper-light { stop-color: #fff1d7; }
 .speech-shape .paper-shade { stop-color: #e8c79b; }
-.speech-shape .shine {
-  fill: none;
-  stroke: #b58a58;
-  stroke-width: 1.2px;
-  stroke-linejoin: bevel;
-  opacity: .8;
-  vector-effect: non-scaling-stroke;
-  transform-origin: 50% 50%;
-  scale: .978 .884;
-}
 .speech[data-tone="shout"] .paper-light { stop-color: #fae3c0; }
 .speech[data-tone="shout"] .paper-shade { stop-color: #e6bd93; }
 .speech-accent {
@@ -326,7 +316,6 @@
 #stage.arcana #dlg.speech .speech-shape .paper-light {stop-color:#fff4df}
 #stage.arcana #dlg.speech .speech-shape .paper-shade {stop-color:#e7cdae}
 #stage.arcana #dlg.speech[data-tone="shout"] .paper-shade {stop-color:#e4b995}
-#stage.arcana #dlg.speech .speech-shape .shine {stroke:#947047;stroke-width:1px}
 #stage.arcana #dlg.speech #dlgName {
   background: var(--deck-back);
   border-color: var(--deck-gilt);

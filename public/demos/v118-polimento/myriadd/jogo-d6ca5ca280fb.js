@@ -368,8 +368,9 @@ function room(id, w, h, theme, music) {
   deco(m, 'bigtree', a + 33, 20, { highwoodsLeafSource: true });
   setT(m, a + 37, 14, a + 41, 14, T_ONEWAY); setT(m, a + 43, 17, a + 47, 17, T_ONEWAY);
   // Caminho baixo: raízes e bestas.
-  r.put('enemy', 8, { kind: 'thorn' }).flat(14).gap(3).put('enemy', 4, { kind: 'plant' }).dec('bush', 2).flat(9);
-  r.gap(3).put('enemy', 6, { kind: 'thorn' }).dec('tree', 2).flat(12).up(2).put('enemy', 4, { kind: 'beetle' }).flat(7).down(2).flat(4);
+  r.put('enemy', 8, { kind: 'thorn' }).flat(17).put('enemy', 3, { kind: 'plant' }).dec('bush', 2).flat(5);
+  // O abismo de três células fica na abertura entre as duas raízes.
+  r.gap(3).flat(4).put('enemy', 6, { kind: 'thorn' }).dec('tree', 2).flat(12).up(2).put('enemy', 4, { kind: 'beetle' }).flat(7).down(2).flat(4);
   r.put('checkpoint', 3).flat(6);
   // Segredo com Tempo.
   const fx = r.x;
@@ -415,7 +416,7 @@ function room(id, w, h, theme, music) {
   const m = mk('gd', 142, 36, { solid: true, theme: 'gileadD', music: 'gilead', name: 'gd' });
   const r = route(m, 2, 31, { ceil: 20 });
   m.spawns.hub = [5, 31];
-  r.put('door', 2, { to: 'gm', spawn: 'dungeon', label: 'd_back', kind: 'arch' }).put('sign', 5, { key: 's_ida' }).flat(8);
+  r.put('door', 2, { to: 'gm', spawn: 'dungeon', label: 'd_back', kind: 'arch' }).flat(8);
   r.put('enemy', 5, { kind: 'sentinel' }).dec('monument', 2).flat(8).gap(3).flat(5);
   r.up(2).put('enemy', 3, { kind: 'moth' }, -3).flat(6).up(3).flat(5);
   r.gap(3).put('checkpoint', 1).flat(4).down(3).flat(3).down(2).put('enemy', 0, { kind: 'echo' }).dec('monument', 1).flat(4);
@@ -454,7 +455,7 @@ function room(id, w, h, theme, music) {
   const m = mk('id', 146, 36, { solid: true, theme: 'iomadhD', music: 'iomadh', name: 'id' });
   const r = route(m, 2, 31, { ceil: 20 });
   m.spawns.hub = [5, 31];
-  r.put('door', 2, { to: 'im', spawn: 'dungeon', label: 'd_back', kind: 'arch' }).put('sign', 5, { key: 's_ida' }).dec('bushD', 4).flat(8);
+  r.put('door', 2, { to: 'im', spawn: 'dungeon', label: 'd_back', kind: 'arch' }).dec('bushD', 4).flat(8);
   r.put('enemy', 5, { kind: 'beetle' }).flat(8).put('enemy', 4, { kind: 'thorn' }).flat(7).gap(3).flat(4);
   r.up(3).flat(3).up(3).put('enemy', 3, { kind: 'plant' }).dec('bushD', 1).flat(6);
   r.put('checkpoint', 1).flat(3).down(6).put('enemy', 3, { kind: 'thorn' }).flat(6);
@@ -494,7 +495,7 @@ function room(id, w, h, theme, music) {
   const m = mk('ed', 196, 32, { solid: true, theme: 'ehreinD', music: 'ehrein', name: 'ed' });
   const r = route(m, 2, 24, { ceil: 8 });
   m.spawns.hub = [5, 24];
-  r.put('door', 2, { to: 'em', spawn: 'dungeon', label: 'd_back', kind: 'arch' }).put('sign', 5, { key: 's_ehr' }).flat(8);
+  r.put('door', 2, { to: 'em', spawn: 'dungeon', label: 'd_back', kind: 'arch' }).flat(8);
   r.put('enemy', 4, { kind: 'dog' }).flat(7).gap(3).put('enemy', 3, { kind: 'stormcrow' }, -5).flat(6);
   r.up(2).put('enemy', 3, { kind: 'hollow' }).flat(6).down(2).put('checkpoint', 2).flat(5);
   // E1: resto da ponte destruída.
@@ -544,6 +545,7 @@ const Art = {
   async preload() {
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
+    ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
     const entries = Object.entries(ART_PNG), total = entries.length;
     let done = 0;
     const bar = document.getElementById('bootFill'), msg = document.getElementById('bootText');
@@ -1513,8 +1515,9 @@ function buildMapCanvas(m, density=1) {
         const first=col;
         while(col<m.canopyStart+47 && m.t[row*m.w+col+1]===T_ONEWAY)col++;
         const width=(col-first+1)*TS;
-        const height=width>100?31:12;
-        scene.drawImage(bough,first*TS,row*TS-1,width,height);
+        const limb=width>100?bough:(Art.get('highwoodsTwig')||bough);
+        const height=Math.round(width*limb.height/limb.width);
+        scene.drawImage(limb,first*TS,row*TS,width,height);
       }
     }
   }
@@ -5103,11 +5106,25 @@ function FA_repeatX(x, img, px, py, w, h = (img.naturalHeight || img.height)) {
   }
 }
 
+// Local image files can be drawn even when the browser forbids pixel sampling.
+function optionalPixels(ctx,x,y,w,h) {
+  try { return ctx.getImageData(x,y,w,h); }
+  catch (error) {
+    if (error.name === 'SecurityError') return null;
+    throw error;
+  }
+}
 function FA_bounds(img) {
   if (FA_boundsCache.has(img)) return FA_boundsCache.get(img);
   const w = (img.naturalWidth || img.width) || img.width, h = (img.naturalHeight || img.height) || img.height;
   const c = mkc(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
-  const a = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  const sample = optionalPixels(x,0,0,w,h);
+  if (!sample) {
+    const bounds = {x:0,y:0,w,h};
+    FA_boundsCache.set(img,bounds);
+    return bounds;
+  }
+  const a = sample.data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (a[(j * w + i) * 4 + 3] > 16) {
     if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j;
   }
@@ -6602,7 +6619,6 @@ function shrineObjective(realm, map) {
   }
   if (!flag('auth_iomadh')) return TR('Peça ao Conselho de Iomadh acesso ao Santuário.', 'Ask the Iomadh Council for access to the Shrine.');
   if (map === 'id') return TR('Enfrente o Guardião do Santuário de Iomadh.', 'Face the Guardian of the Iomadh Shrine.');
-  if (podhraicSearchPending()) return TR('Siga pela Mata Alta até o rio.', 'Follow the High Woods trail to the river.');
   return TR('Siga para o Santuário de Iomadh pela Mata Alta.', 'Go to the Iomadh Shrine through the High Woods.');
 }
 function objectiveNow() {
@@ -11153,8 +11169,11 @@ ENT.toyCoach=e=>Object.assign(e,{layer:0,draw(ctx){
   const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
   if(coach){
     const w=42,h=38;
-    ctx.imageSmoothingEnabled=false;
+    ctx.save();
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
     ctx.drawImage(coach,Math.round(this.tx*TS-w-4-G.cam.x),Math.round(this.ty*TS-h-G.cam.y),w,h);
+    ctx.restore();
   }
 }});
 const scaleArt=new Image();
@@ -12906,8 +12925,8 @@ objectiveNow = function () {
   if (G.map?.id === 'ec' && f('auth_ehrein') && !f('evacuation_decided') && !f('e_won'))
     return TR('Aconselhe Lúgham sobre a evacuação de Éhrein.', 'Advise Lúgham about evacuating Éhrein.');
   const map = G.map?.id;
-  if (podhraicSearchPending() && (map === 'highwoods_river' || f('woods_podhraic_hint')))
-    return TR('Encontre Pódhraic no Rio da Mata Alta e conte o que houve com a ponte de Éhrein.', 'Find Pódhraic at the High Woods River and tell him what happened to the Éhrein bridge.');
+  if (podhraicSearchPending() && (map === 'im' || map === 'highwoods_river' || f('woods_podhraic_hint')))
+    return TR('Encontre Pódhraic no moinho do Rio da Mata Alta e conte o que houve com a ponte de Éhrein.', 'Find Pódhraic at the High Woods River mill and tell him what happened to the Éhrein bridge.');
   return objectiveBeforeArcanaC();
 };
 
@@ -12915,8 +12934,8 @@ objectiveNow = function () {
 const ARCANA_PODHRAIC_LINE = ['Pódhraic deve estar no rio da Mata Alta. Preciso contar a ele o que aconteceu com a ponte de Éhrein antes de seguir para o Santuário.', 'Pódhraic should be at the High Woods river. I need to tell him what happened to the Éhrein bridge before I go on to the Shrine.'];
 const useDoorBeforeArcanaC = Story.useDoor;
 Story.useDoor = function (d) {
-  if (G.map && G.map.id !== 'id' && d.to === 'id' && !flag('i_start') && !flag('podhraic_returned'))
-    return run(say('idhri', ...ARCANA_PODHRAIC_LINE));
+  if (G.map && G.map.id !== 'id' && d.to === 'id' && podhraicSearchPending())
+    return run(say('idhri','Antes de entrar, preciso encontrar Pódhraic no moinho.','Before I enter, I need to find Pódhraic at the mill.'));
   const adviser=requestedEhreinAdviser();
   if(G.map?.id==='ec'&&d.to!=='ec'&&['oracle','hag'].includes(adviser)&&
       flag('consulted_'+adviser)&&!flag('auth_ehrein')&&!flag('evacuation_decided')&&!flag('e_won')){
@@ -12927,7 +12946,7 @@ Story.useDoor = function (d) {
 };
 function arcanaStoryTick() { // chamado a cada quadro pelo HUD
   if (G.state !== 'play' || !G.map || G.lock || Dlg.active || Menu.active || G.fade > 0.05) return;
-  if (G.map.id === 'highwoods_river' && !flag('woods_podhraic_hint') && podhraicSearchPending()) {
+  if (G.map.id === 'im' && !flag('woods_podhraic_hint') && podhraicSearchPending()) {
     run(function* () {
       yield* say('idhri', ...ARCANA_PODHRAIC_LINE);
       setFlag('woods_podhraic_hint'); saveGame();
@@ -16823,7 +16842,9 @@ function roomSilhouette(image) {
   if (roomSilhouettes.has(image)) return roomSilhouettes.get(image);
   const w=image.width, h=image.height, canvas=mkc(w,h), ctx=canvas.getContext('2d');
   ctx.drawImage(image,0,0);
-  const pixels=ctx.getImageData(0,0,w,h), data=pixels.data;
+  const pixels=optionalPixels(ctx,0,0,w,h);
+  if(!pixels){roomSilhouettes.set(image,image);return image;}
+  const data=pixels.data;
   const queue=new Int32Array(w*h), visited=new Uint8Array(w*h);
   let read=0, write=0;
   function visit(i) {
@@ -17207,7 +17228,7 @@ Art.preload=async function(){
   Object.assign(ART_PNG,renovationExports);
   Object.assign(window.FF_R7_ART,renovationExports);
   ART_PNG.toy_coach_prologue = 'terrenos/polimento-prologo/carruagem-sete-rodas.png';
-  ASSET_SPEC.toy_coach_prologue = {width:126,height:114,alpha:true,category:'decoration'};
+  ASSET_SPEC.toy_coach_prologue = {width:168,height:152,alpha:true,category:'decoration'};
   for (const state of ['vo','ov']) {
     for (const scale of [1,2]) {
       const key = 'idhri_' + state + '_crown' + (scale===2?'_2x':'');
@@ -17490,8 +17511,11 @@ ENT.bedroomCoach=e=>Object.assign(e,{
     const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
     if(coach){
       const w=42,h=38;
-      ctx.imageSmoothingEnabled=false;
+      ctx.save();
+      ctx.imageSmoothingEnabled=true;
+      ctx.imageSmoothingQuality='high';
       ctx.drawImage(coach,Math.round(this.x-w/2-G.cam.x),Math.round(this.y-h-G.cam.y),w,h);
+      ctx.restore();
     }
   }
 });
@@ -17784,7 +17808,7 @@ function drawIomadhTrees(ctx,map,cam){
     const left=(map.canopyStart-1)*TS-cam.x;
     const width=51*TS, height=360;
     if(left<W && left+width>0)
-      ctx.drawImage(oak,left,20*TS+4-height-cam.y,width,height);
+      ctx.drawImage(oak,left,20*TS+13-height-cam.y,width,height);
   }
   for(const [tx,ty,variant] of placements){
     if(oak && tx>=28 && tx<=54)continue;
@@ -18044,7 +18068,7 @@ function installV118() {
     <defs><linearGradient id="speech-parchment" x2="0" y2="1">
       <stop offset="0" class="paper-light"/><stop offset="1" class="paper-shade"/>
     </linearGradient></defs>
-    <path class="paper" style="--paper-fill:url(#speech-parchment)"/><path class="shine"/>
+    <path class="paper" style="--paper-fill:url(#speech-parchment)"/>
     <path class="speech-accent" d="M284 8l5-11m2 17l10-8m-5 14l10-3"/>
   </svg><span class="speech-question" aria-hidden="true"><i>✧</i></span>`;
   const name = $('dlgName');
@@ -18052,7 +18076,7 @@ function installV118() {
   const portraitFrame = document.createElement('div');
   portraitFrame.className = 'speech-tarot';
   const outline = paper.querySelector('.paper');
-  const engraving = paper.querySelector('.shine');
+
 
   let lastOutline = '';
   function drawSpeechOutline(side, tip, tipY) {
@@ -18070,14 +18094,12 @@ function installV118() {
           ${bottomEdge} H50 L33 106 Q27 88 0 83 Q16 69 4 53 L0 47 Q15 39 0 18 Z`;
       }
       if (tone === 'surprise') {
-        return `M0 24 Q12 9 27 0 ${topEdge} H252 Q273 1 284 20 L300 38 V63 L285 80
-          Q276 98 252 100 ${bottomEdge} H27 Q14 94 0 76 Z`;
+        return `M0 21 L20 0 ${topEdge} H280 L300 21 V79 L280 100 ${bottomEdge} H20 L0 79 Z`;
       }
-      return `M0 18 L10 5 Q14 0 23 0 ${topEdge} H277 Q285 0 290 6 L300 18 V82
-        L290 94 Q285 100 277 100 ${bottomEdge} H23 Q14 100 10 95 L0 82 Z`;
+      return `M0 12 Q0 0 12 0 ${topEdge} H288 Q300 0 300 12 V88 Q300 100 288 100 ${bottomEdge} H12 Q0 100 0 88 Z`;
     }
     outline.setAttribute('d', profile(top, bottom));
-    engraving.setAttribute('d', profile('', ''));
+
   }
   const spoken = document.createElement('span');
   const measure = document.createElement('span');
@@ -18097,7 +18119,11 @@ function installV118() {
       const ctx = sample.getContext('2d');
       ctx.drawImage(image, 0, 0);
       const height = Math.min(7, bounds.h);
-      const data = ctx.getImageData(0, bounds.y, image.width, height).data;
+      const data = optionalPixels(ctx,0,bounds.y,image.width,height)?.data;
+      if (!data) {
+        const head={x:0,y:image.height-bounds.y};
+        headCache.set(image,head);return head;
+      }
       let x0 = image.width, x1 = -1;
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] < 32) continue;
@@ -18211,7 +18237,11 @@ function installV118() {
     portraitSampler.canvas.width = width;
     portraitSampler.canvas.height = height;
     portraitSampler.drawImage(image, 0, 0);
-    const alpha = portraitSampler.getImageData(0, 0, width, height).data;
+    const alpha = optionalPixels(portraitSampler,0,0,width,height)?.data;
+    if (!alpha) {
+      const bounds=[0,0,width,height];
+      portraitBounds.set(image,bounds);return bounds;
+    }
     let top = height, bottom = 0, left = width, right = 0;
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
@@ -18538,7 +18568,9 @@ function installV118() {
       const k = src.width / (map.w * TS), sw = Math.ceil(map.w * TS / 4), sh = Math.ceil(map.h * TS / 4);
       const small = mkc(sw, sh), g = small.getContext('2d', { willReadFrequently: true });
       g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, src.width, src.height, 0, 0, sw, sh);
-      const img = g.getImageData(0, 0, sw, sh), d = img.data;
+      const img = optionalPixels(g,0,0,sw,sh);
+      if (!img) { emissiveCache.set(map,null); return null; }
+      const d = img.data;
       let lit = 0;
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], gg = d[i + 1], b = d[i + 2], a = d[i + 3];
