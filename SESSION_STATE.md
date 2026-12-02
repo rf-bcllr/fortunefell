@@ -36,3 +36,7 @@ A cena de vitória agora grava o ponto pós-Guardião, a primeira rota e o poder
 ## Polimento visual em cinco lotes
 
 Base 7002177. Os 15 pares de capturas e as mudanças por cena estão em entregas/polimento-visual/LEIA-ME.md. Capturas em Chromium desktop a 960×540, com entrada direta nas cenas e estados de animação preparados. O build de playtest inclui o JavaScript e CSS desses cinco lotes.
+
+## Ciclo visual após 5e0b9d4
+
+Lote 1 encerrado sem redesenho. Nos lotes 2 a 5: contorno externo das salas ilustradas, impacto de Tempo nos blocos móveis, aviso de interação e silhueta durante invulnerabilidade. Comparações 20 a 23 em entregas/polimento-visual. Validação em cena no Chromium desktop, sem percurso de gameplay.
