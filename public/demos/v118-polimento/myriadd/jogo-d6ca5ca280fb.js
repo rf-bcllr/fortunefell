@@ -17583,8 +17583,6 @@ Object.assign(ASSET_SPEC,{"garden_roses_large":{"width":62,"height":18,"alpha":t
 const gardenRoseBeds = [
   { art:'garden_roses_large', x:1006, y:320 },
   { art:'garden_roses_small', x:912, y:320 },
-  { art:'garden_roses_small', x:1052, y:320 },
-  { art:'garden_roses_large', x:858, y:320 },
 ];
 const drawSourceSceneryBeforeRoses = drawSourceScenery;
 drawSourceScenery = function(ctx,map,cam) {

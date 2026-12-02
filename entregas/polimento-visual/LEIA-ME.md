@@ -15,3 +15,4 @@
 - **15-asas**. As pombas recolhem as asas em dois quadros antes de voltar ao repouso. [Antes acima, depois abaixo](15-asas.jpg)
 - **17-pombas-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](17-pombas-escala.jpg)
 - **16-roseiras-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](16-roseiras-escala.jpg)
+- **18-fonte**. Removidos os dois canteiros acrescentados junto à fonte. [Antes acima, depois abaixo](18-fonte.jpg)
