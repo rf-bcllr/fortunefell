@@ -13,3 +13,5 @@
 - **13-golpe**. O arco do golpe abre mais no meio do movimento e mantém as extremidades finas. [Antes acima, depois abaixo](13-golpe.jpg)
 - **14-ouro**. A coleta acelera depois da saída e desacelera ao alcançar o HUD. [Antes acima, depois abaixo](14-ouro.jpg)
 - **15-asas**. As pombas recolhem as asas em dois quadros antes de voltar ao repouso. [Antes acima, depois abaixo](15-asas.jpg)
+- **17-pombas-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](17-pombas-escala.jpg)
+- **16-roseiras-escala**. Escala restaurada ao tamanho anterior ao polimento. [Antes acima, depois abaixo](16-roseiras-escala.jpg)

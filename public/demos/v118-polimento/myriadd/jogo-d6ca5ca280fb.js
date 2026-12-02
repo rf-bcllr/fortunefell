@@ -17422,7 +17422,7 @@ ENT.carrierPigeon=e=>Object.assign(e,{
     const frame=quietWeather.matches?0:t<144?0:t<150?1:t<156?2:t<164?3:t<171?2:t<179?1:0;
     const image=Art.cell('chancery_pigeon_2x',frame,44,36,4);
     if(!image)return;
-    ctx.drawImage(image,Math.round(this.x-14-G.cam.x),Math.round(this.y-23-G.cam.y),28,23);
+    ctx.drawImage(image,Math.round(this.x-11-G.cam.x),Math.round(this.y-18-G.cam.y),22,18);
   }
 });
 function pigeon(x,y,offset){ent(LEVELS.chancery_room,'carrierPigeon',(x-8)/TS,y/TS,{offset});}
@@ -17594,8 +17594,8 @@ drawSourceScenery = function(ctx,map,cam) {
   ctx.imageSmoothingEnabled=false;
   for(const bed of gardenRoseBeds){
     const image=Art.get(bed.art);
-    if(image)ctx.drawImage(image,Math.round(bed.x-cam.x-image.width/2),
-      Math.round(bed.y-cam.y-image.height),image.width,image.height);
+    if(image)ctx.drawImage(image,Math.round(bed.x-cam.x-image.width/4),
+      Math.round(bed.y-cam.y-image.height/2),image.width/2,image.height/2);
   }
   ctx.restore();
 };
