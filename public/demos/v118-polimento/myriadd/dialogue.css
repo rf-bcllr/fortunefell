@@ -40,7 +40,7 @@
   border: 1px solid #be965f;
   border-radius: 2px 2px 8px 8px;
   box-shadow: inset 0 0 0 2px #28182c, inset 0 0 0 3px #c499644c;
-  font: 600 clamp(12px, var(--u) * 5.15, 20px)/1.17 var(--title);
+  font: small-caps 600 clamp(14px, var(--u) * 6.25, 22px)/1.17 Georgia, serif;
   letter-spacing: 0;
   text-align: center;
   text-wrap: balance;
@@ -100,7 +100,7 @@
 #stage.arcana #dlg.speech #dlgText {
   display: grid;
   color: var(--speech-ink);
-  font: 500 clamp(19px, var(--u) * 7.8, 31px)/1.36 "Trebuchet MS", system-ui, sans-serif;
+  font: 500 clamp(19px, var(--u) * 8.1, 32px)/1.31 Georgia, serif;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
@@ -194,7 +194,8 @@
 }
 #stage.arcana .arcana-ghost.speech-dealt { position: absolute; z-index: 11; }
 #stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-name {
-  font-size: clamp(15px, var(--u) * 6.4, 23px);
+  font-family: Georgia, serif;
+  font-size: clamp(17px, var(--u) * 7.4, 25px);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }

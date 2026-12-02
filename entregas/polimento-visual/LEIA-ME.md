@@ -7,3 +7,6 @@
 - **07-incenso**. A névoa branca do incenso ganha volume à medida que se dispersa. [Antes acima, depois abaixo](07-incenso.jpg)
 - **08-chamas**. As velas junto do incensário têm alturas distintas e uma chama central legível. [Antes acima, depois abaixo](08-chamas.jpg)
 - **09-luz**. A chama que ilumina a mesa da Chancelaria se destaca da vela secundária. [Antes acima, depois abaixo](09-luz.jpg)
+- **10-fala**. A fala usa a família serifada das ênfases, com entrelinha própria para o pergaminho. [Antes acima, depois abaixo](10-fala.jpg)
+- **11-nome**. A identificação do retrato ganha versaletes e corpo maior. [Antes acima, depois abaixo](11-nome.jpg)
+- **12-escolhas**. As respostas têm o mesmo desenho de letra da pergunta e maior altura de leitura. [Antes acima, depois abaixo](12-escolhas.jpg)
