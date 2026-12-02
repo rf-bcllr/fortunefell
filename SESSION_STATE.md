@@ -28,3 +28,7 @@ O save agora registra a última ressonância selecionada. Com Ouro equipado, Q r
 ## Travessia das duas cabeceiras
 
 tools/qa/bridge_climbs.py passou nas duas ordens em Chromium. O teste prepara os poderes e a ponte destruída e posiciona Idhrí no chão antes do abismo. A partir daí o motor processa cada disparo, impacto, salto, aterrissagem, aproximação, diálogo e travessia até o mapa eh. Em Iomadh os dois degraus responderam à Percepção; em Gileád os dois blocos foram congelados separadamente no curso da queda. A chegada à cabeceira e a entrada em Éhrein ocorreram sem reposicionar Idhrí. Este teste cobre o segmento final depois dos santuários. O percurso desde a entrada dos santuários, incluindo seus Guardiões, continua pendente.
+
+## Salvamento durante a recompensa
+
+A cena de vitória agora grava o ponto pós-Guardião, a primeira rota e o poder assim que Myrdhórin ressoa, antes da animação. tools/qa/guardian_reward.py chama o evento de vitória, avança o diálogo, recarrega durante a animação e usa Continuar. Em Chromium, as duas retomadas preservaram sala, coordenadas de checkpoint, vitória, reino e ressonância. A luta em si segue pendente.

@@ -4442,6 +4442,10 @@ function* resonanceScene(k, boss) {
   setFlag(k + '_won');
   G.rings.push(ring); G.res = ring;
   if (!G.route.first) G.route.first = kn;
+  G.lastRing = ring;
+  const sp = G.map.spawns.afterBoss;
+  G.cp = { map: G.map.id, x: sp[0] * TS + 8, y: sp[1] * TS };
+  saveGame();
   Snd.fx('ring'); shake(4); Snd.music('ring');
   yield fadeTo(1, 10);
   setPaint(x => paintResonance(x, G.paintT, ring));
@@ -4454,9 +4458,6 @@ function* resonanceScene(k, boss) {
   G.camFocus = null;
   yield fadeTo(0, 18);
   Snd.music(G.map.music);
-  const sp = G.map.spawns.afterBoss;
-  G.cp = { map: G.map.id, x: sp[0] * TS + 8, y: sp[1] * TS };
-  saveGame();
   yield* say('idhri', 'A saída é por cima. Com este poder, os mecanismos do alto devem responder.', 'The way out is above. With this power, the mechanisms up there should respond.');
 }
 function brokenBridge() {
