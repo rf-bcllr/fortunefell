@@ -239,6 +239,14 @@
 }
 
 
+#stage.arcana #prompt.ui {
+  font: 500 clamp(14px, calc(var(--u) * 7.25), 23px)/1.25 Georgia, serif;
+  letter-spacing: .015em;
+}
+#stage.arcana #prompt.ui::first-letter {
+  color: #ffdc8b;
+  font-weight: bold;
+}
 #stage.arcana #obj.ui .oc::before {
   content: '';
   position: absolute;

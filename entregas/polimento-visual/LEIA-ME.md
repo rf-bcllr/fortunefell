@@ -19,3 +19,4 @@
 - **19-nomes-conselho**. A placa acomoda palavras inteiras no Conselho de Iomadh. [Antes acima, depois abaixo](19-nomes-conselho.jpg)
 - **20-salas**. O fundo externo das salas ilustradas acompanha a margem do jogo. [Antes acima, depois abaixo](20-salas.jpg)
 - **21-impacto-tempo**. O clarão de Tempo nasce no ponto da flecha quando o bloco está em movimento. [Antes acima, depois abaixo](21-impacto-tempo.jpg)
+- **22-interacao**. A tecla de interação se distingue da ação por peso e cor; o texto ganhou corpo para leitura no cenário. [Antes acima, depois abaixo](22-interacao.jpg)
