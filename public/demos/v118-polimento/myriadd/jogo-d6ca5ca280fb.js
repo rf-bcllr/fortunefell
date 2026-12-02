@@ -11128,7 +11128,7 @@ ent(LEVELS.garden,'toyCoach',77,20);
 ENT.toyCoach=e=>Object.assign(e,{layer:0,draw(ctx){
   const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
   if(coach){
-    const w=31.5,h=28.5;
+    const w=42,h=38;
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(coach,Math.round(this.tx*TS-w-4-G.cam.x),Math.round(this.ty*TS-h-G.cam.y),w,h);
   }
@@ -17422,7 +17422,7 @@ ENT.carrierPigeon=e=>Object.assign(e,{
     const frame=quietWeather.matches?0:t>165?3:t>156?2:t>148?1:0;
     const image=Art.cell('chancery_pigeon_2x',frame,44,36,4);
     if(!image)return;
-    ctx.drawImage(image,Math.round(this.x-11-G.cam.x),Math.round(this.y-18-G.cam.y),22,18);
+    ctx.drawImage(image,Math.round(this.x-14-G.cam.x),Math.round(this.y-23-G.cam.y),28,23);
   }
 });
 function pigeon(x,y,offset){ent(LEVELS.chancery_room,'carrierPigeon',(x-8)/TS,y/TS,{offset});}
@@ -17434,7 +17434,7 @@ ENT.bedroomCoach=e=>Object.assign(e,{
   draw(ctx){
     const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
     if(coach){
-      const w=31.5,h=28.5;
+      const w=42,h=38;
       ctx.imageSmoothingEnabled=false;
       ctx.drawImage(coach,Math.round(this.x-w/2-G.cam.x),Math.round(this.y-h-G.cam.y),w,h);
     }
@@ -17592,8 +17592,8 @@ drawSourceScenery = function(ctx,map,cam) {
   ctx.imageSmoothingEnabled=false;
   for(const bed of gardenRoseBeds){
     const image=Art.get(bed.art);
-    if(image)ctx.drawImage(image,Math.round(bed.x-cam.x-image.width/4),
-      Math.round(bed.y-cam.y-image.height/2),image.width/2,image.height/2);
+    if(image)ctx.drawImage(image,Math.round(bed.x-cam.x-image.width/2),
+      Math.round(bed.y-cam.y-image.height),image.width,image.height);
   }
   ctx.restore();
 };
