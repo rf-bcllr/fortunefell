@@ -3057,7 +3057,7 @@ function drawPlayer(x,p) {
   x.restore();
   if (p.melee > 4) { // rastro do golpe: lâmina de luz que afina nas pontas
     const t = 1 - p.melee / 16, c0 = (p.face > 0 ? -1.5 : Math.PI + 1.5), dir = p.face > 0 ? 1 : -1;
-    for (let k = 0; k < 16; k++) { const f = k / 15, ang = c0 + dir * f * t * 2.6, R = 15 + Math.sin(f * Math.PI) * 5, w = 1 + Math.round(Math.sin(f * Math.PI) * 3); x.fillStyle = f > .75 ? '#fff5e0' : f > .35 ? '#f5cb55' : '#a9692a'; x.fillRect(Math.round(px + Math.cos(ang) * R), Math.round(py - 15 + Math.sin(ang) * R), w, w); }
+    for (let k = 0; k < 16; k++) { const f = k / 15, ang = c0 + dir * f * t * 2.6, R = 17 + Math.sin(f * Math.PI) * 7, w = 1 + Math.round(Math.sin(f * Math.PI) * 3); x.fillStyle = f > .75 ? '#fff5e0' : f > .35 ? '#f5cb55' : '#a9692a'; x.fillRect(Math.round(px + Math.cos(ang) * R), Math.round(py - 15 + Math.sin(ang) * R), w, w); }
   }
 }
 
@@ -16130,7 +16130,7 @@ function drawGoldPickups(ctx, screen) {
     for (let tail = 3; tail >= 0; tail--) {
       const t = clamp((age - tail * 2) / goldFlightTicks, 0, 1);
       if (tail && t === 0) continue;
-      const u = t * t, inv = 1 - u;
+      const u = t*t*(3-2*t), inv = 1 - u;
       const px = inv * inv * sx + 2 * inv * u * mx + u * u * gx;
       const py = inv * inv * sy + 2 * inv * u * my + u * u * gy;
       const scale = tail ? .53 - tail * .08 : .78;
@@ -17419,7 +17419,7 @@ ENT.carrierPigeon=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
     const t=(G.tick+this.offset)%188;
-    const frame=quietWeather.matches?0:t>165?3:t>156?2:t>148?1:0;
+    const frame=quietWeather.matches?0:t<144?0:t<150?1:t<156?2:t<164?3:t<171?2:t<179?1:0;
     const image=Art.cell('chancery_pigeon_2x',frame,44,36,4);
     if(!image)return;
     ctx.drawImage(image,Math.round(this.x-14-G.cam.x),Math.round(this.y-23-G.cam.y),28,23);

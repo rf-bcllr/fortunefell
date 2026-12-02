@@ -10,3 +10,6 @@
 - **10-fala**. A fala usa a família serifada das ênfases, com entrelinha própria para o pergaminho. [Antes acima, depois abaixo](10-fala.jpg)
 - **11-nome**. A identificação do retrato ganha versaletes e corpo maior. [Antes acima, depois abaixo](11-nome.jpg)
 - **12-escolhas**. As respostas têm o mesmo desenho de letra da pergunta e maior altura de leitura. [Antes acima, depois abaixo](12-escolhas.jpg)
+- **13-golpe**. O arco do golpe abre mais no meio do movimento e mantém as extremidades finas. [Antes acima, depois abaixo](13-golpe.jpg)
+- **14-ouro**. A coleta acelera depois da saída e desacelera ao alcançar o HUD. [Antes acima, depois abaixo](14-ouro.jpg)
+- **15-asas**. As pombas recolhem as asas em dois quadros antes de voltar ao repouso. [Antes acima, depois abaixo](15-asas.jpg)
