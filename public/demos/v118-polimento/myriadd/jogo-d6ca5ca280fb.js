@@ -11168,7 +11168,7 @@ ent(LEVELS.garden,'toyCoach',77,20);
 ENT.toyCoach=e=>Object.assign(e,{layer:0,draw(ctx){
   const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
   if(coach){
-    const w=42,h=38;
+    const h=37,w=Math.round(h*coach.width/coach.height);
     ctx.save();
     ctx.imageSmoothingEnabled=true;
     ctx.imageSmoothingQuality='high';
@@ -17228,7 +17228,7 @@ Art.preload=async function(){
   Object.assign(ART_PNG,renovationExports);
   Object.assign(window.FF_R7_ART,renovationExports);
   ART_PNG.toy_coach_prologue = 'terrenos/polimento-prologo/carruagem-sete-rodas.png';
-  ASSET_SPEC.toy_coach_prologue = {width:168,height:152,alpha:true,category:'decoration'};
+  ASSET_SPEC.toy_coach_prologue = {width:200,height:148,alpha:true,category:'decoration'};
   for (const state of ['vo','ov']) {
     for (const scale of [1,2]) {
       const key = 'idhri_' + state + '_crown' + (scale===2?'_2x':'');
@@ -17510,7 +17510,7 @@ ENT.bedroomCoach=e=>Object.assign(e,{
   draw(ctx){
     const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
     if(coach){
-      const w=42,h=38;
+      const h=37,w=Math.round(h*coach.width/coach.height);
       ctx.save();
       ctx.imageSmoothingEnabled=true;
       ctx.imageSmoothingQuality='high';
