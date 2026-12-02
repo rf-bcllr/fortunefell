@@ -20,3 +20,4 @@
 - **20-salas**. O fundo externo das salas ilustradas acompanha a margem do jogo. [Antes acima, depois abaixo](20-salas.jpg)
 - **21-impacto-tempo**. O clarão de Tempo nasce no ponto da flecha quando o bloco está em movimento. [Antes acima, depois abaixo](21-impacto-tempo.jpg)
 - **22-interacao**. A tecla de interação se distingue da ação por peso e cor; o texto ganhou corpo para leitura no cenário. [Antes acima, depois abaixo](22-interacao.jpg)
+- **23-dano**. No quadro fraco da invulnerabilidade, Idhrí permanece visível. Movimento reduzido usa transparência estável. [Antes acima, depois abaixo](23-dano.jpg)

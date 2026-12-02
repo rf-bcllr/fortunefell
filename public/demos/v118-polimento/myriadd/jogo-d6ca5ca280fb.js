@@ -3035,11 +3035,18 @@ function playerFrame(p) {
   else if (p.melee > 0 && p.onGround) frame = 'melee' + (p.melee > 11 ? 0 : p.melee > 5 ? 1 : 2);
   return frame;
 }
+function damageOpacity(p) {
+  if (p.inv <= 0 || G.lock) return 1;
+  if (quietWeather.matches) return .7;
+  return (G.tick >> 2) % 2 ? .55 : 1;
+}
 function drawPlayer(x,p) {
-  if (p.inv > 0 && (G.tick >> 2) % 2 && !G.lock) return;
   const frame = playerFrame(p);
   const s = idhriSprite(frame, G.rings), f = p.face > 0 ? 0 : 1, px = Math.round(p.x - G.cam.x), py = Math.round(p.y - G.cam.y);
+  x.save();
+  x.globalAlpha *= damageOpacity(p);
   paintSprite(x, s[f], px - Math.floor(s[f].width / 2), py - s[f].height);
+  x.restore();
   drawAim(x, p);
   // O Myrdhórin físico só aparece no disparo e no golpe; no resto do tempo, a mira de luz mostra a direção.
   if (!flag('hasBow') || !(p.melee > 0 || G.tick - (p.shotT || -99) < 22)) return;
@@ -16342,13 +16349,14 @@ function drawMyriaddCanalSurface(ctx, x, y, width, tick, depth = 21, structure, 
     // The world reflection is composed before actors are drawn. Sample the same
     // animation frame here, so existing water distortion can reflect it.
     const player = G.player;
-    if (camera && player && !(player.inv > 0 && (G.tick >> 2) % 2 && !G.lock)) {
+    if (camera && player) {
       const px = Math.round(player.x - camera.x);
       const py = Math.round(player.y - camera.y);
       if (px + 32 >= left && px - 32 < right && py - 52 < bottom && py > top) {
         const sprite = idhriSprite(playerFrame(player), G.rings)[player.face > 0 ? 0 : 1];
         sample.save();
         sample.setTransform(scale, 0, 0, scale, 0, -top * scale);
+        sample.globalAlpha *= damageOpacity(player);
         paintSprite(sample, sprite, px - Math.floor(sprite.width / 2), py - sprite.height);
         sample.restore();
       }
