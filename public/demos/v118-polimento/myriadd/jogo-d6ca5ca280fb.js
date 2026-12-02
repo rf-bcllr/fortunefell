@@ -17353,7 +17353,7 @@ ENT.oracleIncenseMist = e => Object.assign(e,{
     ctx.imageSmoothingEnabled = true;
     for (let i=0; i<7; i++) {
       const age = (t+i/7)%1;
-      const width = 7+age*38, height = 5+age*5;
+      const width = 7+age*46, height = 4+age*11;
       const drift = age*25+Math.sin(age*4+i*1.3)*age*7;
       ctx.globalAlpha = Math.sin(age*Math.PI)*.48;
       ctx.drawImage(incenseMist,x+drift-width/2,y-age*9-height/2,width,height);
@@ -17362,9 +17362,9 @@ ENT.oracleIncenseMist = e => Object.assign(e,{
   }
 });
 ent(LEVELS.oracle_tower,'oracleIncenseMist',(162-8)/TS,130/TS);
-roomFixtureEffect('chancery_room',201,126,'pixelfx_oracle_candle',5,.42);
+roomFixtureEffect('chancery_room',201,126,'pixelfx_oracle_candle',5,.67);
 roomFixtureEffect('chancery_room',208,128,'pixelfx_oracle_candle',27,.40);
-for(const [x,y,offset,scale] of [[173.1,130.6,2,0.45],[175.25,127.6,17,0.55],[177.25,132.4,29,0.42],[243.25,128.6,36,0.5],[245.5,132.5,8,0.43],[247.5,127.5,23,0.53]])
+for(const [x,y,offset,scale] of [[173.1,130.6,2,0.52],[175.25,127.6,17,0.75],[177.25,132.4,29,0.46],[243.25,128.6,36,0.5],[245.5,132.5,8,0.43],[247.5,127.5,23,0.53]])
   roomFixtureEffect('oracle_tower',x,y,'pixelfx_oracle_candle',offset,scale);
 
 const palaceLowerLanding=PALACE_DAIS_END+86;

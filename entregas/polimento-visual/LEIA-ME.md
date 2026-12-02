@@ -4,3 +4,6 @@
 - **04-jardim**. Os maciços alternam duas espécies em alturas diferentes ao longo da alameda. [Antes acima, depois abaixo](04-jardim.jpg)
 - **05-oficina**. O aprendiz ficou mais próximo da bancada e do artífice. [Antes acima, depois abaixo](05-oficina.jpg)
 - **06-vista**. A skyline de Gileád ocupa mais das duas frestas da torre. [Antes acima, depois abaixo](06-vista.jpg)
+- **07-incenso**. A névoa branca do incenso ganha volume à medida que se dispersa. [Antes acima, depois abaixo](07-incenso.jpg)
+- **08-chamas**. As velas junto do incensário têm alturas distintas e uma chama central legível. [Antes acima, depois abaixo](08-chamas.jpg)
+- **09-luz**. A chama que ilumina a mesa da Chancelaria se destaca da vela secundária. [Antes acima, depois abaixo](09-luz.jpg)
