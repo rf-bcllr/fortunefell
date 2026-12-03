@@ -546,8 +546,6 @@ const Art = {
     for (const power of ['perc','tempo']) {
       for (const count of [1,2]) ART_PNG[`resonance_${power}_${count}`] = `ressonancia/${power}-${count}.webp`;
     }
-    for (const realm of ['myriadd','gilead','iomadh','ehrein','airgead'])
-      ART_PNG['tarotFrame_'+realm]='ui/taro/'+realm+'-moldura.webp';
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
@@ -18159,7 +18157,7 @@ function installV118() {
   paper.innerHTML = `<svg class="speech-shape" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="speech-parchment" x2="0" y2="1">
       <stop offset="0" class="paper-light"/><stop offset="1" class="paper-shade"/>
-    </linearGradient><pattern id="realm-vellum" patternUnits="objectBoundingBox" width="1" height="1" viewBox="0 0 100 100" preserveAspectRatio="none"><image width="100" height="100" preserveAspectRatio="none"/></pattern></defs>
+    </linearGradient></defs>
     <path class="paper" style="--paper-fill:url(#speech-parchment)"/>
 
     <path class="speech-accent" d="M284 8l5-11m2 17l10-8m-5 14l10-3"/>
@@ -18363,29 +18361,26 @@ function installV118() {
     const scale = Math.min((who === 'governor' ? 94 : who === 'idhri' ? 150 : 133) / bounds[2], 164 / bounds[3]);
     const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
-    const realmFrame = Art.get('tarotFrame_'+dialogue.dataset.realm);
-    const illustrated = !!realmFrame || !!tarotIllustration.naturalWidth;
+    const illustrated = !!tarotIllustration.naturalWidth;
     if (illustrated) {
       const ink = ctx.createLinearGradient(0, 15, 0, 170);
       ink.addColorStop(0, getComputedStyle(dialogue).getPropertyValue('--livery').trim() || '#49354a');
       ink.addColorStop(1, '#201323');
       ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.roundRect(realmFrame?11:4, 14, realmFrame?106:120, 176, 9);
+      ctx.roundRect(4, 14, 120, 176, 9);
       ctx.fill();
     } else ctx.drawImage(cardFrame(who), 0, 0);
     ctx.imageSmoothingEnabled = image.width >= 100;
     ctx.imageSmoothingQuality = 'high';
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(realmFrame?11:5, 13, realmFrame?106:118, 175, 6);
+    ctx.roundRect(5, 13, 118, 175, 6);
     ctx.clip();
     const focus = who === 'idhri' && G.rings.length === 0 ? .56 : .5;
     ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), (who === 'governor' ? 177 : 186)-h, w, h);
     ctx.restore();
-    if (realmFrame) {
-      ctx.drawImage(realmFrame,0,0,card.width,card.height);
-    } else if (illustrated) {
+    if (illustrated) {
       ctx.imageSmoothingEnabled = true;
       // The frame ends at the portrait. The name plaque is real text and grows independently.
       const aperture = Math.round(tarotIllustration.naturalHeight * .892);
@@ -18409,7 +18404,6 @@ function installV118() {
     this._readyAt = 0;
     dialogue.classList.remove('service-orbit');
     dialogue.dataset.realm = speakerRealms[who] || FA_themeKingdom(G.map?.theme);
-    paper.querySelector('#realm-vellum image').setAttribute('href','ui/taro/'+dialogue.dataset.realm+'-fala.webp');
     const wait = openBeforePacing.call(this, who, text);
     const cinematic = !!G.paint;
     const useSpeech = !!who && (cinematic || G.state === 'play');

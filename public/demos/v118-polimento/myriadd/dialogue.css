@@ -348,12 +348,6 @@
   background:var(--livery);box-shadow:-7px 0 var(--livery),-14px 0 var(--livery);
 }
 #dlg.speech:has(#dlgChoices:not([hidden])) .speech-paper::after {display:none}
-#dlg.speech .speech-pointer {display:none}
-#dlg.speech[data-tone=normal] .speech-shape .paper {opacity:0}
-#dlg.speech[data-tone=normal] .speech-pointer {display:block;fill:#f7e7d0;stroke:#6b513d;stroke-width:1;vector-effect:non-scaling-stroke}
-#dlg.speech[data-tone=normal]:not(:has(#dlgChoices:not([hidden]))) .speech-paper {
-  border-image:var(--realm-paper) 28 54 fill / 19px 40px / 0 stretch;
-}
 #stage.arcana #dlg.speech.service-orbit:not(.narr) {display:block;width:clamp(158px,calc(var(--u)*62),204px);min-height:0}
 #dlg.service-orbit .speech-tarot,#dlg.service-orbit .speech-paper {display:none}
 #stage.arcana #dlg.service-orbit #dlgBody {display:block}
@@ -367,21 +361,15 @@
 #dlg.service-orbit .orbit-action.on {color:#fff0ae;filter:drop-shadow(0 0 3px #f6af45);scale:1.08}
 
 #stage.arcana #dlg.speech.service-orbit:has(#dlgChoices:not([hidden])) {width:clamp(158px,calc(var(--u)*62),204px)}
-#dlg.speech[data-realm=myriadd] {--realm-paper:url(ui/taro/myriadd-fala.webp)}
-#dlg.speech[data-realm=gilead] {--realm-paper:url(ui/taro/gilead-fala.webp)}
-#dlg.speech[data-realm=iomadh] {--realm-paper:url(ui/taro/iomadh-fala.webp)}
-#dlg.speech[data-realm=ehrein] {--realm-paper:url(ui/taro/ehrein-fala.webp)}
-#dlg.speech[data-realm=airgead] {--realm-paper:url(ui/taro/airgead-fala.webp)}
-#dlg.speech:is([data-tone=surprise],[data-tone=shout]) .speech-shape .paper { fill:url(#realm-vellum) }
 #dlg .speaker-chevron {
   position:absolute; pointer-events:none;
   width:clamp(14px,calc(var(--u)*6),20px); aspect-ratio:2 / 1;
   transform:translate(-50%,-100%);
-  filter:drop-shadow(0 1px 1px #29172b) drop-shadow(0 0 3px var(--binding));
+  filter:drop-shadow(1px 0 0 #302033) drop-shadow(-1px 0 0 #302033) drop-shadow(0 1px 0 #302033) drop-shadow(0 0 3px var(--binding));
 }
 #dlg .speaker-chevron::before {
   content:'';position:absolute;inset:0;
-  background:linear-gradient(180deg,var(--binding),#fff5d6 56%,var(--binding));
+  background:linear-gradient(180deg,var(--binding) 20%,#fff6e2 47%,var(--binding) 68%,var(--livery));
   clip-path:polygon(0 0,50% 49%,100% 0,83% 56%,50% 100%,17% 56%);
 }
 #dlg:not(.speech) .speaker-chevron,#dlg.service-orbit .speaker-chevron,#dlg .speaker-chevron[hidden]{display:none}
