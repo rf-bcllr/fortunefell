@@ -17578,9 +17578,10 @@ ENT.bedroomCoach=e=>Object.assign(e,{
     }
   }
 });
-ent(LEVELS.irlyn_room,'bedroomCoach',(293-8)/TS,10);
+const bedroomCoachTile = (306-8)/TS;
+ent(LEVELS.irlyn_room,'bedroomCoach',bedroomCoachTile,10);
 const coachNotice=LEVELS.irlyn_room.ents.find(entity=>entity.type==='roomNotice');
-coachNotice.tx=(293-8)/TS;
+coachNotice.tx=bedroomCoachTile;
 
 const gardenIrlyn=LEVELS.garden.ents.find(entity=>entity.id==='inys');
 gardenIrlyn.irlynLocation='garden';
