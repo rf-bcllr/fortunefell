@@ -546,6 +546,8 @@ const Art = {
     for (const power of ['perc','tempo']) {
       for (const count of [1,2]) ART_PNG[`resonance_${power}_${count}`] = `ressonancia/${power}-${count}.webp`;
     }
+    for (const realm of ['myriadd','gilead','iomadh','ehrein','airgead'])
+      ART_PNG['tarotFrame_'+realm]='ui/taro/'+realm+'-moldura.webp';
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
@@ -2866,6 +2868,7 @@ function* say(who, pt, en, tone) { yield Dlg.open(who, TR(pt, en), tone); }
 function* chooseService(who, pt, en, options) {
   const wait = Dlg.choice(who, TR(pt,en), options.map(pair => TR(...pair)));
   $('dlg').classList.add('service-orbit');
+  Dlg.showChoices();
   try { yield wait; return Dlg.result; }
   finally { $('dlg').classList.remove('service-orbit'); }
 }
@@ -12471,6 +12474,29 @@ installFinalArt = function () {
   Dlg.open = function (...args) { const wait = open0(...args); document.getElementById('arcanaHud').hidden = true; document.getElementById('obj').classList.add('hide'); return wait; }; // devolve a espera: sem ela o roteiro pula as falas
   Dlg.showChoices = function () {
     const box = document.getElementById('dlgChoices'); box.hidden = false; box.innerHTML = ''; this.choices = this.opts;
+    if ($('dlg').classList.contains('service-orbit')) {
+      const icons = {
+        treasury:'M3 10h18v10H3z M3 10V8q0-4 4-4h10q4 0 4 4v2 M10 10v4h4v-4',
+        forge:'M2 8h20l-4 5h-5v3l4 3H7l3-3v-3H8z',
+        request:'M5 3h14v18H5z M8 8h8 M8 12h6',
+        talk:'M3 4h18v12H11l-5 4v-4H3z M7 9h1m3 0h1m3 0h1',
+        leave:'M4 4h8v3 M4 4v16h8v-3 M9 12h12m-5-5 5 5-5 5'
+      };
+      const keys = [this.who==='artificer'?'forge':'treasury',...(this.opts.length===4?['request']:[]),'talk','leave'];
+      this.opts.forEach((label,i)=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='orbit-action';button.setAttribute('aria-label',label);
+        const angle=(26+128*i/(this.opts.length-1))*Math.PI/180;
+        button.style.left=(50-43*Math.cos(angle))+'%';
+        button.style.top=(14+64*Math.sin(angle))+'%';
+        button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[keys[i]]+'"/></svg>';
+        button.addEventListener('pointerenter',()=>{this.sel=i;this.mark()});
+        button.addEventListener('focus',()=>{this.sel=i;this.mark()});
+        button.addEventListener('click',ev=>{ev.stopPropagation();this.pick(i)});
+        box.appendChild(button);
+      });
+      this.mark(); return;
+    }
     this.opts.forEach((o, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'choice';
       arcanaDecorate(b, o, '', null, i);
@@ -12483,7 +12509,7 @@ installFinalArt = function () {
     this.mark();
   };
   const pick0 = Dlg.pick.bind(Dlg);
-  Dlg.pick = function (i, ...rest) { arcanaGhost(document.querySelectorAll('#dlgChoices > .tarot')[i]); return pick0(i, ...rest); };
+  Dlg.pick = function (i, ...rest) { if (!$('dlg').classList.contains('service-orbit')) arcanaGhost(document.querySelectorAll('#dlgChoices > .tarot')[i]); return pick0(i, ...rest); };
 
   /* Serviços (chancelaria, Tesouro Real): painéis e cartas */
   serviceChoice = function* (title, description, options) {
@@ -18133,8 +18159,9 @@ function installV118() {
   paper.innerHTML = `<svg class="speech-shape" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="speech-parchment" x2="0" y2="1">
       <stop offset="0" class="paper-light"/><stop offset="1" class="paper-shade"/>
-    </linearGradient></defs>
+    </linearGradient><pattern id="realm-vellum" patternUnits="objectBoundingBox" width="1" height="1" viewBox="0 0 100 100" preserveAspectRatio="none"><image width="100" height="100" preserveAspectRatio="none"/></pattern></defs>
     <path class="paper" style="--paper-fill:url(#speech-parchment)"/>
+    <path class="speech-pointer"/>
     <path class="speech-accent" d="M284 8l5-11m2 17l10-8m-5 14l10-3"/>
   </svg><span class="speech-question" aria-hidden="true"><i>✧</i></span>`;
   const name = $('dlgName');
@@ -18165,6 +18192,9 @@ function installV118() {
       return `M0 12 Q0 0 12 0 ${topEdge} H288 Q300 0 300 12 V88 Q300 100 288 100 ${bottomEdge} H12 Q0 100 0 88 Z`;
     }
     outline.setAttribute('d', profile(top, bottom));
+    const pointer=paper.querySelector('.speech-pointer');
+    const edge=side==='below'?1:99;
+    pointer.setAttribute('d', side==='dock'?'':`M${root-8} ${edge} L${tip} ${tipY} L${root+8} ${edge}`);
 
   }
   const spoken = document.createElement('span');
@@ -18230,6 +18260,12 @@ function installV118() {
     const feet = speaker && (speaker.y - Math.round(G.cam.y) - VIEW.y) * s;
     const head = feet - headOffset.y * s;
     const visible = speaker && sx > 0 && sx < width && feet > 0 && head < height - margin;
+    if (dialogue.classList.contains('service-orbit')) {
+      const w=dialogue.offsetWidth,h=dialogue.offsetHeight;
+      dialogue.style.left=Math.round(clamp((visible?sx:width/2)-w/2,8,width-w-8))+'px';
+      dialogue.style.top=Math.round(clamp(visible?feet+3:height/2,8,height-h-8))+'px';
+      return;
+    }
     const portraitRight = Boolean(visible && sx < width * .31);
     if (dialogue.classList.contains('portrait-right') !== portraitRight) {
       dialogue.classList.toggle('portrait-right', portraitRight);
@@ -18332,26 +18368,29 @@ function installV118() {
     const scale = Math.min((who === 'idhri' ? 150 : 133) / bounds[2], 164 / bounds[3]);
     const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
-    const illustrated = !!tarotIllustration.naturalWidth;
+    const realmFrame = Art.get('tarotFrame_'+dialogue.dataset.realm);
+    const illustrated = !!realmFrame || !!tarotIllustration.naturalWidth;
     if (illustrated) {
       const ink = ctx.createLinearGradient(0, 15, 0, 170);
       ink.addColorStop(0, getComputedStyle(dialogue).getPropertyValue('--livery').trim() || '#49354a');
       ink.addColorStop(1, '#201323');
       ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.roundRect(4, 14, 120, 176, 9);
+      ctx.roundRect(realmFrame?11:4, 14, realmFrame?106:120, 176, 9);
       ctx.fill();
     } else ctx.drawImage(cardFrame(who), 0, 0);
     ctx.imageSmoothingEnabled = image.width >= 100;
     ctx.imageSmoothingQuality = 'high';
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(5, 13, 118, 175, 6);
+    ctx.roundRect(realmFrame?11:5, 13, realmFrame?106:118, 175, 6);
     ctx.clip();
     const focus = who === 'idhri' && G.rings.length === 0 ? .56 : .5;
     ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), 186 - h, w, h);
     ctx.restore();
-    if (illustrated) {
+    if (realmFrame) {
+      ctx.drawImage(realmFrame,0,0,card.width,card.height);
+    } else if (illustrated) {
       ctx.imageSmoothingEnabled = true;
       // The frame ends at the portrait. The name plaque is real text and grows independently.
       const aperture = Math.round(tarotIllustration.naturalHeight * .892);
@@ -18376,6 +18415,7 @@ function installV118() {
     this._readyAt = 0;
     dialogue.classList.remove('service-orbit');
     dialogue.dataset.realm = speakerRealms[who] || FA_themeKingdom(G.map?.theme);
+    paper.querySelector('#realm-vellum image').setAttribute('href','ui/taro/'+dialogue.dataset.realm+'-fala.webp');
     const wait = openBeforePacing.call(this, who, text);
     const cinematic = !!G.paint;
     const useSpeech = !!who && (cinematic || G.state === 'play');
@@ -18440,6 +18480,10 @@ function installV118() {
     if (!dialogue.classList.contains('speech')) return;
     const choices = $('dlgChoices'), card = choices.children[this.sel];
     if (!card) return;
+    if (dialogue.classList.contains('service-orbit')) {
+      choices.dataset.label=card.getAttribute('aria-label');
+      return;
+    }
     const top = card.getBoundingClientRect().top - choices.getBoundingClientRect().top + choices.scrollTop;
     if (top < choices.scrollTop) choices.scrollTop = top - 2;
     else if (top + card.offsetHeight > choices.scrollTop + choices.clientHeight) {
