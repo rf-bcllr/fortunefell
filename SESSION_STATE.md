@@ -57,7 +57,5 @@ O alinhamento do segundo quadro parado usa os deslocamentos medidos nas cinco fo
 Regressão em Chromium com origem restrita, 27 mapas, cinco combinações e dois quadros parados. As duas recompensas passaram no teste de retomada pelo save. As cenas usam a arte da própria arena.
 Carruagem no jardim e no quarto a 38 px lógicos de altura, com reforço subpixel do contorno. Capturas em entregas/ressonancia.
 
-## Retratos de diálogo e Ércula
-Retratos do elenco em 192 × 192, incluindo as variantes de Idhrí. Ércula usa traje de corte e quatro quadros para o sprite do cofre.
-O Arauto da Fortuna (Fortune Teller) usa as expressões neutra, sorridente e convicta. Pódhraic usa maquiagem facial, cabelo castanho com mecha branca e três expressões.
-Capturas em entregas/retratos. O pacote de playtest inclui as artes externas e conserva a abertura por arquivo local.
+## Ércula no cofre de Myriadd
+Sprite de quatro quadros e retrato de corte de Ércula. O restante do elenco usa a arte anterior. Nome bilíngue do Arauto da Fortuna preservado.
