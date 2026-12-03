@@ -54,6 +54,7 @@ body { margin:0; background:var(--bg); color:var(--fg); font-family:"Pixelify Sa
 button { font-family:inherit; color:var(--fg); cursor:pointer; }
 .choice { text-align:left; background:var(--panel); border:var(--u) solid #5e4a70; padding:calc(var(--u)*2) calc(var(--u)*5); font-size:calc(var(--u)*8); }
 .choice.on,.choice:hover { background:var(--panel2); border-color:var(--line); color:var(--gold); }
+#stage.resonance :is(#obj,#zone,#gold,#arcanaHud,#arcanaDial,#caption,#prompt) { visibility:hidden; }
 #caption { left:0; right:0; top:calc(var(--u)*52); text-align:center; pointer-events:none; text-shadow:var(--u) var(--u) 0 #1a0f22, 0 0 calc(var(--u)*6) #1a0f22; }
 #capMain { font-size:calc(var(--u)*16); font-weight:700; color:var(--gold); text-wrap:balance; }
 #capSub { font-size:calc(var(--u)*8); margin-top:calc(var(--u)*2); }

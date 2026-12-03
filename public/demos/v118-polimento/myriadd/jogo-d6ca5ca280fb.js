@@ -4172,7 +4172,7 @@ const SLIDES = [
   },
   (x, t) => drawArchipelago(x, t),
 ];
-function setPaint(fn) { G.paint = fn; G.paintT = 0; if (fn) G.goldFlights = []; }
+function setPaint(fn, resonance=false) { $('stage').classList.toggle('resonance',resonance); G.paint = fn; G.paintT = 0; if (fn) G.goldFlights = []; }
 
 /* ---------- ABERTURA ---------- */
 const prologuePages = [
@@ -4475,7 +4475,7 @@ function* resonanceScene(k, boss) {
   saveGame();
   Snd.fx('ring'); shake(4); Snd.music('ring');
   yield fadeTo(1, 10);
-  setPaint(x => paintResonance(x, G.paintT, ring));
+  setPaint(x => paintResonance(x, G.paintT, ring),true);
   G.flash = 0;
   yield fadeTo(0, 8);
   yield 212;
