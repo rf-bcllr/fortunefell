@@ -18161,7 +18161,7 @@ function installV118() {
       <stop offset="0" class="paper-light"/><stop offset="1" class="paper-shade"/>
     </linearGradient><pattern id="realm-vellum" patternUnits="objectBoundingBox" width="1" height="1" viewBox="0 0 100 100" preserveAspectRatio="none"><image width="100" height="100" preserveAspectRatio="none"/></pattern></defs>
     <path class="paper" style="--paper-fill:url(#speech-parchment)"/>
-    <path class="speech-pointer"/>
+
     <path class="speech-accent" d="M284 8l5-11m2 17l10-8m-5 14l10-3"/>
   </svg><span class="speech-question" aria-hidden="true"><i>✧</i></span>`;
   const name = $('dlgName');
@@ -18171,31 +18171,24 @@ function installV118() {
   const outline = paper.querySelector('.paper');
 
 
-  let lastOutline = '';
-  function drawSpeechOutline(side, tip, tipY) {
+  const chevron = document.createElement('span');
+  chevron.className='speaker-chevron';
+  chevron.setAttribute('aria-hidden','true');
+  dialogue.append(chevron);
+  function drawSpeechOutline() {
     const tone = dialogue.dataset.tone;
-    const root = clamp(tip, 50, 248);
-    const key = [side, tip, tipY, tone].join('/');
-    if (key === lastOutline) return;
-    lastOutline = key;
-    const top = side === 'below' ? `H${root - 8} Q${root - 2} -3 ${tip} ${tipY} Q${root + 3} -4 ${root + 9} 0` : '';
-    const bottom = side === 'above' ? `H${root + 9} Q${root + 3} 104 ${tip} ${tipY} Q${root - 3} 103 ${root - 8} 100` : '';
-    function profile(topEdge, bottomEdge) {
+    function profile() {
       if (tone === 'shout') {
-        return `M0 18 Q23 24 32 4 L40 -6 L52 0 ${topEdge} H244 L267 -7 Q264 12 300 18
+        return `M0 18 Q23 24 32 4 L40 -6 L52 0 H244 L267 -7 Q264 12 300 18
           Q282 29 294 42 L300 48 Q282 58 296 80 L300 84 Q275 84 270 104 L250 100
-          ${bottomEdge} H50 L33 106 Q27 88 0 83 Q16 69 4 53 L0 47 Q15 39 0 18 Z`;
+          H50 L33 106 Q27 88 0 83 Q16 69 4 53 L0 47 Q15 39 0 18 Z`;
       }
       if (tone === 'surprise') {
-        return `M0 21 L20 0 ${topEdge} H280 L300 21 V79 L280 100 ${bottomEdge} H20 L0 79 Z`;
+        return `M0 21 L20 0 H280 L300 21 V79 L280 100 H20 L0 79 Z`;
       }
-      return `M0 12 Q0 0 12 0 ${topEdge} H288 Q300 0 300 12 V88 Q300 100 288 100 ${bottomEdge} H12 Q0 100 0 88 Z`;
+      return `M0 12 Q0 0 12 0 H288 Q300 0 300 12 V88 Q300 100 288 100 H12 Q0 100 0 88 Z`;
     }
-    outline.setAttribute('d', profile(top, bottom));
-    const pointer=paper.querySelector('.speech-pointer');
-    const edge=side==='below'?1:99;
-    pointer.setAttribute('d', side==='dock'?'':`M${root-8} ${edge} L${tip} ${tipY} L${root+8} ${edge}`);
-
+    outline.setAttribute('d', profile());
   }
   const spoken = document.createElement('span');
   const measure = document.createElement('span');
@@ -18299,15 +18292,17 @@ function installV118() {
       }
     }
     const px = Math.round(x), py = Math.round(y);
-    const tip = visible ? Math.round((sx - px - paperX) * 300 / Math.max(1, paperW)) : 150;
-    const aimY = side === 'below' ? feet + 4 : head - 5;
-    const tipY = side === 'dock' ? 50 : Math.round((aimY - py - paperTop) * 100 / Math.max(1, paperH));
-    const position = [side, px, py, tip, tipY, paperW, paperH].join('/');
+    chevron.hidden = !visible || head < 18 || head >= height || choosing || cinematic;
+    if (!chevron.hidden) {
+      chevron.style.left = Math.round(sx-px)+'px';
+      chevron.style.top = Math.round(head-py-10)+'px';
+    }
+    const position = [side,px,py,dialogue.dataset.tone,paperW,paperH].join('/');
     if (lastPosition !== position) {
       dialogue.dataset.side = side;
       dialogue.style.left = px + 'px';
       dialogue.style.top = py + 'px';
-      drawSpeechOutline(side, tip, tipY);
+      drawSpeechOutline();
       lastPosition = position;
     }
   }
@@ -18365,7 +18360,7 @@ function installV118() {
     if (!image?.width || !image.height) return;
     const ctx = card.getContext('2d');
     const bounds = visiblePortrait(image);
-    const scale = Math.min((who === 'idhri' ? 150 : 133) / bounds[2], 164 / bounds[3]);
+    const scale = Math.min((who === 'governor' ? 94 : who === 'idhri' ? 150 : 133) / bounds[2], 164 / bounds[3]);
     const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
     const realmFrame = Art.get('tarotFrame_'+dialogue.dataset.realm);
@@ -18386,7 +18381,7 @@ function installV118() {
     ctx.roundRect(realmFrame?11:5, 13, realmFrame?106:118, 175, 6);
     ctx.clip();
     const focus = who === 'idhri' && G.rings.length === 0 ? .56 : .5;
-    ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), 186 - h, w, h);
+    ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), (who === 'governor' ? 177 : 186)-h, w, h);
     ctx.restore();
     if (realmFrame) {
       ctx.drawImage(realmFrame,0,0,card.width,card.height);
@@ -18401,11 +18396,10 @@ function installV118() {
 
   const speakerRealms = {};
   for (const [realm, people] of Object.entries({
-    myriadd:'idhri inys courtHerald courtierA courtierB chronicler vaultkeeper commander soldier bridgeKeeper',
+    myriadd:'idhri inys courtHerald courtierA courtierB chronicler vaultkeeper commander soldier bridgeKeeper artificer',
     gilead:'oracle queen archivist officer keeper apprentice citizenG1 citizenG2 gateGuardG gileadScholar',
     iomadh:'governor explorer councilA councilB councilC citizenI gateGuardI merchA merchB dwellerA dwellerB childI',
     ehrein:'king marshal heir healer fisher sailor messenger gateGuardE',
-    airgead:'artificer'
   })) for (const id of people.split(' ')) speakerRealms[id] = realm;
 
   const openBeforePacing = Dlg.open;

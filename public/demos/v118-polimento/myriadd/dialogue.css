@@ -373,3 +373,5 @@
 #dlg.speech[data-realm=ehrein] {--realm-paper:url(ui/taro/ehrein-fala.webp)}
 #dlg.speech[data-realm=airgead] {--realm-paper:url(ui/taro/airgead-fala.webp)}
 #dlg.speech:is([data-tone=surprise],[data-tone=shout]) .speech-shape .paper { fill:url(#realm-vellum) }
+#dlg .speaker-chevron {position:absolute;pointer-events:none;width:8px;height:8px;box-sizing:border-box;border:solid var(--binding);border-width:0 2px 2px 0;transform:translate(-50%,-100%) rotate(45deg);filter:drop-shadow(0 0 2px var(--livery))}
+#dlg:not(.speech) .speaker-chevron,#dlg.service-orbit .speaker-chevron,#dlg .speaker-chevron[hidden]{display:none}
