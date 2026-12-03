@@ -549,6 +549,170 @@ const Art = {
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
+    // Portraits share the dialogue card framing across realms and expressions.
+    const portraits = {
+      "exp_portrait_artificer_listening": "exp_portrait_artificer_listening",
+      "exp_portrait_artificer_neutral": "exp_portrait_artificer_neutral",
+      "exp_portrait_artificer_reaction": "exp_portrait_artificer_reaction",
+      "exp_portrait_governor_listening": "exp_portrait_governor_listening",
+      "exp_portrait_governor_neutral": "exp_portrait_governor_neutral",
+      "exp_portrait_governor_reaction": "exp_portrait_governor_reaction",
+      "exp_portrait_governor_smiling": "exp_portrait_governor_smiling",
+      "exp_portrait_hag_listening": "exp_portrait_hag_listening",
+      "exp_portrait_hag_neutral": "exp_portrait_hag_neutral",
+      "exp_portrait_hag_reaction": "exp_portrait_hag_reaction",
+      "exp_portrait_inys_listening": "exp_portrait_inys_listening",
+      "exp_portrait_inys_neutral": "exp_portrait_inys_neutral",
+      "exp_portrait_inys_reaction": "exp_portrait_inys_reaction",
+      "exp_portrait_king_listening": "exp_portrait_king_listening",
+      "exp_portrait_king_neutral": "exp_portrait_king_neutral",
+      "exp_portrait_king_reaction": "exp_portrait_king_reaction",
+      "exp_portrait_oracle_listening": "exp_portrait_oracle_listening",
+      "exp_portrait_oracle_neutral": "exp_portrait_oracle_neutral",
+      "exp_portrait_oracle_reaction": "exp_portrait_oracle_reaction",
+      "exp_portrait_queen_listening": "exp_portrait_queen_listening",
+      "exp_portrait_queen_neutral": "exp_portrait_queen_neutral",
+      "exp_portrait_queen_reaction": "exp_portrait_queen_reaction",
+      "portrait_apprentice_up": "portrait_apprentice_up",
+      "portrait_archivist": "portrait_archivist",
+      "portrait_archivist_up": "portrait_archivist_up",
+      "portrait_army_airgead_mage_f": "portrait_army_airgead_mage_f",
+      "portrait_army_airgead_mage_m": "portrait_army_airgead_mage_m",
+      "portrait_army_airgead_soldier_f": "portrait_army_airgead_soldier_f",
+      "portrait_army_airgead_soldier_m": "portrait_army_airgead_soldier_m",
+      "portrait_army_ehrein_mage_f": "portrait_army_ehrein_mage_f",
+      "portrait_army_ehrein_mage_m": "portrait_army_ehrein_mage_m",
+      "portrait_army_ehrein_soldier_f": "portrait_army_ehrein_soldier_f",
+      "portrait_army_ehrein_soldier_m": "portrait_army_ehrein_soldier_m",
+      "portrait_army_fiodhor_mage_f": "portrait_army_fiodhor_mage_f",
+      "portrait_army_fiodhor_mage_m": "portrait_army_fiodhor_mage_m",
+      "portrait_army_fiodhor_soldier_f": "portrait_army_fiodhor_soldier_f",
+      "portrait_army_fiodhor_soldier_m": "portrait_army_fiodhor_soldier_m",
+      "portrait_army_gilead_mage_f": "portrait_army_gilead_mage_f",
+      "portrait_army_gilead_mage_m": "portrait_army_gilead_mage_m",
+      "portrait_army_gilead_soldier_f": "portrait_army_gilead_soldier_f",
+      "portrait_army_gilead_soldier_m": "portrait_army_gilead_soldier_m",
+      "portrait_army_iomadh_mage_f": "portrait_army_iomadh_mage_f",
+      "portrait_army_iomadh_mage_m": "portrait_army_iomadh_mage_m",
+      "portrait_army_iomadh_soldier_f": "portrait_army_iomadh_soldier_f",
+      "portrait_army_iomadh_soldier_m": "portrait_army_iomadh_soldier_m",
+      "portrait_army_morgwang_mage_f": "portrait_army_morgwang_mage_f",
+      "portrait_army_morgwang_mage_m": "portrait_army_morgwang_mage_m",
+      "portrait_army_morgwang_soldier_f": "portrait_army_morgwang_soldier_f",
+      "portrait_army_morgwang_soldier_m": "portrait_army_morgwang_soldier_m",
+      "portrait_army_myriadd_mage_f": "portrait_army_myriadd_mage_f",
+      "portrait_army_myriadd_mage_m": "portrait_army_myriadd_mage_m",
+      "portrait_army_myriadd_soldier_f": "portrait_army_myriadd_soldier_f",
+      "portrait_army_myriadd_soldier_m": "portrait_army_myriadd_soldier_m",
+      "portrait_army_nemet_mage_f": "portrait_army_nemet_mage_f",
+      "portrait_army_nemet_mage_m": "portrait_army_nemet_mage_m",
+      "portrait_army_nemet_soldier_f": "portrait_army_nemet_soldier_f",
+      "portrait_army_nemet_soldier_m": "portrait_army_nemet_soldier_m",
+      "portrait_artificer_up": "portrait_artificer_up",
+      "portrait_bridgeKeeper": "portrait_bridgeKeeper",
+      "portrait_bridgeKeeper_up": "portrait_bridgeKeeper_up",
+      "portrait_child": "portrait_child",
+      "portrait_childI": "portrait_childI",
+      "portrait_childI_up": "portrait_childI_up",
+      "portrait_child_terrace_up": "portrait_child_terrace_up",
+      "portrait_child_up": "portrait_child_up",
+      "portrait_chronicler": "portrait_chronicler",
+      "portrait_chronicler_up": "portrait_chronicler_up",
+      "portrait_citizenG1": "portrait_citizenG1",
+      "portrait_citizenG1_up": "portrait_citizenG1_up",
+      "portrait_citizenG2_up": "portrait_citizenG2_up",
+      "portrait_cloud_boy": "portrait_cloud_boy",
+      "portrait_commander": "portrait_commander",
+      "portrait_commander_up": "portrait_commander_up",
+      "portrait_cook": "portrait_cook",
+      "portrait_cook_up": "portrait_cook_up",
+      "portrait_councilA": "portrait_councilA",
+      "portrait_councilA_up": "portrait_councilA_up",
+      "portrait_councilB": "portrait_councilB",
+      "portrait_councilB_up": "portrait_councilB_up",
+      "portrait_councilC": "portrait_councilC",
+      "portrait_councilC_up": "portrait_councilC_up",
+      "portrait_counselor_up": "portrait_counselor_up",
+      "portrait_courtierA": "portrait_courtierA",
+      "portrait_courtierA_up": "portrait_courtierA_up",
+      "portrait_courtierB": "portrait_courtierB",
+      "portrait_courtierB_up": "portrait_courtierB_up",
+      "portrait_courtierP": "portrait_courtierB",
+      "portrait_courtierP_up": "portrait_courtierB_up",
+      "portrait_dwellerA": "portrait_dwellerA",
+      "portrait_dwellerA_up": "portrait_dwellerA_up",
+      "portrait_dwellerB": "portrait_dwellerB",
+      "portrait_dwellerB_up": "portrait_dwellerB_up",
+      "portrait_dwellerB_village": "portrait_dwellerB_village",
+      "portrait_dwellerB_village_up": "portrait_dwellerB_village",
+      "portrait_explorer": "portrait_explorer",
+      "portrait_explorer_up": "portrait_explorer_up",
+      "portrait_farmer": "portrait_farmer",
+      "portrait_farmer_up": "portrait_farmer_up",
+      "portrait_fisher": "portrait_fisher",
+      "portrait_fisher_up": "portrait_fisher_up",
+      "portrait_fortune_priest": "portrait_fortune_priest",
+      "portrait_fortune_priest_conviction": "portrait_fortune_priest_conviction",
+      "portrait_fortune_priest_smiling": "portrait_fortune_priest_smiling",
+      "portrait_gardener_myriadd": "portrait_gardener_myriadd",
+      "portrait_gardener_myriadd_up": "portrait_gardener_myriadd_up",
+      "portrait_gateGuardE_up": "portrait_gateGuardE_up",
+      "portrait_gateGuardG_up": "portrait_gateGuardG_up",
+      "portrait_gateGuardI_up": "portrait_gateGuardI_up",
+      "portrait_gilead_apprentice": "portrait_gilead_apprentice",
+      "portrait_gilead_apprentice_up": "portrait_gilead_apprentice_up",
+      "portrait_gilead_citizenG2": "portrait_gilead_citizenG2",
+      "portrait_gilead_citizenG2_up": "portrait_gilead_citizenG2_up",
+      "portrait_gilead_officer_veteran": "portrait_gilead_officer_veteran",
+      "portrait_gilead_officer_veteran_up": "portrait_gilead_officer_veteran_up",
+      "portrait_governor_up": "portrait_governor_up",
+      "portrait_healer": "portrait_healer",
+      "portrait_healer_up": "portrait_healer_up",
+      "portrait_heir": "portrait_heir",
+      "portrait_heir_up": "portrait_heir_up",
+      "portrait_idhri_0_up": "portrait_idhri_0_up",
+      "portrait_idhri_o_up": "portrait_idhri_o_up",
+      "portrait_idhri_ov": "portrait_idhri_ov",
+      "portrait_idhri_v_up": "portrait_idhri_v_up",
+      "portrait_idhri_vo": "portrait_idhri_vo",
+      "portrait_keeper": "portrait_keeper",
+      "portrait_keeper_up": "portrait_keeper_up",
+      "portrait_king_up": "exp_portrait_king_listening",
+      "portrait_llewlas": "portrait_llewlas",
+      "portrait_llewlas_smiling": "portrait_llewlas_smiling",
+      "portrait_lupin": "portrait_lupin",
+      "portrait_marshal_up": "portrait_marshal_up",
+      "portrait_merchA": "portrait_merchA",
+      "portrait_merchA_up": "portrait_merchA_up",
+      "portrait_merchB": "portrait_merchB",
+      "portrait_merchB_up": "portrait_merchB_up",
+      "portrait_messenger": "portrait_messenger",
+      "portrait_messenger_up": "portrait_messenger_up",
+      "portrait_officer_up": "portrait_officer_up",
+      "portrait_petitioner": "portrait_petitioner",
+      "portrait_petitioner2_up": "portrait_petitioner2_up",
+      "portrait_petitioner_up": "portrait_petitioner_up",
+      "portrait_podhraic": "portrait_podhraic",
+      "portrait_podhraic_shocked": "portrait_podhraic_shocked",
+      "portrait_podhraic_wry": "portrait_podhraic_wry",
+      "portrait_priest_iomadh": "portrait_priest_iomadh",
+      "portrait_priest_iomadh_up": "portrait_priest_iomadh_up",
+      "portrait_queen_up": "portrait_queen_up",
+      "portrait_sailor": "portrait_sailor",
+      "portrait_sailor_up": "portrait_sailor_up",
+      "portrait_smidrin": "portrait_smidrin",
+      "portrait_smith": "portrait_smith",
+      "portrait_smith_up": "portrait_smith_up",
+      "portrait_soldier_up": "portrait_soldier_up",
+      "royal_counselor_portrait": "royal_counselor_portrait",
+      "portrait_vaultkeeper_new": "ercula",
+    };
+    for (const [key, file] of Object.entries(portraits)) {
+      ART_PNG[key] = 'retratos/' + file + '.webp';
+      ASSET_SPEC[key] = {...ASSET_SPEC[key], width:192, height:192};
+    }
+    ART_PNG.ercula_idle = 'retratos/ercula-idle.png';
+    ASSET_SPEC.ercula_idle = {width:320,height:96,alpha:true,category:'sprite'};
     const entries = Object.entries(ART_PNG), total = entries.length;
     let done = 0;
     const bar = document.getElementById('bootFill'), msg = document.getElementById('bootText');
@@ -4075,7 +4239,7 @@ const NAMES = {
   artificer: ['Halberd', 'Halberd'], queen: ['Niobhán', 'Niobhán'], archivist: ['Arquivista real', 'Royal Archivist'], officer: ['Oficial da guarda', 'Guard Officer'],
   governor: ["A'Maídhe", "A'Maídhe"], councilA: ['Conselheiro Fiadhra', 'Fiadhra Councilor'], councilB: ['Conselheira Aelvara', 'Aelvara Councilor'], explorer: ['Exploradora', 'Explorer'],
   king: ['Lúgham', 'Lúgham'], marshal: ['Marechal', 'Marshal'], fisher: ['Pescador', 'Fisher'],
-  chronicler: ['Cronista', 'Chronicler'], commander: ['Comandante da guarda', 'Guard Commander'], vaultkeeper: ['Guardiã do cofre', 'Vault Keeper'], courtierA: ['Cortesã', 'Courtier'], courtierB: ['Cortesão', 'Courtier'], cook: ['Cozinheira', 'Cook'], smith: ['Aprendiz de ferreiro', 'Smith’s Apprentice'], bridgeKeeper: ['Guardião das pontes', 'Bridge Warden'], farmer: ['Lavradora dos terraços', 'Terrace Farmer'], child: ['Criança dos terraços', 'Terrace Child'],
+  chronicler: ['Cronista', 'Chronicler'], commander: ['Comandante da guarda', 'Guard Commander'], vaultkeeper: ['Ércula', 'Ércula'], courtierA: ['Cortesã', 'Courtier'], courtierB: ['Cortesão', 'Courtier'], cook: ['Cozinheira', 'Cook'], smith: ['Aprendiz de ferreiro', 'Smith’s Apprentice'], bridgeKeeper: ['Guardião das pontes', 'Bridge Warden'], farmer: ['Lavradora dos terraços', 'Terrace Farmer'], child: ['Criança dos terraços', 'Terrace Child'],
   keeper: ['Guardiã das crônicas', 'Keeper of Chronicles'], apprentice: ['Aprendiz de arquivista', 'Archive Apprentice'], citizenG1: ['Moradora de Gileád', 'Gileád Resident'], citizenG2: ['Moradora da praça', 'Plaza Resident'], gateGuardG: ['Guarda do portão', 'Gate Guard'],
   merchA: ['Mercador Dvernara', 'Dvernara Merchant'], merchB: ['Mercadora Aelvara', 'Aelvara Merchant'], dwellerA: ['Moradora Fiadhra', 'Fiadhra Resident'], dwellerB: ['Moradora Morghara', 'Morghara Resident'], childI: ['Criança de Iomadh', 'Iomadh Child'], councilC: ['Conselheiro Dvernara', 'Dvernara Councilor'], gateGuardI: ['Guarda do portão', 'Gate Guard'],
   healer: ['Curandeira', 'Healer'], messenger: ['Mensageiro', 'Messenger'], heir: ['Herdeira de Éhrein', 'Heir of Éhrein'], sailor: ['Barqueiro', 'Boatman'], gateGuardE: ['Guarda do portão', 'Gate Guard'],
@@ -8942,7 +9106,7 @@ installFinalArt = function(){
     const cell=Art.cell(name,frame&1,30,40,2);
     return cell?(nativeNpcCache[key]=FA_pair(cell)):beforeNativeNpc(name,frame);
   };
-  NAMES.priest_iomadh=['Sacerdote da Fortuna','Priest of Fortune'];
+  NAMES.priest_iomadh=['Arauto da Fortuna','Fortune Teller'];
   // Falas solicitadas explicitamente pelo autor; doutrina na voz do sacerdote.
   Talk.priest_iomadh = () => (function*(){
     yield* say('priest_iomadh','Dwynara, Dvernara, Fiadhra... Todos os povos vêm a Iomadh rezar pela Fortuna.','Dwynara, Dvernara, Fiadhra... All peoples come to Iomadh to pray for Fortune.');
@@ -10713,9 +10877,12 @@ installFinalArt = function () {
     const t = (G.tick || 0) % 200;
     const index = t < 90 ? 0 : t < 154 ? 1 : t < 161 ? 2 : 3;
     if (!keeperFrames[index]) {
-      const cell = Art.cell('vaultkeeper_new_idle', index, 40, 48, 4);
+      const cell = Art.cell('ercula_idle', index, 80, 96, 4);
       if (!cell) return beforeNpc('vaultkeeper', frame);
-      keeperFrames[index] = FA_pair(cell);
+      const logical = mkc(40, 48);
+      logical.getContext('2d').drawImage(cell, 0, 0, 40, 48);
+      keeperFrames[index] = FA_pair(logical);
+      attachSpriteDetail(keeperFrames[index], cell);
     }
     return keeperFrames[index];
   };
@@ -10776,7 +10943,7 @@ LEVELS.ih.ents = LEVELS.ih.ents.filter(e => e.id !== 'priest_iomadh');
 for (const [map, x, y] of [['ih', 79, 12], ['gh', 55, 13], ['eh', 32, 13]]) {
   ent(LEVELS[map], 'npc', x, y, { id: 'fortune_priest', look: 'fortune_priest', face: -1 });
 }
-NAMES.fortune_priest = ['Sacerdote da Fortuna', 'Priest of Fortune'];
+NAMES.fortune_priest = ['Arauto da Fortuna', 'Fortune Teller'];
 let priestExpression = '';
 Talk.fortune_priest = () => (function* () {
   const place = G.map.id;
@@ -10784,7 +10951,7 @@ Talk.fortune_priest = () => (function* () {
   const firstHere = !flag('fortune_priest_' + place);
   priestExpression = '';
   if (firstMeeting) {
-    yield* say('fortune_priest', 'Majestade. Alguns me chamam Sacerdote da Fortuna. Sigo a Roda e escuto as histórias dos povos.', 'Your Majesty. Some call me the Priest of Fortune. I follow the Wheel and listen to the stories of the people.');
+    yield* say('fortune_priest', 'Majestade. Alguns me chamam Arauto da Fortuna. Sigo a Roda e escuto as histórias dos povos.', 'Your Majesty. Some call me the Fortune Teller. I follow the Wheel and listen to the stories of the people.');
     priestExpression = '_conviction';
     yield* say('fortune_priest', 'Mhóira mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhóira showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
     setFlag('fortune_priest_met');
@@ -12002,7 +12169,7 @@ setT(LEVELS.em,42,10,54,10,T_ONEWAY);
     key=shocked?'portrait_podhraic_shocked':wry?'portrait_podhraic_wry':'portrait_podhraic';
    }
    else if(name==='governor')key=smile?'exp_portrait_governor_smiling':'exp_portrait_governor_neutral';
-   else if(name==='fortune_priest')key=smile&&priestExpression!=='_conviction'?'portrait_fortune_priest_smiling':'portrait_fortune_priest';
+   else if(name==='fortune_priest')key='portrait_fortune_priest'+(priestExpression==='_conviction'||hint==='conviction'?'_conviction':smile?'_smiling':'');
    else if(name==='dwellerB_village')key=(hint==='look'||smile)?'portrait_dwellerB_village_up':'portrait_dwellerB_village';
    else if(name==='dwellerB')key=smile?'portrait_dwellerB_up':'portrait_dwellerB';
    else if(['army_morgwang_soldier_m','army_morgwang_soldier_f','army_morgwang_mage_m','army_morgwang_mage_f'].includes(name))key='portrait_'+name;
@@ -13109,7 +13276,7 @@ if (typeof VILLAGERS !== 'undefined') {
   if (VILLAGERS.messenger) VILLAGERS.messenger[1] = ['Há uma mulher que veio de Gileád há muitos invernos e vive numa clareira no meio da Charneca. Uns a têm por bruxa; os pastores lhe levam leite e voltam com conselho.', 'There is a woman who came from Gileád many winters ago and lives in a clearing in the middle of the Moor. Some call her a witch; the shepherds bring her milk and come back with counsel.'];
   if (VILLAGERS.healer) VILLAGERS.healer[1] = ['Os pastores falam de uma armadura oca que anda pela Charneca como quem é rei, de lança riscando as pedras. Chamam-na o Rei Oco. Eu jamais a vi, nem desejo vê-la.', 'The shepherds speak of a hollow armor that walks the Moor as if it were king, its spear scoring the stones. They call it the Hollow King. I have not seen it, nor do I wish to.'];
 }
-// Sacerdote da Fortuna: falas por lugar e por visita, sem repetir a mesma frase.
+// Arauto da Fortuna: falas por lugar e por visita, sem repetir a mesma frase.
 {
   const PLACE = {
     ih: ['Em Iomadh cada povo reza à sua maneira, e a Fortuna escuta todas. Por isso volto sempre a esta praça.', 'In Iomadh every people prays in its own way, and Fortune hears them all. That is why I always return to this square.'],
@@ -15452,7 +15619,7 @@ ENT.fountainCoins=o=>Object.assign(o,{
       if (previous) yield* previous();
       return;
     }
-    const option=yield* choose('idhri','O Sacerdote da Fortuna','The Priest of Fortune',[
+    const option=yield* choose('idhri','O Arauto da Fortuna','The Fortune Teller',[
       ['Conversar sobre a Fortuna','Talk about Fortune'],
       ['Fazer uma pergunta','Ask a question'],['Despedir-se','Say farewell']
     ]);
