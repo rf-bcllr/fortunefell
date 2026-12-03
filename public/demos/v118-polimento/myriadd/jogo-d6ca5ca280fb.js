@@ -543,6 +543,9 @@ const Art = {
   _fallbackSet: new Set(),
 
   async preload() {
+    for (const power of ['perc','tempo']) {
+      for (const count of [1,2]) ART_PNG[`resonance_${power}_${count}`] = `ressonancia/${power}-${count}.webp`;
+    }
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
@@ -4931,10 +4934,32 @@ function paintBridgeCut(x, t, k) {
 }
 function paintResonance(x, t, ring) {
   const time = ring === 'tempo', light = RING_COL[ring][0];
+  const count = G.rings.length > 1 ? 2 : 1;
+  const plate = Art.get(`resonance_${ring}_${count}`);
+  x.save();
+  if (plate) {
+    x.drawImage(plate,0,0,W,H);
+    // Coordinates follow the hub and bow grip in each painted composition.
+    const hubX = (count === 1 ? (time ? .676 : .67) : (time ? .736 : .72))*W;
+    const hubY = (count === 1 ? .37 : .36)*H;
+    const gripX = (count === 1 ? .415 : .49)*W;
+    const gripY = (count === 1 ? .41 : .40)*H;
+    x.fillStyle = light;
+    for (let i=0;i<9;i++) {
+      const phase=(t/68+i/9)%1;
+      x.globalAlpha=.8*Math.sin(Math.PI*phase);
+      const y=lerp(gripY,hubY,phase)+Math.sin(phase*12+t*.05)*2;
+      x.fillRect(lerp(gripX,hubX,phase),y,1.4,1);
+    }
+    const pulse=(t%74)/74;
+    x.strokeStyle=light;x.lineWidth=.7;x.globalAlpha=.46*(1-pulse);
+    x.beginPath();x.arc(hubX,hubY,3+12*pulse,0,Math.PI*2);x.stroke();
+    x.globalAlpha=1;
+  } else {
   const cx = 261, cy = 92, floor = 175;
   const progress = clamp((t-38)/66,0,1);
   const [column,row] = G.map.spawns.afterBoss;
-  x.save();
+
   x.imageSmoothingEnabled=false;
   x.drawImage(G.bg[0].c,0,0);
   for(const layer of G.bg.slice(1)) strip(x,layer.c,column*TS*layer.par,-24);
@@ -4966,6 +4991,7 @@ function paintResonance(x, t, ring) {
     x.fillRect(Math.round(px),Math.round(py+Math.sin(travel*6.28+i*.6)*10),2,2);
   }
   x.globalAlpha=1;
+  }
   const shade=x.createLinearGradient(0,172,0,H);
   shade.addColorStop(0,'rgba(16,9,23,0)');shade.addColorStop(.52,'rgba(16,9,23,.90)');
   x.fillStyle=shade;x.fillRect(0,172,W,H-172);
