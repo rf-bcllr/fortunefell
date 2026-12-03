@@ -6239,25 +6239,39 @@ function syncHud() {
 }
 
 /* ---------- DESENHO ---------- */
-function drawWorld(x) {
-  const c = G.cam, sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
-  const cam0 = { x: c.x, y: c.y };
-  c.x = Math.round(c.x) + sx; c.y = Math.round(c.y) + sy;
+// Retain only the current backdrop's graded rasters. Camera movement still scrolls each layer separately.
+let gradedBackground, gradedLayers;
+function gradedLayer(source, filter) {
+  if (gradedBackground !== G.bg) {
+    gradedBackground = G.bg;
+    gradedLayers = new WeakMap();
+  }
+  const hit = gradedLayers.get(source);
+  if (hit && hit.filter === filter) return hit.canvas;
+  const canvas = mkc(source.width,source.height), pen = canvas.getContext('2d');
+  pen.filter = filter;
+  pen.drawImage(source,0,0);
+  gradedLayers.set(source,{filter,canvas});
+  return canvas;
+}
+function drawWorldBackdrop(x,c) {
   // Hierarquia de planos por cor/valor, nunca por blur: o fundo perde
   // saturação e contraste; os planos jogáveis permanecem nítidos e focais.
   x.save();
-  x.filter = G.theme?.interior
+  const grade = G.theme?.interior
     ? 'saturate(82%) contrast(90%) brightness(85%)'
     : 'saturate(86%) contrast(90%) brightness(102%)';
+  x.filter = grade;
   const customMyriaddSky = drawMyriaddPanorama(x, G.map, c);
+  x.filter='none';
   if (!customMyriaddSky && G.map.id === 'ga') {
-    const panorama = G.bg[0].c;
+    const panorama = gradedLayer(G.bg[0].c,grade);
     const rx = Math.max(1, G.map.w * TS - W), ry = Math.max(1, G.map.h * TS - H);
     const bx = Math.round(clamp(c.x / rx, 0, 1) * Math.max(0, panorama.width - W));
     const by = Math.round(clamp(c.y / ry, 0, 1) * Math.max(0, panorama.height - H));
     x.imageSmoothingEnabled = false;
     x.drawImage(panorama, -bx, -by);
-  } else if (!customMyriaddSky) x.drawImage(G.bg[0].c, 0, 0);
+  } else if (!customMyriaddSky) x.drawImage(gradedLayer(G.bg[0].c,grade), 0, 0);
   x.restore();
   drawEhreinLightning(x, G.map, c);
   for (let i = 1; !customMyriaddSky && i < G.bg.length; i++) {
@@ -6265,22 +6279,28 @@ function drawWorld(x) {
     const near = i === G.bg.length - 1;
     x.save();
     // Camadas sempre opacas: a profundidade vem de valor e saturação, nunca de transparência.
-    x.filter = near
+    const layerGrade = near
       ? (G.map.theme === 'iomadh' ? 'saturate(76%) contrast(92%) brightness(74%)' : 'saturate(90%) contrast(95%) brightness(86%)')
       : 'saturate(84%) contrast(92%) brightness(100%)';
-    strip(x, l.c, c.x * l.par + G.tick * (l.drift || 0), y);
+    strip(x, gradedLayer(l.c,layerGrade), c.x * l.par + G.tick * (l.drift || 0), y);
     x.restore();
   }
   drawRealmLight(x);
+}
+function drawWorld(x) {
+  const c = G.cam, sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
+  const cam0 = { x: c.x, y: c.y };
+  c.x = Math.round(c.x) + sx; c.y = Math.round(c.y) + sy;
+  const cottage=roomPlates[G.map.id]&&Art.get(roomPlates[G.map.id]);
+  if(!cottage) drawWorldBackdrop(x,c);
   x.save();
   x.filter = G.theme?.interior
     ? 'saturate(95%) contrast(102%) brightness(96%)'
     : 'saturate(101%) contrast(103%) brightness(101%)';
-  if(G.map.drawBehindTerrain)G.map.drawBehindTerrain(x,c);
-  drawIomadhTrees(x,G.map,c);
-  drawMyriaddWater(x, G.map, c);
-  drawSourceScenery(x,G.map,c);
-  const cottage=roomPlates[G.map.id]&&Art.get(roomPlates[G.map.id]);
+  if(!cottage && G.map.drawBehindTerrain)G.map.drawBehindTerrain(x,c);
+  if(!cottage) drawIomadhTrees(x,G.map,c);
+  if(!cottage) drawMyriaddWater(x, G.map, c);
+  if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){
     x.save();
     x.filter='none';
@@ -6433,6 +6453,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (!last) last = t;
   acc = Math.min(acc + (t - last), 100); last = t;
+  if (acc < 1000 / 60) return;
   while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
   render();
 }
@@ -12484,9 +12505,9 @@ installFinalArt = function () {
       this.opts.forEach((label,i)=>{
         const button=document.createElement('button');
         button.type='button';button.className='orbit-action';button.setAttribute('aria-label',label);
-        const angle=(26+128*i/(this.opts.length-1))*Math.PI/180;
-        button.style.left=(50-43*Math.cos(angle))+'%';
-        button.style.top=(14+64*Math.sin(angle))+'%';
+        const angle=(36+108*i/(this.opts.length-1))*Math.PI/180;
+        button.style.left=(50-37*Math.cos(angle))+'%';
+        button.style.top=(30+33*Math.sin(angle))+'%';
         button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[keys[i]]+'"/></svg>';
         button.addEventListener('pointerenter',()=>{this.sel=i;this.mark()});
         button.addEventListener('focus',()=>{this.sel=i;this.mark()});
@@ -12902,11 +12923,16 @@ function arcanaVaultVisible() {
 }
 {
   let shownGold = null, shownVault = null;
+  let goldN, gold, vault;
   const tick = () => {
-    const goldN = document.getElementById('goldN'), gold = document.getElementById('gold'), vault = document.getElementById('arcanaVault');
-    if(gold&&vault){
-      vault.style.top='calc(var(--u)*5)';
-      vault.style.right='calc(var(--u)*9 + '+gold.offsetWidth+'px)';
+    if (!vault) {
+      goldN=$('goldN'); gold=$('gold'); vault=$('arcanaVault');
+      if (gold && vault) {
+        vault.style.top='calc(var(--u)*5)';
+        new ResizeObserver(() => {
+          vault.style.right='calc(var(--u)*9 + '+gold.offsetWidth+'px)';
+        }).observe(gold);
+      }
     }
     const visibleGold = hudGoldValue();
     if (goldN && visibleGold !== shownGold) {
@@ -12915,7 +12941,7 @@ function arcanaVaultVisible() {
     }
     if (vault) {
       const show = arcanaVaultVisible() && !(gold && gold.hidden);
-      vault.hidden = !show;
+      if (vault.hidden === show) vault.hidden = !show;
       const v = arcanaVaultBalance();
       if (v !== shownVault) { if (shownVault !== null && show) { vault.classList.remove('bump'); void vault.offsetWidth; vault.classList.add('bump'); } vault.querySelector('b').textContent = v; shownVault = v; }
     }
@@ -18252,9 +18278,12 @@ function installV118() {
     const head = feet - headOffset.y * s;
     const visible = speaker && sx > 0 && sx < width && feet > 0 && head < height - margin;
     if (dialogue.classList.contains('service-orbit')) {
-      const w=dialogue.offsetWidth,h=dialogue.offsetHeight;
-      dialogue.style.left=Math.round(clamp((visible?sx:width/2)-w/2,8,width-w-8))+'px';
-      dialogue.style.top=Math.round(clamp(visible?feet+3:height/2,8,height-h-8))+'px';
+      const left=Math.round(clamp((visible?sx:width/2)-speechW/2,8,width-speechW-8));
+      const top=Math.round(clamp(visible?feet+3:height/2,8,height-speechH-8));
+      const key='orbit/'+left+'/'+top;
+      if (lastPosition!==key) {
+        dialogue.style.left=left+'px';dialogue.style.top=top+'px';lastPosition=key;
+      }
       return;
     }
     const portraitRight = Boolean(visible && sx < width * .31);
