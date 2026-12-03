@@ -327,3 +327,42 @@
 #stage.arcana #dlg.speech #dlgChoices .tc-name {line-height:1.22}
 #stage.arcana #dlg.speech #dlgChoices .tarot {padding-inline:1em}
 #stage.arcana #menu .tarot:disabled {opacity:.65}
+
+/* The same parchment carries the speaker's livery in the ink and binding. */
+#dlg.speech { --livery:#946629; --binding:#e2bd77; }
+#dlg.speech[data-realm=gilead] { --livery:#794492; --binding:#d9a8e9; }
+#dlg.speech[data-realm=iomadh] { --livery:#a24b27; --binding:#f0ad74; }
+#dlg.speech[data-realm=ehrein] { --livery:#444b88; --binding:#b6bde9; }
+#dlg.speech[data-realm=airgead] { --livery:#923e39; --binding:#eaa18b; }
+#stage.arcana #dlg.speech .speech-shape :is(.paper,.speech-accent) {stroke:var(--livery)}
+#stage.arcana #dlg.speech #dlgName {
+  border-color:var(--binding);
+  background:linear-gradient(110deg,color-mix(in srgb,var(--livery) 36%,#211929),#211929);
+}
+#dlg.speech:not(:has(#dlgChoices:not([hidden]))) .speech-paper::before {
+  content:'“'; position:absolute; left:5%; top:4%; color:var(--livery);
+  font: bold clamp(18px,2vw,28px)/1 Georgia,serif; pointer-events:none;
+}
+#dlg.speech.ready .speech-paper::after {
+  width:4px;height:4px;border:0;border-radius:50%;rotate:none;
+  background:var(--livery);box-shadow:-7px 0 var(--livery),-14px 0 var(--livery);
+}
+#dlg.speech:has(#dlgChoices:not([hidden])) .speech-paper::after {display:none}
+#stage.arcana #dlg.service-orbit.speech #dlgChoices {
+  position:relative;isolation:isolate;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;gap:7px 12px;padding:8px;
+}
+#dlg.service-orbit #dlgChoices::before {
+  content:'';position:absolute;z-index:-1;inset:5% 22%;border:1px solid var(--binding);
+  border-radius:50%;pointer-events:none;
+}
+#stage.arcana #dlg.service-orbit #dlgChoices .tarot:first-child,
+#stage.arcana #dlg.service-orbit #dlgChoices .tarot:last-child {
+  grid-column:1 / -1;justify-self:center;width:55%;
+}
+#stage.arcana #dlg.service-orbit #dlgChoices .tarot:nth-child(2):nth-last-child(2) {
+  grid-column:1 / -1;justify-self:start;width:55%;
+}
+#stage.arcana #dlg.service-orbit #dlgChoices:has(>.tarot:nth-child(3):last-child) .tarot:nth-child(n+2) {
+  grid-column:auto;justify-self:stretch;width:auto;
+}

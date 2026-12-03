@@ -2863,6 +2863,12 @@ const Dlg = {
   },
 };
 function* say(who, pt, en, tone) { yield Dlg.open(who, TR(pt, en), tone); }
+function* chooseService(who, pt, en, options) {
+  const wait = Dlg.choice(who, TR(pt,en), options.map(pair => TR(...pair)));
+  $('dlg').classList.add('service-orbit');
+  try { yield wait; return Dlg.result; }
+  finally { $('dlg').classList.remove('service-orbit'); }
+}
 function* choose(who, pt, en, opts) { yield Dlg.choice(who, TR(pt, en), opts.map(o => TR(o[0], o[1]))); return Dlg.result; }
 
 /* ---------- MENU ---------- */
@@ -12952,7 +12958,7 @@ function* arcanaTreasuryFlow() {
 Talk.vaultkeeper=function* () {
   if(!flag('talk_v_vaultkeeper') && oldVaultKeeperTalk) yield* oldVaultKeeperTalk();
   while(true){
-    const option=yield* choose('vaultkeeper','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
+    const option=yield* chooseService('vaultkeeper','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
       ['Abrir o Tesouro Real','Open the Royal Treasury'],
       ['Fazer uma pergunta','Ask a question'],
       ['Encerrar conversa','End conversation'],
@@ -14997,7 +15003,7 @@ function* talkToHalberd(){
     const prompt=offering
       ? ['Saudações, Majestade. Pode me dar uma mão com os foles?','Greetings, Your Majesty. Could you give me a hand with the bellows?']
       : ['O que vai ser, Majestade?','What will it be, Your Majesty?'];
-    const choice=yield* choose('artificer',...prompt,options);
+    const choice=yield* chooseService('artificer',...prompt,options);
     const picked=options[choice];
     if(picked===workshop){
       if(hides.state==='done'&&bellowsAvailable()){
@@ -18329,7 +18335,7 @@ function installV118() {
     const illustrated = !!tarotIllustration.naturalWidth;
     if (illustrated) {
       const ink = ctx.createLinearGradient(0, 15, 0, 170);
-      ink.addColorStop(0, '#49354a');
+      ink.addColorStop(0, getComputedStyle(dialogue).getPropertyValue('--livery').trim() || '#49354a');
       ink.addColorStop(1, '#201323');
       ctx.fillStyle = ink;
       ctx.beginPath();
@@ -18354,11 +18360,22 @@ function installV118() {
     ctx.imageSmoothingEnabled = false;
   }
 
+  const speakerRealms = {};
+  for (const [realm, people] of Object.entries({
+    myriadd:'idhri inys courtHerald courtierA courtierB chronicler vaultkeeper commander soldier bridgeKeeper',
+    gilead:'oracle queen archivist officer keeper apprentice citizenG1 citizenG2 gateGuardG gileadScholar',
+    iomadh:'governor explorer councilA councilB councilC citizenI gateGuardI merchA merchB dwellerA dwellerB childI',
+    ehrein:'king marshal heir healer fisher sailor messenger gateGuardE',
+    airgead:'artificer'
+  })) for (const id of people.split(' ')) speakerRealms[id] = realm;
+
   const openBeforePacing = Dlg.open;
   Dlg.open = function (who, text, tone = 'normal') {
     this._acc = 0;
     this._wait = 0;
     this._readyAt = 0;
+    dialogue.classList.remove('service-orbit');
+    dialogue.dataset.realm = speakerRealms[who] || FA_themeKingdom(G.map?.theme);
     const wait = openBeforePacing.call(this, who, text);
     const cinematic = !!G.paint;
     const useSpeech = !!who && (cinematic || G.state === 'play');
