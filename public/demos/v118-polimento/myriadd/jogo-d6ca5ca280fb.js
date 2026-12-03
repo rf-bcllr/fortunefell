@@ -10710,22 +10710,7 @@ loadSave = function () {
 const installBeforeVaultKeeperAndChancellor = installFinalArt;
 installFinalArt = function () {
   installBeforeVaultKeeperAndChancellor();
-  const beforeNpc = npcSprite, beforePortrait = portrait, beforeStamp = stampDeco;
-  const keeperFrames = {};
-  npcSprite = function (name, frame) {
-    if (name !== 'vaultkeeper_new') return beforeNpc(name, frame);
-    const t = (G.tick || 0) % 200;
-    const index = t < 90 ? 0 : t < 154 ? 1 : t < 161 ? 2 : 3;
-    if (!keeperFrames[index]) {
-      const cell = Art.cell('ercula_idle', index, 80, 96, 4);
-      if (!cell) return beforeNpc('vaultkeeper', frame);
-      const logical = mkc(40, 48);
-      logical.getContext('2d').drawImage(cell, 0, 0, 40, 48);
-      keeperFrames[index] = FA_pair(logical);
-      attachSpriteDetail(keeperFrames[index], cell);
-    }
-    return keeperFrames[index];
-  };
+  const beforePortrait = portrait, beforeStamp = stampDeco;
   portrait = function (name, rings) {
     if (name === 'vaultkeeper') return Art.get('portrait_vaultkeeper_new') || beforePortrait(name, rings);
     return beforePortrait(name, rings);
@@ -19030,4 +19015,25 @@ installFinalArt = function () {
   };
 };
 
+// Ércula has a dedicated idle sheet at the palace vault entrance.
+const installBeforeErcula = installFinalArt;
+installFinalArt = function () {
+  installBeforeErcula();
+  const beforeNpc = npcSprite;
+  const keeperFrames = {};
+  npcSprite = function (name, frame, offset) {
+    if (name !== 'vaultkeeper_new') return beforeNpc(name, frame, offset);
+    const t = (G.tick || 0) % 200;
+    const index = t < 90 ? 0 : t < 154 ? 1 : t < 161 ? 2 : 3;
+    if (!keeperFrames[index]) {
+      const cell = Art.cell('ercula_idle', index, 80, 96, 4);
+      if (!cell) return beforeNpc('vaultkeeper', frame);
+      const logical = mkc(40, 48);
+      logical.getContext('2d').drawImage(cell, 0, 0, 40, 48);
+      keeperFrames[index] = FA_pair(logical);
+      attachSpriteDetail(keeperFrames[index], cell);
+    }
+    return keeperFrames[index];
+  };
+};
 })();
