@@ -4933,7 +4933,7 @@ function paintBridgeCut(x, t, k) {
   x.drawImage(pl0, 0, 148); x.drawImage(idhriSprite(t > 80 ? 'hurt' : 'idle0', G.rings)[0], 14, 165);
 }
 function paintResonance(x, t, ring) {
-  const time = ring === 'tempo', light = RING_COL[ring][0];
+  const time = ring === 'tempo', light = time ? '#a964ff' : '#ff842e';
   const count = G.rings.length > 1 ? 2 : 1;
   const plate = Art.get(`resonance_${ring}_${count}`);
   x.save();
