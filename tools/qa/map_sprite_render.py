@@ -39,7 +39,11 @@ with sync_playwright() as pw:
             const draw=actor.draw;
             actor.draw=function(ctx){calls++;return draw.call(this,ctx)};
           }
-          f.renderNow();
+          f.G.player.onGround=true;f.G.player.vx=0;f.G.player.inv=0;
+          for(const rings of [[],['tempo'],['perc'],['tempo','perc'],['perc','tempo']]){
+            f.G.rings=rings;
+            for(const tick of [0,32]){f.G.tick=tick;f.renderNow();}
+          }
           return [f.G.ents.filter(e=>e.draw).length,calls];
         }""", area)
         assert counts[0] and counts[1] >= counts[0], (area, counts)

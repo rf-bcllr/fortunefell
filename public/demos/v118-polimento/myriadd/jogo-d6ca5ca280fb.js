@@ -4476,10 +4476,9 @@ function* resonanceScene(k, boss) {
   Snd.fx('ring'); shake(4); Snd.music('ring');
   yield fadeTo(1, 10);
   setPaint(x => paintResonance(x, G.paintT, ring));
-  G.flash = 1;
+  G.flash = 0;
   yield fadeTo(0, 8);
-  caption(TR(ring === 'tempo' ? 'Tempo' : 'Percepção', ring === 'tempo' ? 'Time' : 'Perception'), 240, TR('Ressonância estabelecida com ', 'Resonance established with ') + (ring === 'tempo' ? TR('o Anel Violeta', 'the Violet Ring') : TR('o Anel Laranja', 'the Orange Ring')));
-  yield 170;
+  yield 212;
   yield fadeTo(1, 22);
   setPaint(null);
   G.camFocus = null;
@@ -4931,18 +4930,52 @@ function paintBridgeCut(x, t, k) {
   x.drawImage(pl0, 0, 148); x.drawImage(idhriSprite(t > 80 ? 'hurt' : 'idle0', G.rings)[0], 14, 165);
 }
 function paintResonance(x, t, ring) {
-  const col = RING_COL[ring], rgb = rgbOf(col[1]);
-  x.fillStyle = `rgb(${mixC(rgb, SHADE_TINT, .88).join()})`; x.fillRect(0, 0, W, H);
-  const cx = W / 2, cy = 96, grow = clamp(t / 60, 0, 1);
-  for (let i = 0; i < 14; i++) { const a = i * .449 + t * .004, w = .09; x.fillStyle = col[1]; x.globalAlpha = .1 + .08 * grow; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a - w) * 320, cy + Math.sin(a - w) * 320); x.lineTo(cx + Math.cos(a + w) * 320, cy + Math.sin(a + w) * 320); x.fill(); }
-  x.globalAlpha = 1;
-  x.globalCompositeOperation = 'lighter'; const g = glowSprite(`#${rgb.map(v => (v * .55 | 0).toString(16).padStart(2, '0')).join('')}`, 90); x.drawImage(g, cx - 90, cy - 90); x.globalCompositeOperation = 'source-over';
-  drawWheel(x, cx, cy, 70, t * .012, col[0]);
-  for (let i = 0; i < 44; i++) { const k = 1 - ((t * (.6 + hash2(i, 2) * .7) + i * 13) % 80) / 80, a = hash2(i, 9) * 6.28 + k * 2.2, r = k * 150; x.fillStyle = i % 3 ? col[0] : '#fff5e0'; x.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * .8), 1 + (i % 5 === 0 ? 1 : 0), 1); }
-  x.fillStyle = col[0]; const ring0 = 6 + Math.sin(t * .15) * 1.5; x.strokeStyle = '#fff5e0'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, ring0, 0, 7); x.stroke();
-  const k = clamp((t - 30) / 30, 0, 1); if (k) { x.strokeStyle = col[0]; x.lineWidth = 1 + (t >> 2) % 2; x.beginPath(); x.moveTo(cx, cy); x.lineTo(lerp(cx, 200, k), lerp(cy, 176, k)); x.stroke(); }
-  x.fillStyle = '#0d0813'; x.fillRect(0, 188, W, 37); x.fillStyle = col[1]; x.fillRect(0, 188, W, 1);
-  const f = idhriSprite('idle' + ((t >> 5) & 1), G.rings)[0]; x.drawImage(f, W / 2 - 15, 188 - 37);
+  const time = ring === 'tempo', light = RING_COL[ring][0];
+  const cx = 261, cy = 92, floor = 175;
+  const progress = clamp((t-38)/66,0,1);
+  const [column,row] = G.map.spawns.afterBoss;
+  x.save();
+  x.imageSmoothingEnabled=false;
+  x.drawImage(G.bg[0].c,0,0);
+  for(const layer of G.bg.slice(1)) strip(x,layer.c,column*TS*layer.par,-24);
+  const scenery = G.mapCNative || G.mapC, scale = scenery.width/(G.map.w*TS);
+  x.drawImage(scenery,(column*TS-W/2)*scale,(row*TS-floor)*scale,W*scale,H*scale,0,0,W,H);
+  x.fillStyle='rgba(22,13,32,.38)';x.fillRect(0,0,W,H);
+  // Time slows the wheel to rest. Perception reveals successive radial echoes.
+  const rotation=time ? .32*(1-Math.exp(-t/32)) : .0018*t;
+  drawWheel(x,cx,cy,64,rotation,light);
+  const echo = clamp((t-32)/22,0,1);
+  x.lineWidth=1;
+  for(let i=0;i<3;i++){
+    const phase=((Math.max(0,t-32)+i*29)%88)/88;
+    x.globalAlpha=echo*(1-phase)*.48;
+    x.strokeStyle=light;x.beginPath();
+    x.arc(cx,cy,13+phase*(time?36:66),0,Math.PI*2);x.stroke();
+  }
+  x.globalAlpha=1;
+  const prior=G.rings.filter(power=>power!==ring);
+  const hero=idhriSprite('idle'+((t>>5)&1),progress<.85?prior:G.rings)[0];
+  x.save();x.translate(107,floor);x.scale(2,2);
+  paintSprite(x,hero,-Math.floor(hero.width/2),-hero.height);x.restore();
+  for(let i=0;i<20;i++){
+    const travel=(t-40-i*3)/52;
+    if(travel<=0||travel>=1)continue;
+    const px=lerp(cx,111,travel),py=lerp(cy,129,travel);
+    x.globalAlpha=Math.sin(travel*Math.PI);
+    x.fillStyle=i%3?light:'#fff6de';
+    x.fillRect(Math.round(px),Math.round(py+Math.sin(travel*6.28+i*.6)*10),2,2);
+  }
+  x.globalAlpha=1;
+  const shade=x.createLinearGradient(0,172,0,H);
+  shade.addColorStop(0,'rgba(16,9,23,0)');shade.addColorStop(.52,'rgba(16,9,23,.90)');
+  x.fillStyle=shade;x.fillRect(0,172,W,H-172);
+  const reveal=clamp((t-95)/20,0,1);
+  x.globalAlpha=reveal;x.textAlign='center';x.fillStyle='#fff1d9';x.font='bold 14px Georgia, serif';
+  x.fillText(time?TR('Ressonância do Tempo','Resonance of Time'):TR('Ressonância da Percepção','Resonance of Perception'),W/2,200);
+  x.font='10px Georgia, serif';x.fillStyle=light;
+  x.fillText(time?TR('A queda de uma pedra cabe entre duas batidas.','A falling stone hangs between two heartbeats.'):
+    TR('Sob a pedra, um caminho ganha forma.','Beneath the stone, a path takes shape.'),W/2,215);
+  x.restore();
 }
 function paintFall(x, t) {
   x.drawImage(sky('ehrein'), 0, 0); const sp = t * 1.2 + t * t * .004;
@@ -11168,7 +11201,7 @@ ent(LEVELS.garden,'toyCoach',77,20);
 ENT.toyCoach=e=>Object.assign(e,{layer:0,draw(ctx){
   const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
   if(coach){
-    const h=42,w=Math.round(h*coach.width/coach.height);
+    const h=38,w=Math.round(h*coach.width/coach.height);
     ctx.save();
     ctx.imageSmoothingEnabled=true;
     ctx.imageSmoothingQuality='high';
@@ -17510,7 +17543,7 @@ ENT.bedroomCoach=e=>Object.assign(e,{
   draw(ctx){
     const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
     if(coach){
-      const h=42,w=Math.round(h*coach.width/coach.height);
+      const h=38,w=Math.round(h*coach.width/coach.height);
       ctx.save();
       ctx.imageSmoothingEnabled=true;
       ctx.imageSmoothingQuality='high';
@@ -18668,21 +18701,19 @@ function installV118() {
   /* ---------- Respiração de Idhrí: o quadro de respiração alinhado ao quadro parado ---------- */
   // Na folha da Percepção o segundo quadro está 8 px (2×) à esquerda; o corpo pulava a cada respiração.
   const heroBeforeIdleFix = idhriSprite, idleFixed = new Map();
-  const torsoX = c => { const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data; let s = 0, n = 0;
-    for (let y = Math.floor(h * .35); y < Math.floor(h * .75); y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 100) { s += x; n++; }
-    return n ? s / n : w / 2; };
+  // Measured in the native 2× sheets. Drawing the idle pose must also work
+  // with local image files, for which browsers can prohibit canvas readback.
+  const idleShift2x = {idhri_o:8, idhri_ov:2};
   const shifted = (c, dx) => { const o = mkc(c.width, c.height); o.getContext('2d').drawImage(c, dx, 0); return o; };
   idhriSprite = function (frame, rings, ...rest) {
     if (frame !== 'idle1') return heroBeforeIdleFix.call(this, frame, rings, ...rest);
     const name = artHairState(rings);
     if (!name) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
     if (idleFixed.has(name)) return idleFixed.get(name);
-    const a1 = heroArtCell(name,0), b1 = heroArtCell(name,1);
-    const a2 = heroArtCell(name,0,true), b2 = heroArtCell(name,1,true);
-    if (!a1 || !b1 || !a1.getContext || !b1.getContext) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
-    // Deslocamento em pixels 2× (sempre par, para 1× e 2× ficarem juntos).
-    const dx2 = 2 * Math.round((a2 && b2 && b2.getContext ? torsoX(a2) - torsoX(b2) : (torsoX(a1) - torsoX(b1)) * 2) / 2);
-    if (!dx2) { const plain = heroBeforeIdleFix.call(this, frame, rings, ...rest); idleFixed.set(name, plain); return plain; }
+    const dx2 = idleShift2x[name];
+    if (!dx2) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
+    const b1 = heroArtCell(name,1), b2 = heroArtCell(name,1,true);
+    if (!b1) return heroBeforeIdleFix.call(this, frame, rings, ...rest);
     const pair = FA_pair(shifted(b1, dx2 / 2));
     if (b2 && b2.getContext) attachSpriteDetail(pair, shifted(b2, dx2));
     idleFixed.set(name, pair); stats.idleFix = (stats.idleFix || 0) + 1;

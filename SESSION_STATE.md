@@ -51,3 +51,8 @@ Inspeção das entradas dos 27 mapas em Chromium. A bifurcação da Mata Alta re
 Com imagens de outra origem, dez mapas falhavam antes de desenhar os atores. A leitura opcional de pixels tem fallback para brilho emissivo, limites de sprites, interiores e retratos. Regressão em tools/qa/map_sprite_render.py.
 Na Mata Alta, o vão passa entre as raízes e cinco galhos usam o topo da colisão. Idhrí anuncia a busca na entrada, recusa a porta e retoma o objetivo após a conversa no moinho. Retiradas as placas de entrada dos três santuários.
 Carruagem redesenhada no jardim e quarto. Balões com contorno único. Capturas em entregas/mata-e-santuarios/cenas.jpg.
+
+## Respiração com anéis e ressonância
+O alinhamento do segundo quadro parado usa os deslocamentos medidos nas cinco folhas de Idhrí. A leitura de pixels durante o desenho falhava com os dois anéis nos arquivos locais e interrompia a chuva no mesmo quadro.
+Regressão em Chromium com origem restrita, 27 mapas, cinco combinações e dois quadros parados. As duas recompensas passaram no teste de retomada pelo save. As cenas usam a arte da própria arena.
+Carruagem no jardim e no quarto a 38 px lógicos de altura, com reforço subpixel do contorno. Capturas em entregas/ressonancia.
