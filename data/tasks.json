@@ -122,11 +122,11 @@
   {
     "id": "FF-013",
     "title": "Cozinha Real e melhorias dos aposentos",
-    "status": "doing",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-013-palacio",
-    "evidence": null,
-    "note": "Expansão da demo a partir de c60dba8."
+    "evidence": "Build do palácio 0bf3052 em codex-a/production-audit. PR #3. Chromium: quatro receitas, dois upgrades, benefícios, migração, quatro posições de Nimbus e recarga. Capturas em entregas/palacio-real.",
+    "note": "Cozinha e quarto acessíveis pela escada após a audiência."
   }
 ]
