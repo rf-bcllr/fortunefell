@@ -19447,7 +19447,7 @@ const nimbusRemarks = {
   idhri:['Nimbus está dormindo na minha cama. Melhor não acordá-lo.','Nimbus is asleep on my bed. I’d better let him sleep.']
 };
 for (const [map,place,x,y] of [
-  ['royal_kitchen','shoulder',257,160],['garden','garden',452,LEVELS.garden.spawns.palace[1]*TS],
+  ['royal_kitchen','shoulder',257,160],['garden','garden',46*TS+8,LEVELS.garden.spawns.palace[1]*TS],
   ['irlyn_room','irlyn',262,160],['royal_bed','idhri',309,160]
 ]) ent(LEVELS[map],'cloudPiglet',(x-8)/TS,y/TS,{place});
 ENT.cloudPiglet = e => Object.assign(e,{
