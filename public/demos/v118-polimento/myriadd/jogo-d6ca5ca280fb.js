@@ -2881,6 +2881,7 @@ const Menu = {
   active: false, items: [], sel: 0,
   show(title, items, opt = {}) {
     this.active = true; this.items = items; this.sel = items.findIndex(i => !i.disabled); if (this.sel < 0) this.sel = 0;
+    $('menu').dataset.palacePage = opt.palacePage || '';
     $('menu').classList.toggle('forge', !!opt.forge);
     this.onClose = opt.onClose; $('menu').hidden = false; $('menuTitle').textContent = title; $('menuSub').textContent = opt.sub || ''; $('menuSub').hidden = !opt.sub;
     const box = $('menuItems'); box.innerHTML = '';
@@ -2889,6 +2890,7 @@ const Menu = {
     items.forEach((it, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'mi'; b.disabled = !!it.disabled;
       if (it.card) shopCard(b, it); else { b.innerHTML = '<span></span><small></small>'; b.children[0].textContent = it.label; b.children[1].textContent = it.sub || ''; }
+      if (opt.palacePage) b.addEventListener('focus', () => { this.sel = i; this.mark(); });
       b.addEventListener('click', () => { Snd.unlock(); this.sel = i; this.activate(); });
       b.addEventListener('pointerenter', () => { if (!it.disabled) { this.sel = i; this.mark(); } });
       box.appendChild(b);
@@ -2898,7 +2900,9 @@ const Menu = {
   mark() { [...$('menuItems').children].forEach((b, i) => b.classList.toggle('on', i === this.sel)); },
   close() { this.active = false; $('menu').hidden = true; const f = this.onClose; this.onClose = null; if (f) f(); },
   activate() { const it = this.items[this.sel]; if (it && !it.disabled && it.act) { Snd.fx('swap'); it.act(); } },
-  move(d) { const n = this.items.length; let i = this.sel; for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!this.items[i].disabled) break; } this.sel = i; this.mark(); Snd.fx('swap'); },
+  move(d) { const n = this.items.length; let i = this.sel; for (let k = 0; k < n; k++) { i = (i + d + n) % n; if (!this.items[i].disabled) break; } this.sel = i; this.mark();
+    if ($('menu').dataset.palacePage) $('menuItems').children[i]?.focus({preventScroll:false});
+    Snd.fx('swap'); },
   update() {
     if (!this.active) return;
     if (I.pressed('down') || I.pressed('right')) this.move(1);
@@ -2917,16 +2921,124 @@ function fadeTo(v, frames = 30) { G.fadeTo = v; G.fadeSp = Math.abs(v - G.fade) 
 const GOLD_FRAMES = 330, STATUE_ARROWS = 3, FREEZE_FRAMES = 360, REVEAL_FRAMES = 420, REVEAL_R = 80, ARROW_RANGE = 110;
 const pl = () => G.player;
 
+// Todos os prazos usam os passos de 60 Hz do simulador.
+const PALACE_BENEFITS={
+  rest:{category:'rest',name:['Bem Descansado','Well Rested'],damageFactor:.5},
+  cloud:{category:'food',name:['Andando nas Nuvens','Head in the Clouds'],brakeFactor:2},
+  clay:{category:'food',name:['Chance de Ouro','Golden Hour'],chance:.15},
+  fish:{category:'food',name:['Guarda-Chuva','Rain Check'],chance:.2},
+  stew:{category:'food',name:['Fartura e Fortuna','Fed & Fortunate'],extraPercent:20,radius:104}
+};
+const PALACE_DURATION_SECONDS=[300,600,900];
+const PALACE_INTERIORS=new Set(['castle','garden','vault','royal_bed','irlyn_room','chancery_room','workshop','royal_kitchen','kitchen']);
+function palaceHome(){
+  return G.flags.palaceHome ??= {levels:{bed:1,kitchen:1},found:{},learned:{cloud:true},benefits:{rest:null,food:null},combatGoldRemainder:0};
+}
+function palaceSeconds(category){
+  const level=palaceHome().levels[category==='rest'?'bed':'kitchen'];
+  return PALACE_DURATION_SECONDS[clamp(level,1,3)-1];
+}
+function palaceActiveFood(){return G.flags.palaceHome?.benefits.food?.id || null;}
+function palaceNotice(id,text){
+  const host=$('arcanaToasts');
+  if(!host)return;
+  const card=document.createElement('div'),img=document.createElement('img'),label=document.createElement('span');
+  const name=document.createElement('b'),message=document.createElement('small');
+  card.className='atoast palace-notice';card.style.setProperty('--kc','#cfab72');
+  img.alt='';img.src='ui/benefits/'+id+'.png';name.textContent=TR(...PALACE_BENEFITS[id].name);
+  message.textContent=TR(...text);label.append(name,message);card.append(img,label);host.append(card);
+  requestAnimationFrame(()=>card.classList.add('in'));
+  setTimeout(()=>{card.classList.add('out');setTimeout(()=>card.remove(),300);},2800);
+}
+function palaceActivate(category,id){
+  if(PALACE_BENEFITS[id]?.category!==category)return false;
+  const benefits=palaceHome().benefits,prev=benefits[category];
+  benefits[category]={id,frames:palaceSeconds(category)*60};
+  const action=!prev?['Benefício ativado','Benefit active']:prev.id===id?['Duração renovada','Duration refreshed']:
+    ['Substitui '+PALACE_BENEFITS[prev.id].name[0],'Replaces '+PALACE_BENEFITS[prev.id].name[1]];
+  palaceNotice(id,action);saveGame();return true;
+}
+function palaceTick(){
+  const benefits=G.flags.palaceHome?.benefits;
+  if(!benefits||document.hidden||G.lock||G.dead||Dlg.active||Script.gen||G.overlay||G.fade>0||G.fadeTo>0||
+      G.skippable||G.prologue||PALACE_INTERIORS.has(G.map.id))return;
+  for(const category of ['rest','food']){
+    const effect=benefits[category];
+    if(effect && --effect.frames<=0){
+      benefits[category]=null;palaceNotice(effect.id,['Benefício encerrado','Benefit expired']);saveGame();
+    }
+  }
+}
+function palaceSaveClock(){
+  if(!G.flags.palaceHome || !G.cp || !['paused','play'].includes(G.state))return;
+  try{
+    const save=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(save?.flags?.palaceHome){
+      save.flags.palaceHome.benefits=G.flags.palaceHome.benefits;
+      localStorage.setItem(SAVE_KEY,JSON.stringify(save));
+    }
+  }catch(e){/* armazenamento indisponível */}
+}
+addEventListener('pagehide',palaceSaveClock);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)palaceSaveClock();});
+function palaceCombatGold(base){
+  if(palaceActiveFood()!=='stew')return base;
+  const home=palaceHome(), total=home.combatGoldRemainder+base*PALACE_BENEFITS.stew.extraPercent;
+  home.combatGoldRemainder=total%100;return base+Math.floor(total/100);
+}
+function palaceAirVelocity(vx,target,acc){
+  // Mais controle ao frear e inverter. A aceleração de arrancada permanece a original.
+  if(vx && vx*target<=0 && palaceActiveFood()==='cloud'){
+    const braking=acc*PALACE_BENEFITS.cloud.brakeFactor;
+    return vx+clamp(-vx,-braking,braking);
+  }
+  return vx+clamp(target-vx,-acc,acc);
+}
+function palaceGuardFx(p){
+  p.inv=75;
+  for(let i=0;i<9;i++){
+    const angle=Math.PI+i*Math.PI/8,dx=Math.cos(angle),dy=Math.sin(angle);
+    G.fx.push({x:p.x+dx*9,y:p.y-14+dy*8,vx:dx*1.8,vy:dy*2-.5,life:16,g:.12,s:2,col:i%2?'#82caf2':'#e1f2ff'});
+  }
+  Snd.fx('swap');
+}
+function palaceHourglass(x,y){
+  for(const [dx,dy] of [[-2,-3],[0,-3],[2,-3],[-1,-1],[1,-1],[0,0],[-1,2],[1,2],[-2,3],[0,3],[2,3]])
+    G.fx.push({x:x+dx,y:y+dy,vx:0,vy:-.24,life:32,g:0,s:1,col:dy===0?'#fff1ba':'#deb46f'});
+}
+function palaceHeart(i){
+  if(i+1<=G.hp||i>=G.hp)return arcanaSvg('heart',i<G.hp?'':'empty');
+  const path=ARCANA_ICONS.heart;
+  return '<svg class="gi half" viewBox="0 0 512 512" aria-hidden="true"><path style="fill:#27192f;stroke:#ad8aaf" d="'+path+'"/><path clip-path="url(#palaceHeartLeft)" style="fill:url(#arcanaLifeGold);stroke:#f4dea2" d="'+path+'"/></svg>';
+}
+function palaceHud(hud){
+  const benefits=G.flags.palaceHome?.benefits;
+  for(const slot of hud.querySelector('.palace-buffs').children){
+    const effect=benefits?.[slot.dataset.category];
+    slot.hidden=!effect;if(!effect)continue;
+    const img=slot.firstElementChild,time=slot.lastElementChild;
+    if(slot.dataset.id!==effect.id){img.src='ui/benefits/'+effect.id+'.png';slot.dataset.id=effect.id;}
+    const label=TR(...PALACE_BENEFITS[effect.id].name);
+    if(slot.title!==label){slot.title=label;img.alt=label;}
+    const s=Math.ceil(effect.frames/60), formatted=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(time.textContent!==formatted)time.textContent=formatted;
+  }
+}
+
 /* ---------- JOGADOR ---------- */
 function newPlayer(x, y) {
   return { type: 'player', x, y, w: PHY.PW, h: PHY.PH, vx: 0, vy: 0, face: 1, onGround: false, coyote: 0, buffer: 0, jumpHeld: false, cool: 0, melee: 0, inv: 0, safe: { x, y }, anim: 0, aim: 0 };
 }
-function hurtPlayer(n = 1, fromX = null) {
+function hurtPlayer(n = 1, fromX = null, source = 'environment') {
   const p = pl();
   if (!p || p.inv > 0 || G.lock || G.dead) return;
   if (G.opts.assist) { p.inv = 60; puffFx(p.x, p.y - 12, 6, '#9fe8ff'); return; }
+  if(source!=='environment'){
+    if(palaceActiveFood()==='fish' && Math.random()<PALACE_BENEFITS.fish.chance){palaceGuardFx(p);return;}
+    if(source==='enemy' && G.flags.palaceHome?.benefits.rest)n*=PALACE_BENEFITS.rest.damageFactor;
+  }
   const previousHp = G.hp;
-  G.hp -= n; queueHeartLoss(previousHp); p.inv = 75; Snd.fx('hurt'); shake(5); puffFx(p.x, p.y - 12, 8, '#ff7a8a');
+  G.hp = Math.max(0,G.hp-n); queueHeartLoss(previousHp); p.inv = 75; Snd.fx('hurt'); shake(5); puffFx(p.x, p.y - 12, 8, '#ff7a8a');
   if (fromX !== null) { p.vx = (p.x < fromX ? -1 : 1) * 2.6; p.vy = -2.6; }
   if (G.hp <= 0) die();
 }
@@ -2948,7 +3060,7 @@ function updatePlayer(p) {
   const dir = free ? (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0) : 0;
   const target = dir * PHY.RUN;
   const acc = p.onGround ? (dir ? PHY.ACC : PHY.FRIC) : PHY.AIR;
-  p.vx += clamp(target - p.vx, -acc, acc);
+  p.vx = p.onGround ? p.vx + clamp(target-p.vx,-acc,acc) : palaceAirVelocity(p.vx,target,acc);
   if (dir) p.face = dir;
   const combat = combatMap(G.map);
   p.aim = combat ? I.aimAngle(p) : p.face > 0 ? 0 : Math.PI;
@@ -3248,7 +3360,7 @@ function scatterChestCoins(chest,amount,collectible=true){
   for(let i=0;i<amount;i++)G.ents.push(newNugget(chest.x,chest.y-12,collectible));
 }
 
-function newNugget(x,y,collectible=true) {
+function newNugget(x,y,collectible=true,combat=false) {
   const a = Math.random() * Math.PI * 2, s = .8 + Math.random() * 1.6;
   return {
     type: 'nugget', x, y, w: 4, h: 4, vx: Math.cos(a) * s, vy: -1.5 - Math.random() * 1.8, age: 0, layer: 2,
@@ -3257,7 +3369,22 @@ function newNugget(x,y,collectible=true) {
       if(!collectible&&this.age>120){this.dead=true;return;}
       if (this.age > 30 && p) {
         const dx = p.x - this.x, dy = p.y - 12 - this.y, d = Math.hypot(dx, dy);
-        if (d < 70) { const k = .55; this.vx += dx / d * k; this.vy += dy / d * k; this.vx *= .88; this.vy *= .88; this.x += this.vx; this.y += this.vy; if (d < 10) { this.dead = true; if(!collectible)return; G.gold++; G.picked++; queueGoldPickup(this.x, this.y); Snd.fx('coin'); if (G.up.rec && G.picked % 15 === 0 && G.hp < G.maxHp) { G.hp++; puffFx(p.x, p.y - 14, 6, '#ff9aa0'); } } return; }
+        const radius=palaceActiveFood()==='stew'?PALACE_BENEFITS.stew.radius:70;
+        if (d < radius) {
+          if(d<10){
+            this.dead=true;
+            if(!collectible)return;
+            const amount=combat?palaceCombatGold(1):1;
+            G.gold+=amount;G.picked++;queueGoldPickup(this.x,this.y,amount);Snd.fx('coin');
+            if(G.up.rec && G.picked%15===0 && G.hp<G.maxHp){
+              G.hp=Math.min(G.hp+1,G.maxHp);puffFx(p.x,p.y-14,6,'#ff9aa0');
+            }
+          }else{
+            this.vx=(this.vx+dx/d*.55)*.88;this.vy=(this.vy+dy/d*.55)*.88;
+            this.x+=this.vx;this.y+=this.vy;
+          }
+          return;
+        }
       }
       this.vy = Math.min(4, this.vy + .16); moveX(this, this.vx); moveY(this, this.vy);
       if (this.onGround) { this.vy = 0; this.vx *= .8; }
@@ -3271,7 +3398,7 @@ function shatter(x, y, n) {
   shake(4);
   G.flash = Math.max(G.flash || 0, .10);
   shatterGoldEffect(x, y);
-  for (let i = 0; i < n; i++) G.ents.push(newNugget(x, y));
+  for (let i = 0; i < n; i++) G.ents.push(newNugget(x,y,true,true));
 }
 
 /* ---------- INIMIGOS ---------- */
@@ -3342,15 +3469,17 @@ ENT.enemy = e => {
           }
         }
         else if (this.state === 'wind') { if (this.t > 22) { this.state = 'bite'; this.t = 0; Snd.fx('melee'); } }
-        else if (this.state === 'bite') { if (Math.abs(p.x - this.x) < 30 && Math.abs(p.y - this.y) < 30) hurtPlayer(1, this.x); if (this.t > 26) { this.state = 'idle'; this.t = 0; } }
+        else if (this.state === 'bite') { if (Math.abs(p.x - this.x) < 30 && Math.abs(p.y - this.y) < 30) hurtPlayer(1, this.x, this.isHollowKing?'boss':'enemy'); if (this.t > 26) { this.state = 'idle'; this.t = 0; } }
       }
       if (d.ai === 'fly' || d.ai === 'plant') { /* sem gravidade própria */ } else { this.vy = Math.min(4, this.vy + .2); moveY(this, this.vy); if (this.onGround) this.vy = 0; }
-      if (p && !G.lock && d.ai !== 'plant' && !this.kingPounce && !(this.frozenT > 0) && overlap(boxOf(p), boxOf(this))) hurtPlayer(1, this.x);
+      if (p && !G.lock && d.ai !== 'plant' && !this.kingPounce && !(this.frozenT > 0) && overlap(boxOf(p), boxOf(this))) hurtPlayer(1, this.x, this.isHollowKing?'boss':'enemy');
     },
     arrowAt(a) {
       if (!pointIn(a, this.hitBox())) return false;
-      if (d.ai === 'plant' && (this.camo())) return false;
-      if (a.mode !== 'gold') {
+      if (d.ai === 'plant' && this.camo()) return false;
+      const lucky=this.stage!==2 && !this.isHollowKing && palaceActiveFood()==='clay' && Math.random()<PALACE_BENEFITS.clay.chance;
+      if(lucky)palaceHourglass(this.x,this.y-this.h-4);
+      if (!lucky && a.mode !== 'gold') {
         if (a.mode === 'tempo' && this.stage === 2 && G.goldT > 0) { G.goldHold = FREEZE_FRAMES; Snd.fx('swap'); puffFx(this.x, this.y - this.h / 2, 14, RING_COL.tempo, 1.4, 24, 0); return true; } // o Tempo segura o despertar das estátuas
         if (a.mode === 'tempo' && this.stage !== 2) { freeze(this); this.flash = 4; return true; } // o Tempo suspende o inimigo
         if (a.mode === 'tempo') { Snd.fx('tink'); puffFx(a.x, a.y, 3, RING_COL.tempo, .8, 10, 0); } return true;
@@ -3361,7 +3490,7 @@ ENT.enemy = e => {
         else { Snd.fx('tink'); puffFx(a.x, a.y, 6, GOLDC, 1.4, 14); }
         return true;
       }
-      this.hits++; this.hitT = 300; this.stage = this.hits >= d.hp ? 2 : 1; this.flash = 6;
+      this.hits=lucky?d.hp:this.hits+1; this.hitT = 300; this.stage = this.hits >= d.hp ? 2 : 1; this.flash = 6;
       puffFx(a.x, a.y, 8, GOLDC, 1.3, 18);
       Snd.fx(this.stage === 2 ? 'gilded' : 'gild');
       if (this.stage === 2) { this.vx = 0; this.crack = 0; this.frozenT = 0; if (G.up.gchain || G.goldT <= 0) G.goldT = GOLD_FRAMES; puffFx(this.x, this.y - this.h / 2, 12, GOLDC, 1.6, 28, 0); setFlag('firstGold'); if (d.ai === 'fly') { this.y += 0; } }
@@ -3373,7 +3502,7 @@ ENT.enemy = e => {
       if (!this.camo()) {
         this.mhp = (this.mhp ?? d.hp * 2 + 1) - 1; this.mT = 240; this.flash = 8; Snd.fx('melee');
         const dir = pl().x < this.x ? 1 : -1; if (d.ai !== 'plant') moveX(this, dir * 10); puffFx(this.x, this.y - this.h / 2, 4, '#ff9aa0', 1.1, 12);
-        if (this.mhp <= 0) { this.dead = true; Snd.fx('shatter'); puffFx(this.x, this.y - this.h / 2, 16, ['#c8c2d8', '#8d84a0', '#ff9aa0'], 2, 26, .1); G.ents.push(newNugget(this.x, this.y - 8)); questBreak(this.kind, 'melee'); }
+        if (this.mhp <= 0) { this.dead = true; Snd.fx('shatter'); puffFx(this.x, this.y - this.h / 2, 16, ['#c8c2d8', '#8d84a0', '#ff9aa0'], 2, 26, .1); G.ents.push(newNugget(this.x,this.y-8,true,true)); questBreak(this.kind, 'melee'); }
         return true;
       }
       return false;
@@ -3408,7 +3537,7 @@ ENT.enemy = e => {
   return s;
 };
 const pointIn = (a, b) => a.x >= b.x && a.x < b.x + b.w && a.y >= b.y && a.y < b.y + b.h;
-function newShot(x, y, vx, vy, g, col, r = 3) {
+function newShot(x, y, vx, vy, g, col, r = 3, source = 'enemy') {
   return {
     type: 'shot', x, y, vx, vy, g, col, r, life: 240, layer: 3,
     update() {
@@ -3418,7 +3547,7 @@ function newShot(x, y, vx, vy, g, col, r = 3) {
       const p = pl();
       if (p && Math.abs(p.x - this.x) < 7 && p.y > this.y - 2 && p.y - p.h < this.y + 2) {
         const previousHp = G.hp;
-        hurtPlayer(1, this.x);
+        hurtPlayer(1, this.x, source);
         if (G.hp < previousHp) this.onDamage?.(p);
         this.dead = true;
       }
@@ -3747,7 +3876,7 @@ function bossG(e) {
           if (h.t <= 0) { h.state = 'fall'; h.tx = h.x; }
         } else if (h.state === 'fall') {
           h.y += 7;
-          if (overlap(boxOf(p), { x: h.x - 22, y: h.y - 15, w: 44, h: 30 })) hurtPlayer(1, h.x);
+          if (overlap(boxOf(p), { x: h.x - 22, y: h.y - 15, w: 44, h: 30 })) hurtPlayer(1, h.x, 'boss');
           if (h.y >= floor - 12) {
             h.y = floor - 12; h.state = 'down'; h.t = 130; shake(6); Snd.fx('slam'); puffFx(h.x,floor,22,['#925adb','#d194fb','#fbd5ff'],3.2,31);
             spawnGileadSandImpact(h.x,floor-12);
@@ -3765,7 +3894,7 @@ function bossG(e) {
         ec.t--;
         if (ec.owner && ec.owner.broken) ec.dead = true;
         if (ec.t === 12) { Snd.fx('slam'); shake(3); puffFx(ec.x, floor, 10, RING_COL.tempo, 2, 20); }
-        if (ec.t <= 12 && ec.t > 0 && Math.abs(p.x - ec.x) < 20 && p.y > floor - 78) hurtPlayer(1, ec.x);
+        if (ec.t <= 12 && ec.t > 0 && Math.abs(p.x - ec.x) < 20 && p.y > floor - 78) hurtPlayer(1, ec.x, 'boss');
         if (ec.t <= 0) ec.dead = true;
       }
       this.echoes = this.echoes.filter(q => !q.dead);
@@ -3885,14 +4014,14 @@ function bossI(e) {
         } else if (h.st === 'wind') { h.y -= .5; if (h.t <= 0) { h.st = 'lunge'; h.t = 24; } }
         else if (h.st === 'lunge') { h.x = lerp(h.x, h.tx, .18); h.y = lerp(h.y, h.ty, .18); if (h.t <= 0) { h.st = 'hold'; h.t = tang ? 86 : 46; if (tang) { Snd.fx('slam'); shake(2); } } }
         else if (h.st === 'hold') { if (h.t <= 0) { h.st = 'rest'; h.t = 90 + (h.i * 53) % 90; } }
-        if (tang && (h.st === 'lunge' || h.st === 'hold' || h.st === 'wind') && Math.hypot(p.x - h.x, p.y - 11 - h.y) < 20) hurtPlayer(1, h.x);
+        if (tang && (h.st === 'lunge' || h.st === 'hold' || h.st === 'wind') && Math.hypot(p.x - h.x, p.y - 11 - h.y) < 20) hurtPlayer(1, h.x, 'boss');
       }
       // Só a cabeça tangível move o capim, e o jogador ainda não tem Percepção aqui.
       const C = this.heads[this.cur];
       if (!C.broken && G.tick % 5 === 0) G.fx.push({ x: C.x + (Math.random() - .5) * 26, y: floor - 2, vx: (Math.random() - .5) * .8, vy: -1 - Math.random(), life: 16, col: Math.random() < .5 ? '#a0c850' : '#6c8a38', g: .08, s: 1 });
       if (--this.stomp <= 0) {
         this.stomp = 340; Snd.fx('slam'); shake(4); puffFx(this.bodyX + this.bodyDir * 42, floor, 14, '#a0b84a', 2, 22);
-        G.ents.push(newShot(this.bodyX + this.bodyDir * 42, floor - 7, this.bodyDir * 2.3, 0, 0, '#e8a030', 5));
+        G.ents.push(newShot(this.bodyX + this.bodyDir * 42, floor - 7, this.bodyDir * 2.3, 0, 0, '#e8a030', 5, 'boss'));
       }
       if (alive.length && C.broken) { this.cur = alive[0].i; this.swapT = 260; }
     },
@@ -3952,7 +4081,7 @@ function newStone(x, topY, floor) {
       if (this.frozenT > 0) { this.frozenT--; return; }
       this.vy = Math.min(2.2, this.vy + .04); this.by += this.vy;
       const p = pl();
-      if (p && overlap(boxOf(p), { x: this.x - 17, y: this.by, w: 34, h: 14 })) hurtPlayer(1, this.x);
+      if (p && overlap(boxOf(p), { x: this.x - 17, y: this.by, w: 34, h: 14 })) hurtPlayer(1, this.x, 'boss');
       if (this.by > floor - 14) { this.dead = true; Snd.fx('slam'); shake(3); puffFx(this.x, floor, 10, '#6d7388', 1.8, 18); }
     },
     solid() { return this.frozenT > 0 ? { x: this.x - 17, y: this.by, w: 34, h: 14 } : null; },
@@ -4008,13 +4137,13 @@ function bossE(e) {
         this.mt++;
         if (this.mt > 44) {
           const d = (this.mt - 44) * 3.6;
-          for (const sgn of [-1, 1]) { const sx = cx + sgn * d; if (Math.abs(p.x - sx) < 10 && p.y > floor - 16) hurtPlayer(1, sx); }
+          for (const sgn of [-1, 1]) { const sx = cx + sgn * d; if (Math.abs(p.x - sx) < 10 && p.y > floor - 16) hurtPlayer(1, sx, 'boss'); }
           if (d > 26 * TS) { this.mode = null; this.atk = 40; }
         }
       } else if (this.mode === 'pull') {
         this.mt++;
         if (this.mt < 100) { moveX(p, Math.sign(cx - p.x) * .62); if (G.tick % 3 === 0) G.fx.push({ x: p.x + Math.sign(p.x - cx) * 30, y: p.y - Math.random() * 22, vx: Math.sign(cx - p.x) * 2.2, vy: 0, life: 12, col: '#8d93f0', g: 0, s: 1 }); }
-        else if (this.mt === 100) { Snd.fx('slam'); shake(7); puffFx(cx, floor, 22, '#6d7388', 3, 26); if (Math.abs(p.x - cx) < 74 && p.onGround) hurtPlayer(1, cx); }
+        else if (this.mt === 100) { Snd.fx('slam'); shake(7); puffFx(cx, floor, 22, '#6d7388', 3, 26); if (Math.abs(p.x - cx) < 74 && p.onGround) hurtPlayer(1, cx, 'boss'); }
         if (this.mt > 130) { this.mode = null; this.atk = 44; }
       }
     },
@@ -5908,6 +6037,7 @@ const _mapCache = {}, _bgCache = {};
 function loadMap(id, spawn, wx, wy) {
   const m = LEVELS[id];
   syncWitchRequest();
+  visitNimbus(id);
   G.map = m;
   G.mapC = _mapCache[id] || (_mapCache[id] = buildMapCanvas(m));
   if (G.mapCNativeOwner !== id) {
@@ -5920,7 +6050,7 @@ function loadMap(id, spawn, wx, wy) {
   G.lights = m._lights || (m._lights = mapLights(m));
   // Morrer na luta reabre a arena: o Guardião recomeça do zero quando o jogador entrar de novo.
   for (const e of m.ents) if (e.type === 'boss' && !flag(e.kind + '_won')) delete G.flags[e.kind + '_start'];
-  const presentEntities = m.ents.filter(e => irlynIsPresent(e,id) && (!e.podhraicAt || e.podhraicAt === (flag('podhraic_returned') ? 'castle' : 'river')));
+  const presentEntities = m.ents.filter(e => (e.type !== 'cloudPiglet' || e.place === palaceNimbusPlace()) && irlynIsPresent(e,id) && (!e.podhraicAt || e.podhraicAt === (flag('podhraic_returned') ? 'castle' : 'river')));
   G.ents = presentEntities.map(makeEnt).filter(e => !(e.type === 'boss' && flag(e.kind + '_won')) || (e.done = true));
   G.reveals = []; G.fx = []; clearResourceEffects(); G.frozen = null; G.solids = []; G.goldT = 0; G.goldHold = 0;
   let x = wx, y = wy;
@@ -6069,7 +6199,135 @@ const UPGRADES = [
 function bellowsAvailable() {
   return UPGRADES.every(upgrade => (G.up[upgrade.k] || 0) >= upgrade.max);
 }
-function openWorkshop() {
+// Royal cookbook and Halberd’s palace commissions. All prices are in existing gold nuggets.
+const PALACE_RECIPES = {
+  cloud: {
+    name: ['Algodão-Doce de Nuvem', 'Cloud-Cotton Candy'], origin: 'Myriadd', price: 3,
+    description: ['Em Myriadd, o algodão-nuvem vai à panela com açúcar. Os fios se enrolam em espirais coloridas que derretem na língua.', 'In Myriadd, cloud-cotton is spun with sugar. The coloured coils are so light they melt on the tongue.'],
+    effect: () => TR('Freie e mude de direção com mais precisão no ar.', 'Brake and change direction more precisely in midair.')
+  },
+  clay: {
+    name: ['Biscoitos de Argila Lavanda', 'Lavender Clay Biscuits'], origin: 'Gileád', price: 5,
+    description: ['Em Gileád, moldam a argila comestível em pequenas tabuletas. Cada biscoito guarda uma inscrição e cabe numa bolsa de pano.', 'Gileád bakers press edible lavender clay into little tablets. Each biscuit bears an inscription and fits neatly in a cloth pouch.'],
+    effect: () => {
+      const chance = Math.round(PALACE_BENEFITS.clay.chance * 100);
+      return TR(`Cada flecha tem ${chance}% de chance de dourar um inimigo comum de imediato. Quebre a estátua para recolher as pepitas.`, `Each arrow has a ${chance}% chance to gild an ordinary enemy instantly. Break the statue to collect its nuggets.`);
+    },
+    lesson: ['Olhe as marcas nestas tabuletas de Gileád. Entram no forno assim mesmo! Vou carimbar a argila antes de assar.', 'Look at the marks on these Gileád tablets. They go into the oven just like that! I’ll stamp the clay before baking.']
+  },
+  fish: {
+    name: ['Caldo de Peixe com Torradas', 'Fishbowl n’ Toasts'], origin: 'Éhrein', price: 5,
+    description: ['Em Éhrein, as aparas do peixe engrossam um caldo branco. Sirva com pão escuro bem tostado, para aquecer as mãos depois da chuva.', 'In Éhrein, fish trimmings thicken a pale broth. Dark toast and a hot bowl warm cold hands after a day in the rain.'],
+    effect: () => {
+      const chance = Math.round(PALACE_BENEFITS.fish.chance * 100);
+      return TR(`${chance}% de chance de anular um ataque inimigo. Perigos do terreno ainda causam dano.`, `A ${chance}% chance to deflect an enemy hit. Terrain hazards still deal damage.`);
+    },
+    lesson: ['Torradas de pão escuro, diz aqui. Faz sentido. Em Éhrein, a gente quer ouvir o pão estalar mesmo quando lá fora só se ouve chuva.', 'Dark toast, it says. That makes sense. In Éhrein you’d want to hear the bread crunch when all you hear outside is rain.']
+  },
+  stew: {
+    name: ['Ensopado Iomadhiano', 'Iomadhian Potlatch'], origin: 'Iomadh', price: 5,
+    description: ['Carne, legumes e ervas cozinham juntos até o caldo ficar cor de cobre. Em Iomadh, a panela vai inteira para a mesa, para que todos se sirvam.', 'Meat, vegetables and herbs simmer until the broth turns copper. In Iomadh the whole pot comes to the table, for everyone to share.'],
+    effect: () => TR(`Inimigos rendem mais ${PALACE_BENEFITS.stew.extraPercent}% de ouro. Recolha pepitas de mais longe.`, `Enemies yield ${PALACE_BENEFITS.stew.extraPercent}% more gold. Gather nuggets from farther away.`),
+    lesson: ['Esta receita de Iomadh não diz quantas porções rende. Diz para pôr mais um lugar à mesa. Passe-me a panela grande!', 'This Iomadh recipe doesn’t say how many it serves. It says to set one more place at the table. Pass me the big pot!']
+  }
+};
+const PALACE_ROOMS = {
+  bed: {
+    name: ['Quarto Real', 'Royal Bedchamber'], price: 20, category: 'rest',
+    work: ['Colchão e travesseiros de algodão-nuvem, com roupa de cama bordada.', 'Cloud-cotton mattress and pillows with embroidered bedlinen.'],
+    result: ['Reforcei o estrado, Majestade. Agora ele sustenta o colchão novo sem ranger.', 'I reinforced the bed frame, Your Majesty. It carries the new mattress without a squeak.']
+  },
+  kitchen: {
+    name: ['Cozinha Real', 'Royal Kitchen'], price: 25, category: 'food',
+    work: ['Forno aprimorado, bancadas renovadas e novos utensílios para Brygdel.', 'An improved oven, refinished counters and new cookware for Brygdel.'],
+    result: ['A porta nova do forno já está ajustada. Diga ao Brygdel que agora o calor fica onde deve.', 'The new oven door is fitted. Tell Brygdel the heat will stay where it belongs now.']
+  }
+};
+function palaceBalance() { return TR('Ouro disponível: ', 'Available gold: ') + G.gold; }
+function palaceMissing(price) { return TR(`Faltam ${price - G.gold} de ouro`, `Need ${price - G.gold} more gold`); }
+function palaceFoodStatus() {
+  const active = palaceActiveFood();
+  return active ? TR('Benefício ativo: ', 'Active food benefit: ') + TR(...PALACE_BENEFITS[active].name)
+    : TR('Sem benefício alimentar ativo', 'No food benefit active');
+}
+function* palaceFind(id) {
+  const home = palaceHome(), recipe = PALACE_RECIPES[id];
+  if (!recipe || home.found[id] || home.learned[id]) return;
+  home.found[id] = true;
+  saveGame();
+  Snd.fx('check');
+  yield* say('idhri', `${recipe.name[0]}! Vou levar a receita a Brygdel.`, `${recipe.name[1]}! I’ll bring this recipe to Brygdel.`);
+}
+function* palaceBed() {
+  if (palaceNimbusPlace() === 'idhri') {
+    yield* say('idhri', 'Nimbus dorme tão bem aqui. Não quero acordá-lo.', 'Nimbus is sound asleep. I don’t want to wake him.');
+    return;
+  }
+  const minutes = palaceSeconds('rest') / 60;
+  const answer = yield* serviceChoice(TR('Quarto Real', 'Royal Bedchamber'),
+    TR(`Bem Descansado · Metade do dano de ataques comuns por ${minutes} min de expedição.`, `Well Rested · Halves ordinary attack damage for ${minutes} min on expedition.`),
+    [['Descansar gratuitamente', 'Rest for free'], ['Voltar', 'Back']]);
+  if (answer !== 0) return;
+  yield* palaceRestTransition();
+  palaceActivate('rest', 'rest');
+}
+function palaceCookbook() {
+  const bookTitle = TR('Livro de receitas de Brygdel', 'Brygdel’s Cookbook');
+  const home = palaceHome();
+  function index() {
+    const recipes = Object.entries(PALACE_RECIPES).filter(([id]) => home.learned[id]);
+    const items = recipes.map(([id, r]) => ({
+      label: TR(...r.name), sub: r.origin + ' · ' + r.price + TR(' ouro', ' gold'),
+      act: () => page(id)
+    }));
+    items.push({label:TR('Fechar o livro', 'Close the book'), act:()=>Menu.close()});
+    Menu.show(bookTitle, items, {palacePage:'recipes', sub:palaceBalance() + ' · ' + palaceFoodStatus()});
+    recipes.forEach(([id], i) => {
+      const image = document.createElement('img');
+      image.src = 'palacio/' + id + '.webp';
+      image.alt = '';
+      image.className = 'cookbook-thumb';
+      $('menuItems').children[i].querySelector('.tc-art').replaceWith(image);
+    });
+  }
+  function page(id) {
+    const r = PALACE_RECIPES[id], minutes = palaceSeconds('food') / 60, active = palaceActiveFood();
+    const notice = !active ? palaceFoodStatus() : active === id ? TR('Renova o benefício ativo', 'Refreshes the active benefit')
+      : TR('Substitui ', 'Replaces ') + TR(...PALACE_BENEFITS[active].name);
+    const article = '<article class="recipe-leaf"><img src="palacio/' + id + '.webp" alt=""><div>' +
+      '<small>' + r.origin + '</small><p>' + arcanaEsc(TR(...r.description)) + '</p>' +
+      '<h3>' + arcanaEsc(TR(...PALACE_BENEFITS[id].name)) + ' · ' + minutes + ' min</h3><p>' +
+      arcanaEsc(r.effect()) + '</p></div></article>';
+    const eat = () => {
+      if (!home.learned[id] || G.gold < r.price) return page(id);
+      G.gold -= r.price;
+      palaceActivate('food', id);
+      Menu.close();
+    };
+    Menu.show(TR(...r.name), [
+      { label:TR('Preparar e comer', 'Prepare and eat') + ' · ' + r.price + TR(' ouro', ' gold'), disabled:G.gold < r.price,
+        sub:G.gold < r.price ? palaceMissing(r.price) : '', act:eat },
+      { label:TR('Voltar ao livro', 'Back to cookbook'), act:index }
+    ], {palacePage:'recipe', sub:palaceBalance() + ' · ' + notice, arcanaPanel:article});
+  }
+  index();
+}
+function* palaceKitchen() {
+  const home = palaceHome();
+  const delivered = Object.entries(PALACE_RECIPES).filter(([id]) => home.found[id] && !home.learned[id]);
+  for (const [id, recipe] of delivered) {
+    home.learned[id] = true;
+    saveGame();
+    yield* say('brygdel', ...recipe.lesson);
+  }
+  const answer = yield* choose('brygdel', 'O que lhe preparo hoje, Majestade?', 'What shall I make for you today, Your Majesty?',
+    [['Abrir o livro de receitas', 'Open the cookbook'], ['Encerrar conversa', 'End conversation']]);
+  if (answer !== 0) return;
+  palaceCookbook();
+  yield () => !Menu.active;
+}
+
+function openWorkshop(abilitiesClosed = false) {
   const title = TR('Oficina de Halberd', 'Halberd’s Workshop');
   const level = u => G.up[u.k] || 0;
   const balance = () => TR('Pepitas disponíveis: ', 'Available nuggets: ') + G.gold;
@@ -6086,17 +6344,69 @@ function openWorkshop() {
     Menu.show(TR(u.pt,u.en), [
       {label: complete ? TR('Nível máximo','Maximum level') : G.gold < cost ? TR('Faltam '+(cost-G.gold)+' pepitas','Need '+(cost-G.gold)+' more nuggets') : TR('Forjar melhoria','Forge upgrade'), disabled:complete || G.gold < cost, act:forge},
       {label:TR('Voltar à bancada','Back to workbench'), act:()=>catalog()}
-    ], {sub:detail.join(' · '), forge:true});
+    ], {sub:detail.join(' · '), forge:true, palacePage:'ability'});
   };
+  function tabs() {
+    return [
+      {label:TR('Habilidades','Abilities'), disabled:abilitiesClosed, act:()=>catalog()},
+      {label:TR('Aposentos','Royal Quarters'), act:()=>quarters()}
+    ];
+  }
+  function markSection(index) {
+    const buttons = $('menuItems').children;
+    for (let i = 0; i < 2; i++) {
+      buttons[i].classList.add('workshop-section');
+      if (i === index) buttons[i].setAttribute('aria-current', 'page');
+    }
+    Menu.sel = 2;
+    Menu.mark();
+  }
+  function quarters() {
+    const home = palaceHome();
+    const items = tabs();
+    for (const [id, room] of Object.entries(PALACE_ROOMS)) {
+      const current = home.levels[id];
+      const levelName = TR('Nível ', 'Level ') + ARCANA_ROMAN[current - 1];
+      items.push({label:TR(...room.name), sub:levelName + ' · ' + palaceSeconds(room.category) / 60 + ' min', act:()=>commission(id)});
+    }
+    items.push({label:TR('Sair da oficina','Leave the workshop'), act:()=>Menu.close()});
+    Menu.show(title,items,{palacePage:'quarters',sub:balance()});
+    markSection(1);
+  }
+  function commission(id) {
+    const room = PALACE_ROOMS[id], home = palaceHome(), current = home.levels[id];
+    const available = current === 1, target = available ? current + 1 : current;
+    const duration = available ? palaceSeconds(room.category) / 60 + ' → ' + PALACE_DURATION_SECONDS[target - 1] / 60 : palaceSeconds(room.category) / 60;
+    const material = TR(...room.work);
+    const benefit = (id === 'bed' ? TR(...PALACE_BENEFITS.rest.name) : TR('Benefícios alimentares','Food benefits')) + ' · ' + duration + ' min';
+    const heading = TR('Nível ','Level ') + ARCANA_ROMAN[current - 1] + (available ? ' → ' + ARCANA_ROMAN[target - 1] : '');
+    const panel = '<div class="room-order"><h3>' + heading + '</h3><p>' + arcanaEsc(material) + '</p><b>' + arcanaEsc(benefit) + '</b></div>';
+    const buy = () => {
+      if (home.levels[id] !== 1 || G.gold < room.price) return commission(id);
+      G.gold -= room.price;
+      home.levels[id] = 2;
+      saveGame();
+      Snd.fx('gilded');
+      Menu.close();
+      Dlg.open('artificer',TR(...room.result));
+    };
+    Menu.show(TR(...room.name), [
+      {label:available ? TR('Encomendar melhoria','Commission upgrade') + ' · ' + room.price + TR(' ouro',' gold')
+        : TR('Melhoria instalada','Upgrade installed'), disabled:!available || G.gold < room.price,
+        sub:available && G.gold < room.price ? palaceMissing(room.price) : '', act:buy},
+      {label:TR('Voltar aos aposentos','Back to Royal Quarters'),act:quarters}
+    ], {palacePage:'commission',arcanaPanel:panel,sub:balance()});
+  }
   const catalog = (receipt='') => {
-    const items = UPGRADES.filter(u=>!u.needs || G.rings.includes(u.needs)).map(u=>{
+    const skills = UPGRADES.filter(u=>!u.needs || G.rings.includes(u.needs)).map(u=>{
       const lvl=level(u), cost=lvl>=u.max ? null : u.cost(lvl);
       return {card:u.k,label:TR(u.pt,u.en),sub:TR(u.dpt,u.den),lvl,max:u.max,cost,poor:cost!==null && G.gold<cost,act:()=>inspect(u)};
     });
-    items.push({label:TR('Sair da oficina','Leave the workshop'),act:()=>Menu.close()});
-    Menu.show(title,items,{shop:true,forge:true,sub:[receipt,balance()].filter(Boolean).join(' · ')});
+    const items = [...tabs(), ...skills, {label:TR('Sair da oficina','Leave the workshop'),act:()=>Menu.close()}];
+    Menu.show(title,items,{shop:true,forge:true,palacePage:'abilities',sub:[receipt,balance()].filter(Boolean).join(' · ')});
+    markSection(0);
   };
-  catalog();
+  if (abilitiesClosed) quarters(); else catalog();
 }
 function showEnd() {
   $('title').classList.remove('spread');
@@ -6130,7 +6440,7 @@ function update() {
   stepScript();
   if (G.paint) G.paintT++;
   if (G.overlay) G.overlayT = (G.overlayT || 0) + 1;
-  if (G.state === 'play' && G.map && !G.paint) tickWorld();
+  if (G.state === 'play' && G.map && !G.paint) { palaceTick(); tickWorld(); }
   if (G.state === 'play') G.playFrames++;
   if (G.shake > 0) G.shake = Math.max(0, G.shake - .35);
   syncHud();
@@ -6295,7 +6605,8 @@ function drawWorld(x) {
   const c = G.cam, sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
   const cam0 = { x: c.x, y: c.y };
   c.x = Math.round(c.x) + sx; c.y = Math.round(c.y) + sy;
-  const cottage=roomPlates[G.map.id]&&Art.get(roomPlates[G.map.id]);
+  const roomPlate=palaceRoomPlate(G.map.id);
+  const cottage=roomPlate&&Art.get(roomPlate);
   if(!cottage) drawWorldBackdrop(x,c);
   x.save();
   x.filter = G.theme?.interior
@@ -6499,7 +6810,7 @@ $('dlgP').width = 128; $('dlgP').height = 192;
 })();
 
 // Ganchos de teste e avaliação: não alteram o jogo sem chamada explícita.
-window.__ff = { Art, portalArch, ENT, SLIDES, paintMirante, paintBridgeCut, paintResonance, paintBridgeRun, paintFall, idhriSprite, npcSprite, enemySprite, portrait, G, I, Dlg, Menu, Story, LEVELS, warp, loadMap, CHAPTERS, setFlag, update, render, run, Script };
+window.__ff = { palaceHome, palaceActivate, palaceSeconds, palaceActiveFood, Art, portalArch, ENT, SLIDES, paintMirante, paintBridgeCut, paintResonance, paintBridgeRun, paintFall, idhriSprite, npcSprite, enemySprite, portrait, G, I, Dlg, Menu, Story, LEVELS, warp, loadMap, CHAPTERS, setFlag, update, render, run, Script };
 
 
 // ---- 72_polish.js ----
@@ -7857,7 +8168,7 @@ function spectralPatch(o) {
     this.y += Math.sin(this.t * .06 + this.phase) * .18; // flutua; atravessa paredes
     hoverOverMonumentGround(this);
     if (Math.abs(dx) > 1) this.dir = dx > 0 ? 1 : -1;
-    if (p && !G.lock && overlap(boxOf(p), boxOf(this))) hurtPlayer(1, this.x);
+    if (p && !G.lock && overlap(boxOf(p), boxOf(this))) hurtPlayer(1, this.x, this.isHollowKing?'boss':'enemy');
   };
   o.arrowAt = function (a) {
     if (this.stage !== 2 && !this.seen()) return false; // intangível fora da Percepção: nenhuma flecha o toca (nem ouro, nem Tempo)
@@ -9067,7 +9378,7 @@ installFinalArt = function () {
       if(this.hollowState==='airborne'){
         if(this.onGround){
           if(this.kingPounce){
-            if(Math.abs(p.x-this.x)<48&&p.y>=this.y-15&&p.y<=this.y+18)hurtPlayer(1,this.x);
+            if(Math.abs(p.x-this.x)<48&&p.y>=this.y-15&&p.y<=this.y+18)hurtPlayer(1,this.x, this.isHollowKing?'boss':'enemy');
             puffFx(this.x,this.y-2,14,['#89778f','#534660'],1.25,22,.11);
             shake(2.5);
             this.kingPounce=false;
@@ -9120,7 +9431,7 @@ installFinalArt = function () {
       if(this.hollowState==='windup'&&this.hollowTime>=30){enter(this,'active');Snd.fx('melee');}
       if(this.hollowState==='active'){
         const strike={x:this.dir>0?this.x+12:this.x-92,y:this.y-44,w:80,h:36};
-        if(!this.hollowHit&&overlap(strike,boxOf(p))){this.hollowHit=true;hurtPlayer(1,this.x);}
+        if(!this.hollowHit&&overlap(strike,boxOf(p))){this.hollowHit=true;hurtPlayer(1,this.x, this.isHollowKing?'boss':'enemy');}
         if(this.hollowTime>=10)enter(this,'recovery');
       }else if(this.hollowState==='recovery'&&this.hollowTime>=38)enter(this,'approach');
       return result;
@@ -11750,7 +12061,7 @@ setT(LEVELS.em,42,10,54,10,T_ONEWAY);
     const q=state();
     if(q.result){entity.dead=true;return false;}
     q.result=method;q.status='done';q.rewardPaid=true;
-    const reward=method==='gold'?CONTRACT.statueGold:CONTRACT.normalGold;
+    const reward=palaceCombatGold(method==='gold'?CONTRACT.statueGold:CONTRACT.normalGold);
     G.gold+=reward;
     if(method==='gold') shatterGoldEffect(entity.x,entity.y-35,1.4);
     else worldKingBurst(entity,method);
@@ -12059,6 +12370,7 @@ const ARCANA_ICONS = {
 // Coração da vida de Idhrí (desenho próprio, não é do game-icons).
 // Ring avatar by Delapouite, Game-icons.net (CC BY 3.0).
 ARCANA_ICONS.r_collection = "M255.157 123c-68.66 0-137.1 18.922-182.867 55.275.234 14.35 1.818 35.624 9.332 48.23 110.634-60.336 236.436-60.336 347.07 0 7.513-12.606 9.098-33.88 9.332-48.23C392.257 141.922 323.817 123 255.157 123zm199.81 76.057c-.324 2.98-.718 6.02-1.246 9.082-2.226 12.93-6.213 26.458-15.99 35.98-14.436 18.637-40.806 30.462-72.858 38.603C332.392 290.973 293.79 295 255.157 295c-38.632 0-77.235-4.028-109.715-12.277-31.907-8.104-58.17-19.868-72.648-38.36-11.983-11.982-16.234-28.786-17.77-43.857-13.73 27.256-11.503 62.122.672 98.648C69.988 342.03 129.406 389 255.156 389c125.75 0 185.17-46.97 199.462-89.846l.1-.297.12-.287c15.134-36.712 15.61-71.983.13-99.513z";
+ARCANA_ICONS.r_cauldron='M188 128q-40-40 4-83l19 14q-24 30 0 54zm74-1q-36-45 5-86l19 17q-24 24-3 52zm-128 35h247v31H134zm-19 51h282l-13 47h40v-15h26v40h-75c-12 68-55 104-101 112H230c-48-8-93-44-106-112H58v-40h26v15h42zm75 183h31l-14 35h-36zm106 0h30l20 35h-35z';
 ARCANA_ICONS.r_bed='M55 116h38v129h58v-99h209q67 0 67 71v28h37v178h-43v-48H94v48H55zm129 65v64h198v-30q0-34-37-34z';
 ARCANA_ICONS.r_toy='M97 375h318v52H97zm54-277h210l39 118-69 112H181l-69-112zm75 20v145h49V118z';
 ARCANA_ICONS.r_stairs='M44 375h97v-78h96v-81h93v-80h138v47h-94v82h-94v80h-96v78H44z';
@@ -12326,7 +12638,7 @@ function arcanaRingIllustration(mode) {
   // Gradiente de rubi dos corações (definido uma vez e reutilizado por url(#arcanaRuby)).
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   defs.setAttribute('width', '0'); defs.setAttribute('height', '0'); defs.style.position = 'absolute';
-  defs.innerHTML = '<defs><linearGradient id="arcanaLifeGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#e8ac38"/><stop offset="1" stop-color="#8a4a18"/></linearGradient></defs>';
+  defs.innerHTML = '<defs><clipPath id="palaceHeartLeft"><rect width="256" height="512"/></clipPath><linearGradient id="arcanaLifeGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#e8ac38"/><stop offset="1" stop-color="#8a4a18"/></linearGradient></defs>';
   document.body.appendChild(defs);
 }
 
@@ -12439,7 +12751,7 @@ installFinalArt = function () {
   add('<div id="arcanaVeil"></div>');
   add('<div id="arcanaSide" class="ui" hidden></div>');
   add('<div id="arcanaToasts" aria-live="polite"></div>');
-  add('<div id="arcanaHud" hidden><div class="hearts"></div><div id="arcanaDial"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#d9b46a" stroke-opacity=".45" stroke-width="1.2"/><circle cx="50" cy="50" r="46" fill="none" stroke="#d9b46a" stroke-opacity=".25" stroke-width=".8" stroke-dasharray="1 5"/><circle class="tgold" cx="50" cy="50" r="46" fill="none" stroke="#f5cb55" stroke-width="2.6" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle class="tfrozen" cx="50" cy="50" r="42" fill="none" stroke="#b98cf5" stroke-width="2.2" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle class="tperc" cx="50" cy="50" r="34" fill="none" stroke="#ffc27a" stroke-width="2.1" stroke-linecap="round" transform="rotate(-90 50 50)" opacity="0"/><circle class="tperc" cx="50" cy="50" r="30" fill="none" stroke="#ffc27a" stroke-width="1.6" stroke-linecap="round" transform="rotate(-90 50 50)" opacity="0"/></svg><div class="wheel"></div><div class="hub"></div></div></div>');
+  add('<div id="arcanaHud" hidden><div class="hearts"></div><div class="palace-buffs"><span data-category="rest" hidden><img alt=""><time></time></span><span data-category="food" hidden><img alt=""><time></time></span></div><div id="arcanaDial"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#d9b46a" stroke-opacity=".45" stroke-width="1.2"/><circle cx="50" cy="50" r="46" fill="none" stroke="#d9b46a" stroke-opacity=".25" stroke-width=".8" stroke-dasharray="1 5"/><circle class="tgold" cx="50" cy="50" r="46" fill="none" stroke="#f5cb55" stroke-width="2.6" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle class="tfrozen" cx="50" cy="50" r="42" fill="none" stroke="#b98cf5" stroke-width="2.2" stroke-linecap="round" transform="rotate(-90 50 50)"/><circle class="tperc" cx="50" cy="50" r="34" fill="none" stroke="#ffc27a" stroke-width="2.1" stroke-linecap="round" transform="rotate(-90 50 50)" opacity="0"/><circle class="tperc" cx="50" cy="50" r="30" fill="none" stroke="#ffc27a" stroke-width="1.6" stroke-linecap="round" transform="rotate(-90 50 50)" opacity="0"/></svg><div class="wheel"></div><div class="hub"></div></div></div>');
   const gi = document.querySelector('#gold i'); if (gi) gi.innerHTML = arcanaSvg('t_coins');
   const credit = document.createElement('div'); credit.className = 'arcana-credit';
   credit.textContent = 'Ícones: game-icons.net (Lorc, Delapouite e outros) · CC BY 3.0';
@@ -12594,9 +12906,10 @@ installFinalArt = function () {
     const hud = document.getElementById('arcanaHud');
     const on = G.state === 'play' && !Dlg.active && !Menu.active && !!G.map && !G.paint && (flag('audienceDone') || flag('hasBow'));
     hud.hidden = !on; if (!on) return;
+    palaceHud(hud);
     const hearts = hud.querySelector('.hearts');
     if (lastHp === null || G.hp !== lastHp || hearts.children.length !== G.maxHp) {
-      let s = ''; for (let i = 0; i < G.maxHp; i++) s += arcanaSvg('heart', i < G.hp ? '' : 'empty');
+      let s = ''; for (let i = 0; i < G.maxHp; i++) s += palaceHeart(i);
       hearts.innerHTML = s;
       if (lastHp !== null && G.hp < lastHp) { hearts.classList.remove('hit'); void hearts.offsetWidth; hearts.classList.add('hit'); }
       lastHp = G.hp;
@@ -15049,8 +15362,10 @@ function* talkToHalberd(){
     const picked=options[choice];
     if(picked===workshop){
       if(hides.state==='done'&&bellowsAvailable()){
-        yield* say('artificer','Fechei a oficina por enquanto, Majestade. Vou trocar os foles e aproveitar a parada para melhorar a forja.','The workshop is closed for now, Your Majesty. I’ll fit the new bellows and use the downtime to improve the forge.');
-      }else{openWorkshop();yield ()=>!Menu.active;}
+        yield* say('artificer','A forja está parada enquanto troco os foles, Majestade. Ainda posso cuidar dos aposentos.','The forge is shut while I fit the new bellows, Your Majesty. I can still work on the royal quarters.');
+      }
+      openWorkshop(hides.state === 'done' && bellowsAvailable());
+      yield ()=>!Menu.active && !Dlg.active;
     }
     else if(picked===request)yield* questFlow('hides',true);
     else if(picked===questions)yield* askDialogueTopics('artificer',halberdTopics);
@@ -15065,7 +15380,7 @@ function suspendPlayMenu(){
   // keeps the selected amount, service subpage and button focus.
   const nodes=[...menu.childNodes];
   const state={active:Menu.active,items:Menu.items,sel:Menu.sel,onClose:Menu.onClose};
-  const classes=menu.className,titleDim=title.classList.contains('dim');
+  const classes=menu.className,palacePage=menu.dataset.palacePage,titleDim=title.classList.contains('dim');
   const veilClasses=veil?.className,sideHidden=side?.hidden;
   const focus=menu.contains(document.activeElement)?document.activeElement:null;
   const placeholders=menu.cloneNode(true);
@@ -15075,6 +15390,7 @@ function suspendPlayMenu(){
   return ()=>{
     menu.replaceChildren(...nodes);
     menu.className=classes;
+    menu.dataset.palacePage=palacePage;
     menu.hidden=false;
     if(veil)veil.className=veilClasses;
     if(side)side.hidden=sideHidden;
@@ -16118,7 +16434,7 @@ function drawCottonBreeze(ctx, cx, base, width, tick) {
 }
 
 function newTimeSandShot(x, y, angle) {
-  const shot = newShot(x, y, Math.cos(angle) * 1.58, Math.sin(angle) * 1.58, 0, '#ed91b6', 3);
+  const shot = newShot(x, y, Math.cos(angle) * 1.58, Math.sin(angle) * 1.58, 0, '#ed91b6', 3, 'boss');
   const update = shot.update;
   shot.sandAge = 0;
   shot.onDamage = player => spawnGileadSandImpact(player.x, player.y - player.h / 2);
@@ -16245,7 +16561,7 @@ function hudGoldValue() {
 
 function queueHeartLoss(previousHp) {
   if (quietWeather.matches || !Art.get('pixelfx_heart_lost')) return;
-  for (let index = Math.max(0, G.hp); index < previousHp; index++) {
+  for (let index = Math.ceil(G.hp); index < Math.ceil(previousHp); index++) {
     G.heartBreaks.push({index, start: G.tick});
   }
 }
@@ -16930,6 +17246,7 @@ function paintMyriaddLedges(ctx,map){
 }
 // Myriadd rooms share one room plate and the normal routes, collision and dialogue.
 const palaceRooms = [
+  ['royal_kitchen', 'Cozinha Real', 'Royal Kitchen', 'palace_kitchen_i'],
   ['royal_bed', 'Quarto de Idhrí', 'Idhrí’s chamber', 'royal_bedroom'],
   ['chancery_room', 'Chancelaria Real', 'Royal Chancellery', 'royal_chancery_room'],
   ['irlyn_room', 'Quarto de Írlyn', 'Írlyn’s chamber', 'royal_irlyn_room'],
@@ -16940,7 +17257,7 @@ const roomPlates = {
   ...Object.fromEntries(palaceRooms.map(([id,,, key]) => [id,key])),
 };
 // Primeira linha visível das artes na escala lógica de 400×225.
-const roomArtTops={witchhut:70,workshop:85,vault:90,royal_bed:77,chancery_room:82,irlyn_room:86,oracle_tower:38};
+const roomArtTops={witchhut:70,workshop:85,vault:90,royal_bed:77,royal_kitchen:67,chancery_room:82,irlyn_room:86,oracle_tower:38};
 ART_PNG.oracle_tower_windows = 'terrenos/canone-gilead/torre-janelas.png';
 ASSET_SPEC.oracle_tower_windows = {width:800,height:448,alpha:true,category:'decoration'};
 // The exported plates carry a black matte outside the room silhouette.
@@ -17058,17 +17375,18 @@ function roomDoorNotices(id){
   return ['offer','active','ready','news'].filter(notice=>notices.has(notice));
 }
 function royalDestinations(map){
-  const rooms=palaceRooms.filter(([id])=>id!==map).map(([id,pt,en])=>({id,label:TR(pt,en),spawn:'door'}));
+  const departed=firstRouteDeparted();
+  const rooms=palaceRooms.filter(([id])=>id!==map&&(departed||id==='royal_bed'||id==='royal_kitchen')).map(([id,pt,en])=>({id,label:TR(pt,en),spawn:'door'}));
   if(map!=='castle')rooms.push({id:'castle',label:TR('Descer ao palácio','Go down to the palace'),spawn:'royalStairs'});
   return rooms;
 }
 function openRoyalRooms() {
-  if(G.map.id==='castle'&&!firstRouteDeparted()){
+  if(G.map.id==='castle'&&!firstRouteDeparted()&&!flag('audienceDone')){
     return run(say('idhri','Os aposentos podem esperar. Primeiro preciso sair do palácio, subir ao Mirante e escolher por qual ponte seguirei para Éhrein.',
       'The apartments can wait. First I must leave the palace, climb the Lookout and decide which bridge will take me to Éhrein.'));
   }
   const destinations=royalDestinations(G.map.id);
-  const roomIcons={castle:'r_stairs',royal_bed:'r_bed',irlyn_room:'r_toy',chancery_room:'c_letter'};
+  const roomIcons={castle:'r_stairs',royal_bed:'r_bed',royal_kitchen:'r_cauldron',irlyn_room:'r_toy',chancery_room:'c_letter'};
   const items=destinations.map(({id,label,spawn})=>({label,icon:roomIcons[id],act:()=>{
     Menu.close();
     run((function*(){
@@ -17369,6 +17687,7 @@ Art.preload=async function(){
 };
 
 const roomDoorFit={
+  royal_kitchen:{x:83,w:46,art:'hall28_myriadd_master_2x_room'},
   royal_bed:{x:83,w:46,art:'hall28_myriadd_master_2x_room'},
   chancery_room:{x:85,w:46,art:'hall28_myriadd_master_2x_room'},
   irlyn_room:{x:85,w:46,art:'hall28_myriadd_master_2x_room'},
@@ -17478,7 +17797,7 @@ installFinalArt=function(){
   });
 };
 
-const enclosedRooms=['vault','workshop','royal_bed','chancery_room','irlyn_room','oracle_tower'];
+const enclosedRooms=['vault','workshop','royal_kitchen','royal_bed','chancery_room','irlyn_room','oracle_tower'];
 for(const id of enclosedRooms){
   const room=LEVELS[id];
   resize(room,W/TS);
@@ -18080,7 +18399,7 @@ function villageDecisionLine(id,map=G.map?.id){
 }
 
 
-function* sleepInRoyalBed(){
+function* palaceRestTransition(){
   const resumed=G.map.music;
   yield fadeTo(1,22);
   Snd.music(null);
@@ -18088,7 +18407,7 @@ function* sleepInRoyalBed(){
     if(G.opts.sound&&Snd.ctx)Snd.tone(note,.45,'triangle',.055);
     yield 7;
   }
-  while(G.hp<G.maxHp){G.hp++;Snd.fx('check');yield 8;}
+  while(G.hp<G.maxHp){G.hp=Math.min(G.maxHp,G.hp+1);Snd.fx('check');yield 8;}
   saveGame();
   yield 18;
   if(resumed)Snd.music(resumed);
@@ -18097,8 +18416,8 @@ function* sleepInRoyalBed(){
 ENT.royalBedRest=e=>Object.assign(e,{
   layer:0,
   update(){if(!G.lock&&!G.near&&near(this,29))G.near=this;},
-  label(){return TR('Descansar','Rest');},
-  interact(){if(!G.lock)run(sleepInRoyalBed());},
+  label(){return palaceNimbusPlace()==='idhri'?'Nimbus':TR('Descansar','Rest');},
+  interact(){if(!G.lock)run(palaceBed());},
   draw(ctx){
     if(G.lock||Menu.active||Dlg.active)return;
     drawNpcBadge(ctx,'news',Math.round(this.x-G.cam.x-7),Math.round(this.y-G.cam.y-82),'bed');
@@ -18378,8 +18697,11 @@ function installV118() {
     const image = who === 'idhri' ? heroPortrait(G.rings) : portrait(who, G.rings);
     if (!image?.width || !image.height) return;
     const ctx = card.getContext('2d');
-    const bounds = visiblePortrait(image);
-    const scale = Math.min((who === 'governor' ? 94 : who === 'idhri' ? 150 : 133) / bounds[2], 164 / bounds[3]);
+    const canine = who === 'governor';
+    const bounds = who === 'fortune_priest' && image === Art.get('portrait_fortune_priest_conviction')
+      ? [14, 5, 99, 117] : visiblePortrait(image);
+    const width = canine ? 142 : who === 'idhri' ? 150 : who === 'brygdel' ? 118 : 133;
+    const scale = Math.min(width / bounds[2], 164 / bounds[3]);
     const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
     const illustrated = !!tarotIllustration.naturalWidth;
@@ -18398,8 +18720,8 @@ function installV118() {
     ctx.beginPath();
     ctx.roundRect(5, 13, 118, 175, 6);
     ctx.clip();
-    const focus = who === 'idhri' && G.rings.length === 0 ? .56 : .5;
-    ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), (who === 'governor' ? 177 : 186)-h, w, h);
+    const focus = canine ? .56 : who === 'idhri' && G.rings.length === 0 ? .56 : .5;
+    ctx.drawImage(image, ...bounds, Math.round(64 - w * focus), 186 - h, w, h);
     ctx.restore();
     if (illustrated) {
       ctx.imageSmoothingEnabled = true;
@@ -18425,7 +18747,7 @@ function installV118() {
     this._readyAt = 0;
     dialogue.classList.remove('service-orbit');
     dialogue.dataset.realm = speakerRealms[who] || FA_themeKingdom(G.map?.theme);
-    const wait = openBeforePacing.call(this, who, text);
+    const wait = openBeforePacing.call(this, who, text, tone === 'normal' ? undefined : tone);
     const cinematic = !!G.paint;
     const useSpeech = !!who && (cinematic || G.state === 'play');
     dialogue.classList.toggle('speech-cinematic', cinematic && useSpeech);
@@ -19014,6 +19336,136 @@ installFinalArt = function () {
     return textileFrames.get(phase);
   };
 };
+
+// The kitchen shares the palace room camera, doorway, solid floor and travel menu.
+function palaceRoomPlate(id) {
+  if (id === 'royal_kitchen' && palaceHome().levels.kitchen >= 2) return 'palace_kitchen_ii';
+  if (id === 'royal_bed' && palaceHome().levels.bed >= 2) return 'palace_bed_ii';
+  return roomPlates[id];
+}
+
+NAMES.brygdel = ['Brygdel','Brygdel'];
+Talk.brygdel = function* () { yield* palaceKitchen(); };
+ent(LEVELS.royal_kitchen,'npc',(239-8)/TS,10,{id:'brygdel',look:'brygdel',face:-1});
+
+const palaceRecipeSites = [
+  ['clay','ga',592,352], // Ground floor of the archive, before the catalogue.
+  ['fish','eh',312,208], // By the port's net rack, before the moors and finale.
+  ['stew','ih',448,208], // Outer edge of the market stall.
+];
+for (const [recipe,map,x,y] of palaceRecipeSites) {
+  ent(LEVELS[map],'palaceRecipeStand',(x-8)/TS,y/TS,{recipe});
+}
+ENT.palaceRecipeStand = e => Object.assign(e,{
+  available() {
+    const home = palaceHome();
+    return !home.found[this.recipe] && !home.learned[this.recipe];
+  },
+  update() { if (this.available()) nearestReadable(this,20); },
+  label() { return TR('Ler a receita','Read the recipe'); },
+  interact() { if (!G.lock && this.available()) run(palaceFind(this.recipe)); },
+  draw(ctx) {
+    const x = Math.round(this.x-G.cam.x), y = Math.round(this.y-G.cam.y);
+    if (x < -16 || x > W+16 || y < 0 || y > H+38) return;
+    const sheet = Art.get('palace_recipe_'+this.recipe);
+    if (sheet) ctx.drawImage(sheet,x-14,y-32,28,32);
+    if (this.available() && !G.lock && !Dlg.active && !Menu.active)
+      drawNpcBadge(ctx,'offer',x-7,y-48,'recipe');
+  },
+});
+npcIcons.recipe = new Path2D(ARCANA_ICONS.c_scroll);
+
+const preloadBeforePalaceKitchen = Art.preload;
+Art.preload = function () {
+  const assets = [
+    ['palace_kitchen_i','cozinha-i.webp',800,448,'background'],
+    ['palace_kitchen_ii','cozinha-ii.webp',800,448,'background'],
+    ['palace_bed_ii','quarto-ii.webp',800,448,'background'],
+    ['palace_brygdel','brygdel-idle.png',320,96,'sprite'],
+    ['palace_brygdel_alone','brygdel-alone.png',320,96,'sprite'],
+    ['palace_brygdel_alone_portrait','brygdel-alone.webp',128,128,'portrait'],
+    ['palace_nimbus','nimbus.png',132,34,'sprite'],
+    ['palace_brygdel_portrait','brygdel.webp',128,128,'portrait'],
+    ...palaceRecipeSites.map(([id])=>['palace_recipe_'+id,'receita-'+id+'.png',56,64,'object']),
+  ];
+  for (const [id,file,width,height,category] of assets) {
+    ART_PNG[id] = 'palacio/'+file;
+    ASSET_SPEC[id] = {width,height,alpha:category!=='background',category};
+  }
+  return preloadBeforePalaceKitchen.call(this);
+};
+
+const installBeforePalaceKitchen = installFinalArt;
+installFinalArt = function () {
+  installBeforePalaceKitchen();
+  const oldPortrait = portrait, oldNpc = npcSprite, frames = new Map();
+  portrait = function (id,rings) {
+    if (id === 'brygdel') return Art.get(palaceNimbusPlace()==='shoulder'?'palace_brygdel_portrait':'palace_brygdel_alone_portrait') || oldPortrait(id,rings);
+    return oldPortrait(id,rings);
+  };
+  npcSprite = function (name,frame,offset) {
+    if (name !== 'brygdel') return oldNpc(name,frame,offset);
+    const sheet = palaceNimbusPlace() === 'shoulder' ? 'palace_brygdel' : 'palace_brygdel_alone';
+    const phase = npcIdlePhase(name,offset);
+    const key = sheet+phase;
+    if (!frames.has(key)) {
+      const cell = Art.cell(sheet,phase,80,96,4);
+      if (!cell) return oldNpc('cook',frame,offset);
+      const logical = mkc(40,48);
+      const ctx = logical.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(cell,0,0,40,48);
+      const pair = FA_pair(logical);
+      attachSpriteDetail(pair,cell);
+      frames.set(key,pair);
+    }
+    return frames.get(key);
+  };
+  if (window.__ff) Object.assign(window.__ff,{npcSprite,portrait});
+};
+
+// Track visits in the save, independent of room transitions, checkpoints and the clock.
+const nimbusPlaces = ['shoulder','garden','irlyn','idhri'];
+const myriaddMaps = new Set(['castle','royal_kitchen','royal_bed','irlyn_room','chancery_room','garden','vault','workshop','terr','out','mir']);
+function palaceNimbusPlace() {
+  return palaceHome().nimbus?.place || 'shoulder';
+}
+function visitNimbus(mapId) {
+  const home = palaceHome();
+  const visit = home.nimbus ||= {place:'shoulder',away:false};
+  if (!myriaddMaps.has(mapId)) {
+    visit.away = true;
+  } else if (visit.away) {
+    visit.place = nimbusPlaces[(nimbusPlaces.indexOf(visit.place)+1)%nimbusPlaces.length];
+    visit.away = false;
+  }
+}
+const nimbusRemarks = {
+  shoulder:['Nimbus está no ombro de Brygdel, de olho na concha.','Nimbus is perched on Brygdel’s shoulder, watching the ladle.'],
+  garden:['Nimbus está brincando no jardim.','Nimbus is playing in the garden.'],
+  irlyn:['Nimbus está dormindo na cama de Írlyn. Vou deixá-lo descansar.','Nimbus is asleep on Írlyn’s bed. I’ll let him rest.'],
+  idhri:['Nimbus está dormindo na minha cama. Melhor não acordá-lo.','Nimbus is asleep on my bed. I’d better let him sleep.']
+};
+for (const [map,place,x,y] of [
+  ['royal_kitchen','shoulder',257,160],['garden','garden',46*TS+8,LEVELS.garden.spawns.palace[1]*TS],
+  ['irlyn_room','irlyn',262,160],['royal_bed','idhri',309,160]
+]) ent(LEVELS[map],'cloudPiglet',(x-8)/TS,y/TS,{place});
+ENT.cloudPiglet = e => Object.assign(e,{
+  label(){ return 'Nimbus'; },
+  interact(){ if (!G.lock) run(say('idhri',...nimbusRemarks[this.place])); },
+  update(){
+    if (this.place==='garden') this.x=this.tx*TS+8+Math.round(9*Math.sin(G.tick/35));
+    nearestReadable(this,22);
+  },
+  draw(ctx){
+    if (this.place==='shoulder') return;
+    const garden=this.place==='garden', phase=garden?Math.floor(G.tick/18)%2:2;
+    const image=Art.get('palace_nimbus');
+    if (!image) return;
+    const floor=this.y-(garden?phase*2:18);
+    ctx.drawImage(image,phase*44,0,44,34,Math.round(this.x-G.cam.x)-11,Math.round(floor-G.cam.y)-17,22,17);
+  }
+});
 
 // Ércula has a dedicated idle sheet at the palace vault entrance.
 const installBeforeErcula = installFinalArt;

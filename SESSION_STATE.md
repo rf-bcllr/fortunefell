@@ -59,3 +59,8 @@ Carruagem no jardim e no quarto a 38 px lógicos de altura, com reforço subpixe
 
 ## Ércula no cofre de Myriadd
 Sprite de quatro quadros e retrato de corte de Ércula. O restante do elenco usa a arte anterior. Nome bilíngue do Arauto da Fortuna preservado.
+
+## FF-013 · Cozinha Real e aposentos
+Após a audiência, a escada do palácio dá acesso à cozinha e ao quarto de Idhrí. Receitas regionais no Arquivo, no mercado de Iomadh e no porto de Éhrein podem ser levadas a Brygdel. Halberd oferece as melhorias físicas de nível II. As receitas, os níveis, as visitas de Nimbus e os tempos ativos acompanham o save.
+O retorno de outro reino alterna Nimbus entre o ombro de Brygdel, o jardim, a cama de Írlyn e a de Idhrí. A cama ocupada de Idhrí impede renovar o descanso. Em cada posição, Idhrí comenta ao examinar o filhote.
+Parâmetros e capturas em entregas/palacio-real. Para reconstruir o ZIP, execute python tools/build_palace_playtest.py.
