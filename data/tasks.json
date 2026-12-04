@@ -118,5 +118,15 @@
     "branch": "codex-a/ff-012-polimento-v118",
     "evidence": "Pages confirmado na execução 46431833844. Chromium: 27 mapas e 200 quadros por build; porta Palácio–Jardim; sete sprites de anéis e cinco estados de cabelo no quarto validados. Relatório em entregas/polimento-v118/QA.md.",
     "note": "Material validado e publicado como v118-polimento."
+  },
+  {
+    "id": "FF-013",
+    "title": "Cozinha Real e melhorias dos aposentos",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-013-palacio",
+    "evidence": null,
+    "note": "Expansão da demo a partir de c60dba8."
   }
 ]
