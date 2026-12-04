@@ -6,18 +6,43 @@ Fonte das mudanças em `fonte-v119/`. Capturas de antes e depois em `capturas/`.
 ## O que mudou
 
 ### Diálogos (P0)
-- **Balões:** as três variantes (fala, grito, surpresa) são desenhadas em SVG no tamanho real do texto, sem esticar nenhum contorno.
-  - Fala: retângulo de cantos suaves.
-  - Grito: pontas angulares em ritmo regular, maiores nos cantos.
-  - Surpresa: festões arredondados do mesmo tamanho.
-  - As três compartilham papel liso, contorno em tinta de 1,75 px, filete dourado interno, tipografia, rabicho e sombra. A emoção vem da forma e da animação de entrada: o grito treme e a surpresa cresce.
-- **Rabicho** ligado ao corpo do balão, apontando para a cabeça de quem fala. Ele substitui o marcador solto de antes.
-- **Tamanho do balão:** acompanha o texto, com largura mínima e máxima. Falas curtas não deixam mais grandes áreas vazias.
-- **Carta de retrato:** cartão vetorial escuro, com filete dourado duplo, janela do retrato e selo do reino no topo. O selo usa os ícones de heráldica do jogo: estrela, ampulheta, olho e torre.
-  - O retrato aparece inteiro, sem cortar a cabeça, e em escala inteira quando cabe, para a pixel art não borrar.
-- **Nome** gravado na faixa inferior da própria carta, em Alegreya SC. Diminui um pouco antes de quebrar em duas linhas e nunca é cortado.
-- **Escolhas:** a pergunta virou uma legenda discreta e as cartas recebem o foco. A virada aprovada das cartas não foi tocada.
-- **Hub de serviço** (cofres, oficina): a roda de ícones deu lugar à mesma lista de cartas das escolhas, com ícone e rótulo legíveis, teclado e saída previsível.
+- **Só dois balões:** fala e grito. A antiga "surpresa" agora usa o balão de fala; nenhuma fala do jogo foi apagada.
+- **Acabamento:** fundo noturno, filete dourado fino, texto em creme e sombra suave, seguindo as referências enviadas. Nada é imagem esticada: o contorno é SVG recalculado no tamanho real do texto.
+  - **Fala:** retângulo de cantos suaves, com um filete interno discreto na cor do reino de quem fala.
+  - **Grito:** pontas finas ligadas por arcos côncavos, nos quatro cantos e em poucos pontos dos lados, em posições fixas. Texto em itálico e uma entrada com tranco curto.
+- **Rabicho** longo, ligado ao corpo, apontando para a cabeça de quem fala.
+- **Continuação:** três pontos dourados na horizontal, dentro do balão, no canto inferior direito.
+- **Sem aspas.**
+- **Carta de retrato:** tamanho único para todos os NPCs. Tem moldura dourada fina, estrelas de canto e o selo do reino num medalhão inteiro no topo, sem corte (estrela, ampulheta, olho, torre). O retrato usa o mesmo enquadramento para todos.
+- **Nome** numa plaqueta escura com filete dourado, sobre a borda inferior da carta, em Alegreya SC.
+  - A plaqueta tem a mesma altura em todas as cartas.
+  - O nome ocupa até duas linhas equilibradas e só diminui até 76%.
+  - Conferido em todos os 60 NPCs, sem corte, a 1280×720 e a 640×360. A menor letra é de 14 px na tela grande e de 11 px na pequena; antes chegava a 8 px e nove nomes eram cortados.
+- **Escolhas:** a pergunta fica centrada, em itálico, entre dois filetes, sobre uma faixa escura que garante leitura em cenários claros. As opções são linhas escuras com filete dourado; a opção em foco fica clara, como na referência. A virada aprovada das cartas foi mantida.
+- **Hub de serviço** (cofre de Érculla, oficina):
+  - um anel em arco sob quem atende, com os ícones dentro da faixa;
+  - a ação em foco cresce e brilha, e só o nome dela aparece, no centro do arco;
+  - quando o personagem está perto da base da tela, o anel sobe o necessário para não sair dela.
+
+### Acabamento de interação
+- **Contraste medido:**
+  - texto do balão: 13,6:1;
+  - nome na plaqueta: 12,3:1;
+  - opção em foco: 9,2:1;
+  - opção visitada: 6,5:1;
+  - ícones do anel: 8,0:1.
+- **Área de toque:** as ações do anel têm área de toque de 44 px, mesmo com ícones menores. As opções têm 51 px de altura.
+- **Retorno ao pressionar:** opções e ícones encolhem para 96%. Com movimento reduzido, nada se mexe.
+- **Largura das opções:** sempre a largura da coluna, sejam elas curtas ou longas.
+- **Raios concêntricos:** o raio de cada filete interno é o raio externo menos o afastamento, na carta e na plaqueta.
+
+### Layout (revisão de espaçamento e alinhamento)
+- **Escolhas:**
+  - a pergunta e as opções agora começam e terminam nas mesmas bordas (antes havia 5 px e 9 px de diferença);
+  - 9 px entre opções e 21 px entre a pergunta e a primeira opção, para a pergunta ler como cabeçalho do grupo;
+  - cada opção cresce com o próprio texto; antes, em telas pequenas, uma opção de duas linhas vazava da caixa.
+- **Falas curtas:** o balão tem no mínimo metade da altura da carta e um terço da largura útil, com o texto centrado. "Sim, Majestade." não vira mais uma tira fina ao lado de uma carta grande.
+- **Hub de serviço:** o rótulo da ação em foco quebra em até duas linhas dentro da abertura do anel.
 
 ### Tipografia
 - Antes: quatro famílias carregadas da CDN do Google (Pixelify Sans, IM Fell English SC, Alegreya, Georgia).
@@ -42,7 +67,12 @@ Fonte das mudanças em `fonte-v119/`. Capturas de antes e depois em `capturas/`.
 
 ## Testes executados
 - **Mapas:** os 28 abrem, atualizam e desenham sem erro de console.
-- **Diálogos:** fala normal, grito, surpresa, escolha narrativa e hub de serviço (cofre de Érculla) conferidos no jogo a 1280×720.
+- **Diálogos:** conferidos no jogo a 1280×720:
+  - fala com rabicho apontando para Érculla;
+  - grito;
+  - pedido de surpresa (abre como fala);
+  - escolha narrativa;
+  - hub real do cofre de Érculla, com troca de foco pelo teclado.
 - **Botão de ação:** completar o texto com ele mostra as cartas sem escolher nenhuma; o resultado só muda num novo toque.
 - **Salvamento:** salvar pelo menu de pausa, recarregar a página e "Continuar" preservam:
   - ouro;
@@ -63,11 +93,11 @@ Fonte das mudanças em `fonte-v119/`. Capturas de antes e depois em `capturas/`.
 - A Game Design Bible (90 MB) não pôde ser renderizada aqui: falta o leitor de PDF no ambiente. As decisões de heráldica e grafia seguem o que o jogo e as suas instruções já estabelecem.
 
 ## Componentes e padrões
-- **Tokens** em `ui119/ui119.css`: famílias, tamanhos, cores de tinta, papel, ouro e noite, curvas e durações.
-- **Balão:** um componente, três silhuetas geradas pelo mesmo código, mesma família visual.
-- **Carta de retrato:** um componente para todos os NPCs, com selo do reino como variação controlada.
+- **Tokens** em `ui119/ui119.css`: famílias, tamanhos, cores (tinta, papel, ouro, noite, fundo do balão, filete), curvas e durações.
+- **Balão:** um componente com dois tons (fala, grito), gerados pelo mesmo código e do mesmo material.
+- **Carta de retrato:** um componente para todos os NPCs. A única variação é o selo e a cor de fundo do reino.
 - **Taxonomia de interação:**
   - diálogo linear: carta e balão;
-  - escolha narrativa: legenda e cartas;
-  - hub de serviço: carta e lista compacta de cartas;
+  - escolha narrativa: pergunta entre filetes e opções em linha;
+  - hub de serviço: anel com ícones e rótulo da ação em foco;
   - serviços especializados (oficina, cofre, chancelaria): telas próprias, com a mesma tipografia.

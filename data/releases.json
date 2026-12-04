@@ -40,7 +40,7 @@
     "version": "v119-dialogos",
     "entry": "demos/v119-dialogos/myriadd/jogo.html",
     "commit": "880463c",
-    "summary": "Diálogos redesenhados sobre a distribuição 31: balões vetoriais no tamanho do texto (fala, grito e surpresa da mesma família), rabicho ligado a quem fala, carta de retrato com selo do reino e nome gravado na faixa, pergunta discreta nas escolhas e hub de serviço em lista de cartas. Tipografia em duas famílias locais (Alegreya e Alegreya SC). Sprite de Érculla padronizado e nome corrigido; Nimbus dorme no pé da cama de Írlyn.",
-    "checks": "28 mapas sem erro de console. Fala, grito, surpresa, escolha e hub do cofre conferidos a 1280×720. Botão de ação não escolhe resposta ao completar o texto. Salvar, recarregar e continuar preservam ouro, marcadores, melhorias, receitas e Nimbus. Sem percurso completo da demo, sem revisão da cozinha e sem teste com controle físico."
+    "summary": "Diálogos redesenhados sobre a distribuição 31, no acabamento das referências: balões de fala e de grito escuros com filete dourado e rabicho para quem fala (a surpresa abre como fala), carta de retrato de tamanho único com selo do reino e plaqueta do nome, escolhas em linhas alinhadas e hub de serviço em anel sob quem atende. Tipografia em duas famílias locais (Alegreya e Alegreya SC). Sprite de Érculla padronizado e nome corrigido; Nimbus dorme no pé da cama de Írlyn.",
+    "checks": "28 mapas sem erro de console. Fala, grito, escolha e hub real do cofre conferidos a 1280×720 e 640×360; os nomes dos 60 NPCs cabem na plaqueta. Contraste dos textos de 6,5:1 a 13,6:1; ações do anel com área de toque de 44 px. Salvar, recarregar e continuar preservam o progresso. Sem percurso completo da demo, sem revisão da cozinha e sem teste com controle físico."
   }
 ]

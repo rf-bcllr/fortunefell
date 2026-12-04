@@ -1,7 +1,7 @@
 /* Fortune Fell · design system de interface (v119)
    Duas famílias (Alegreya para leitura, Alegreya SC para nomes e títulos), arquivos locais (OFL).
    Os nomes antigos de família apontam para os mesmos arquivos, então regras legadas herdam a tipografia nova.
-   Molduras vetoriais, sem imagens: contorno em tinta, papel liso e um filete dourado. */
+   Molduras vetoriais, sem imagens: fundo noturno, filete dourado fino e texto em creme. */
 @font-face { font-family: 'Alegreya'; src: url(fontes/Alegreya-VF.ttf) format('truetype'); font-weight: 400 900; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Alegreya'; src: url(fontes/Alegreya-Italic-VF.ttf) format('truetype'); font-weight: 400 900; font-style: italic; font-display: swap; }
 @font-face { font-family: 'Alegreya SC'; src: url(fontes/AlegreyaSC-Medium.ttf) format('truetype'); font-weight: 400 600; font-display: swap; }
@@ -15,7 +15,7 @@
   /* tipografia */
   --ff-body: 'Alegreya', serif;
   --ff-display: 'Alegreya SC', 'Alegreya', serif;
-  --ff-text: clamp(17px, calc(var(--u, 2px) * 7.2), 30px);
+  --ff-text: clamp(19px, calc(var(--u, 2px) * 8), 33px);
   --ff-text-lh: 1.36;
   --ff-small: clamp(13px, calc(var(--u, 2px) * 5.4), 21px);
   --ff-name: clamp(13px, calc(var(--u, 2px) * 5.6), 23px);
@@ -27,7 +27,11 @@
   --ff-cream: #f7e7c6;
   --ff-gold: #c9a25e;
   --ff-gold-hi: #f0d595;
-  --ff-night: #1f1727;
+  --ff-night: #1d1624;
+  --ff-balloon: #221a29;
+  --ff-line: #d4b06a;
+  --ff-line-dim: #d4b06a66;
+  --ff-on-night: #f3e6cc;
   /* movimento */
   --ff-ease: cubic-bezier(.2, 0, 0, 1);
   --ff-fast: 120ms;
@@ -36,116 +40,163 @@
 #stage, #stage .ui, #stage button, #stage input { font-family: var(--ff-body); }
 #stage :is(#menuTitle, .tc-name, #dlgName, .zb-p, .zb-k, #capMain) { font-family: var(--ff-display); }
 
-/* ---------------- Balão de fala ---------------- */
-/* As três variantes usam o mesmo SVG, redesenhado no tamanho real do texto: corpo, rabicho e filete. */
-#stage.arcana #dlg.speech .speech-shape { display: block; overflow: visible; filter: drop-shadow(0 2px 0 #1a0f1c33) drop-shadow(0 6px 10px #1a0f1c40); }
-#stage.arcana #dlg.speech .speech-shape .paper-light { stop-color: #fbf3e2; }
-#stage.arcana #dlg.speech .speech-shape .paper-shade { stop-color: #efdfc1; }
+/* ---------------- Balão ---------------- */
+/* Dois tons: fala (retângulo de cantos suaves) e grito (pontas finas e arcos côncavos).
+   O mesmo SVG é redesenhado no tamanho real do texto: corpo, rabicho e filete interno. */
+#stage.arcana #dlg.speech .speech-shape { display: block; overflow: visible; filter: drop-shadow(0 0 1px #0b070e) drop-shadow(0 6px 12px #0b070e66); }
 #stage.arcana #dlg.speech .speech-shape :is(.paper, .ff-tail) {
-  fill: var(--paper-fill, var(--ff-paper));
-  stroke: #3a2a3a;
-  stroke-width: 1.75px;
-  stroke-linejoin: round;
+  fill: var(--ff-balloon); fill-opacity: .96;
+  stroke: var(--ff-line); stroke-width: 1.5px; stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-#stage.arcana #dlg.speech[data-tone="shout"] .speech-shape :is(.paper, .ff-tail) { stroke-linejoin: miter; stroke-miterlimit: 10; stroke-width: 2px; }
+#stage.arcana #dlg.speech[data-tone="shout"] .speech-shape :is(.paper, .ff-tail) { stroke-linejoin: miter; stroke-miterlimit: 12; }
+/* Filete interno discreto na cor do reino de quem fala */
 #stage.arcana #dlg.speech .speech-shape .ff-rule {
-  fill: none;
-  stroke: var(--ff-gold);
-  stroke-width: 1px;
-  opacity: .7;
+  fill: none; stroke: color-mix(in srgb, var(--livery, var(--ff-line)) 55%, #f0d595); stroke-width: 1px; opacity: .5;
   vector-effect: non-scaling-stroke;
 }
-#stage.arcana #dlg.speech[data-tone="shout"] .speech-shape .ff-rule { stroke-linejoin: miter; stroke-miterlimit: 10; }
-#stage.arcana #dlg.speech .speech-accent { display: none; }
-#stage.arcana #dlg.speech .speaker-chevron { display: none !important; }
+#stage.arcana #dlg.speech .speech-accent, #stage.arcana #dlg.speech .speaker-chevron { display: none !important; }
+#dlg.speech .speech-paper::before { content: none !important; display: none !important; }
 
-#stage.arcana #dlg.speech .speech-paper {
-  min-height: 0;
-  padding: calc(var(--u, 2px) * 5) calc(var(--u, 2px) * 8) calc(var(--u, 2px) * 5.5);
-}
-#stage.arcana #dlg.speech[data-tone="shout"] .speech-paper { padding: calc(var(--u, 2px) * 8) calc(var(--u, 2px) * 12) calc(var(--u, 2px) * 7.5); }
-#stage.arcana #dlg.speech[data-tone="surprise"] .speech-paper { padding: calc(var(--u, 2px) * 7.5) calc(var(--u, 2px) * 11) calc(var(--u, 2px) * 7); }
+#stage.arcana #dlg.speech .speech-paper { min-height: 0; padding: calc(var(--u, 2px) * 5.5) calc(var(--u, 2px) * 9) calc(var(--u, 2px) * 6.5); }
+#stage.arcana #dlg.speech[data-tone="shout"] .speech-paper { padding: calc(var(--u, 2px) * 8) calc(var(--u, 2px) * 13) calc(var(--u, 2px) * 8); margin-block: calc(var(--u, 2px) * 3); }
 
-/* Texto da fala */
+/* Texto */
 #stage.arcana #dlg.speech #dlgText {
-  font: 500 var(--ff-text)/var(--ff-text-lh) var(--ff-body);
-  color: var(--ff-ink);
-  letter-spacing: .004em;
+  font: 400 var(--ff-text)/var(--ff-text-lh) var(--ff-body);
+  color: var(--ff-on-night); letter-spacing: .005em; text-shadow: none; text-wrap: pretty;
 }
-#stage.arcana #dlg.speech:is([data-tone="shout"], [data-tone="surprise"]) #dlgText { font: italic 600 calc(var(--ff-text) * 1.06)/1.3 var(--ff-body); }
-#stage.arcana #dlg.speech[data-tone="shout"] #dlgText { font-weight: 700; letter-spacing: .012em; }
+#stage.arcana #dlg.speech[data-tone="shout"] #dlgText { font: italic 600 calc(var(--ff-text) * 1.12)/1.25 var(--ff-body); letter-spacing: .01em; }
 
-/* Indicador de continuidade: um losango pequeno, discreto, que respira. */
+/* Continuação: três pontos na horizontal, dentro do balão, no canto onde a leitura termina */
 #dlg.speech.ready .speech-paper::after {
-  right: calc(var(--u, 2px) * 3.4);
-  bottom: calc(var(--u, 2px) * 2.4);
-  width: calc(var(--u, 2px) * 2.3);
-  height: calc(var(--u, 2px) * 2.3);
-  border: 0;
-  background: var(--ff-gold);
-  rotate: 45deg;
+  right: calc(var(--u, 2px) * 4.5); bottom: calc(var(--u, 2px) * 2.8);
+  width: calc(var(--u, 2px) * 7); height: calc(var(--u, 2px) * 1.5);
+  rotate: none; border: 0; border-radius: 0; box-shadow: none;
+  background: radial-gradient(circle closest-side, var(--ff-line) 92%, transparent) 0 50% / calc(100% / 3) 100% repeat-x;
   animation: ff-continue 1.2s var(--ff-ease) infinite alternate;
 }
-#dlg.speech.ready:is([data-tone="shout"], [data-tone="surprise"]) .speech-paper::after { right: 12%; bottom: calc(var(--u, 2px) * 4.5); }
-@keyframes ff-continue { from { opacity: .4; translate: 0 0; } to { opacity: 1; translate: 0 2px; } }
+#dlg.speech.ready[data-tone="shout"] .speech-paper::after { right: calc(var(--u, 2px) * 6); bottom: calc(var(--u, 2px) * 3); }
+#dlg.speech:has(#dlgChoices:not([hidden])) .speech-paper::after { display: none; }
+@keyframes ff-continue { from { opacity: .45; } to { opacity: 1; } }
 
-/* Entradas curtas; a emoção vem da forma e do movimento. */
+/* Entradas curtas; o grito dá um tranco */
 .speech-entering :is(.speech-paper, .speech-tarot) { animation: ff-bloom var(--ff-med) var(--ff-ease) both; }
 #dlg.speech[data-tone="shout"].speech-entering .speech-paper { animation: ff-jolt 230ms var(--ff-ease) both; }
-#dlg.speech[data-tone="surprise"].speech-entering .speech-paper { animation: ff-pop 250ms var(--ff-ease) both; }
 @keyframes ff-bloom { from { opacity: 0; translate: 0 5px; } }
 @keyframes ff-jolt { 0% { opacity: 0; scale: .95; } 55% { opacity: 1; scale: 1.02; translate: -2px 0; } 78% { translate: 1px 0; } 100% { scale: 1; translate: 0 0; } }
-@keyframes ff-pop { 0% { opacity: 0; scale: .9; } 60% { opacity: 1; scale: 1.03; } 100% { scale: 1; } }
+
+/* Balão do tamanho do texto, com largura mínima */
+#stage.arcana #dlg.speech:not(.narr):not(.service-orbit) #dlgBody { justify-items: start; align-content: center; }
+#stage.arcana #dlg.speech.portrait-right:not(.service-orbit) #dlgBody { justify-items: end; }
+#stage.arcana #dlg.speech:not(:has(#dlgChoices:not([hidden]))) .speech-paper {
+  width: fit-content; max-width: 100%; min-width: min(100%, calc(var(--u, 2px) * 130));
+  /* falas curtas não viram uma tira fina ao lado da carta: no mínimo metade da altura dela */
+  min-height: calc(var(--portrait-width) * 210 / 148 * .5);
+}
 
 /* ---------------- Carta de retrato ---------------- */
-#stage.arcana #dlg.speech:not(.narr) { --portrait-width: clamp(112px, calc(var(--u, 2px) * 46), 176px); }
-#dlg.speech .speech-tarot { translate: 4px 0; filter: drop-shadow(0 3px 0 #1a0f1c40) drop-shadow(0 6px 10px #1a0f1c55); }
-#stage.arcana #dlg.speech #dlgP { aspect-ratio: 132 / 184; height: auto; image-rendering: auto; }
-/* Nome gravado na faixa inferior da carta */
+/* Tamanho único para todos os NPCs; o desenho (moldura, selo, plaqueta) é feito no canvas. */
+#stage.arcana #dlg.speech:not(.narr) { --portrait-width: clamp(104px, calc(var(--u, 2px) * 42), 150px); column-gap: calc(var(--u, 2px) * 5); }
+#dlg.speech .speech-tarot { translate: 0 0; filter: drop-shadow(0 6px 10px #0b070e66); }
+#stage.arcana #dlg.speech #dlgP { aspect-ratio: 148 / 210; height: auto; image-rendering: auto; background: none; border: 0; box-shadow: none; }
 #stage.arcana #dlg.speech #dlgName {
-  position: absolute;
-  inset: auto 9% var(--name-bottom, 5%) 9%;
-  height: var(--name-h, 19%);
-  width: auto; min-width: 0; max-width: none;
-  margin: 0; padding: 0 3%;
-  left: 9%; transform: none;
+  position: absolute; inset: auto 20% var(--name-bottom, 2%) 20%;
+  height: var(--name-h, 13%); width: auto; min-width: 0; max-width: none;
+  margin: 0; padding: 0; transform: none;
   display: flex; align-items: center; justify-content: center;
-  background: none; border: 0; border-radius: 0; box-shadow: none;
+  background: none; border: 0; border-radius: 0; box-shadow: none; text-shadow: none;
   color: var(--ff-gold-hi);
-  font: 600 var(--name-size, var(--ff-name))/1 var(--ff-display);
-  letter-spacing: var(--ff-track-caps);
-  text-align: center; text-wrap: balance; overflow-wrap: normal; word-break: normal; white-space: normal;
-  text-shadow: none;
+  font: 600 var(--name-size, var(--ff-name))/1.05 var(--ff-display);
+  letter-spacing: .05em; text-align: center; text-wrap: balance; white-space: nowrap; overflow-wrap: normal;
 }
 
 /* ---------------- Escolhas ---------------- */
-/* A pergunta é discreta: uma legenda curta; as cartas recebem o foco. */
+/* Pergunta centrada em itálico entre dois filetes; opções em linhas escuras com filete dourado. */
+#stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) { width: min(calc(100% - 38px), clamp(600px, calc(var(--u, 2px) * 226), 860px)); }
 #stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) .speech-shape { display: none; }
+/* Opções sempre na largura da coluna, curtas ou longas. */
+#stage.arcana #dlg.speech:not(.service-orbit) #dlgChoices {
+  justify-self: stretch; width: auto;
+  /* mesmas bordas da pergunta; folga simétrica para o anel de foco; espaço entre opções ≥ 8 px */
+  margin: 0; padding: 6px; gap: max(8px, calc(var(--u, 2px) * 3));
+  /* cada opção cresce com o próprio texto; se faltar altura, a lista rola em vez de espremer as linhas */
+  grid-auto-rows: max-content;
+}
 #stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) .speech-paper {
-  padding: calc(var(--u, 2px) * 1.6) calc(var(--u, 2px) * 4.5);
-  background: #1f1727e6; border-radius: calc(var(--u, 2px) * 1.4);
-  box-shadow: inset 0 0 0 1px #c9a25e59; margin-bottom: calc(var(--u, 2px) * 3);
+  width: auto; padding: calc(var(--u, 2px) * 2.4) calc(var(--u, 2px) * 4);
+  /* a pergunta fica a mais do dobro do espaço entre opções: lê-se como cabeçalho do grupo */
+  margin: 0 6px calc(var(--u, 2px) * 5); justify-self: stretch;
+  background:
+    linear-gradient(90deg, transparent, var(--ff-line) 30% 70%, transparent) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--ff-line-dim) 30% 70%, transparent) bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, #1d1624e6 16% 84%, transparent);
+  border: 0; border-radius: 0; box-shadow: none;
 }
 #stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) #dlgText {
-  font: italic 500 var(--ff-small)/1.3 var(--ff-body); color: var(--ff-cream); text-shadow: none;
+  font: italic 500 var(--ff-text)/1.25 var(--ff-body); color: var(--ff-on-night); text-align: center; text-shadow: 0 1px 2px #0b070e;
 }
 #stage.arcana #dlg.speech:has(#dlgChoices:not([hidden])) .speech-question { display: none; }
 
-/* Hub de serviços (cofres, oficina): a mesma lista de cartas, mais compacta. */
-#stage.arcana #dlg.speech.service-hub #dlgChoices .tarot { min-height: calc(var(--u, 2px) * 15); }
-
-/* Cartas de opção: tipografia e foco consistentes (a virada aprovada não é tocada). */
-#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-name {
-  font: 600 var(--ff-small)/1.24 var(--ff-body); letter-spacing: .004em;
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) {
+  background: var(--ff-balloon) !important; background-image: none !important;
+  border: 1px solid var(--ff-line-dim) !important; border-radius: 6px !important;
+  box-shadow: 0 4px 10px #0b070e55 !important; color: var(--ff-on-night) !important;
+  gap: calc(var(--u, 2px) * 4); padding: .3em 1em;
 }
-#stage.arcana #dlg.speech #dlgChoices .tarot.visited .tc-name { opacity: .7; }
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt)::before,
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt)::after { display: none !important; }
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-name {
+  font: 500 var(--ff-text)/1.2 var(--ff-body); letter-spacing: .004em; color: inherit;
+}
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-art { color: var(--ff-line); background: none; border: 0; box-shadow: none; }
+#stage.arcana :is(#dlg.speech #dlgChoices .tarot, .arcana-ghost.speech-dealt) .tc-num { display: none; }
+#stage.arcana #dlg.speech #dlgChoices .tarot { transition: background-color var(--ff-fast) var(--ff-ease), border-color var(--ff-fast) var(--ff-ease), color var(--ff-fast) var(--ff-ease); }
+#stage.arcana #dlg.speech #dlgChoices .tarot { translate: none !important; }
+#stage.arcana #dlg.speech #dlgChoices .tarot.on, #stage.arcana .arcana-ghost.speech-dealt {
+  background: linear-gradient(90deg, #f3e3c0, #e2c58c) !important;
+  border-color: var(--ff-line) !important; color: var(--ff-ink) !important;
+}
+#stage.arcana #dlg.speech #dlgChoices .tarot.on .tc-art, #stage.arcana .arcana-ghost.speech-dealt .tc-art { color: #7a5a2a; }
+#stage.arcana #dlg.speech #dlgChoices .tarot.visited:not(.on) .tc-name { opacity: .65; }
+
+/* ---------------- Hub de serviços: anel inferior ---------------- */
+/* Faixa em arco sob quem atende; ícones dentro da faixa; a ação em foco cresce e brilha, e só o nome dela aparece, acima do anel. */
+#stage.arcana #dlg.speech.service-orbit:has(#dlgChoices:not([hidden])) { width: clamp(210px, calc(var(--u, 2px) * 84), 300px); }
+#stage.arcana #dlg.speech.service-orbit { translate: 0 calc(var(--hub-lift, 0px) * -1); }
+#stage.arcana #dlg.service-orbit #dlgChoices {
+  aspect-ratio: 2 / 1; border: 0; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100'%3E%3Cpath d='M19.2 18.2A82 82 0 0 0 180.8 18.2' fill='none' stroke='%23d4b06a' stroke-opacity='.85' stroke-width='31' stroke-linecap='round'/%3E%3Cpath d='M19.2 18.2A82 82 0 0 0 180.8 18.2' fill='none' stroke='%231a1420' stroke-opacity='.92' stroke-width='28.5' stroke-linecap='round'/%3E%3Cpath d='M19.2 18.2A82 82 0 0 0 180.8 18.2' fill='none' stroke='%23d4b06a' stroke-opacity='.18' stroke-width='.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 8px #0b070e80);
+}
+#dlg.service-orbit #dlgChoices::before {
+  content: attr(data-label); inset: 22% 25% auto; text-align: center; text-wrap: balance;
+  color: var(--ff-gold-hi); font: 600 var(--ff-name)/1 var(--ff-display); letter-spacing: .04em;
+  text-shadow: 0 1px 2px #0b070e;
+  padding: .3em .2em; background: radial-gradient(closest-side, #1a1420d9 55%, transparent);
+}
+#dlg.service-orbit .orbit-action {
+  --orb: clamp(26px, calc(var(--u, 2px) * 11), 38px);
+  width: var(--orb); height: var(--orb); padding: 0; background: none; border: 0;
+  color: var(--ff-on-night); opacity: .72;
+  transition: opacity var(--ff-fast) var(--ff-ease), color var(--ff-fast) var(--ff-ease), scale var(--ff-med) var(--ff-ease);
+}
+#dlg.service-orbit .orbit-action svg { width: 100%; height: 100%; padding: 0; border: 0; background: none; stroke-width: 1.7; }
+#dlg.service-orbit .orbit-action.on { opacity: 1; color: var(--ff-gold-hi); scale: 1.35; background: none; filter: drop-shadow(0 0 4px #f0d595b0) drop-shadow(0 0 10px #d4b06a80); }
+#dlg.service-orbit .orbit-action:focus-visible { outline: none; }
+#dlg.service-orbit .orbit-action:focus-visible svg { outline: 1.5px solid var(--ff-gold-hi); outline-offset: 4px; border-radius: 50%; }
+
+/* ---------------- Resposta ao toque e foco ---------------- */
+/* Área de toque de 44 px nas ações do anel, mesmo com o ícone menor. */
+#dlg.service-orbit .orbit-action::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
+/* Pressionar dá um retorno tátil curto. */
+#stage.arcana #dlg.speech #dlgChoices .tarot { transition-property: background-color, border-color, color, scale; }
+#stage.arcana #dlg.speech #dlgChoices .tarot:active { scale: .96; transition-duration: 80ms; }
+#dlg.service-orbit .orbit-action:active svg { scale: .96; }
+/* Foco por teclado visível sobre fundo claro ou escuro: anel por fora da opção. */
+#stage.arcana #dlg.speech #dlgChoices .tarot:focus-visible { outline: 2px solid var(--ff-gold-hi); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
+  #stage.arcana #dlg.speech #dlgChoices .tarot:active, #dlg.service-orbit .orbit-action:active svg { scale: 1; }
   .speech-entering :is(.speech-paper, .speech-tarot), #dlg.speech.ready .speech-paper::after { animation: none !important; }
 }
-
-/* Balão do tamanho do texto: sem grandes áreas vazias em falas curtas. */
-#stage.arcana #dlg.speech:not(.narr) #dlgBody { justify-items: start; }
-#stage.arcana #dlg.speech.portrait-right #dlgBody { justify-items: end; }
-#stage.arcana #dlg.speech:not(:has(#dlgChoices:not([hidden]))) .speech-paper { width: fit-content; max-width: 100%; min-width: min(100%, calc(var(--u, 2px) * 92)); }

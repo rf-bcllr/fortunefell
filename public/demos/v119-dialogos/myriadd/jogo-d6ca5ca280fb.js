@@ -19509,46 +19509,40 @@ function installV119() {
   sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=119';
   document.body.appendChild(sheet);
 
-  /* ---------- Balões de grito e surpresa: contorno calculado no tamanho real ---------- */
+  /* ---------- Balões: fala e grito, contorno calculado no tamanho real ---------- */
   const SVGNS = 'http://www.w3.org/2000/svg';
-  // Grito: pontas angulares em ritmo regular (grande, pequena), mais longas nos cantos.
-  function burstPath(w, h, ins) {
-    const x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins, deep = Math.max(3, 9 - ins * .9), pts = [];
-    const corner = (x, y, dx, dy) => pts.push([x + dx * deep * 1.35, y + dy * deep * 1.35]);
-    const edge = (ax, ay, bx, by, nx, ny) => {
-      const len = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.round(len / 30));
-      for (let i = 0; i < n; i++) {
-        const t0 = i / n, tm = (i + .5) / n, d = i % 2 ? deep * .55 : deep;
-        if (i) pts.push([ax + (bx - ax) * t0, ay + (by - ay) * t0]);
-        pts.push([ax + (bx - ax) * tm + nx * d, ay + (by - ay) * tm + ny * d]);
+  // Grito: pontas finas ligadas por arcos côncavos. Pontas nos quatro cantos e poucas ao longo dos lados,
+  // em posições fixas (sem aleatoriedade), um pouco assimétricas para dar energia.
+  function burstPath(w, h) {
+    const x0 = 0, y0 = 0, x1 = w, y1 = h, L = 22, C = 16, dip = 3;
+    const top = [.36, .72], bottom = [.3, .66], side = [.5];
+    const tips = [[x0 - C, y0 - C * .55]];
+    top.forEach(t => tips.push([x0 + (x1 - x0) * t, y0 - L]));
+    tips.push([x1 + C, y0 - C * .55]);
+    side.forEach(t => tips.push([x1 + L, y0 + (y1 - y0) * t]));
+    tips.push([x1 + C * .7, y1 + C * .7]);
+    bottom.slice().reverse().forEach(t => tips.push([x0 + (x1 - x0) * t, y1 + L * .8]));
+    tips.push([x0 - C * .7, y1 + C * .7]);
+    side.forEach(t => tips.push([x0 - L, y0 + (y1 - y0) * (1 - t)]));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, f = .1;
+    let d = `M${tips[0][0].toFixed(1)} ${tips[0][1].toFixed(1)}`;
+    const n = v => v.toFixed(1);
+    for (let i = 0; i < tips.length; i++) {
+      const a = tips[i], b = tips[(i + 1) % tips.length];
+      // cúbica que desce rente à ponta, corre junto à borda do corpo e sobe de novo: arco côncavo e ponta fina
+      if (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1])) {
+        const ey = ((a[1] + b[1]) / 2 < cy ? y0 + dip : y1 - dip);
+        d += ` C${n(a[0] + (b[0] - a[0]) * f)} ${n(ey)} ${n(b[0] - (b[0] - a[0]) * f)} ${n(ey)} ${n(b[0])} ${n(b[1])}`;
+      } else {
+        const ex = ((a[0] + b[0]) / 2 < cx ? x0 + dip : x1 - dip);
+        d += ` C${n(ex)} ${n(a[1] + (b[1] - a[1]) * f)} ${n(ex)} ${n(b[1] - (b[1] - a[1]) * f)} ${n(b[0])} ${n(b[1])}`;
       }
-    };
-    corner(x0, y0, -1, -1); edge(x0, y0, x1, y0, 0, -1);
-    corner(x1, y0, 1, -1); edge(x1, y0, x1, y1, 1, 0);
-    corner(x1, y1, 1, 1); edge(x1, y1, x0, y1, 0, 1);
-    corner(x0, y1, -1, 1); edge(x0, y1, x0, y0, -1, 0);
-    return 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z';
-  }
-  // Surpresa: festões arredondados, todos do mesmo tamanho, e cantos em arco.
-  function scallopPath(w, h, ins) {
-    const r = Math.max(8, 18 - ins), x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins, b = Math.max(2.5, 7 - ins * .6);
-    let d = `M${x0 + r} ${y0}`;
-    const run = (ax, ay, bx, by, nx, ny) => {
-      const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 26));
-      for (let i = 1; i <= n; i++) {
-        const ex = ax + (bx - ax) * i / n, ey = ay + (by - ay) * i / n, mx = ax + (bx - ax) * (i - .5) / n, my = ay + (by - ay) * (i - .5) / n;
-        d += ` Q${(mx + nx * b * 2).toFixed(1)} ${(my + ny * b * 2).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-      }
-    };
-    run(x0 + r, y0, x1 - r, y0, 0, -1); d += ` A${r} ${r} 0 0 1 ${x1} ${y0 + r}`;
-    run(x1, y0 + r, x1, y1 - r, 1, 0); d += ` A${r} ${r} 0 0 1 ${x1 - r} ${y1}`;
-    run(x1 - r, y1, x0 + r, y1, 0, 1); d += ` A${r} ${r} 0 0 1 ${x0} ${y1 - r}`;
-    run(x0, y1 - r, x0, y0 + r, -1, 0); d += ` A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
-    return d;
+    }
+    return d + ' Z';
   }
   // Fala normal: retângulo de cantos suaves.
   function roundPath(w, h, ins) {
-    const r = Math.max(4, 11 - ins), x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins;
+    const r = Math.max(5, 12 - ins), x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins;
     return `M${x0 + r} ${y0} H${x1 - r} A${r} ${r} 0 0 1 ${x1} ${y0 + r} V${y1 - r} A${r} ${r} 0 0 1 ${x1 - r} ${y1} H${x0 + r} A${r} ${r} 0 0 1 ${x0} ${y1 - r} V${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
   }
   // Rabicho: um triângulo afinado que nasce do corpo e aponta para a cabeça de quem fala.
@@ -19559,8 +19553,8 @@ function installV119() {
     if (!Number.isFinite(left)) return '';
     const dr = dialogue.getBoundingClientRect(), pr = paper.getBoundingClientRect(), k = pr.width / w || 1;
     const cr = { left: dr.left + left * k, width: 0 };
-    const inset = tone === 'normal' ? 0 : 6, len = tone === 'shout' ? 15 : 12, half = tone === 'shout' ? 6 : 7;
-    const x = Math.max(26, Math.min(w - 26, (cr.left + cr.width / 2 - pr.left) / k)), lean = tone === 'shout' ? 5 : 3;
+    const inset = 0, len = tone === 'shout' ? 30 : 26, half = tone === 'shout' ? 8 : 9;
+    const x = Math.max(26, Math.min(w - 26, (cr.left + cr.width / 2 - pr.left) / k)), lean = tone === 'shout' ? 6 : 2;
     if (side === 'above') return `M${x - half} ${h - inset - 2} L${x + lean} ${h + len} L${x + half} ${h - inset - 2} Z`;
     return `M${x - half} ${inset + 2} L${x + lean} ${-len} L${x + half} ${inset + 2} Z`;
   }
@@ -19570,10 +19564,10 @@ function installV119() {
   function reshape() {
     const paper = dialogue.querySelector('.speech-paper'), svg = paper?.querySelector('.speech-shape'), outline = svg?.querySelector('.paper');
     if (!outline || !dialogue.classList.contains('speech')) return;
-    const tone = dialogue.dataset.tone === 'shout' || dialogue.dataset.tone === 'surprise' ? dialogue.dataset.tone : 'normal';
+    const tone = dialogue.dataset.tone === 'shout' ? 'shout' : 'normal';
     const w = paper.offsetWidth, h = paper.offsetHeight;
     if (!w || !h) return;
-    const make = tone === 'shout' ? burstPath : tone === 'surprise' ? scallopPath : roundPath;
+    const make = tone === 'shout' ? burstPath : roundPath;
     shaping = true;
     setAttr(svg, 'viewBox', `0 0 ${w} ${h}`);
     setAttr(svg, 'preserveAspectRatio', 'none');
@@ -19583,7 +19577,7 @@ function installV119() {
     setAttr(outline, 'd', make(w, h, 0));
     let rule = svg.querySelector('.ff-rule');
     if (!rule) { rule = document.createElementNS(SVGNS, 'path'); rule.setAttribute('class', 'ff-rule'); svg.appendChild(rule); }
-    setAttr(rule, 'd', make(w, h, tone === 'normal' ? 4.5 : 6));
+    setAttr(rule, 'd', tone === 'normal' ? roundPath(w, h, 4) : '');
     shaping = false;
     v119.outlines++;
   }
@@ -19591,26 +19585,19 @@ function installV119() {
   let queued = 0;
   new MutationObserver(list => {
     if (shaping || queued) return;
-    if (list.every(m => m.target.classList?.contains('ff-tail') || m.target.classList?.contains('ff-rule'))) return;
+    if (list.every(m => ['ff-tail', 'ff-rule'].some(c => m.target.classList?.contains(c)))) return;
     queued = requestAnimationFrame(() => { queued = 0; reshape(); });
   }).observe(dialogue, { subtree: true, attributes: true, attributeFilter: ['d', 'data-tone', 'data-side', 'style', 'hidden'] });
   new ResizeObserver(() => reshape()).observe(dialogue);
 
-  /* ---------- Carta de retrato: cartão vetorial, filete dourado, retrato inteiro e nome na faixa inferior ---------- */
-  const CW = 132, CH = 184, SS = 2; // tamanho lógico da carta e superamostragem
-  const WIN = { x: 10, y: 14, w: CW - 20, h: 122 }, BAND = { y: WIN.y + WIN.h + 4, h: CH - (WIN.y + WIN.h + 4) - 10 };
-  const boundsCache = new WeakMap(), sampler = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  function opaqueBox(image) {
-    if (boundsCache.has(image)) return boundsCache.get(image);
-    const w = image.width, h = image.height; let box = [0, 0, w, h];
-    try {
-      sampler.canvas.width = w; sampler.canvas.height = h; sampler.clearRect(0, 0, w, h); sampler.drawImage(image, 0, 0);
-      const a = sampler.getImageData(0, 0, w, h).data; let t = h, b = 0, l = w, r = 0;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 8) { if (y < t) t = y; if (y > b) b = y; if (x < l) l = x; if (x > r) r = x; }
-      if (r > l && b > t) box = [l, t, r - l + 1, b - t + 1];
-    } catch (e) { /* sem leitura de pixels: usa o quadro inteiro */ }
-    boundsCache.set(image, box); return box;
-  }
+  /* ---------- Carta de retrato: moldura dourada fina, selo do reino inteiro no topo, plaqueta do nome embaixo ---------- */
+  // Todos os retratos usam o mesmo enquadramento: a tela do retrato ocupa a largura da janela, apoiada embaixo.
+  const CW = 148, CH = 210, SS = 2;
+  const FRAME = { x: 2, y: 15, w: 144, h: 172 };            // corpo da carta (abaixo do selo)
+  const WIN = { x: 10, y: 25, w: 128, h: 148 };             // janela do retrato
+  const PLATE = { w: 130, h: 38, cy: FRAME.y + FRAME.h };    // plaqueta centrada na borda inferior
+  const CREST = { cx: CW / 2, cy: FRAME.y, r: 12 };          // selo centrado na borda superior, inteiro no canvas
+  const GOLD = '#d4b06a', GOLD_DIM = '#d4b06a66', NIGHT = '#1d1624';
   const emblemPath = new Map();
   function emblem(realm) {
     const key = ARCANA_REALM_ICON[realm] || ARCANA_REALM_ICON.myriadd, d = ARCANA_ICONS[key];
@@ -19630,70 +19617,101 @@ function installV119() {
     ctx.clearRect(0, 0, CW, CH);
     const realm = dialogue.dataset.realm || 'myriadd';
     const livery = getComputedStyle(dialogue).getPropertyValue('--livery').trim() || '#4a3550';
-    // corpo da carta
-    ctx.beginPath(); ctx.roundRect(1, 1, CW - 2, CH - 2, 9);
-    ctx.fillStyle = '#1f1727'; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = '#c9a25e'; ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(5, 5, CW - 10, CH - 10, 6);
-    ctx.lineWidth = .75; ctx.strokeStyle = '#c9a25e80'; ctx.stroke();
-    // janela do retrato
+    // corpo e moldura: filete dourado externo e um fio interno
+    ctx.beginPath(); ctx.roundRect(FRAME.x, FRAME.y, FRAME.w, FRAME.h, 7);
+    ctx.fillStyle = NIGHT; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = GOLD; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(FRAME.x + 4, FRAME.y + 4, FRAME.w - 8, FRAME.h - 8, 3);
+    ctx.lineWidth = .75; ctx.strokeStyle = GOLD_DIM; ctx.stroke();
+    // janela do retrato, fundo na cor do reino
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(WIN.x, WIN.y, WIN.w, WIN.h, 4); ctx.clip();
+    ctx.beginPath(); ctx.rect(WIN.x, WIN.y, WIN.w, WIN.h); ctx.clip();
     const ink = ctx.createLinearGradient(0, WIN.y, 0, WIN.y + WIN.h);
-    ink.addColorStop(0, livery); ink.addColorStop(1, '#241a2c');
+    ink.addColorStop(0, livery); ink.addColorStop(1, '#221a2a');
     ctx.fillStyle = ink; ctx.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
-    const [bx, by, bw, bh] = opaqueBox(image);
-    let s = Math.min(WIN.w * 1.04 / bw, (WIN.h - 6) / bh);
-    // escala inteira na resolução da tela da carta quando possível: a pixel art fica nítida
-    const px = s * SS; const crisp = px >= 1 ? Math.max(1, Math.floor(px + .2)) / SS : s;
-    s = crisp;
-    const dw = bw * s, dh = bh * s;
-    ctx.imageSmoothingEnabled = s * SS < 1; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, bx, by, bw, bh, Math.round((WIN.x + WIN.w / 2 - dw / 2) * SS) / SS, Math.round((WIN.y + WIN.h - dh) * SS) / SS, dw, dh);
+    const s = WIN.w / image.width, dw = image.width * s, dh = image.height * s;
+    ctx.imageSmoothingEnabled = s < 1; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, WIN.x, WIN.y + WIN.h - dh, dw, dh);
     ctx.restore();
-    ctx.beginPath(); ctx.roundRect(WIN.x, WIN.y, WIN.w, WIN.h, 4);
-    ctx.lineWidth = 1; ctx.strokeStyle = '#c9a25e'; ctx.stroke();
-    // faixa do nome: dois filetes curtos marcam a área tipográfica
-    ctx.fillStyle = '#c9a25e66';
-    ctx.fillRect(CW / 2 - 18, BAND.y + BAND.h - 3, 36, .75);
-    // selo do reino no topo, sobre o filete
+    ctx.lineWidth = 1; ctx.strokeStyle = GOLD; ctx.strokeRect(WIN.x + .5, WIN.y + .5, WIN.w - 1, WIN.h - 1);
+    // pequenas estrelas de canto
+    const star = (x, y, r) => { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * .28, y - r * .28); ctx.lineTo(x + r, y); ctx.lineTo(x + r * .28, y + r * .28); ctx.lineTo(x, y + r); ctx.lineTo(x - r * .28, y + r * .28); ctx.lineTo(x - r, y); ctx.lineTo(x - r * .28, y - r * .28); ctx.closePath(); ctx.fill(); };
+    ctx.fillStyle = GOLD; star(FRAME.x + 9, FRAME.y + 9, 3); star(FRAME.x + FRAME.w - 9, FRAME.y + 9, 3);
+    // selo do reino: medalhão com o ícone heráldico, inteiro dentro do canvas
+    ctx.beginPath(); ctx.arc(CREST.cx, CREST.cy, CREST.r, 0, Math.PI * 2);
+    ctx.fillStyle = NIGHT; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = GOLD; ctx.stroke();
     const icon = emblem(realm);
-    ctx.beginPath(); ctx.arc(CW / 2, 3, 9.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#1f1727'; ctx.fill(); ctx.lineWidth = 1.25; ctx.strokeStyle = '#c9a25e'; ctx.stroke();
-    if (icon) { ctx.save(); ctx.translate(CW / 2 - 6.5, 3 - 6.5); ctx.scale(13 / 512, 13 / 512); ctx.fillStyle = '#f0d595'; ctx.fill(icon); ctx.restore(); }
+    if (icon) {
+      const k = (CREST.r * 1.3) / 512;
+      ctx.save(); ctx.translate(CREST.cx - 256 * k, CREST.cy - 256 * k); ctx.scale(k, k);
+      ctx.fillStyle = GOLD; ctx.fill(icon); ctx.restore();
+    }
+    // plaqueta do nome, por cima da borda inferior: uma linha; duas quando o nome não cabe sem ficar ilegível
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // posição do nome em porcentagem da carta
-    name.style.setProperty('--name-bottom', ((CH - BAND.y - BAND.h) / CH * 100).toFixed(2) + '%');
-    name.style.setProperty('--name-h', ((BAND.h - 4) / CH * 100).toFixed(2) + '%');
-    name.style.left = (8 / CW * 100).toFixed(2) + '%';
-    name.style.right = (8 / CW * 100).toFixed(2) + '%';
+    const px = (CW - PLATE.w) / 2;
+    const place = (h) => {
+      const py = PLATE.cy - h / 2;
+      name.style.setProperty('--name-bottom', ((CH - py - h) / CH * 100).toFixed(2) + '%');
+      name.style.setProperty('--name-h', (h / CH * 100).toFixed(2) + '%');
+      name.style.left = ((px + 4) / CW * 100).toFixed(2) + '%';
+      name.style.right = ((px + 4) / CW * 100).toFixed(2) + '%';
+      return py;
+    };
+    // altura única para todas as cartas; nomes curtos ficam numa linha, centrados
+    const h = PLATE.h;
+    place(h);
     fitName(name);
+    const py = PLATE.cy - h / 2;
+    ctx.setTransform(SS, 0, 0, SS, 0, 0);
+    ctx.beginPath(); ctx.roundRect(px, py, PLATE.w, h, 3);
+    ctx.fillStyle = NIGHT; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = GOLD; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(px + 3, py + 3, PLATE.w - 6, h - 6, 0);
+    ctx.lineWidth = .75; ctx.strokeStyle = GOLD_DIM; ctx.stroke();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     v119.cards++;
   }
-  // O nome cabe na faixa: diminui um pouco antes de quebrar em duas linhas, nunca corta.
+  // O nome cabe na plaqueta: até duas linhas equilibradas, diminuindo até 76% se preciso. Nunca corta.
   function fitName(el) {
     el.style.removeProperty('--name-size');
+    el.style.whiteSpace = 'normal';
     const base = parseFloat(getComputedStyle(el).fontSize) || 16;
-    for (let k = 1; k >= .72; k -= .07) {
+    for (let k = 1; k >= .759; k -= .04) {
       el.style.setProperty('--name-size', (base * k).toFixed(1) + 'px');
-      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break;
+      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) return true;
     }
+    return false;
   }
   const openBeforeCard = Dlg.open;
-  Dlg.open = function (who, ...rest) {
-    const wait = openBeforeCard.call(this, who, ...rest);
+  Dlg.open = function (who, text, tone, ...rest) {
+    // Só dois tons de balão: fala e grito. A antiga "surpresa" vira fala.
+    const wait = openBeforeCard.call(this, who, text, tone === 'surprise' ? 'normal' : tone, ...rest);
+    if (dialogue.dataset.tone === 'surprise') dialogue.dataset.tone = 'normal';
     if (who && dialogue.classList.contains('speech')) drawCard(who);
     requestAnimationFrame(reshape);
     return wait;
   };
 
-  /* ---------- Hub de serviços: a mesma lista de cartas das escolhas, em vez da roda de ícones ---------- */
-  chooseService = function* (who, pt, en, options) {
-    const wait = Dlg.choice(who, TR(pt, en), options.map(pair => TR(...pair)));
-    dialogue.classList.add('service-hub');
-    v119.hubs++;
-    try { yield wait; return Dlg.result; }
-    finally { dialogue.classList.remove('service-hub'); }
+  /* ---------- Hub de serviços: anel inferior sob quem atende, ícones no anel e o rótulo da ação em foco acima ---------- */
+  // Centro do arco em (50%, 4%) da caixa 2:1; raio de 41% da largura (82% da altura).
+  const showBefore = Dlg.showChoices;
+  Dlg.showChoices = function (...args) {
+    const out = showBefore.apply(this, args);
+    if (dialogue.classList.contains('service-orbit')) {
+      const actions = [...$('dlgChoices').querySelectorAll(':scope > .orbit-action')], n = actions.length;
+      actions.forEach((b, i) => {
+        const a = (n > 1 ? 152 - 124 * i / (n - 1) : 90) * Math.PI / 180;
+        b.style.left = (50 + 41 * Math.cos(a)).toFixed(2) + '%';
+        b.style.top = (4 + 82 * Math.sin(a)).toFixed(2) + '%';
+      });
+      // o anel nunca sai pela base da tela: sobe o necessário
+      dialogue.style.setProperty('--hub-lift', '0px');
+      requestAnimationFrame(() => {
+        const view = [...document.querySelectorAll('#stage canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0], stage = (view || dialogue.offsetParent)?.getBoundingClientRect(), r = dialogue.getBoundingClientRect();
+        if (stage) dialogue.style.setProperty('--hub-lift', Math.max(0, Math.ceil(r.bottom - stage.bottom + 10)) + 'px');
+      });
+      v119.hubs++;
+    }
+    return out;
   };
 }
 
