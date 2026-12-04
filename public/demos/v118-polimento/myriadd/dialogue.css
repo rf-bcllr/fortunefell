@@ -380,3 +380,40 @@
   clip-path:polygon(0 0,50% 49%,100% 0,83% 56%,50% 100%,17% 56%);
 }
 #dlg:not(.speech) .speaker-chevron,#dlg.service-orbit .speaker-chevron,#dlg .speaker-chevron[hidden]{display:none}
+
+/* Palace services use the same cards, input order and stage scale as the forge. */
+#stage.arcana #menu[data-palace-page]:not([data-palace-page=""]) { width:calc(var(--u)*346); }
+#stage.arcana #menu:is([data-palace-page="recipe"],[data-palace-page="commission"],[data-palace-page="abilities"],[data-palace-page="quarters"],[data-palace-page="recipes"]) #menuItems {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+#stage.arcana #menu:is([data-palace-page="quarters"],[data-palace-page="recipes"],[data-palace-page="abilities"]) #menuItems > :last-child {
+  grid-column:1 / -1 !important;
+  min-height:calc(var(--u)*16);
+}
+#stage.arcana #menu #menuItems .workshop-section {
+  display:block; grid-column:auto !important; padding:calc(var(--u)*2.3) calc(var(--u)*3);
+  min-height:calc(var(--u)*17) !important; text-align:center; rotate:none;
+}
+#stage.arcana #menu #menuItems .workshop-section .tc-art { display:none; }
+#stage.arcana #menu #menuItems .workshop-section[aria-current="page"] .tc-name {
+  color:var(--goldhi); text-decoration:underline; text-underline-offset:.2em;
+}
+#stage.arcana #menu:is([data-palace-page="abilities"],[data-palace-page="recipes"],[data-palace-page="quarters"]) #menuItems {
+  max-height:calc(var(--u)*170); overflow:auto;
+}
+#stage.arcana .recipe-leaf { display:grid; grid-template-columns:calc(var(--u)*74) 1fr; gap:calc(var(--u)*7); align-items:center; }
+#stage.arcana .recipe-leaf img { width:100%; aspect-ratio:1; object-fit:contain; image-rendering:pixelated; }
+#stage.arcana #menu .cookbook-thumb { width:calc(var(--u)*25); height:calc(var(--u)*25); object-fit:contain; image-rendering:pixelated; }
+#stage.arcana #menu[data-palace-page="recipes"] .tarot { grid-template-columns:auto 1fr; }
+#stage.arcana :is(.recipe-leaf,.room-order) { font:normal calc(var(--u)*6.3)/1.22 var(--serif); color:var(--cream); }
+#stage.arcana .recipe-leaf small { font:600 calc(var(--u)*5.8)/1 var(--title); letter-spacing:.08em; color:var(--goldhi); }
+#stage.arcana :is(.recipe-leaf,.room-order) p { margin:.4em 0; text-wrap:pretty; }
+#stage.arcana :is(.recipe-leaf,.room-order) h3 { color:var(--goldhi); font:600 calc(var(--u)*7.7)/1.12 var(--title); margin:.35em 0 .15em; }
+#stage.arcana #menu[data-palace-page="abilities"] #menuItems { max-height:calc(var(--u)*184); }
+@media (max-width:799px), (max-height:449px) {
+  #stage.arcana .recipe-leaf { grid-template-columns:calc(var(--u)*58) 1fr; }
+  #stage.arcana :is(.recipe-leaf,.room-order) { font-size:max(10px,calc(var(--u)*6.3)); }
+  #stage.arcana .recipe-leaf small { font-size:max(9px,calc(var(--u)*5.8)); }
+  #stage.arcana :is(.recipe-leaf,.room-order) h3 { font-size:max(11px,calc(var(--u)*7.7)); }
+  #stage.arcana #menu[data-palace-page]:not([data-palace-page=""]) :is(#menuSub,.tc-name) { font-size:max(9.5px,calc(var(--u)*6)); }
+}

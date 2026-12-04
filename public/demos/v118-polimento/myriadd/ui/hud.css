@@ -95,3 +95,8 @@
   text-align:center;
 }
 #stage.arcana #zone .zb-a > .gi {flex:none}
+
+#stage.arcana .palace-buffs {position:absolute;left:50%;top:var(--hud-inset);transform:translateX(-50%);display:flex;gap:calc(var(--u)*2);pointer-events:none;}
+#stage.arcana .palace-buffs span {display:inline-flex;align-items:center;gap:calc(var(--u)*1.5);border:1px solid #a18058;background:#251d31ec;color:#fff0d7;padding:calc(var(--u)*.6) calc(var(--u)*2);font:600 clamp(9px,calc(var(--u)*5.3),17px)/1.1 Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#stage.arcana .palace-buffs span[hidden] {display:none;}
+#stage.arcana .palace-buffs img,#stage.arcana .palace-notice img {width:clamp(13px,calc(var(--u)*8),27px);height:auto;image-rendering:pixelated;}
