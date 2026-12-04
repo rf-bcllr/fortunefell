@@ -18700,7 +18700,7 @@ function installV118() {
     const canine = who === 'governor';
     const bounds = who === 'fortune_priest' && image === Art.get('portrait_fortune_priest_conviction')
       ? [14, 5, 99, 117] : visiblePortrait(image);
-    const width = canine ? 142 : who === 'idhri' ? 150 : 133;
+    const width = canine ? 142 : who === 'idhri' ? 150 : who === 'brygdel' ? 118 : 133;
     const scale = Math.min(width / bounds[2], 164 / bounds[3]);
     const w = Math.round(bounds[2] * scale), h = Math.round(bounds[3] * scale);
     ctx.clearRect(0, 0, card.width, card.height);
@@ -19383,9 +19383,9 @@ Art.preload = function () {
     ['palace_bed_ii','quarto-ii.webp',800,448,'background'],
     ['palace_brygdel','brygdel-idle.png',320,96,'sprite'],
     ['palace_brygdel_alone','brygdel-alone.png',320,96,'sprite'],
-    ['palace_brygdel_alone_portrait','brygdel-alone.webp',192,192,'portrait'],
+    ['palace_brygdel_alone_portrait','brygdel-alone.webp',128,128,'portrait'],
     ['palace_nimbus','nimbus.png',132,34,'sprite'],
-    ['palace_brygdel_portrait','brygdel.webp',192,192,'portrait'],
+    ['palace_brygdel_portrait','brygdel.webp',128,128,'portrait'],
     ...palaceRecipeSites.map(([id])=>['palace_recipe_'+id,'receita-'+id+'.png',56,64,'object']),
   ];
   for (const [id,file,width,height,category] of assets) {
@@ -19447,8 +19447,8 @@ const nimbusRemarks = {
   idhri:['Nimbus está dormindo na minha cama. Melhor não acordá-lo.','Nimbus is asleep on my bed. I’d better let him sleep.']
 };
 for (const [map,place,x,y] of [
-  ['royal_kitchen','shoulder',257,160],['garden','garden',452,208],
-  ['irlyn_room','irlyn',245,160],['royal_bed','idhri',309,160]
+  ['royal_kitchen','shoulder',257,160],['garden','garden',452,LEVELS.garden.spawns.palace[1]*TS],
+  ['irlyn_room','irlyn',262,160],['royal_bed','idhri',309,160]
 ]) ent(LEVELS[map],'cloudPiglet',(x-8)/TS,y/TS,{place});
 ENT.cloudPiglet = e => Object.assign(e,{
   label(){ return 'Nimbus'; },
