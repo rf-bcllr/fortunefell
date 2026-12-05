@@ -19449,22 +19449,36 @@ const nimbusRemarks = {
 };
 for (const [map,place,x,y] of [
   ['royal_kitchen','shoulder',257,160],['garden','garden',46*TS+8,LEVELS.garden.spawns.palace[1]*TS],
-  ['irlyn_room','irlyn',208,160],['royal_bed','idhri',309,160]
+  ['irlyn_room','irlyn',218,160],['royal_bed','idhri',309,160]
 ]) ent(LEVELS[map],'cloudPiglet',(x-8)/TS,y/TS,{place});
 ENT.cloudPiglet = e => Object.assign(e,{
   label(){ return 'Nimbus'; },
   interact(){ if (!G.lock) run(say('idhri',...nimbusRemarks[this.place])); },
   update(){
-    if (this.place==='garden') this.x=this.tx*TS+8+Math.round(9*Math.sin(G.tick/35));
+    if (this.place==='garden') {
+      const cycle=(G.tick%120)/60;
+      const progress=Math.min(1,Math.max(0,((cycle%1)-0.15)/0.70));
+      this.facing=cycle<1?1:-1;
+      const fromLeft=this.facing===1?progress:1-progress;
+      this.x=this.tx*TS+8+Math.round(18*fromLeft-9);
+      this.lift=Math.round(16*progress*(1-progress));
+    }
     nearestReadable(this,22);
   },
   draw(ctx){
     if (this.place==='shoulder') return;
-    const garden=this.place==='garden', phase=garden?Math.floor(G.tick/18)%2:2;
+    const garden=this.place==='garden';
+    const lift=garden?(this.lift||0):0;
+    const phase=garden?(lift>0?1:0):2;
     const image=Art.get('palace_nimbus');
     if (!image) return;
-    const floor=this.y-(garden?phase*2:18);
-    ctx.drawImage(image,phase*44,0,44,34,Math.round(this.x-G.cam.x)-11,Math.round(floor-G.cam.y)-17,22,17);
+    const mattressOffset=this.place==='irlyn'?15:16;
+    const floor=this.y-(garden?lift:mattressOffset);
+    ctx.save();
+    ctx.translate(Math.round(this.x-G.cam.x),Math.round(floor-G.cam.y));
+    if (garden && this.facing===-1) ctx.scale(-1,1);
+    ctx.drawImage(image,phase*44,0,44,34,-11,-17,22,17);
+    ctx.restore();
   }
 });
 
