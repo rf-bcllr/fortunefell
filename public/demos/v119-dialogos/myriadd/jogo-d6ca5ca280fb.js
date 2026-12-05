@@ -19857,6 +19857,238 @@ function installV119() {
   }
   addEventListener('resize', () => { if (!cine.hidden) placeCine(); });
   (function cineTick() { if (!cine.hidden && performance.now() - cineSeen > 120) { cine.hidden = true; cine.querySelector('.ff-cine-cap').classList.remove('in'); } requestAnimationFrame(cineTick); })();
+  /* ---------- Andando nas Nuvens: frenagem no ar perceptível ----------
+     Medido no jogo: com fator 2, soltar a direção no ar deixava 2,8 px de deriva contra 6,4 px sem o buff
+     (3,6 px a menos numa tela de 400 px); difícil de sentir. Com fator 3 a deriva cai para 1,6 px e a virada
+     completa leva 12 quadros em vez de 17. Um tufo de nuvem nos pés marca o início de cada frenagem. */
+  PALACE_BENEFITS.cloud.brakeFactor = 3;
+  const airBefore = palaceAirVelocity;
+  let cloudBraking = false;
+  palaceAirVelocity = function (vx, target, acc) {
+    const braking = !!vx && vx * target <= 0 && palaceActiveFood() === 'cloud';
+    const p = G.player;
+    if (braking && !cloudBraking && p && Math.abs(vx) > .6)
+      puffFx(p.x - Math.sign(vx) * 3, p.y - 2, 4, ['#f4ecf6', '#d9cfe8', '#ffffff'], .55, 16, -.01);
+    cloudBraking = braking;
+    return airBefore(vx, target, acc);
+  };
+  /* ---------- Quedas d'água de Myriadd: pixel a pixel, sem esticar ----------
+     Antes, um atlas de 26×92 era esticado em escala fracionária e diferente em cada eixo (até 0,5× por 5,8×).
+     Agora cada queda é gerada no tamanho real (método do codixel): fios verticais de ruído em loop que descem
+     em duas velocidades, rampa em faixas com dither só na borda entre faixas, bordas translúcidas em degraus
+     e um fim que se desfaz nas nuvens. 48 quadros a 30 qps, laço sem emenda, 1 px por passo de 60 Hz. */
+  // Gerador de quedas d'água em pixel art (método do codixel: valor por pixel = perfil + ruído em loop,
+  // rampa em faixas com dither só nas bordas das faixas, transparência em degraus). Sem dependências.
+  function makeFallFrames(w, P, T, seed, ramp) {
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+    const hash = (x, y) => { let h = (x * 374761393 + y * 668265263 + seed * 2654435761) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const sm = t => t * t * (3 - 2 * t);
+    // ruído de valor periódico em y (período py células)
+    const noise = (x, y, py, salt) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+      const h = (a, b) => hash(a + salt * 131, ((b % py) + py) % py + salt * 977);
+      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    };
+    const rgb = ramp.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+    const n = rgb.length, frames = [];
+    for (let f = 0; f < T; f++) {
+      const px = new Uint8ClampedArray(w * P * 4);
+      for (let y = 0; y < P; y++) for (let x = 0; x < w; x++) {
+        const u = ((x + .5) / w) * 2 - 1, au = Math.abs(u);
+        const core = 1 - Math.pow(au, 1.7);
+        // dois trens de fios: o do meio cai 2 períodos por volta, o das bordas 1 (movimento misto)
+        const yA = (y - f * 2 * P / T), yB = (y - f * P / T);
+        const a = noise(x / 1.6, yA / 24, P / 24, 1) * .6 + noise(x / .9, yA / 12, P / 12, 2) * .4;
+        const b = noise(x / 4, yB / 48, P / 48, 3);
+        let v = .22 + .48 * core + .7 * (a - .5) + .25 * (b - .5);
+        v = Math.max(0, Math.min(.999, v));
+        const bay = BAYER[(y & 3) * 4 + (x & 3)];
+        const i = Math.max(0, Math.min(n - 1, Math.floor((v + (bay - .5) * .28 / n) * n)));
+        // bordas translúcidas, em degraus
+        let al = au > .86 ? .45 : au > .66 ? .72 : .9;
+        if (i >= n - 2) al = Math.max(al, .97);
+        const o = (y * w + x) * 4;
+        px[o] = rgb[i][0]; px[o + 1] = rgb[i][1]; px[o + 2] = rgb[i][2]; px[o + 3] = Math.round(al * 255);
+      }
+      frames.push(px);
+    }
+    return frames;
+  }
+  // máscara de fim: some em degraus com dither ordenado nos últimos `len` pixels
+  function tailAlpha(x, yFromEnd, len) {
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const m = Math.max(0, Math.min(1, yFromEnd / len));
+    const steps = 4, q = Math.floor(m * steps + ((BAYER[(yFromEnd & 3) * 4 + (x & 3)] + .5) / 16 - .5) * .9);
+    return Math.max(0, Math.min(steps, q)) / steps;
+  }
+  const FALL_RAMP = ['#3d7484', '#4f95a2', '#6fb8bd', '#9dd6d4', '#cdeee8', '#f4fbee'], FALL_P = 48, FALL_T = 48, FALL_TAIL = 36;
+  const fallSets = new Map(), fallMasks = new Map(), fallScratch = document.createElement('canvas');
+  function fallFrames(w) {
+    if (!fallSets.has(w)) fallSets.set(w, makeFallFrames(w, FALL_P, FALL_T, 7 + w, FALL_RAMP).map(px => {
+      const c = document.createElement('canvas'); c.width = w; c.height = FALL_P;
+      c.getContext('2d').putImageData(new ImageData(px, w, FALL_P), 0, 0); return c;
+    }));
+    return fallSets.get(w);
+  }
+  function fallMask(w, h) {
+    const key = w + 'x' + h;
+    if (!fallMasks.has(key)) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'), img = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) img.data[(y * w + x) * 4 + 3] = Math.round(255 * tailAlpha(x, h - 1 - y, FALL_TAIL));
+      g.putImageData(img, 0, 0); fallMasks.set(key, c);
+    }
+    return fallMasks.get(key);
+  }
+  drawMyriaddWaterfall = function (ctx, x, y, width, height, tick) {
+    if (x + width + 25 < 0 || x - 25 > W || y + height + 20 < 0 || y > H + 15) return;
+    const w = Math.max(4, Math.round(width)), h = Math.max(8, Math.round(height));
+    const frames = fallFrames(w), frame = frames[(Math.floor(tick / 2) + w * 7) % FALL_T];
+    if (fallScratch.width !== w) fallScratch.width = w;
+    if (fallScratch.height < h) fallScratch.height = h;
+    const g = fallScratch.getContext('2d');
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, fallScratch.height);
+    for (let ty = 0; ty < h; ty += FALL_P) g.drawImage(frame, 0, ty);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(fallMask(w, h), 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(fallScratch, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+    ctx.restore();
+  };
+  // Terraços: a queda nasce dentro da nuvem; a nuvem do mapa cobre o começo.
+  const spillBefore = drawMyriaddSpillways;
+  drawMyriaddSpillways = function (ctx, map, camera) {
+    if (map.id !== 'terr') return spillBefore(ctx, map, camera);
+    const tick = quietWeather.matches ? 28 : G.tick;
+    for (const f of myriaddFalls(map)) drawMyriaddWaterfall(ctx, f.x - camera.x, f.y - camera.y, f.width, f.bottom - f.y, tick);
+  };
+  v119.fall = { makeFallFrames, sets: fallSets };
+
+  /* ---------- Silhuetas de primeiro plano com volume ----------
+     Antes: perfis vetoriais numa tinta chapada quase preta, esticados para larguras arbitrárias; no topo da tela
+     liam como um bloco preto. Agora cada peça é rasterizada no tamanho em que aparece (1:1), a borda é limpa
+     (sem pontas nem furos de 1 px), o interior fica escuro mas tingido pela região, com uma faixa intermediária
+     pontilhada só na transição, e uma borda de luz de 1 px no lado voltado para a cena (luz do alto à esquerda).
+     As nuvens pintadas de Myriadd seguem como estão. */
+  const NEAR_TINT = [[/^(g[a-z]|gilead)/, '#8d74bd'], [/^(i[a-z]|highwoods|witch)/, '#5f8f63'], [/^(e[a-z]|ehrein)/, '#b98263'], [/./, '#8a7fae']];
+  const nearCache = new Map();
+  // Perfis arquitetônicos genéricos feitos em código (frontão, capitel, prateleira, trave, ameias): ilegíveis
+  // em qualquer sombreamento, assim como o túmulo e o arco de raízes, que viram borrões. Ficam copa, lustre e capim.
+  const NEAR_DROP = new Set(['gable', 'column_cap', 'shelf_crown', 'timber_brace', 'crenels', 'grave', 'rootarch']);
+  const hexRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const inkRgb = (() => { const g = mkc(1, 1).getContext('2d'); g.fillStyle = foregroundInk; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); })();
+  const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  function shadedNear(asset, width, placement, mapId, flip) {
+    const key = asset + '|' + width + '|' + placement + '|' + mapId + '|' + !!flip, sx = flip ? 1 : -1;
+    if (nearCache.has(key)) return nearCache.get(key);
+    const profile = foregroundProfiles[asset];
+    let w = width, h, src;
+    if (profile) {
+      h = Math.round(width * profile[1] / profile[0]);
+      src = mkc(w, h); const g = src.getContext('2d');
+      g.scale(w / profile[0], h / profile[1]); g.fillStyle = '#000'; g.fill(new Path2D(profile[2]), 'evenodd');
+    } else {
+      const base = foregroundSilhouette(asset); if (!base) return null;
+      h = Math.round(width * base.height / base.width);
+      src = mkc(w, h); const g = src.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(base, 0, 0, w, h);
+    }
+    const data = src.getContext('2d').getImageData(0, 0, w, h).data;
+    let m = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) m[i] = data[i * 4 + 3] >= 128 ? 1 : 0;
+    const at = (mm, x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? (placement === 'top' ? (y < 0 ? 1 : 0) : (y >= h ? 1 : 0)) : mm[y * w + x];
+    // borda limpa: tira pontas de 1 px e fecha furos de 1 px (duas passadas)
+    for (let pass = 0; pass < 2; pass++) {
+      const n = m.slice();
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const k = at(m, x - 1, y) + at(m, x + 1, y) + at(m, x, y - 1) + at(m, x, y + 1);
+        if (m[y * w + x] && k <= 1) n[y * w + x] = 0; else if (!m[y * w + x] && k >= 3) n[y * w + x] = 1;
+      }
+      m = n;
+    }
+    // distância até a borda aberta (chanfro 3-4), para as faixas de valor
+    const D = new Float32Array(w * h).fill(1e9);
+    for (let i = 0; i < w * h; i++) if (!m[i]) D[i] = 0;
+    const relax = (x, y, dx, dy, c) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) return; const v = D[Y * w + X] + c; if (v < D[y * w + x]) D[y * w + x] = v; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { relax(x, y, -1, 0, 3); relax(x, y, 0, -1, 3); relax(x, y, -1, -1, 4); relax(x, y, 1, -1, 4); }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { relax(x, y, 1, 0, 3); relax(x, y, 0, 1, 3); relax(x, y, 1, 1, 4); relax(x, y, -1, 1, 4); }
+    const tint = hexRgb((NEAR_TINT.find(([re]) => re.test(mapId)) || NEAR_TINT[3])[1]);
+    const deep = mixRgb(inkRgb, tint, .16), mid = mixRgb(inkRgb, tint, .3), rim = mixRgb(inkRgb, tint, .6);
+    const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const out = mkc(w, h), og = out.getContext('2d'), img = og.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (!m[i]) continue;
+      // a luz vem da cena: borda de baixo/esquerda nas peças do alto, de cima/esquerda nas do chão
+      const lit = placement === 'top' ? (!at(m, x, y + 1) || !at(m, x + sx, y)) : (!at(m, x, y - 1) || !at(m, x + sx, y));
+      const d = D[i] / 3, b = ((BAY[(y & 3) * 4 + (x & 3)] + .5) / 16 - .5) * 1.6;
+      const col = lit && d <= 1 ? rim : d + b < 4 ? mid : deep;
+      const o = i * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+    }
+    og.putImageData(img, 0, 0);
+    nearCache.set(key, out);
+    return out;
+  }
+  v119.near = { shadedNear, pieces: foregroundPieces, drop: NEAR_DROP }; // gancho de teste
+  const nearBefore = drawNearScenery;
+  drawNearScenery = function (ctx, map, cam) {
+    const pieces = foregroundPieces[map.id];
+    const myriadd = map.theme === 'castle' || Boolean(myriaddSheets[map.id]);
+    if (!pieces || myriadd) return nearBefore(ctx, map, cam);
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    for (const [asset, worldX, anchor, width, placement, flip, drift = 0] of pieces) {
+      const phase = G.tick / 260 + worldX * .037;
+      const left = Math.round(worldX - cam.x * 1.12 + Math.sin(phase) * drift);
+      if (left > W || left + width < 0) continue;
+      if (placement === 'top' && asset === 'near_canopy' && iomadhWindTrees[map.id]) continue;
+      if (NEAR_DROP.has(asset)) continue;
+      const image = shadedNear(asset, width, placement, map.id, flip);
+      if (!image) continue;
+      const y = placement === 'top' ? Math.min(anchor, 43 - image.height) : Math.max(anchor, 184);
+      ctx.save(); ctx.translate(left + (flip ? width : 0), y); if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(image, 0, 0); ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  /* ---------- Raios de sol no jardim e no exterior do palácio ----------
+     Feixes diagonais vindos do alto à esquerda (a mesma luz das pinturas), em três degraus de transparência com
+     dither só na borda entre degraus; somem para baixo. A camada é periódica (repete a cada 160 px), anda a 6%
+     da câmera e respira devagar (período de ~11 s). Desligada com movimento reduzido. */
+  const RAY_SPAN = 160, RAY_MAPS = new Set(['garden', 'out']);
+  let rayLayer = null;
+  function buildRays() {
+    const w = W + RAY_SPAN, c = mkc(w, H), g = c.getContext('2d'), img = g.createImageData(w, H);
+    const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], col = [255, 244, 214];
+    const beams = [[0, 22], [58, 11], [104, 30]]; // deslocamento na faixa, largura
+    const slope = .42;
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
+      const along = 1 - y / (H * .95);
+      if (along <= 0) continue;
+      let v = 0;
+      for (const [off, bw] of beams) {
+        const u = ((x - y * slope - off) % RAY_SPAN + RAY_SPAN) % RAY_SPAN;
+        if (u < bw) v = Math.max(v, Math.sin(Math.PI * u / bw));
+      }
+      v *= along;
+      const q = Math.floor(v * 3 + ((BAY[(y & 3) * 4 + (x & 3)] + .5) / 16 - .5) * .5);
+      if (q <= 0) continue;
+      const o = (y * w + x) * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2];
+      img.data[o + 3] = [0, 24, 42, 64][Math.min(3, q)];
+    }
+    g.putImageData(img, 0, 0); return c;
+  }
+  const airBefore119 = drawRealmAir;
+  drawRealmAir = function (x, ...rest) {
+    const r = airBefore119.call(this, x, ...rest);
+    if (G.map && RAY_MAPS.has(G.map.id) && !quietWeather.matches && !v119.raysOff) {
+      rayLayer ||= buildRays();
+      const shift = ((Math.round(G.cam.x * .06) % RAY_SPAN) + RAY_SPAN) % RAY_SPAN;
+      x.save(); x.imageSmoothingEnabled = false; x.globalCompositeOperation = 'screen';
+      x.globalAlpha = .75 + .25 * Math.sin(G.tick * .0095);
+      x.drawImage(rayLayer, -shift, 0); x.restore();
+    }
+    return r;
+  };
+
   if (window.__ff) window.__ff.v119.resonance = ring => setPaint(ring ? (x => paintResonance(x, G.paintT, ring)) : null, !!ring); // gancho de teste
 }
 

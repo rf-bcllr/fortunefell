@@ -120,3 +120,27 @@ Fonte das mudanças em `fonte-v119/`. Capturas de antes e depois em `capturas/`.
   - foram adicionadas partículas discretas na cor do anel.
 - **Chancelaria:** o texto das cartas sem foco passou de marrom sobre fundo escuro para creme e dourado (11,5–13,5:1).
 - **Verificação:** os 28 mapas carregam sem erros; o HUD foi conferido em 1280×720 e 640×360.
+
+## Buff, água, silhuetas e luz (skills claude-code-game-studios e codixel)
+
+### Andando nas Nuvens (balance-check)
+Fontes: `PHY` (AIR 0,2, RUN 1,7), `PALACE_BENEFITS.cloud`, `palaceAirVelocity`, receita "Freie e mude de direção com mais precisão no ar". Medido no jogo (Terraços), soltando a direção a 1,7 px/quadro no ar:
+
+| Caso | Sem buff | Antes (2×) | Agora (3×) |
+|---|---|---|---|
+| Soltar a direção | 9 quadros, 6,4 px | 5 quadros, 2,8 px | 3 quadros, 1,6 px |
+| Virada completa | 17 quadros | 14 quadros | 12 quadros |
+
+Diagnóstico: funcionava, mas 3,6 px numa tela de 400 px é difícil de sentir (PREOCUPAÇÃO). Ajuste: fator 3 e um tufo de nuvem nos pés a cada início de frenagem no ar, para o jogador perceber o efeito. No chão nada muda; a arrancada continua a original.
+
+### Quedas d'água (codixel)
+O atlas antigo de 26×92 era esticado em escala fracionária e diferente em cada eixo (até 0,5× por 5,8×). Agora cada queda é gerada no tamanho real: fios verticais de ruído em loop que descem em duas velocidades, rampa em faixas com dither só nas transições, bordas translúcidas, fim que se desfaz nas nuvens. 48 quadros a 30 qps, loop sem emenda, 13% dos pixels mudam por quadro. Vale para o exterior do palácio, a cisterna e a ponte do jardim e os Terraços.
+
+### Silhuetas de primeiro plano
+Saíram os perfis genéricos desenhados em código (frontão, capitel, prateleira, trave, ameias), o túmulo e o arco de raízes, que eram ilegíveis. Lustre, copas e capim agora são rasterizados no tamanho final (1:1), com borda limpa, interior escuro tingido pela região e uma borda de luz de 1 px voltada para a cena.
+
+### Raios de sol
+No jardim e no exterior do palácio: feixes diagonais do alto à esquerda em três degraus de transparência, com parallax leve e respiração lenta. Desligados com movimento reduzido.
+
+### Não feito
+As nuvens de primeiro plano dos Terraços ficaram como estavam: já são arte pintada e uma troca não traria ganho claro. A auditoria geral de bugs não entrou nesta rodada, além do teste de fumaça (28 de 28 mapas sem erro).
