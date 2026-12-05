@@ -20097,21 +20097,37 @@ function installV119() {
   ];
   function openCredits() {
     const items = CREDITS.map(c => ({ label: c.label, sub: c.sub, credit: true, act: () => {} }));
-    items.push({ label: TR('Voltar', 'Back'), act: () => openTitle() });
+    items.push({ label: TR('Voltar', 'Back'), act: () => openTitle(TR('Créditos', 'Credits')) });
     Menu.show(TR('Créditos', 'Credits'), items);
     $('menu').classList.add('ff-credits');
   }
+  /* Som e idioma saem da lista principal e vão para "Opções"; ao voltar, o foco fica no item de onde se saiu. */
+  const soundLabel = () => TR('Som: ', 'Sound: ') + (G.opts.sound ? TR('ligado', 'on') : TR('desligado', 'off'));
+  function openOptions(sel = 0) {
+    Menu.show(TR('Opções', 'Options'), [
+      { label: soundLabel(), act: () => { Snd.setOn(!G.opts.sound); saveOpts(); openOptions(0); } },
+      { label: langLabel(), act: () => { G.lang = G.lang === 'pt' ? 'en' : 'pt'; saveOpts(); openOptions(1); } },
+      { label: TR('Voltar', 'Back'), act: () => openTitle(TR('Opções', 'Options')) },
+    ]);
+    Menu.sel = sel; Menu.mark();
+  }
   const titleBefore119 = openTitle;
-  openTitle = function (...args) {
-    const show = Menu.show;
+  openTitle = function (focusLabel, ...rest) {
+    const show = Menu.show, lang = langLabel(), sound = soundLabel();
     Menu.show = function (title, items, opt) {
-      if (title === '' && Array.isArray(items)) items.push({ label: TR('Créditos', 'Credits'), act: openCredits });
+      if (title === '' && Array.isArray(items)) {
+        items = items.filter(it => it.label !== lang && it.label !== sound);
+        items.push({ label: TR('Opções', 'Options'), act: () => openOptions() });
+        items.push({ label: TR('Créditos', 'Credits'), act: () => openCredits() });
+      }
       return show.call(this, title, items, opt);
     };
     let r;
-    try { r = titleBefore119.apply(this, args); } finally { Menu.show = show; }
+    try { r = titleBefore119.call(this, ...rest); } finally { Menu.show = show; }
     $('menu').classList.remove('ff-credits');
     $('tagline').textContent = 'Demo I';
+    const i = typeof focusLabel === 'string' ? Menu.items.findIndex(it => it.label === focusLabel) : -1;
+    if (i >= 0) { Menu.sel = i; Menu.mark(); }
     return r;
   };
   const closeCredits = Menu.close;

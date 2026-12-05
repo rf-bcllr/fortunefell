@@ -150,3 +150,4 @@ As nuvens de primeiro plano dos Terraços ficaram como estavam: já são arte pi
 - **Tesouro Real:** volta a aparecer só no cofre, com Érculla, perto de Pódhraic e nos menus do Tesouro e da Chancelaria. O estilo unificado dos mostradores reexibia peças marcadas como ocultas.
 - **Tela inicial:** opções sem caixas, só o texto; a opção em foco fica dourada, com os ornamentos centrados no nome. Os créditos saíram do rodapé e ganharam um item próprio (ícones e fontes). "Demo I" fica pequeno no canto inferior direito.
 - **Nome do lugar:** as duas linhas decorativas ficam dos dois lados do nome, sem cobri-lo.
+- **Opções:** som e idioma saíram da lista da tela inicial e ficam no item Opções; ao voltar, o foco fica onde se estava.
