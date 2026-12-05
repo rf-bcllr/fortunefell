@@ -144,3 +144,9 @@ No jardim e no exterior do palácio: feixes diagonais do alto à esquerda em tr�
 
 ### Não feito
 As nuvens de primeiro plano dos Terraços ficaram como estavam: já são arte pintada e uma troca não traria ganho claro. A auditoria geral de bugs não entrou nesta rodada, além do teste de fumaça (28 de 28 mapas sem erro).
+
+## Correções da tela inicial e do HUD
+
+- **Tesouro Real:** volta a aparecer só no cofre, com Érculla, perto de Pódhraic e nos menus do Tesouro e da Chancelaria. O estilo unificado dos mostradores reexibia peças marcadas como ocultas.
+- **Tela inicial:** opções sem caixas, só o texto; a opção em foco fica dourada, com os ornamentos centrados no nome. Os créditos saíram do rodapé e ganharam um item próprio (ícones e fontes). "Demo I" fica pequeno no canto inferior direito.
+- **Nome do lugar:** as duas linhas decorativas ficam dos dois lados do nome, sem cobri-lo.

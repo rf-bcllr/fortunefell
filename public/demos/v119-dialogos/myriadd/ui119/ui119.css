@@ -329,8 +329,8 @@
   display: block !important; content: ''; position: absolute; top: 50%; width: calc(var(--u) * 46); height: 1px;
   background: linear-gradient(90deg, transparent, var(--ff-gold-hi)); transform-origin: right center; scale: 0 1;
 }
-#stage.arcana #zone .zb-band::before { right: calc(100% + var(--u) * 3); }
-#stage.arcana #zone .zb-band::after { left: calc(100% + var(--u) * 3); transform: scaleX(-1); transform-origin: left center; }
+#stage.arcana #zone .zb-band::before { right: calc(100% + var(--u) * 3); left: auto; transform: none !important; }
+#stage.arcana #zone .zb-band::after { left: calc(100% + var(--u) * 3); right: auto; transform: none !important; transform-origin: left center; background: linear-gradient(270deg, transparent, var(--ff-gold-hi)); }
 #stage.arcana #zone .zb-p {
   font-size: clamp(22px, calc(var(--u) * 17), 50px) !important; color: #fff3dc !important; letter-spacing: .06em;
   text-shadow: 0 0 calc(var(--u) * 6) #f0d59580, 0 2px 4px #0b070e;
@@ -464,3 +464,34 @@
 #stage.arcana #assistTag[hidden] { display: none !important; }
 #stage.arcana #arcanaVault[hidden] { display: none !important; }
 #stage.arcana #assistTag { height: calc(var(--chip-h) * .78) !important; border-color: #6fb8d880 !important; color: #cfeaff !important; }
+
+/* Tela inicial sem caixas: só o texto, com sombra para ler sobre a pintura. A opção em foco fica dourada,
+   com os ornamentos colados ao texto. */
+#stage.arcana #menu.onTitle #menuItems { align-items: center !important; gap: max(4px, calc(var(--u) * 1.6)) !important; }
+#stage.arcana #menu.onTitle #menuItems > .tarot, #stage.arcana #menu.onTitle #menuItems > .tarot.on {
+  width: fit-content; max-width: 100%; padding: max(4px, calc(var(--u) * 1.4)) calc(var(--u) * 3);
+  background: none; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+  color: var(--ff-cream); text-shadow: 0 1px 2px #0b070e, 0 0 10px #0b070ecc;
+}
+#stage.arcana #menu.onTitle #menuItems > .tarot:not(.on) { opacity: .82; }
+#stage.arcana #menu.onTitle #menuItems > .tarot.on { color: var(--ff-gold-hi); }
+#stage.arcana #menu.onTitle #menuItems > .tarot.on .tc-sub { color: var(--ff-cream); opacity: .85; }
+#stage.arcana #menu.onTitle #menuItems > .tarot :is(.tc-name, .tc-sub) { color: inherit !important; text-shadow: inherit; }
+#stage.arcana #menu.onTitle #menuItems > .tarot.on .tc-sub { color: var(--ff-cream) !important; }
+
+/* Peças do HUD marcadas como ocultas somem de verdade (o estilo de chip não pode reexibi-las). */
+#stage#stage.arcana :is(#arcanaHud .hearts, #gold.ui, #arcanaVault, #assistTag, #arcanaHud .palace-buffs span)[hidden] { display: none !important; }
+/* Ornamentos alinhados à linha do nome (não ao centro da linha inteira, que inclui o subtítulo). */
+#stage.arcana #menu.onTitle #menuItems > .tarot.on::before, #stage.arcana #menu.onTitle #menuItems > .tarot.on::after {
+  top: calc(max(4px, var(--u) * 1.4) + clamp(15px, calc(var(--u) * 6.6), 24px) * .55) !important;
+}
+
+/* Tela inicial: sem linha de créditos no rodapé; "Demo I" pequeno no canto inferior direito. */
+#stage.arcana #title.spread .arcana-credit { display: none !important; }
+#stage.arcana #title.spread #tagline {
+  top: auto !important; left: auto !important; right: calc(var(--u) * 6) !important; bottom: calc(var(--u) * 4) !important;
+  font: 500 clamp(10px, calc(var(--u) * 4.2), 14px)/1 var(--ff-display) !important; letter-spacing: .12em !important;
+  color: var(--ff-cream) !important; opacity: .6; text-shadow: 0 1px 2px #0b070e !important; text-align: right !important;
+}
+/* Créditos: linhas informativas sem destaque de foco; só "Voltar" age. */
+#stage.arcana #menu.onTitle.ff-credits #menuItems > .tarot .tc-sub { display: block; font-size: clamp(11px, calc(var(--u) * 4.4), 15px); }

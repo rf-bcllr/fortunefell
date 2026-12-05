@@ -20089,6 +20089,34 @@ function installV119() {
     return r;
   };
 
+  /* ---------- Tela inicial: créditos num item próprio e "Demo I" discreto ----------
+     A linha de créditos do rodapé sai; os créditos ganham uma tela própria (cabe acrescentar outros depois). */
+  const CREDITS = [
+    { label: TR('Ícones', 'Icons'), sub: 'game-icons.net · Lorc, Delapouite ' + TR('e outros', 'and others') + ' · CC BY 3.0' },
+    { label: TR('Fontes', 'Fonts'), sub: 'Alegreya e Alegreya SC · Juan Pablo del Peral, Huerta Tipográfica · SIL OFL' },
+  ];
+  function openCredits() {
+    const items = CREDITS.map(c => ({ label: c.label, sub: c.sub, credit: true, act: () => {} }));
+    items.push({ label: TR('Voltar', 'Back'), act: () => openTitle() });
+    Menu.show(TR('Créditos', 'Credits'), items);
+    $('menu').classList.add('ff-credits');
+  }
+  const titleBefore119 = openTitle;
+  openTitle = function (...args) {
+    const show = Menu.show;
+    Menu.show = function (title, items, opt) {
+      if (title === '' && Array.isArray(items)) items.push({ label: TR('Créditos', 'Credits'), act: openCredits });
+      return show.call(this, title, items, opt);
+    };
+    let r;
+    try { r = titleBefore119.apply(this, args); } finally { Menu.show = show; }
+    $('menu').classList.remove('ff-credits');
+    $('tagline').textContent = 'Demo I';
+    return r;
+  };
+  const closeCredits = Menu.close;
+  Menu.close = function (...a) { $('menu').classList.remove('ff-credits'); return closeCredits.apply(this, a); };
+
   if (window.__ff) window.__ff.v119.resonance = ring => setPaint(ring ? (x => paintResonance(x, G.paintT, ring)) : null, !!ring); // gancho de teste
 }
 
