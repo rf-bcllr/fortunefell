@@ -132,11 +132,11 @@
   {
     "id": "FF-014",
     "title": "Refinar Ércula, Brygdel e Nimbus na v119",
-    "status": "doing",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-014-sprites-palacio",
-    "evidence": null,
+    "evidence": "f449188. Chromium: cinco cenas e duas viradas no chão. Capturas em entregas/ff-014.",
     "note": "Conferir os sprites e as poses no jardim e nos quartos."
   }
 ]
