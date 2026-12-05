@@ -101,3 +101,22 @@ Fonte das mudanças em `fonte-v119/`. Capturas de antes e depois em `capturas/`.
   - escolha narrativa: pergunta entre filetes e opções em linha;
   - hub de serviço: anel com ícones e rótulo da ação em foco;
   - serviços especializados (oficina, cofre, chancelaria): telas próprias, com a mesma tipografia.
+## Revisão de HUD, menus e cutscenes
+
+- **Balão:** o rabicho virou um chevron dourado de traço fino, com um losango em cima, flutuando sobre a cabeça de quem fala. Os três pontos de continuação ficam dentro do balão, numa faixa reservada, e acendem um de cada vez.
+- **Hub de conversa:** agora é um arco fino acima de quem fala. As ações ficam em medalhões de vidro fosco (desfoque de 12 px) com ícones do game-icons.net: baú, martelo, pergaminho, louros, balões e porta. Uma placa desfocada no centro mostra a ação em foco, o nome do pedido e a pergunta.
+- **Pedidos:** o hub também aparece para NPCs com pedido em andamento ("Perguntar sobre / Entregar o pedido", "Conversar sobre outras coisas", "Encerrar conversa") e no convite de pedido.
+- **HUD:**
+  - coluna esquerda: vida, efeitos ativos e objetivo; coluna direita: moedas, Tesouro Real e modo assistido;
+  - as posições vêm de medidas reais, então nada se sobrepõe em 1280×720 nem em 640×360;
+  - todos os mostradores usam o mesmo chip: mesma altura, vidro noturno com filete dourado, números em Alegreya 600 tabular e rótulos em Alegreya SC.
+- **Chegada a um lugar:** o nome surge no centro da tela, desfocado e espaçado, e assenta nítido. Os filetes se abrem do centro, faíscas sobem e o reino e a aprovação entram depois. Com movimento reduzido, apenas aparece e some.
+- **Pausa:** a raiz caiu de 11 para 6 entradas: Continuar, Pedidos, Som e texto, Imagem, Acessibilidade e controles, Voltar ao título. Alternar um ajuste mantém o grupo aberto.
+- **Título:** as opções são linhas horizontais discretas centradas sob o logotipo, e a opção em foco ganha um ornamento de cada lado.
+- **Cutscenes:** narração e escolhas usam o mesmo balão e as mesmas linhas das conversas. A fala com retrato não encosta mais na base da tela.
+- **Ressonância de anel:**
+  - a arte é desenhada em 800×450 nativos; antes era reduzida a 400×225;
+  - o título virou texto de interface dentro da área segura, sem corte;
+  - foram adicionadas partículas discretas na cor do anel.
+- **Chancelaria:** o texto das cartas sem foco passou de marrom sobre fundo escuro para creme e dourado (11,5–13,5:1).
+- **Verificação:** os 28 mapas carregam sem erros; o HUD foi conferido em 1280×720 e 640×360.

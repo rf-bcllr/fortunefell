@@ -4881,7 +4881,7 @@ function declineQuest(id){
     ['Pedido recusado. '+QUESTS[id].name[0],'Request declined. '+QUESTS[id].name[1]]);
 }
 function* inviteQuest(who){
-  return (yield* choose(who,'Saudações, Majestade. Posso lhe pedir um favor?',
+  return (yield* chooseService(who,'Saudações, Majestade. Posso lhe pedir um favor?',
     'Greetings, Your Majesty. May I ask you a favor?',
     [['Ouvir o pedido','Hear the request'],['Conversar sobre outras coisas','Talk about something else']]))===0;
 }
@@ -18591,7 +18591,7 @@ function installV118() {
     const visible = speaker && sx > 0 && sx < width && feet > 0 && head < height - margin;
     if (dialogue.classList.contains('service-orbit')) {
       const left=Math.round(clamp((visible?sx:width/2)-speechW/2,8,width-speechW-8));
-      const top=Math.round(clamp(visible?feet+3:height/2,8,height-speechH-8));
+      const oh=dialogue.offsetHeight||speechH;const top=Math.round(clamp(visible?head-oh-2:height/2-oh/2,8,height-oh-8));
       const key='orbit/'+left+'/'+top;
       if (lastPosition!==key) {
         dialogue.style.left=left+'px';dialogue.style.top=top+'px';lastPosition=key;
@@ -19112,7 +19112,7 @@ function installV118() {
     const ready = st.n >= q.need, ehrein = id === 'dogs';
     const prompt = ehrein ? ['Em que vos posso servir, Majestade?', 'How may I serve you, Your Majesty?'] : ['Em que posso ajudar, Majestade?', 'How can I help, Your Majesty?'];
     const about = ready ? ['Entregar o pedido: ' + q.name[0], 'Hand in the request: ' + q.name[1]] : ['Perguntar sobre o pedido: ' + q.name[0], 'Ask about the request: ' + q.name[1]];
-    const r = yield* choose(q.giver, ...prompt, [about, ['Conversar sobre outras coisas', 'Talk about something else'], ['Encerrar conversa', 'End conversation']]);
+    const r = yield* chooseService(q.giver, ...prompt, [about, ['Conversar sobre outras coisas', 'Talk about something else'], ['Encerrar conversa', 'End conversation']]);
     if (r === 0) return yield* questFlowBeforeMenu(id, heardOffer, ...rest); // conclui o pedido ou dá notícias dele
     if (r === 1) return false;                                               // segue para a conversa normal do NPC
     return true;
@@ -19506,7 +19506,7 @@ function installV119() {
 
   // Folha de estilo e fontes locais (sem CDN).
   const sheet = document.createElement('link');
-  sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=119';
+  sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=119b';
   document.body.appendChild(sheet);
 
   /* ---------- Balões: fala e grito, contorno calculado no tamanho real ---------- */
@@ -19545,19 +19545,6 @@ function installV119() {
     const r = Math.max(5, 12 - ins), x0 = ins, y0 = ins, x1 = w - ins, y1 = h - ins;
     return `M${x0 + r} ${y0} H${x1 - r} A${r} ${r} 0 0 1 ${x1} ${y0 + r} V${y1 - r} A${r} ${r} 0 0 1 ${x1 - r} ${y1} H${x0 + r} A${r} ${r} 0 0 1 ${x0} ${y1 - r} V${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
   }
-  // Rabicho: um triângulo afinado que nasce do corpo e aponta para a cabeça de quem fala.
-  function tailPath(w, h, tone) {
-    const side = dialogue.dataset.side, chev = dialogue.querySelector('.speaker-chevron'), paper = dialogue.querySelector('.speech-paper');
-    if (!chev || chev.hidden || (side !== 'above' && side !== 'below') || !paper) return '';
-    const left = parseFloat(chev.style.left);
-    if (!Number.isFinite(left)) return '';
-    const dr = dialogue.getBoundingClientRect(), pr = paper.getBoundingClientRect(), k = pr.width / w || 1;
-    const cr = { left: dr.left + left * k, width: 0 };
-    const inset = 0, len = tone === 'shout' ? 30 : 26, half = tone === 'shout' ? 8 : 9;
-    const x = Math.max(26, Math.min(w - 26, (cr.left + cr.width / 2 - pr.left) / k)), lean = tone === 'shout' ? 6 : 2;
-    if (side === 'above') return `M${x - half} ${h - inset - 2} L${x + lean} ${h + len} L${x + half} ${h - inset - 2} Z`;
-    return `M${x - half} ${inset + 2} L${x + lean} ${-len} L${x + half} ${inset + 2} Z`;
-  }
   // Só grava quando o valor muda: senão o observador de mutações redesenharia sem parar.
   const setAttr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
   let shaping = false;
@@ -19571,9 +19558,7 @@ function installV119() {
     shaping = true;
     setAttr(svg, 'viewBox', `0 0 ${w} ${h}`);
     setAttr(svg, 'preserveAspectRatio', 'none');
-    let tail = svg.querySelector('.ff-tail');
-    if (!tail) { tail = document.createElementNS(SVGNS, 'path'); tail.setAttribute('class', 'ff-tail'); tail.style.setProperty('--paper-fill', 'url(#speech-parchment)'); svg.insertBefore(tail, outline); }
-    setAttr(tail, 'd', tailPath(w, h, tone));
+    svg.querySelector('.ff-tail')?.remove(); // sem rabicho: quem fala é marcado pelo chevron brilhante
     setAttr(outline, 'd', make(w, h, 0));
     let rule = svg.querySelector('.ff-rule');
     if (!rule) { rule = document.createElementNS(SVGNS, 'path'); rule.setAttribute('class', 'ff-rule'); svg.appendChild(rule); }
@@ -19691,28 +19676,190 @@ function installV119() {
     return wait;
   };
 
-  /* ---------- Hub de serviços: anel inferior sob quem atende, ícones no anel e o rótulo da ação em foco acima ---------- */
-  // Centro do arco em (50%, 4%) da caixa 2:1; raio de 41% da largura (82% da altura).
+  /* ---------- Hub de conversa: arco discreto acima de quem fala ---------- */
+  // Arco superior: centro em (50%, 96%) da caixa 2:1 e raio de 41% da largura (82% da altura).
+  // Cada ação ganha um ícone do game-icons.net escolhido pelo sentido do rótulo.
+  const HUB_ICON = [
+    [/tesouro|treasury/i, 't_chest'], [/oficina|forja|workshop|forge/i, 'f_forge'],
+    [/entregar|hand in|deliver/i, 'q_done'], [/pedido|request|favor/i, 'm_requests'],
+    [/receita|cookbook/i, 'c_scroll'], [/encerrar|end conversation|agora não|not now/i, 'm_exit'],
+    [/conversar|talk|pergunta|question|ask/i, 'm_lang'],
+  ];
+  const hubIcon = label => (HUB_ICON.find(([re]) => re.test(label)) || [0, 'd_star'])[1];
+  let hubPaint = null;
+  const hubLabel = new MutationObserver(() => hubPaint && hubPaint());
   const showBefore = Dlg.showChoices;
   Dlg.showChoices = function (...args) {
     const out = showBefore.apply(this, args);
     if (dialogue.classList.contains('service-orbit')) {
-      const actions = [...$('dlgChoices').querySelectorAll(':scope > .orbit-action')], n = actions.length;
+      const box = $('dlgChoices'), actions = [...box.querySelectorAll(':scope > .orbit-action')], n = actions.length;
       actions.forEach((b, i) => {
-        const a = (n > 1 ? 152 - 124 * i / (n - 1) : 90) * Math.PI / 180;
+        const a = (n > 1 ? 200 + 140 * i / (n - 1) : 270) * Math.PI / 180;
         b.style.left = (50 + 41 * Math.cos(a)).toFixed(2) + '%';
-        b.style.top = (4 + 82 * Math.sin(a)).toFixed(2) + '%';
+        b.style.top = (96 + 82 * Math.sin(a)).toFixed(2) + '%';
+        b.innerHTML = arcanaSvg(hubIcon(b.getAttribute('aria-label') || ''));
       });
-      // o anel nunca sai pela base da tela: sobe o necessário
-      dialogue.style.setProperty('--hub-lift', '0px');
-      requestAnimationFrame(() => {
-        const view = [...document.querySelectorAll('#stage canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0], stage = (view || dialogue.offsetParent)?.getBoundingClientRect(), r = dialogue.getBoundingClientRect();
-        if (stage) dialogue.style.setProperty('--hub-lift', Math.max(0, Math.ceil(r.bottom - stage.bottom + 10)) + 'px');
-      });
+      // placa central: ação em foco (e o nome do pedido, se houver) e a pergunta de quem fala
+      let plate = box.querySelector(':scope > .hub-plate');
+      if (!plate) { plate = document.createElement('div'); plate.className = 'hub-plate'; plate.setAttribute('aria-hidden', 'true'); plate.innerHTML = '<b></b><small></small><i></i>'; box.appendChild(plate); }
+      plate.querySelector('i').textContent = this.full || '';
+      const paint = () => {
+        const [main, ...tail] = String(box.dataset.label || '').split(': ');
+        plate.querySelector('b').textContent = main; plate.querySelector('small').textContent = tail.join(': ');
+      };
+      paint();
+      hubLabel.disconnect(); hubLabel.observe(box, { attributes: true, attributeFilter: ['data-label'] }); hubPaint = paint;
       v119.hubs++;
     }
     return out;
   };
+
+  /* ---------- HUD: duas colunas nos cantos de cima, o lugar no centro ----------
+     Esquerda: vida, efeitos ativos logo abaixo, objetivo. Direita: moedas, Tesouro Real, modo assistido.
+     Cada peça fica abaixo da anterior medida de verdade, então nada se sobrepõe em nenhum tamanho de tela. */
+  const stage = $('stage');
+  const shown = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const hudVars = {};
+  function setVar(k, v) { if (hudVars[k] !== v) { hudVars[k] = v; stage.style.setProperty(k, v); } }
+  function layoutHud() {
+    const sr = stage.getBoundingClientRect();
+    if (!sr.height) return;
+    const gap = Math.max(6, Math.round(sr.height * .011));
+    const stack = (list, names) => {
+      let y = null;
+      list.forEach((el, i) => {
+        if (i && names[i - 1]) setVar(names[i - 1], y === null ? 'var(--hud-inset)' : Math.round(y + gap) + 'px');
+        if (shown(el)) { const r = el.getBoundingClientRect(); if (r.height) y = r.bottom - sr.top; }
+      });
+    };
+    const buffs = document.querySelector('#arcanaHud .palace-buffs');
+    const anyBuff = buffs && [...buffs.children].some(s => !s.hidden);
+    stack([document.querySelector('#arcanaHud .hearts'), anyBuff ? buffs : null, $('obj')], ['--hud-l2', '--hud-l3']);
+    stack([$('gold'), $('arcanaVault'), $('assistTag')], ['--hud-r2', '--hud-r3']);
+  }
+  let hudFrame = 0;
+  (function hudTick() { if (++hudFrame % 4 === 0) layoutHud(); requestAnimationFrame(hudTick); })();
+  // ícone do Tesouro Real: o baú do game-icons, igual ao do hub
+  const vaultIcon = document.querySelector('#arcanaVault .gi');
+  if (vaultIcon) vaultIcon.outerHTML = arcanaSvg('t_chest');
+
+  /* ---------- Menu de pausa em categorias ----------
+     Raiz curta (continuar, pedidos, três grupos de ajustes, voltar ao título). Mudar um ajuste mantém o grupo aberto. */
+  const PAUSE_GROUPS = [
+    { id: 'sound', icon: 'm_sound_on', name: ['Som e texto', 'Sound and text'], sub: ['Som, velocidade do texto e idioma', 'Sound, text speed and language'],
+      test: it => /^(Som|Sound): |^(Velocidade do texto|Text speed): |Idioma|Language/.test(it.label || '') },
+    { id: 'image', icon: 'x_candle', name: ['Imagem', 'Display'], sub: ['Brilho, filtro CRT e tremor de tela', 'Glow, CRT filter and screen shake'],
+      test: it => it.crt || it.post || /^(Tremor de tela|Screen shake): /.test(it.label || '') },
+    { id: 'access', icon: 'm_assist', name: ['Acessibilidade e controles', 'Accessibility and controls'], sub: ['Modo assistido e teclas', 'Assist mode and keys'],
+      test: it => /^(Modo assistido|Assist mode): |^(Controles|Controls)$/.test(it.label || '') },
+  ];
+  let reopen = null;
+  const showChain = Menu.show;
+  Menu.show = function (title, items, opt = {}) {
+    if (title !== TR('Pausa', 'Paused') || !Array.isArray(items) || items.grouped) return showChain.call(this, title, items, opt);
+    // deixa as camadas anteriores acrescentarem CRT e brilho antes de agrupar (mesmo quadro, nada é pintado)
+    showChain.call(this, title, items, opt);
+    const cats = PAUSE_GROUPS.map(g => ({ g, list: items.filter(g.test) })).filter(c => c.list.length);
+    const used = new Set(cats.flatMap(c => c.list));
+    const rest = items.filter(i => !used.has(i)), last = rest.pop();
+    const openCat = (c, sel = 0) => {
+      const sub = c.list.map(it => ({ ...it, act: () => { reopen = { id: c.g.id, sel: Menu.sel }; it.act(); } }));
+      sub.push({ label: TR('Voltar', 'Back'), icon: 'm_back', act: () => showRoot(c.g.id) });
+      sub.grouped = true;
+      const r = showChain.call(Menu, TR(...c.g.name), sub, { ...opt, sub: '' });
+      Menu.sel = Math.min(sel, sub.length - 1); Menu.mark();
+      return r;
+    };
+    const showRoot = focus => {
+      const root = [...rest, ...cats.map(c => ({ label: TR(...c.g.name), sub: TR(...c.g.sub), icon: c.g.icon, cat: c.g.id, act: () => openCat(c) }))];
+      // crt/post marcados: as camadas anteriores não reinserem esses ajustes na raiz
+      if (last) root.push({ ...last, crt: true, post: true });
+      root.grouped = true;
+      const r = showChain.call(Menu, title, root, opt);
+      const i = root.findIndex(x => x.cat === focus); if (i >= 0) { Menu.sel = i; Menu.mark(); }
+      return r;
+    };
+    const again = reopen; reopen = null;
+    const c = again && cats.find(x => x.g.id === again.id);
+    return c ? openCat(c, again.sel) : showRoot();
+  };
+  const closeChain = Menu.close;
+  Menu.close = function (...a) { const r = closeChain.apply(this, a); if (!Menu.active) reopen = null; return r; };
+  /* ---------- Ressonância: quadro pintado em resolução nativa, título dentro da área segura ----------
+     A arte tem 800×450, mas o canvas do jogo tem 400×225: ela perdia metade dos pixels. Aqui ela é
+     desenhada 1:1 numa camada própria (ampliada sem suavização) e o título vira texto de interface. */
+  const cine = document.createElement('div');
+  cine.id = 'ffCine'; cine.hidden = true;
+  cine.innerHTML = '<canvas width="800" height="450"></canvas><div class="ff-cine-cap"><b></b><i></i></div>';
+  stage.appendChild(cine);
+  const cctx = cine.querySelector('canvas').getContext('2d');
+  let cineSeen = 0;
+  const paintResonanceBase = paintResonance;
+  paintResonance = function (x, t, ring) {
+    paintResonanceBase.call(this, x, t, ring); // o canvas do jogo continua como reserva
+    const time = ring === 'tempo', count = G.rings.length > 1 ? 2 : 1, plate = Art.get(`resonance_${ring}_${count}`);
+    if (!plate) return;
+    const CW2 = 800, CH2 = 450, light = time ? '#a964ff' : '#ff842e';
+    cctx.imageSmoothingEnabled = false;
+    cctx.globalAlpha = 1; cctx.drawImage(plate, 0, 0, CW2, CH2);
+    const hubX = (count === 1 ? (time ? .676 : .67) : (time ? .736 : .72)) * CW2, hubY = (count === 1 ? .37 : .36) * CH2;
+    const gripX = (count === 1 ? .415 : .49) * CW2, gripY = (count === 1 ? .41 : .40) * CH2;
+    cctx.fillStyle = light;
+    for (let i = 0; i < 9; i++) {
+      const phase = (t / 68 + i / 9) % 1;
+      cctx.globalAlpha = .8 * Math.sin(Math.PI * phase);
+      cctx.fillRect(Math.round(lerp(gripX, hubX, phase)), Math.round(lerp(gripY, hubY, phase) + Math.sin(phase * 12 + t * .05) * 4), 3, 2);
+    }
+    const pulse = (t % 74) / 74;
+    cctx.strokeStyle = light; cctx.lineWidth = 1.4; cctx.globalAlpha = .46 * (1 - pulse);
+    cctx.beginPath(); cctx.arc(hubX, hubY, 6 + 24 * pulse, 0, Math.PI * 2); cctx.stroke();
+    // Partículas: poeira luminosa na cor do anel subindo devagar, faíscas douradas e um anel de centelhas na Roda.
+    const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < 70; i++) {
+      const speed = .18 + rnd(i, 1) * .45, life = CH2 + 40, y = CH2 + 20 - ((t * speed * 2 + rnd(i, 2) * life) % life);
+      const x0 = rnd(i, 3) * CW2 + Math.sin(t * .02 + i) * (6 + rnd(i, 4) * 10);
+      const size = rnd(i, 5) < .7 ? 2 : 3, gold = i % 4 === 0;
+      cctx.globalAlpha = (.35 + .55 * rnd(i, 6)) * (.6 + .4 * Math.sin(t * .09 + i * 1.7)) * Math.min(1, (CH2 - y) / 80 + .2);
+      cctx.fillStyle = gold ? '#f0d595' : (i % 3 ? light : '#fff1dc');
+      cctx.fillRect(Math.round(x0), Math.round(y), size, size);
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = t * (time ? .012 : .03) + i * Math.PI * 2 / 16, r = 46 + 6 * Math.sin(t * .05 + i);
+      cctx.globalAlpha = .45 + .45 * Math.sin(t * .12 + i * 2.1);
+      cctx.fillStyle = i % 2 ? light : '#fff1dc';
+      cctx.fillRect(Math.round(hubX + Math.cos(a) * r), Math.round(hubY + Math.sin(a) * r * .92), 2, 2);
+    }
+    for (let i = 0; i < 6; i++) { // centelhas que piscam em cruz perto do anel
+      const k = ((t + i * 23) % 60) / 60, gx = hubX + (rnd(i, 7) - .5) * 160, gy = hubY + (rnd(i, 8) - .5) * 120;
+      const g = Math.sin(Math.PI * k);
+      cctx.globalAlpha = g; cctx.fillStyle = '#fff6e2';
+      cctx.fillRect(Math.round(gx) - 1, Math.round(gy), 3, 1); cctx.fillRect(Math.round(gx), Math.round(gy) - 1, 1, 3);
+    }
+    cctx.globalAlpha = 1;
+    const shade = cctx.createLinearGradient(0, CH2 * .7, 0, CH2);
+    shade.addColorStop(0, 'rgba(16,9,23,0)'); shade.addColorStop(1, 'rgba(16,9,23,.82)');
+    cctx.globalAlpha = 1; cctx.fillStyle = shade; cctx.fillRect(0, CH2 * .7, CW2, CH2 * .3);
+    const cap = cine.querySelector('.ff-cine-cap');
+    cap.querySelector('b').textContent = time ? TR('Ressonância do Tempo', 'Resonance of Time') : TR('Ressonância da Percepção', 'Resonance of Perception');
+    cap.querySelector('i').textContent = time ? TR('A queda de uma pedra cabe entre duas batidas.', 'A falling stone hangs between two heartbeats.') : TR('Sob a pedra, um caminho ganha forma.', 'Beneath the stone, a path takes shape.');
+    cap.style.setProperty('--ring', light);
+    cap.classList.toggle('in', t >= 95);
+    cineSeen = performance.now();
+    if (cine.hidden) placeCine();
+    cine.hidden = false;
+  };
+  // a camada cobre exatamente a vista do jogo
+  function placeCine() {
+    const view = [...stage.querySelectorAll(':scope > canvas, canvas#game')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+    if (!view) return;
+    const sr = stage.getBoundingClientRect(), r = view.getBoundingClientRect();
+    Object.assign(cine.style, { left: r.left - sr.left + 'px', top: r.top - sr.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  }
+  addEventListener('resize', () => { if (!cine.hidden) placeCine(); });
+  (function cineTick() { if (!cine.hidden && performance.now() - cineSeen > 120) { cine.hidden = true; cine.querySelector('.ff-cine-cap').classList.remove('in'); } requestAnimationFrame(cineTick); })();
+  if (window.__ff) window.__ff.v119.resonance = ring => setPaint(ring ? (x => paintResonance(x, G.paintT, ring)) : null, !!ring); // gancho de teste
 }
+
+
 
 })();
