@@ -8717,9 +8717,9 @@ Talk.king=()=> (function*(){
   yield* tail148(0,introduceEhreinScales(scales));
  }
  if(!flag('consulted_'+who)){
-  yield* sayAt148(1,'king',who==='hag'?'A ponte de Gileád caiu. Procurai a velha bruxa nas Charnecas. Abro esse caminho, mas guardo a chave até ouvir seu conselho.':'A ponte de Gileád ainda resiste. Consultai Seyrín, a Oráculo, antes que eu vos entregue a chave. As Charnecas estão abertas.',who==='hag'?'The Gileád bridge has fallen. Seek the old hag in the Moors. I open that way, but keep the key until I hear her counsel.':'The Gileád bridge still stands. Consult Seyrín, the Oracle, before I give you the key. The Moors are open.');return;
+  yield* sayAt148(1,'king',who==='hag'?'A ponte de Gileád caiu. Procurai a velha bruxa nas Charnecas. Abro esse caminho, mas guardo a chave até ouvir seu conselho.':'A ponte de Gileád ainda resiste. Consultai a Oráculo de Gileád antes que eu vos entregue a chave. As Charnecas estão abertas.',who==='hag'?'The Gileád bridge has fallen. Seek the old hag in the Moors. I open that way, but keep the key until I hear her counsel.':'The Gileád bridge still stands. Consult the Oracle of Gileád before I give you the key. The Moors are open.');return;
  }
- yield* sayAt148(0,'idhri',who==='hag'?'A Bruxa aconselhou evacuar Éhrein pela ponte que ainda está de pé. Disse que nunca ouviu a chuva cair assim.':'Seyrín aconselhou que o povo permanecesse em Éhrein.',who==='hag'?'The Witch advised us to evacuate Éhrein over the bridge that still stands. She said she had never heard rain like this.':'Seyrín advised that the people remain in Éhrein.');
+ yield* sayAt148(0,'idhri',who==='hag'?'A Bruxa aconselhou evacuar Éhrein pela ponte que ainda está de pé. Disse que nunca ouviu a chuva cair assim.':'A Oráculo aconselhou que o povo permanecesse em Éhrein.',who==='hag'?'The Witch advised us to evacuate Éhrein over the bridge that still stands. She said she had never heard rain like this.':'The Oracle advised that the people remain in Éhrein.');
  yield* tail148(1,sayNews('king','conselho', 'Tendes a chave do Santuário. E eu, mais uma decisão a pesar. Falai comigo antes de partir, se tiverdes conselho para meu povo.','You have the Shrine key. And I have another decision to weigh. Speak to me before leaving if you have counsel for my people.'));
  setFlag('auth_ehrein');saveGame();
 }());
@@ -12390,7 +12390,7 @@ setT(LEVELS.em,42,10,54,10,T_ONEWAY);
         this.kingEngaged=engaged;
         Snd.music(engaged?'hollow_king':G.map.music);
       }
-      if(engaged&&!this.kingAnnounced){this.kingAnnounced=true;announceBoss(TR(...KING_PRESENTATION.name),KING_PRESENTATION.title);}
+      if(engaged&&!this.kingAnnounced){this.kingAnnounced=true;state().encountered=true;saveGame();announceBoss(TR(...KING_PRESENTATION.name),KING_PRESENTATION.title);}
       const x=this.x, before=this.hollowState, stride=this.kingStride;
       const result=update.call(this);
       if(this.onGround&&this.hollowState==='approach'&&this.stage!==2){
@@ -13678,7 +13678,7 @@ objectiveNow = function () {
     const who = requestedEhreinAdviser();
     if (!f('consulted_' + who)) return who === 'hag'
       ? TR('Procure a Velha Bruxa na clareira da Charneca.', 'Seek the Old Hag in the clearing on the Moor.')
-      : TR('Consulte Seyrín na Torre do Oráculo, acessível pela Corte de Gileád.', 'Consult Seyrín in the Oracle Tower, reached through the Court of Gileád.');
+      : TR('Consulte a Oráculo de Gileád em sua torre, acessível pela Corte de Gileád.', 'Consult the Oracle of Gileád in her tower, reached through the Court of Gileád.');
     return TR('Volte à corte de Éhrein e leve o conselho a Lúgham.', 'Return to the court of Éhrein and bring the counsel to Lúgham.');
   }
   if (G.map?.id === 'ec' && f('auth_ehrein') && !f('evacuation_decided') && !f('e_won'))
@@ -13839,8 +13839,7 @@ function arcanaShowEnding() {
   [...end.querySelectorAll('.endcard')].forEach((c, i) => setTimeout(() => c.classList.add('in'), 500 + i * 700));
   setTimeout(() => {
     if (!end.isConnected) return;
-    Menu.show('', [{ label: TR('Jogar novamente', 'Play again'), icon: 'm_new', act: leave(startNew) }, { label: TR('Voltar ao título', 'Back to title'), icon: 'm_back', act: leave(openTitle) }]);
-    document.getElementById('menu').classList.add('ending'); document.getElementById('menu').classList.remove('onTitle', 'centered');
+    ending151(end,leave);
   }, 500 + cards.length * 700);
 }
 showRoyalEpilogue = arcanaShowEnding;
@@ -19576,7 +19575,7 @@ function installV118() {
     attended: ['Atendida', 'Fulfilled'], discarded: ['Descartada', 'Discarded'], expired: ['Expirada', 'Expired'],
   };
   const letterByTitle = label => CHANCELLERY_LETTERS.find(l => label === TR(...l.title) || label.startsWith(TR(...l.title) + ' · '));
-  const seal = (l, size = 44) => `<img class="lt-seal wax-seal" src="ui/selo-${l.kingdom}.png" srcset="ui/selo-${l.kingdom}.png 60w, ui/selo-${l.kingdom}@2x.png 120w, ui/selo-${l.kingdom}@3x.png 180w" sizes="${size}px" alt="" width="60" height="60">`;
+  const seal = (l, size = 44) => l.kind==='invitation' ? (artPreview151 ? '<img class="lt-seal wax-seal" src="ff151/selo-nemet.png" width="60" height="60" alt="">' : '<span class="lt-seal wax-seal nemet-fallback-151">'+arcanaEmblem(ARCANA_REALM_ICON.nemet)+'</span>') : `<img class="lt-seal wax-seal" src="ui/selo-${l.kingdom}.png" srcset="ui/selo-${l.kingdom}.png 60w, ui/selo-${l.kingdom}@2x.png 120w, ui/selo-${l.kingdom}@3x.png 180w" sizes="${size}px" alt="" width="60" height="60">`;
   function styleChancery(data) {
     const menu = $('menu'), box = $('menuItems');
     menu.classList.add('chancery');
@@ -21578,7 +21577,7 @@ function escChoice148() {
         if (this.state === 'beaten' || this.state === 'net') { this.vy = Math.min(4, this.vy + .2); moveY(this, this.vy); return; }
         const p = pl();
         if (!flag('goldenNuvelhoSeen') && p && Math.abs(p.x - this.x) < 170 && Math.abs(p.y - this.y) < 60 && !G.lock) {
-          setFlag('goldenNuvelhoSeen');
+          setFlag('goldenNuvelhoSeen');saveGame();
           run(say('idhri', 'Ali está o Nuvelho de Ouro, no meio do algodão-nuvem dos armazéns. Se flechas não o ferem, a flecha de Tempo pode ao menos segurá-lo no chão.',
             'There is the Golden Nuvelho, in the middle of the warehouse cloud-cotton. If arrows can’t hurt it, a Time arrow can at least hold it on the ground.'));
         }
@@ -21977,7 +21976,7 @@ function escChoice148() {
     [/Suba ao Mirante|Climb to the Lookout/, ['@mirante']],
     [/Lúgham/, ['king']],
     [/Bruxa|Witch/, ['hag']],
-    [/Seyrín/, ['oracle']],
+    [/Oráculo de Gileád (?:em|na)|Oracle of Gileád in/, ['oracle']],
     [/Pódhraic/, ['podhraic']],
     [/rainha de Gileád|Queen of Gileád/, ['queen']],
     [/Conselho de Iomadh|Iomadh Council/, ['governor']],
@@ -22426,7 +22425,7 @@ const beans150 = (() => {
   const fallback = { x: fallSite.tx * TS + 8, y: fallSite.ty * TS };
   const props = [
     ['sack','saco_2x.png',28,32], ['growth','feijoeiro_2x.png',180,96],
-    ['vine','feijoeiro-alto_2x.png',204,640], ['crown','feijoeiro-nuvem_2x.png',100,108],
+    ['vine','feijoeiro-alto_2x.png',204,640], ['crown','../ff151/feijoeiro-nuvem_2x.png',364,400],
     ['harp','harpa_2x.png',32,44],
     ['goose','ganso_2x.png',224,48], ['gooseIdle','ganso-repouso_2x.png',112,48],
 
@@ -22575,23 +22574,30 @@ const beans150 = (() => {
   };
 
   const cloud = mk(cloudName,25,16,{theme:'ehrein',music:'ehrein_wild',outdoor:true,combat:false});
-  cloud.spawns.base=[9,11];
-  setT(cloud,8,11,15,11,T_ONEWAY);
-  deco(cloud,'cloudplat',8,11);
+  const platformWidth=8*TS;
+  const platformLeft=(W-platformWidth)/2;
+  const platformColumn=platformLeft/TS;
+  const platformRow=11;
+  cloud.spawns.base=[platformColumn+1,platformRow];
+  deco(cloud,'cloudplat',platformColumn,platformRow);
+  ENT.beanCloudFloor151 = e => Object.assign(e,{
+    solid(){return {x:platformLeft,y:this.y,w:platformWidth,h:1,oneway:true};},
+  });
+  ent(cloud,'beanCloudFloor151',platformColumn,platformRow);
   ZONES[cloudName]=['Nuvem sobre Éhrein','Cloud above Éhrein'];
-  ent(cloud,'beanReturn150',8.5,11);
-  ent(cloud,'beanHarp150',11.75,11);
-  ent(cloud,'beanGoose150',14.25,11);
+  ent(cloud,'beanReturn150',8.5,platformRow);
+  ent(cloud,'beanHarp150',platformColumn+3.75,platformRow);
+  ent(cloud,'beanGoose150',platformColumn+6.25,platformRow);
   // Coordenadas dos nichos, medidas sobre a captura da v149.
   ent(LEVELS.vault,'beanHarp150',(243-8)/TS,LEVELS.vault.spawns.door[1],{vault:true,bottom:147});
   ent(LEVELS.vault,'beanGoose150',(151-8)/TS,LEVELS.vault.spawns.door[1],{vault:true,bottom:147});
 
   ENT.beanReturn150 = e => Object.assign(e,{
     layer:0,
-    update(){nearestReadable(this,16);},
+    update(){nearestReadable(this,20);},
     label(){return TR('Descer pelo feijoeiro','Climb down the beanstalk');},
     interact(){
-      if (G.lock || !near(this,16)) return;
+      if (G.lock || !near(this,20)) return;
       run((function*(){
         Snd.fx('door');
         yield fadeTo(1,18);
@@ -22603,7 +22609,7 @@ const beans150 = (() => {
       })());
     },
     draw(ctx){
-      paintCell(ctx,'crown',this.x-14,this.y+15);
+      paintCell(ctx,'crown',this.x-32,this.y+121);
     },
   });
 
@@ -22832,6 +22838,128 @@ const beans150 = (() => {
       return (who===id&&Art.get('bobo150_portrait'))||previous(who,...rest);
     };
     if(window.__ff)Object.assign(window.__ff,{portrait,npcSprite});
+  };
+}
+
+const artPreview151=true;
+// Estatísticas do ato e correspondência de Nemet.
+function endingStats151() {
+  const chestIds = new Set(Object.values(LEVELS).flatMap(map =>
+    map.ents.filter(entity=>entity.type==='stash'&&entity.id).map(entity=>entity.id)));
+  const recipes = Object.keys(PALACE_RECIPES).filter(id=>id!=='cloud');
+  const home = G.flags.palaceHome;
+  const questIds = Object.keys(QUESTS);
+  const defeated = !!(G.flags.hollow_king_defeated||G.flags.hollow_king?.result);
+  const encountered = G.flags.hollow_king?.encountered;
+  const golden = G.flags.goldenNuvelho;
+  const nuvelhoResult = golden==='palace' ? TR('Resgatado','Rescued')
+    : golden==='executed' ? TR('Executado','Executed')
+    : G.flags.goldenNuvelhoSeen ? TR('Encontrado','Encountered')
+    : TR('Não encontrado','Not encountered');
+  const count = (items,predicate) => [...items].filter(predicate).length+' / '+items.size;
+  return [
+    ['quest_hunt',TR('Rei Oco','Hollow King'),defeated ? TR('Encontrado e derrotado','Encountered and defeated')
+      : encountered ? TR('Encontrado','Encountered') : TR('Sem encontro registrado','No encounter recorded')],
+    ['x_star',TR('Ganso dos ovos de ouro','Golden-egg goose'),G.flags.beanStory?.inVault ? TR('Resgatado','Rescued')
+      : G.flags.beanStory?.metGoose ? TR('Deixado na nuvem','Left in the cloud') : TR('Não resgatado','Not rescued')],
+    ['quest_hunt',TR('Nuvelho de Ouro','Golden Nuvelho'),nuvelhoResult],
+    ['t_chest',TR('Baús encontrados','Treasure chests found'),count(chestIds,id=>!!G.flags[id])],
+    ['quest_news',TR('Receitas descobertas','Recipes discovered'),count(new Set(recipes),id=>!!(home?.found?.[id]||home?.learned?.[id]))],
+    ['quest_hunt',TR('Pedidos concluídos','Requests completed'),count(new Set(questIds),id=>
+      G.quests[id]?.state==='done'||(id==='golden_nuvelho_hunt'&&!!golden)||(id==='hollow_king_hunt'&&defeated&&G.quests[id]?.state!=='declined'))],
+  ];
+}
+function ending151(end,leave) {
+  const choices=[...end.children];
+  const stats=document.createElement('section');
+  stats.className='end-stats-151';
+  stats.id='end-stats-151';
+  stats.innerHTML='<header><h2>'+TR('Estatísticas da partida','Run statistics')+'</h2></header>'+
+    '<dl>'+endingStats151().map(([icon,label,value])=>
+      '<div>'+arcanaEmblem(icon)+'<dt>'+arcanaEsc(label)+'</dt><dd>'+arcanaEsc(value)+'</dd></div>').join('')+'</dl>';
+  end.append(stats);
+  function page(showStats) {
+    for(const item of choices)item.hidden=showStats;
+    stats.hidden=!showStats;
+    end.classList.toggle('stats-open-151',showStats);
+    Menu.show('',[
+      {label:showStats?TR('Ver escolhas','View choices'):TR('Ver estatísticas','View statistics'),icon:'x_compass',act:()=>page(!showStats)},
+      {label:TR('Jogar novamente','Play again'),icon:'m_new',act:leave(startNew)},
+      {label:TR('Voltar ao título','Back to title'),icon:'m_back',act:leave(openTitle)},
+    ]);
+    const menu=$('menu');
+    menu.classList.add('ending','end-actions-151');
+    menu.classList.remove('onTitle','centered');
+  }
+  page(false);
+}
+
+{
+  const invitation={
+    id:'nemet_coronation',kingdom:'nemet',requires:'podhraic_returned',kind:'invitation',
+    title:["Coroação de Be'Nadhyr","The Coronation of Be'Nadhyr"],
+    sender:['Corte Real de Nemet','Royal Court of Nemet'],
+    text:[
+      "À Sua Majestade Idhrí, rei de Myriadd. A Corte Real de Nemet tem a honra de convidá-lo à coroação de Be'Nadhyr. Pedimos que faça chegar sua resposta por meio da Chancelaria.",
+      "To His Majesty Idhrí, King of Myriadd. The Royal Court of Nemet has the honour of inviting you to the coronation of Be'Nadhyr. We ask that you send your reply through the Chancellery.",
+    ],
+  };
+  const echoIndex=CHANCELLERY_LETTERS.findIndex(letter=>letter.id==='echo_record');
+  if(echoIndex<0)throw Error('A carta dos Ecos não está na base.');
+  CHANCELLERY_LETTERS.splice(echoIndex,1,invitation);
+  const approval={accept:5,decline:-3};
+
+  function invitationPage() {
+    const state=chanceryData().letters[invitation.id];
+    const brand=artPreview151?'<img class="nemet-seal-151" src="ff151/selo-nemet.png" width="76" height="76" alt="">'
+      : arcanaEmblem(ARCANA_REALM_ICON.nemet);
+    const status=state==='attended'?TR('Convite aceito','Invitation accepted')
+      : state==='discarded'?TR('Convite recusado','Invitation declined')
+      : TR('Aceitar +5 · Recusar −3 de aprovação em Nemet','Accept +5 · Decline −3 approval in Nemet');
+    return '<article class="nemet-invitation-151'+(artPreview151?' illustrated-151':'')+'">'+brand+
+      '<header><div>'+arcanaEsc(TR(...invitation.sender))+'</div><h3>'+arcanaEsc(TR(...invitation.title))+'</h3></header>'+
+      '<p>'+arcanaEsc(TR(...invitation.text))+'</p><footer>'+arcanaEsc(status)+'</footer></article>';
+  }
+
+  const oldLetter=chancelleryLetter;
+  chancelleryLetter=function*(letter,data) {
+    if(letter!==invitation)return yield* oldLetter(letter,data);
+    const state=data.letters[letter.id];
+    const answered=state==='attended'||state==='discarded';
+    let answer=-1;
+    const options=answered?[['Voltar','Go back']]:[
+      ['Aceitar o convite','Accept the invitation'],
+      ['Recusar o convite','Decline the invitation'],
+      ['Responder depois','Reply later'],
+    ];
+    if(!answered&&state!=='read'){
+      data.letters[letter.id]='read';
+      saveGame();
+    }
+    Menu.show(TR(...letter.title),options.map(([pt,en],index)=>({
+      label:TR(pt,en),act(){answer=index;Menu.close();},
+    })),{sub:'',arcanaPanel:invitationPage()});
+    $('menu').classList.add('letterView','nemet-letter-151');
+    yield ()=>!Menu.active;
+    $('menu').classList.remove('letterView','nemet-letter-151');
+    if(answered||answer<0||answer>1)return;
+    const accepted=answer===0;
+    data.letters[letter.id]=accepted?'attended':'discarded';
+    approvalChange('nemet',accepted?approval.accept:approval.decline,accepted
+      ? ['Convite da coroação aceito','Coronation invitation accepted']
+      : ['Convite da coroação recusado','Coronation invitation declined']);
+  };
+
+  courtTopics.queen.push([
+    ['De onde vêm os Ecos?','Where do the Echoes come from?'],
+    ['Dizem que os Ecos são reis do passado, de quando ainda eram homens que reinavam em Gileád.',
+      'They say the Echoes are kings of old, from the days when men still ruled Gileád.'],
+  ]);
+  Talk.gileadCourtier=function*(){
+    yield* sayAt148(0,'gileadCourtier','Na corte de Niobhán, uma testemunha fala antes de uma carta receber o selo. O que ouvimos hoje há de ficar nos Arquivos amanhã.',
+      'In Niobhán’s court, a witness speaks before the letter is sealed. What we hear today will sit in the Archives tomorrow.');
+    yield* sayAt148(1,'gileadCourtier','A Oráculo de Gileád tem cabelos brancos. Dizem que ela é uma elfa, mas eu nunca cheguei a ver as orelhas.',
+      'The Oracle of Gileád has white hair. They say she is an elf, but I’ve never actually seen her ears.');
   };
 }
 
