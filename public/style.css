@@ -20,10 +20,14 @@ body {
 main { text-align: center; }
 
 h1 {
-  margin: 0 0 clamp(1.7rem, 6vmin, 2.75rem);
-  color: #fae9cb;
-  font: 700 clamp(2.5rem, 9vw, 5.25rem)/.98 Georgia, serif;
-  letter-spacing: -.04em;
+  margin: 0 0 clamp(1.2rem, 4vmin, 2rem);
+}
+
+h1 img {
+  display: block;
+  width: min(100%, 34rem);
+  height: auto;
+  margin-inline: auto;
 }
 
 .demo-actions {
