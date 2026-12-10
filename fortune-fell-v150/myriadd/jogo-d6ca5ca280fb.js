@@ -22426,8 +22426,10 @@ const beans150 = (() => {
   const fallback = { x: fallSite.tx * TS + 8, y: fallSite.ty * TS };
   const props = [
     ['sack','saco_2x.png',28,32], ['growth','feijoeiro_2x.png',180,96],
-    ['vine','feijoeiro-alto_2x.png',204,640], ['harp','harpa_2x.png',32,44],
-    ['goose','ganso_2x.png',224,48], ['egg','ovo_2x.png',14,18],
+    ['vine','feijoeiro-alto_2x.png',204,640], ['crown','feijoeiro-nuvem_2x.png',100,108],
+    ['harp','harpa_2x.png',32,44],
+    ['goose','ganso_2x.png',224,48], ['gooseIdle','ganso-repouso_2x.png',112,48],
+
     ['memory','memoria-harpa-cena.webp',1600,900],
   ];
   for (const [id,file,width,height] of props) {
@@ -22541,17 +22543,27 @@ const beans150 = (() => {
       if (!settled(q)) return;
       if (q.stage==='planted' || (this.growth && this.growth<29)) {
         paintCell(ctx,'growth',q.x,q.y,this.growth>=13 ? 1 : 0,3);
-        return;
       }
-      const reveal = this.growth ? Math.round(320 * (this.growth-18)/(growthTicks-18)) : 320;
+    },
+    drawVine(ctx) {
+      const q=G.flags.beanStory;
+      if (q?.stage!=='grown' || (this.growth && this.growth<29)) return;
+      const reveal=this.growth ? Math.round(320*(this.growth-18)/(growthTicks-18)) : 320;
+      // Entra na camada de terra para que a borda da grama esconda as pontas das raízes.
+      const rootBottom=q.y+7;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0,Math.round(q.y-G.cam.y-reveal),W,reveal);
+      ctx.rect(0,Math.round(rootBottom-G.cam.y-reveal),W,reveal);
       ctx.clip();
-      paintCell(ctx,'vine',q.x,q.y);
+      paintCell(ctx,'vine',q.x,rootBottom);
       ctx.restore();
     },
   });
+  const drawClearingBehind=clearing.drawBehindTerrain;
+  clearing.drawBehindTerrain=function(ctx,cam) {
+    drawClearingBehind?.call(this,ctx,cam);
+    G.ents.find(e=>e.type==='beanSite150')?.drawVine(ctx);
+  };
 
   const hagTalk = Talk.hag;
   Talk.hag = function* (...args) {
@@ -22591,13 +22603,7 @@ const beans150 = (() => {
       })());
     },
     draw(ctx){
-      const img=Art.get('beans150_vine');
-      if(!img) return;
-      ctx.save(); ctx.imageSmoothingEnabled=false;
-      const center=Math.round(this.x-G.cam.x);
-      const floor=Math.round(this.y-G.cam.y);
-      ctx.drawImage(img,60,0,84,92,center-21,floor-15,42,46);
-      ctx.restore();
+      paintCell(ctx,'crown',this.x-14,this.y+15);
     },
   });
 
@@ -22726,14 +22732,14 @@ const beans150 = (() => {
     draw(ctx){
       const q=state();
       if(!this.visible(q)) return;
-      const frame=this.eggAnimation ? Math.min(3,1+Math.floor(this.eggAnimation/17))
-        : this.vault&&q.eggTaken ? 3 : 0;
       const bottom=this.bottom??this.y;
-      paintCell(ctx,'goose',this.x,bottom,frame,4);
-      if(this.eggAnimation>=18&&this.eggAnimation<50) {
-        const lift=Math.round(Math.sin((this.eggAnimation-18)/32*Math.PI)*8);
-        paintCell(ctx,'egg',this.x-8,bottom-3-lift);
+      if (!this.eggAnimation) {
+        const idle=G.tick%240;
+        paintCell(ctx,'gooseIdle',this.x,bottom,idle>=172&&idle<188?1:0,2);
+        return;
       }
+      const pose=Math.min(3,Math.floor(this.eggAnimation/16));
+      paintCell(ctx,'goose',this.x,bottom,pose,4);
     },
   });
 

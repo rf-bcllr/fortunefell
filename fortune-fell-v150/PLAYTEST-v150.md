@@ -22,3 +22,5 @@ O argumento opcional `--feijoes` monta o primeiro lote isolado. O áudio incluí
 ## Verificação
 
 Os scripts qa/testar-feijoes.py e qa/testar-bobo.py usam Playwright com Chromium em localhost:3850. A luta é encerrada pelo caminho real de derrota do chefe após posicionar o jogador via ganchos de QA. A suíte percorre da queda ao cofre, testa recargas e confirma que a melodia começa por proximidade. O bobo é abordado com o comando normal de interação e testado em português e inglês. A verificação desta entrega cobre as duas adições.
+
+A revisão visual da v150 usa o ganso aprovado no ninho, com dois quadros de repouso. O feijoeiro da clareira entra por trás da camada de terra, e o topo da nuvem usa uma arte inteira com base assentada junto à plataforma.

@@ -93,6 +93,13 @@ AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer?.duration
     near('beanSite150');use('beanSite150')
     w("__ff.G.map.id==='bean_cloud' && !__ff.G.lock")
     assert ev("()=>__ff.G.theme.rain && __ff.G.map.outdoor")
+    assert ev("""()=>{const f=__ff,g=f.G,goose=g.ents.find(e=>e.type==='beanGoose150');
+        const idle=[];
+        const ctx={save(){},restore(){},drawImage(img,sourceX){if(img===f.Art.get('beans150_gooseIdle')) idle.push(sourceX)}};
+        const tick=g.tick;
+        try {for(const phase of [0,179]){g.tick=phase;goose.draw(ctx);}} finally {g.tick=tick;}
+        return idle.length===2 && idle[0]===0 && idle[1]===56;}""")
+    p.wait_for_timeout(2000)
     p.screenshot(path=str(REF/'nuvem-em-jogo.jpg'),quality=89)
     near('beanHarp150',-16)
     w("__ff.G.paint && __ff.G.fade===0")
