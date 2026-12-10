@@ -18984,10 +18984,11 @@ function installV118() {
   function positionSpeech() {
     if (!Dlg.active || !dialogue.classList.contains('speech')) return;
     const s = VIEW.s, width = W * s, height = H * s;
-    const sx = speaker && (speaker.x + headOffset.x - Math.round(G.cam.x) - VIEW.x) * s;
-    const feet = speaker && (speaker.y - Math.round(G.cam.y) - VIEW.y) * s;
-    const head = feet - headOffset.y * s;
-    const visible = speaker && sx > 0 && sx < width && feet > 0 && head < height - margin;
+    const anchor = Dlg.speechPresentation?.anchor;
+    const sx = anchor ? anchor.x * width : speaker && (speaker.x + headOffset.x - Math.round(G.cam.x) - VIEW.x) * s;
+    const feet = anchor ? anchor.feet * height : speaker && (speaker.y - Math.round(G.cam.y) - VIEW.y) * s;
+    const head = anchor ? anchor.y * height : feet - headOffset.y * s;
+    const visible = Boolean(anchor || speaker) && sx > 0 && sx < width && feet > 0 && head < height - margin;
     if (dialogue.classList.contains('service-orbit')) {
       const left=Math.round(clamp((visible?sx:width/2)-speechW/2,8,width-speechW-8));
       const oh=dialogue.offsetHeight||speechH;const top=Math.round(clamp(visible?head-oh-2:height/2-oh/2,8,height-oh-8));
@@ -19055,7 +19056,7 @@ function installV118() {
     frame = 0;
     if (!Dlg.active || !dialogue.classList.contains('speech')) return;
     positionSpeech();
-    if (speaker) frame = requestAnimationFrame(trackSpeech);
+    if (speaker || Dlg.speechPresentation?.anchor) frame = requestAnimationFrame(trackSpeech);
   }
 
   const tarotIllustration = new Image();
@@ -19141,15 +19142,18 @@ function installV118() {
   })) for (const id of people.split(' ')) speakerRealms[id] = realm;
 
   const openBeforePacing = Dlg.open;
-  Dlg.open = function (who, text, tone = 'normal') {
+  Dlg.open = function (who, text, tone = 'normal', presentation = null) {
+    this.speechPresentation = presentation;
+    dialogue.classList.toggle('speech-on-art', Boolean(presentation?.anchor));
     this._acc = 0;
     this._wait = 0;
     this._readyAt = 0;
     dialogue.classList.remove('service-orbit');
     dialogue.dataset.realm = speakerRealms[who] || FA_themeKingdom(G.map?.theme);
     const wait = openBeforePacing.call(this, who, text, tone === 'normal' ? undefined : tone);
-    const cinematic = !!G.paint;
-    const useSpeech = !!who && (cinematic || G.state === 'play');
+    const anchored = Boolean(presentation?.anchor);
+    const cinematic = !!G.paint && !anchored;
+    const useSpeech = !!who && (anchored || cinematic || G.state === 'play');
     dialogue.classList.toggle('speech-cinematic', cinematic && useSpeech);
     if(useSpeech){
       const realm=dialogue.dataset.realm;
@@ -19188,7 +19192,7 @@ function installV118() {
       return wait;
     }
 
-    speaker = cinematic ? null : findSpeaker(who);
+    speaker = cinematic || anchored ? null : findSpeaker(who);
     headOffset = headOf(speaker);
     dialogue.dataset.tone = tone;
     spoken.textContent = '';
@@ -19199,7 +19203,7 @@ function installV118() {
     lastPosition = '';
     positionSpeech();
     if (!wasSpeech || previous !== speaker || tone !== 'normal') dialogue.classList.add('speech-entering');
-    if (speaker) frame = requestAnimationFrame(trackSpeech);
+    if (speaker || anchored) frame = requestAnimationFrame(trackSpeech);
     return wait;
   };
 
@@ -19207,7 +19211,11 @@ function installV118() {
   Dlg.close = function () {
     cancelAnimationFrame(frame);
     frame = 0;
+    const onClose = this.speechPresentation?.onClose;
     closeBeforeSpeech.call(this);
+    this.speechPresentation = null;
+    dialogue.classList.remove('speech-on-art');
+    onClose?.();
   };
 
   $('dlgChoices').addEventListener('wheel', event => {
@@ -20011,7 +20019,7 @@ function installV119() {
   function drawCard(who) {
     if(!who)return;
     const canvas=$('dlgP');
-    const image=who==='idhri'?heroPortrait(G.rings):portrait(who,G.rings);
+    const image=Dlg.speechPresentation?.portrait ?? (who==='idhri'?heroPortrait(G.rings):portrait(who,G.rings));
     if(!image?.width)return;
     if(canvas.width!==CW*SS||canvas.height!==CH*SS){canvas.width=CW*SS;canvas.height=CH*SS;}
     canvas.style.aspectRatio=`${CW} / ${CH}`;
@@ -22882,9 +22890,11 @@ function ending151(end,leave) {
     for(const item of choices)item.hidden=showStats;
     stats.hidden=!showStats;
     end.classList.toggle('stats-open-151',showStats);
+    const choicesAction = {label:TR('Ver escolhas','View choices'),icon:'x_compass',act:()=>page(false)};
+    const statsAction = {label:TR('Ver estatísticas','View statistics'),icon:'x_compass',act:()=>page(true)};
+    const vaultAction = {label:TR('Ver epílogo','View epilogue'),icon:'x_star',act:()=>vaultEpilogue152(end,leave,()=>page(true))};
     Menu.show('',[
-      {label:showStats?TR('Ver escolhas','View choices'):TR('Ver estatísticas','View statistics'),icon:'x_compass',act:()=>page(!showStats)},
-      {label:TR('Jogar novamente','Play again'),icon:'m_new',act:leave(startNew)},
+      ...(showStats ? [vaultAction,choicesAction] : [statsAction,{label:TR('Jogar novamente','Play again'),icon:'m_new',act:leave(startNew)}]),
       {label:TR('Voltar ao título','Back to title'),icon:'m_back',act:leave(openTitle)},
     ]);
     const menu=$('menu');
@@ -22961,6 +22971,85 @@ function ending151(end,leave) {
     yield* sayAt148(1,'gileadCourtier','A Oráculo de Gileád tem cabelos brancos. Dizem que ela é uma elfa, mas eu nunca cheguei a ver as orelhas.',
       'The Oracle of Gileád has white hair. They say she is an elf, but I’ve never actually seen her ears.');
   };
+}
+
+let vaultEpilogueOpening152 = false;
+
+async function vaultEpilogue152(end, leave, returnToStats) {
+  if (vaultEpilogueOpening152 || $('vault-epilogue-152')) return;
+  vaultEpilogueOpening152 = true;
+  const hair = artHairState(G.rings.slice(0, 2));
+  const orangeStreak = hair === 'idhri_ov' || (!hair && G.route.first === 'iomadh');
+  const files = [[orangeStreak ? 'cofre-ov.webp' : 'cofre-vo.webp', 'vault-plate-152']];
+  if (G.flags.goldenNuvelho === 'palace') files.push(['nuvelho.webp', 'vault-nuvelho-152']);
+  if (G.flags.beanStory?.inVault) files.push(['ganso-e-harpa.webp', 'vault-goose-152']);
+
+  const scene = document.createElement('section');
+  scene.id = 'vault-epilogue-152';
+  scene.setAttribute('aria-label', TR('Epílogo no Cofre Real de Myriadd', 'Epilogue in the Royal Vault of Myriadd'));
+  for (const [file, style] of files) {
+    const img = document.createElement('img');
+    img.src = 'ff152/' + file;
+    img.className = style;
+    img.alt = '';
+    scene.appendChild(img);
+  }
+  const portrait = new Image();
+  portrait.src = 'ff152/irlyn-rainha.webp';
+  portrait.alt = '';
+  try {
+    await Promise.all([...scene.children, portrait].map(image => image.decode()));
+  } catch (error) {
+    console.warn('Não foi possível abrir a cena do cofre.', error);
+    vaultEpilogueOpening152 = false;
+    caption(TR('Cena do cofre indisponível', 'Vault scene unavailable'), 180);
+    return;
+  }
+  vaultEpilogueOpening152 = false;
+  if (!end.isConnected || G.state !== 'end' || !end.classList.contains('stats-open-151')) return;
+
+  const previousSong = Snd.want ?? Snd.song;
+  Menu.close();
+  end.hidden = true;
+  $('stage').appendChild(scene);
+  Snd.music(null);
+  const music = new Audio('ff150/harpa.mp3');
+  music.volume = .54;
+  music.preload = 'auto';
+  if (G.opts.sound) music.play().catch(() => {});
+
+  const lineAt = setTimeout(() => {
+    if (!scene.isConnected) return;
+    Dlg.open('inys', TR('Sinto sua falta, meu irmão.', 'I miss you, brother.'), 'normal', {
+      portrait,
+      anchor: { x: .257, y: .345, feet: .93 },
+      onClose: showActions,
+    });
+  }, 3100);
+
+  function showActions() {
+    if (!scene.isConnected || G.state !== 'end') return;
+    Menu.show('', [
+      {label: TR('Voltar às estatísticas','Back to statistics'), icon: 'x_compass', act: close(returnToStats, true)},
+      {label: TR('Jogar novamente','Play again'), icon: 'm_new', act: close(leave(startNew))},
+      {label: TR('Voltar ao título','Back to title'), icon: 'm_back', act: close(leave(openTitle))},
+    ]);
+    const menu = $('menu');
+    menu.classList.add('ending', 'end-actions-151');
+    menu.classList.remove('onTitle', 'centered');
+  }
+
+  function close(action, restoreSong=false) {
+    return () => {
+      clearTimeout(lineAt);
+      scene.remove();
+      if (Dlg.speechPresentation?.portrait === portrait) Dlg.close();
+      music.pause();
+      end.hidden = false;
+      if (restoreSong) Snd.music(previousSong);
+      action();
+    };
+  }
 }
 
 })();
