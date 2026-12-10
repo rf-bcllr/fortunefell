@@ -138,5 +138,15 @@
     "branch": "codex-a/ff-014-sprites-palacio",
     "evidence": "f449188. Chromium: cinco cenas e duas viradas no chão. Capturas em entregas/ff-014.",
     "note": "Conferir os sprites e as poses no jardim e nos quartos."
+  },
+  {
+    "id": "FF-015",
+    "title": "Publicar a v152 como demo principal",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-015-demo-v152",
+    "evidence": null,
+    "note": "Importar a build validada da tag v152, atualizar o portal e conferir o deploy no GitHub Pages."
   }
 ]
