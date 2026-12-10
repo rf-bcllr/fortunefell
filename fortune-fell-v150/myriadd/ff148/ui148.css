@@ -1,0 +1,148 @@
+/* v148 · Cabeçalho da fala: faixa escura translúcida que se apoia na borda do balão,
+   com o brasão do reino num losango preso à ponta esquerda. A faixa some para a direita,
+   sem cantos arredondados nem moldura própria: quem dá a cor é o losango e os filetes. */
+#stage.arcana #dlg.speech .speech-heading {
+  --rib-h: clamp(24px, calc(var(--u, 2px) * 12.5), 40px);
+  --gem: calc(var(--rib-h) * 1.16);
+  position: relative;
+  z-index: 2;
+  min-height: var(--rib-h);
+  /* O losango é um quadrado girado 45°: metade da diagonal = lado × .71. */
+  margin: 0 0 calc(var(--u, 2px) * -2.2) calc(var(--gem) * .71 + var(--u, 2px) * 2);
+  padding: 0 calc(var(--u, 2px) * 18) 0 calc(var(--gem) * .71 + var(--u, 2px) * 5);
+  column-gap: calc(var(--u, 2px) * 3.2);
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, var(--binding) 0 58%, transparent) top / 100% 1px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--binding) 55%, transparent) 0 58%, transparent) bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, #120c17f2 0, color-mix(in srgb, var(--livery) 22%, #120c17) 46%, #120c17d9 74%, #120c1700 100%);
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px #0a060d66);
+}
+#stage.arcana #dlg.speech .speech-heading + .speech-paper { margin-top: 0; }
+#stage.arcana #dlg.speech .speech-heading .speech-sigil {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--gem);
+  height: var(--gem);
+  margin: 0;
+  translate: -50% -50%;
+  rotate: 45deg;
+  border: 1px solid var(--binding);
+  border-radius: 2px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--livery) 82%, #fff3d6) 0, var(--livery) 34%, color-mix(in srgb, var(--livery) 55%, #120c17) 100%);
+  color: #fff3d6;
+  box-shadow: 0 0 0 2px #120c17, 0 0 0 3px color-mix(in srgb, var(--binding) 60%, transparent), inset 0 0 0 1px #ffffff1f;
+}
+#stage.arcana #dlg.speech .speech-heading .speech-sigil .gi {
+  width: 58%;
+  height: 58%;
+  rotate: -45deg;
+  filter: drop-shadow(0 1px 0 #120c1799);
+}
+#stage.arcana #dlg.speech .speech-heading #dlgName {
+  font: 700 clamp(15px, calc(var(--u, 2px) * 7.6), 26px)/1.1 'Alegreya', serif;
+  letter-spacing: .015em;
+  color: #fff2d8;
+  text-shadow: 0 1px 0 #0b0710;
+}
+#stage.arcana #dlg.speech .speech-heading .speech-allegiance {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u, 2px) * 2.6);
+  padding: 1px 0 0;
+  border: 0;
+  font: 500 clamp(10px, calc(var(--u, 2px) * 5), 16px)/1 'Alegreya SC', serif;
+  letter-spacing: .08em;
+  color: color-mix(in srgb, var(--binding) 88%, #fff2d8);
+}
+#stage.arcana #dlg.speech .speech-heading .speech-allegiance::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  rotate: 45deg;
+  background: color-mix(in srgb, var(--binding) 70%, transparent);
+}
+#stage.arcana #dlg.speech .speech-heading .speech-allegiance[hidden] { display: none; }
+
+/* Carta de pergaminho sem selo (a carta que Pódhraic deixa cair). */
+#stage.arcana #menu.letterView .letter-unsealed header { padding-top: .2em; }
+
+/* v148 · Indicador no balão. Há mais fala: um losango pequeno na cor do brasão (a mesma forma
+   do emblema do cabeçalho), que desce e sobe devagar. Fim da cadeia: um X que entra
+   (escala .25→1, opacidade, desfoque 4px→0) e depois pulsa de leve. Mesmo canto e tamanho. */
+#stage.arcana #dlg.speech.ready .speech-paper::after {
+  content: '';
+  position: absolute;
+  right: clamp(16px, calc(var(--u, 2px) * 7), 28px);
+  bottom: clamp(12px, calc(var(--u, 2px) * 5.2), 20px);
+  width: clamp(8px, calc(var(--u, 2px) * 3.8), 13px);
+  height: clamp(8px, calc(var(--u, 2px) * 3.8), 13px);
+  border: 1px solid #0b0710;
+  border-radius: 1px;
+  rotate: 45deg;
+  box-shadow: inset 1px 1px 0 #ffffff55;
+  background: var(--binding);
+  clip-path: none;
+  filter: none;
+  animation: advance148 1.2s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+#stage.arcana #dlg.speech.ready.topic-end .speech-paper::after {
+  width: clamp(11px, calc(var(--u, 2px) * 5.2), 18px);
+  height: clamp(11px, calc(var(--u, 2px) * 5.2), 18px);
+  border: 0;
+  border-radius: 0;
+  rotate: none;
+  box-shadow: none;
+  clip-path: polygon(0 12%, 12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%);
+  animation: closeIn148 .3s cubic-bezier(.2, 0, 0, 1) both, closePulse148 1.6s ease-in-out .3s infinite;
+}
+#stage.arcana #dlg.speech[data-tone="shout"].ready .speech-paper::after { right: 18%; }
+@keyframes advance148 { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
+@keyframes closeIn148 { from { scale: .25; opacity: 0; filter: blur(4px); } to { scale: 1; opacity: 1; filter: drop-shadow(0 1px 0 #0b0710); } }
+@keyframes closePulse148 { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
+@media (prefers-reduced-motion: reduce) {
+  #stage.arcana #dlg.speech.ready .speech-paper::after,
+  #stage.arcana #dlg.speech.ready.topic-end .speech-paper::after { animation: none; }
+}
+
+/* v148 · Roda de serviços: mesma estrutura de antes (posições, tamanhos, placa), só o visual
+   muda. O arco vira um arco de luz dourada como o arco da Idhrí (ff148/arco-luz.svg) e a ação
+   em foco acende na mesma luz. */
+#stage.arcana #dlg.speech.service-orbit #dlgChoices {
+  background: url(arco-luz.svg) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 1px #120c17) drop-shadow(0 0 8px #f3c56c77);
+}
+#stage.arcana #dlg.service-orbit .orbit-action {
+  /* Losango: quadrado girado 45°, com lado .8 do círculo antigo para ocupar o mesmo espaço. */
+  width: calc(var(--orb) * .8);
+  height: calc(var(--orb) * .8);
+  padding: calc(var(--orb) * .16);
+  border-radius: 3px;
+  /* Girar dentro do transform, depois de centralizar: a propriedade rotate giraria
+     também o translate(-50%,-50%) e tiraria o botão do arco. */
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-color: #f0d59566;
+  background: radial-gradient(circle at 50% 35%, #2e2236e6, #140e19e6);
+  color: #e9dccb;
+}
+#stage.arcana #dlg.service-orbit .orbit-action svg { rotate: -45deg; }
+#stage.arcana #dlg.service-orbit .orbit-action { transition-property: opacity, color, border-color, background, box-shadow, transform; }
+#stage.arcana #dlg.service-orbit .orbit-action.on,
+#stage.arcana #dlg.service-orbit .orbit-action:hover {
+  scale: none;
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.16);
+  color: #2a1a12;
+  border-color: #fff3d0;
+  background: radial-gradient(circle at 50% 35%, #fffbe9, #f6cf7c 62%, #d9a24f);
+  box-shadow: 0 0 0 2px #120c17cc, 0 0 14px #f6cf7c99, 0 0 28px #f3c56c44;
+}
+#stage.arcana #dlg.service-orbit .hub-plate {
+  background:
+    linear-gradient(90deg, transparent, #f0d595b3 18% 82%, transparent) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, #f0d59566 18% 82%, transparent) bottom / 100% 1px no-repeat,
+    #1d1624c4;
+  border-color: transparent;
+}

@@ -1,0 +1,344 @@
+// A memória da harpa, montada no escopo principal da v149.
+const beans150 = (() => {
+  const clearing = LEVELS.witchclearing;
+  const cloudName = 'bean_cloud';
+  const fallSite = clearing.ents.find(e => e.type === 'hollowKing');
+  const fallback = { x: fallSite.tx * TS + 8, y: fallSite.ty * TS };
+  const props = [
+    ['sack','saco_2x.png',28,32], ['growth','feijoeiro_2x.png',180,96],
+    ['vine','feijoeiro-alto_2x.png',204,640], ['harp','harpa_2x.png',32,44],
+    ['goose','ganso_2x.png',224,48], ['egg','ovo_2x.png',14,18],
+    ['memory','memoria-harpa-cena.webp',1600,900],
+  ];
+  for (const [id,file,width,height] of props) {
+    ART_PNG['beans150_'+id] = 'ff150/'+file;
+    ASSET_SPEC['beans150_'+id] = {width,height,alpha:id!=='memory',category:id==='memory'?'scene':'object',required:true};
+  }
+  const state = () => G.flags.beanStory ||= {};
+  const carrying = () => G.flags.beanStory?.stage === 'carried';
+  const sackName = ['Saco de feijões','Sack of beans'];
+  const itemEntries = () => carrying() ? [{label:TR(...sackName),sub:TR('Item encontrado','Found item'),disabled:true}] : [];
+  const settled = q => q.stage==='planted' || q.stage==='grown';
+  const growthTicks = 96;
+  const award = 5;
+
+  // O corpo pode cair durante um salto. O alfa do saco aterrissa na primeira superfície abaixo.
+  function supportedFallY(x,y) {
+    const column = Math.floor(x / TS);
+    for (let row = Math.max(1, Math.ceil(y / TS)); row < clearing.h; row++) {
+      const tile = clearing.t[row * clearing.w + column];
+      if (tile === T_SOLID || tile === T_ONEWAY) return row * TS;
+    }
+    return fallback.y;
+  }
+
+  function recordFall(entity) {
+    const q = state();
+    if (q.stage) return;
+    q.x = entity.x;
+    q.fallY = entity.y;
+    q.y = supportedFallY(entity.x,entity.y);
+    q.stage = 'dropped';
+    const site = G.ents.find(e => e.type === 'beanSite150');
+    if (site) {
+      site.dropHeight = Math.max(12,q.y - q.fallY + 34);
+      site.velocity = 0;
+    }
+  }
+
+  function paintCell(ctx,id,worldX,bottom,frame=0,count=1) {
+    const img = Art.get('beans150_'+id);
+    if (!img) return;
+    const sourceW = img.width / count;
+    const left = Math.round(worldX - G.cam.x - sourceW / 4);
+    const y = Math.round(bottom - G.cam.y - img.height / 2);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img,frame*sourceW,0,sourceW,img.height,left,y,sourceW/2,img.height/2);
+    ctx.restore();
+  }
+
+  function* plant(q) {
+    const answer = yield* tail148(0,choose('idhri','Plantar os feijões?','Plant the beans?',[
+      ['Plantar','Plant'],['Agora não','Not now'],
+    ]));
+    if (answer !== 0 || q.stage !== 'carried') return;
+    q.stage = 'planted';
+    saveGame();
+  }
+
+  ent(clearing,'beanSite150',fallSite.tx,fallSite.ty);
+  ENT.beanSite150 = e => Object.assign(e,{
+    layer:0,dropHeight:0,velocity:0,growth:0,
+    update() {
+      const q = state();
+      if (!flag('hollow_king_defeated')) return;
+      if (!q.stage) Object.assign(q,fallback,{stage:'dropped'});
+      this.x = q.x;
+      this.y = q.y;
+      if (this.dropHeight>0) {
+        this.velocity += .38;
+        this.dropHeight = Math.max(0,this.dropHeight - this.velocity);
+      }
+      if (this.growth>0 && ++this.growth>growthTicks) this.growth=0;
+      if (!this.dropHeight && !this.growth) nearestReadable(this,23);
+    },
+    label() {
+      const q = state();
+      if (q.stage==='dropped') return TR('Pegar o saco de feijões','Pick up the sack of beans');
+      if (q.stage==='carried') return TR('Plantar os feijões','Plant the beans');
+      if (q.stage==='planted') return TR('Examinar o broto','Examine the shoot');
+      return TR('Subir pelo feijoeiro','Climb the beanstalk');
+    },
+    interact() {
+      const q = state();
+      if (G.lock || !near(this,23) || !q.stage || this.dropHeight || this.growth) return;
+      if (q.stage==='dropped') {
+        q.stage='carried';
+        Snd.fx('check');
+        caption(TR(...sackName),115,TR('Item encontrado','Found item'));
+        saveGame();
+      } else if (q.stage==='planted') {
+        run(sayAt148(1,'idhri','Desse tamanho? Vai levar séculos para crescer.','That little thing? It’ll take centuries to grow.'));
+      } else if (q.stage==='carried') run(plant(q));
+      else Story.useDoor({to:cloudName,spawn:'base'});
+    },
+    arrowAt(a) {
+      const q = state();
+      if (q.stage!=='planted' || a.mode!=='tempo' ||
+          Math.abs(a.x-this.x)>12 || a.y<this.y-32 || a.y>this.y+1) return false;
+      q.stage='grown';
+      this.growth=1;
+      Snd.fx('tempo');
+      puffFx(this.x,this.y-7,14,RING_COL.tempo,1.2,24,0);
+      saveGame();
+      return true;
+    },
+    draw(ctx) {
+      const q = G.flags.beanStory;
+      if (!q?.stage || !flag('hollow_king_defeated')) return;
+      if (q.stage==='dropped') paintCell(ctx,'sack',q.x,q.y-this.dropHeight);
+      if (!settled(q)) return;
+      if (q.stage==='planted' || (this.growth && this.growth<29)) {
+        paintCell(ctx,'growth',q.x,q.y,this.growth>=13 ? 1 : 0,3);
+        return;
+      }
+      const reveal = this.growth ? Math.round(320 * (this.growth-18)/(growthTicks-18)) : 320;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0,Math.round(q.y-G.cam.y-reveal),W,reveal);
+      ctx.clip();
+      paintCell(ctx,'vine',q.x,q.y);
+      ctx.restore();
+    },
+  });
+
+  const hagTalk = Talk.hag;
+  Talk.hag = function* (...args) {
+    const hint = carrying();
+    yield* tail148(hint ? 0 : 1,hagTalk.apply(this,args));
+    if (hint) yield* sayAt148(1,'hag',
+      'Reconheço esses feijões. Plantai-os onde o Rei Oco caiu. Depois, acertai o broto com a flecha do Tempo. Vereis.',
+      'I know those beans. Plant them where the Hollow King fell. Then strike the shoot with the Arrow of Time. You’ll see.');
+  };
+
+  const cloud = mk(cloudName,25,16,{theme:'ehrein',music:'ehrein_wild',outdoor:true,combat:false});
+  cloud.spawns.base=[9,11];
+  setT(cloud,8,11,15,11,T_ONEWAY);
+  deco(cloud,'cloudplat',8,11);
+  ZONES[cloudName]=['Nuvem sobre Éhrein','Cloud above Éhrein'];
+  ent(cloud,'beanReturn150',8.5,11);
+  ent(cloud,'beanHarp150',11.75,11);
+  ent(cloud,'beanGoose150',14.25,11);
+  // Coordenadas dos nichos, medidas sobre a captura da v149.
+  ent(LEVELS.vault,'beanHarp150',(243-8)/TS,LEVELS.vault.spawns.door[1],{vault:true,bottom:147});
+  ent(LEVELS.vault,'beanGoose150',(151-8)/TS,LEVELS.vault.spawns.door[1],{vault:true,bottom:147});
+
+  ENT.beanReturn150 = e => Object.assign(e,{
+    layer:0,
+    update(){nearestReadable(this,16);},
+    label(){return TR('Descer pelo feijoeiro','Climb down the beanstalk');},
+    interact(){
+      if (G.lock || !near(this,16)) return;
+      run((function*(){
+        Snd.fx('door');
+        yield fadeTo(1,18);
+        const q = state();
+        loadMap('witchclearing',null,q.x-27,q.y);
+        G.cp={map:'witchclearing',x:q.x-27,y:q.y};
+        saveGame();
+        yield fadeTo(0,18);
+      })());
+    },
+    draw(ctx){
+      const img=Art.get('beans150_vine');
+      if(!img) return;
+      ctx.save(); ctx.imageSmoothingEnabled=false;
+      const center=Math.round(this.x-G.cam.x);
+      const floor=Math.round(this.y-G.cam.y);
+      ctx.drawImage(img,60,0,84,92,center-21,floor-15,42,46);
+      ctx.restore();
+    },
+  });
+
+  let harpBuffer, harpVoice, harpGain;
+  const harpMusic='__HARPA150_MP3__';
+  async function playHarp() {
+    if (!G.opts.sound || !Snd.ctx) return;
+    const ctx=Snd.ctx;
+    const map=G.map;
+    try {
+      harpBuffer ||= ctx.decodeAudioData(Uint8Array.from(atob(harpMusic),ch=>ch.charCodeAt(0)).buffer);
+      const buffer=await harpBuffer;
+      if (ctx!==Snd.ctx || G.map!==map || !G.opts.sound || G.state!=='play') return;
+      stopHarp();
+      harpVoice=ctx.createBufferSource();
+      harpGain=ctx.createGain();
+      harpGain.gain.value=.58;
+      harpVoice.buffer=buffer;
+      harpVoice.connect(harpGain);
+      harpGain.connect(Snd.gain);
+      const voice=harpVoice;
+      const gain=harpGain;
+      voice.onended=()=>{
+        voice.disconnect();
+        gain.disconnect();
+        if(harpVoice===voice) { harpVoice=null; harpGain=null; }
+      };
+      voice.start();
+    } catch(error) {
+      harpBuffer=null;
+      console.warn('Falha ao tocar a harpa',error);
+    }
+  }
+  function stopHarp() {
+    if (!harpVoice) return;
+    const time=Snd.ctx.currentTime;
+    harpGain.gain.setTargetAtTime(0,time,.085);
+    harpVoice.stop(time+.35);
+    harpVoice=null;
+    harpGain=null;
+  }
+
+  function* harpMemory(q) {
+    const picture=Art.get('beans150_memory');
+    if (!picture) return;
+    const paint=ctx=>{
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(picture,0,0,W,H);
+    };
+    paint.density=4;
+    paint.fullFrame=true;
+    const previous=G.paint;
+    const motes=G.paintMotes;
+    yield fadeTo(1,16);
+    setPaint(paint);
+    G.paintMotes=null;
+    playHarp();
+    yield fadeTo(0,16);
+    yield 440;
+    yield fadeTo(1,16);
+    setPaint(previous);
+    G.paintMotes=motes;
+    q.memory=true;
+    saveGame();
+    yield fadeTo(0,16);
+  }
+
+  ENT.beanHarp150 = e => Object.assign(e,{
+    layer:0,inside:false,
+    visible(q){return !!this.vault===!!q.inVault;},
+    update() {
+      const q = state();
+      if (!this.visible(q)) return;
+      const p = pl();
+      const distance = p ? Math.abs(p.x-this.x) : Infinity;
+      if (distance>39 && this.inside) { this.inside=false; stopHarp(); }
+      if (this.inside || G.lock || G.dead || distance>25 || !near(this,26)) return;
+      this.inside=true;
+      if (!this.vault && !q.memory) {
+        run(harpMemory(q));
+        return;
+      }
+      playHarp();
+      if (this.vault && !q.eggTaken) {
+        q.eggTaken=true;
+        G.flags.royal_treasury=arcanaVaultBalance()+award;
+        const goose=G.ents.find(other=>other.type==='beanGoose150');
+        if (goose) goose.eggAnimation=1;
+        Snd.fx('gild');
+        caption(TR('Tesouro Real +5','Royal Treasury +5'),140,TR('Ovo de ouro','Golden egg'));
+        saveGame();
+      }
+    },
+    draw(ctx) {
+      if (this.visible(state())) paintCell(ctx,'harp',this.x,this.bottom??this.y);
+    },
+  });
+
+  function* takeGoose(q) {
+    if (!q.metGoose) {
+      q.metGoose=true;
+      saveGame();
+      yield* sayAt148(0,'idhri','Então era você que ele protegia… de quem vinha atrás do ouro.',
+        'So it was you he was protecting… from the people who came for the gold.');
+    }
+    const answer=yield* tail148(0,choose('idhri','Quer vir comigo para Myriadd?','Would you like to come with me to Myriadd?',[
+      ['Levar o ganso','Take the goose'],['Deixá-lo aqui','Leave it here'],
+    ]));
+    if (answer!==0) return;
+    q.inVault=true;
+    q.away=true;
+    saveGame();
+  }
+
+  ENT.beanGoose150 = e => Object.assign(e,{
+    layer:0,eggAnimation:0,
+    visible(q){return !!this.vault===!!q.inVault;},
+    update(){
+      const q=state();
+      if (!this.visible(q)) return;
+      if (this.eggAnimation && ++this.eggAnimation>65) this.eggAnimation=0;
+      if (!this.vault) nearestReadable(this,19);
+    },
+    label(){return TR('Falar com o ganso','Talk to the goose');},
+    interact(){const q=state();if(!G.lock&&!this.vault&&!q.inVault&&near(this,19)) run(takeGoose(q));},
+    draw(ctx){
+      const q=state();
+      if(!this.visible(q)) return;
+      const frame=this.eggAnimation ? Math.min(3,1+Math.floor(this.eggAnimation/17))
+        : this.vault&&q.eggTaken ? 3 : 0;
+      const bottom=this.bottom??this.y;
+      paintCell(ctx,'goose',this.x,bottom,frame,4);
+      if(this.eggAnimation>=18&&this.eggAnimation<50) {
+        const lift=Math.round(Math.sin((this.eggAnimation-18)/32*Math.PI)*8);
+        paintCell(ctx,'egg',this.x-8,bottom-3-lift);
+      }
+    },
+  });
+
+  const previousLoad=loadMap;
+  loadMap=function(...args) {
+    stopHarp();
+    const result=previousLoad.apply(this,args);
+    if (args[0]===cloudName) {
+      // Só o céu e a costa distante entram no enquadramento acima das nuvens.
+      const [sky,coast]=G.bg;
+      if(coast) G.bg=[sky,{...coast,offsetY:(coast.offsetY||0)+32}];
+    }
+    return result;
+  };
+
+  const visit=visitNimbus;
+  visitNimbus=function(mapId) {
+    visit.apply(this,arguments);
+    const q=G.flags.beanStory;
+    if(!q?.inVault) return;
+    if(!myriaddMaps.has(mapId)) q.away=true;
+    else if(q.away) {
+      q.away=false;
+      q.eggTaken=false;
+    }
+  };
+  return {recordFall,carrying,itemEntries};
+})();
