@@ -22,17 +22,35 @@ class PortalTest(unittest.TestCase):
     def write(self, name, value):
         (self.root / 'data' / name).write_text(json.dumps(value))
 
-    def test_no_fake_demo_and_html_escaped(self):
+    def test_no_fake_demo_or_task_list(self):
         self.write('releases.json', [])
         tasks = json.loads((self.root / 'data/tasks.json').read_text())
-        tasks[0]['title'] = '<img src=x onerror=alert(1)>'
+        tasks[0]['title'] = 'Tarefa reservada à fila do repositório'
         self.write('tasks.json', tasks)
         page = portal.build(self.root)
         self.assertIn('Demo aguardando importação', page)
         self.assertNotIn('href="demos/', page)
-        self.assertIn('&lt;img', page)
-        self.assertNotIn('<img src=x onerror=', page)
+        self.assertNotIn(tasks[0]['title'], page)
         self.assertNotIn('{{', page)
+
+    def test_only_latest_demo_and_matching_zip_are_linked(self):
+        releases = json.loads((self.root / 'data/releases.json').read_text())
+        entry = 'demos/v200/index.html'
+        target = self.root / 'public' / entry
+        target.parent.mkdir(parents=True)
+        target.write_text('<title>Fixture</title>')
+        zip_url = portal.ARCHIVE_BASE + 'v200.zip'
+        releases.append(dict(version='v200', entry=entry, commit='test-origin', checks='fixture', summary='Teste', archive_url=zip_url))
+        self.write('releases.json', releases)
+        page = portal.build(self.root)
+        self.assertEqual(page.count('<a '), 2)
+        self.assertIn(f'href="{entry}?v=test-origin"', page)
+        self.assertIn(f'href="{zip_url}"', page)
+        self.assertNotIn(releases[-2]['entry'], page)
+        releases[-1]['archive_url'] = portal.ARCHIVE_BASE + 'v199.zip'
+        self.write('releases.json', releases)
+        with self.assertRaises(AssertionError):
+            portal.validate(self.root)
 
     def test_task_reservation_and_done_evidence(self):
         tasks = json.loads((self.root / 'data/tasks.json').read_text())

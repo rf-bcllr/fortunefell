@@ -1,8 +1,6 @@
 # Fortune Fell — demo e desenvolvimento
 
-Portal estático para testar versões da demo e acompanhar duas contas do Codex trabalhando com o mesmo usuário GitHub.
-
-**Estado atual:** estrutura preparada; o código e os assets do jogo ainda não foram importados. Nenhuma demo é inventada para preencher essa ausência. O handoff relata uma v45 pública e mudanças locais v46, ainda sem verificação nesta conta.
+Portal estático com dois atalhos para a última versão da demo de Fortune Fell, um para jogar no navegador e outro para baixar o ZIP. A fila de desenvolvimento fica no repositório.
 
 ## Rodar o portal
 
@@ -36,10 +34,10 @@ Pull requests executam os testes e disponibilizam o portal como artifact para do
 - docs/IMPORTAR_DEMO.md: importação da base original sem refazer o jogo.
 - docs/CONTEXTO.md: referências recebidas e incertezas.
 
-O site é uma visão de leitura dos registros do commit publicado. Alterações feitas numa conta só chegam à outra após commit/push e integração. Nenhum token é incluído no navegador e nenhum backend adicional é necessário.
+O site usa o último registro de `data/releases.json` para selecionar a demo. Alterações feitas numa conta só chegam à outra após commit/push e integração. Nenhum token é incluído no navegador e nenhum backend adicional é necessário.
 
 ## Downloads de assets
 
 [Baixar pacote completo](https://github.com/rf-bcllr/fortunefell/raw/refs/heads/entrega-assets/entregas/fortune-fell-todos-assets-e-documentacao.zip) · [Pacote leve](https://github.com/rf-bcllr/fortunefell/raw/refs/heads/entrega-assets/entregas/fortune-fell-assets-e-instrucoes.zip)
 
-O portal destaca os downloads, as fontes separadas e o progresso. Os assets ainda precisam ser integrados à demo; Llewlás, Llúpin e estados adicionais do boneco continuam na fila.
+As entregas de desenvolvimento ficam no repositório, junto da fila e das evidências de verificação.

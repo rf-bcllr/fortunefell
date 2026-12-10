@@ -42,5 +42,13 @@
     "commit": "f449188",
     "summary": "Diálogos, HUD e menus redesenhados sobre a distribuição 31: balões escuros com filete dourado e chevron dourado sobre quem fala, pontos de continuação que acendem um a um, hub de conversa em arco acima de quem fala (serviços e pedidos) com ícones do game-icons.net, HUD em duas colunas com mostradores unificados, nome do lugar no centro da tela, pausa em categorias, título em linhas discretas, narração e escolhas das cutscenes no mesmo padrão e ressonância de anel em resolução nativa. Tipografia em duas famílias locais (Alegreya e Alegreya SC). Buff Andando nas Nuvens mais forte e visível, quedas d’água de Myriadd refeitas pixel a pixel, silhuetas de primeiro plano ilegíveis removidas e raios de sol no Jardim e nos arredores do castelo. Ércula e Brygdel redesenhados e poses de Nimbus ajustadas.",
     "checks": "28 mapas sem erro de console. Buff medido no jogo: deriva no ar de 6,4 px para 1,6 px. Quedas conferidas no Jardim, nos arredores e nos Terraços. Fala, grito, escolha, hub real do cofre e hub de pedido do Marechal conferidos; HUD sem sobreposição a 1280×720 e 640×360; pausa: ajustes mantêm o grupo aberto; cartas da Chancelaria com contraste de 11,5:1 a 13,5:1. Sem percurso completo da demo e sem teste com controle físico. Sprites conferidos em cinco cenas e viradas do jardim verificadas por 120 ticks."
+  },
+  {
+    "version": "v152",
+    "entry": "demos/v152/myriadd/jogo.html",
+    "commit": "0dee4aeefc0e62d2ab9e4da1e57c4e20e150b355",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v152.zip",
+    "summary": "Epílogo no Cofre Real com Írlyn, Nimbus e os resgates da partida. Nuvelho Dourado redesenhado e ampliado.",
+    "checks": "Chromium: sequência do epílogo, quatro combinações de resgates, retrato, escalas, idiomas, áudio e saídas. Build conferida com o ZIP da tag v152."
   }
 ]
