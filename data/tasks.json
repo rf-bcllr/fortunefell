@@ -142,11 +142,11 @@
   {
     "id": "FF-015",
     "title": "Publicar a v152 como demo principal",
-    "status": "doing",
+    "status": "review",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-015-demo-v152",
-    "evidence": null,
+    "evidence": "Tag v152, commit 0dee4ae. Cinco testes do portal, sintaxe JS e Chromium sob /fortunefell/ confirmaram os dois links, a abertura do jogo e o epílogo com os resgates.",
     "note": "Importar a build validada da tag v152, atualizar o portal e conferir o deploy no GitHub Pages."
   }
 ]
