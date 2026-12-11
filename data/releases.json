@@ -87,6 +87,15 @@
     "commit": "aa7dde00760e9c93d4da1a524fbd2679d977546d",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v160.zip",
     "summary": "Oficina, roda de diálogo e menus de pausa, opções, créditos e pedidos refinados na mesma grade. Seleção e cursor separados, música mais baixa durante as falas e retorno ao clicar nos menus.",
-    "checks": "Chromium: oficina, roda, pausa, opções, créditos e escolhas em 1280×720, 1600×900 e 1920×1080, com teclado e mouse. Volume da música medido com e sem fala. Sem erros no console."
+    "checks": "Chromium: oficina, roda, pausa, opções, créditos e escolhas em 1280×720, 1600×900 e 1920×1080, com teclado e mouse. Volume da música medido com e sem fala. Sem erros no console.",
+    "archive_only": true
+  },
+  {
+    "version": "v161",
+    "entry": "demos/v161/myriadd/jogo.html",
+    "commit": "2116e276d82c859b81b9d27a1b47214c02e0e51b",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v161.zip",
+    "summary": "Nwyasách em 3D na luta: a arte 2D projetada num modelo com braços articulados, luz e duas camadas Codixel (paleta e limpeza; contorno nas emendas dos braços). Braço superior gerado no Nano Banana. ?sem3d=1 volta ao sprite 2D.",
+    "checks": "Chromium: as três fases da luta, avisos e golpes em 1600×900, comparadas com o sprite 2D. 60 fps (17,0 ms por quadro, 1,9 ms do guardião). ?sem3d=1 testado. Sem erros no console."
   }
 ]
