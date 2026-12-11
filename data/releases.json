@@ -27,7 +27,9 @@
     "entry": "demos/v118-revisao/myriadd/jogo.html",
     "commit": "bcd6c8c",
     "summary": "Revisão da v117. Palácio e Mirante com o mármore novo (estrelas no teto do Palácio e no chão do Mirante, moldura dourada no chão do Palácio). Falas fora de Éhrein em português normal. Chancelaria com cartas abertas. Diálogo mais calmo, com velocidade do texto. Oficina e Tesouro organizados. Impacto ao quebrar estátuas. Chamas que oscilam, poças de luz, brilho emissivo, névoa em Éhrein, na Charneca e no Campo dos Monumentos, calor na forja e crossfade nas trilhas. Pedidos aceitos viram opção na conversa, a respiração de Idhrí não pula mais e as plataformas reveladas não aparecem partidas.",
-    "checks": "27 mapas sem erro de console. Telas novas, mármore e efeitos conferidos no navegador. Quadro mais pesado: 5,4 ms (corte de Éhrein). Sem jogo completo do início ao fim; vibração e música não conferidas em controle e áudio reais."
+    "checks": "27 mapas sem erro de console. Telas novas, mármore e efeitos conferidos no navegador. Quadro mais pesado: 5,4 ms (corte de Éhrein). Sem jogo completo do início ao fim; vibração e música não conferidas em controle e áudio reais.",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v118-revisao.zip",
+    "archive_only": true
   },
   {
     "version": "v118-polimento",
@@ -67,7 +69,8 @@
     "commit": "fa20e29899f37755b193eaac514fcf8ef351ba46",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v154.zip",
     "summary": "Nova folha de Érculla, apoio do arco e do Nuvelho de Ouro, ovos dourados, tochas apagadas e música exclusiva da harpa.",
-    "checks": "Chromium: Cofre Real nas duas artes nativas 2×, fumaça nos dois pavios, apoios, Érculla em escala real, harpa no cofre e na cutscene com retomada da trilha."
+    "checks": "Chromium: Cofre Real nas duas artes nativas 2×, fumaça nos dois pavios, apoios, Érculla em escala real, harpa no cofre e na cutscene com retomada da trilha.",
+    "archive_only": true
   },
   {
     "version": "v159",
