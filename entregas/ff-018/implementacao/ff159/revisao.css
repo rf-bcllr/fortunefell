@@ -1,0 +1,121 @@
+#stage.arcana #menu.ending.end-actions-151:not(.onTitle):not(.pause) {
+  inset: auto 5% 8% auto;
+  transform: none;
+  width: clamp(215px, 25%, 390px);
+}
+#stage.arcana #menu.ending.end-actions-151 #menuItems {
+  grid-template-columns: 1fr;
+  gap: clamp(6px, 1.1vh, 14px);
+}
+#stage.arcana #menu.workshop-159:not([hidden]) {
+  box-sizing: border-box;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(80%, calc(var(--u) * 248));
+  max-height: 90%;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #f3e6d4;
+  border: 1px solid #c6a773;
+  border-radius: 7px;
+  background: #211928;
+  box-shadow: 0 18px 54px #0e0915ce;
+}
+#stage.arcana #menu.workshop-159 #menuTitle,
+#stage.arcana #menu.workshop-159 #menuSub {
+  margin: 0;
+  text-align: left;
+  padding: calc(var(--u) * 4) calc(var(--u) * 8) 0;
+}
+#stage.arcana #menu.workshop-159 #menuSub {
+  padding-block: 0 calc(var(--u) * 3);
+  color: #dbc39e;
+}
+#stage.arcana #menu.workshop-159 #menuItems {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  padding: calc(var(--u) * 2) calc(var(--u) * 7) calc(var(--u) * 5);
+  scrollbar-color: #a4815d #2b2232;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#stage.arcana #menu.workshop-159 #menuItems::before,
+#stage.arcana #menu.workshop-159 #menuItems::after { display: none; }
+#stage.arcana #menu.workshop-159 :is(.workshop-tabs-159,.workshop-footer-159) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 2) calc(var(--u) * 7);
+  border-top: 1px solid #a98c5e68;
+}
+#stage.arcana #menu.workshop-159 .workshop-tabs-159 { border-bottom: 1px solid #a98c5e45; }
+#stage.arcana #menu.workshop-159 .workshop-footer-159 { justify-content: end; }
+#stage.arcana #menu.workshop-159 kbd { color: #d5bb97; }
+#stage.arcana #menu.workshop-159 .workshop-category-159 {
+  color: #e7c589;
+  font-family: "Alegreya SC", Georgia, serif;
+  font-size: clamp(14px, 1.5vw, 24px);
+  letter-spacing: .08em;
+  margin: calc(var(--u) * 2) 0 0;
+  border-bottom: 1px solid #a98c5e52;
+}
+#stage.arcana #menu.workshop-159 .tarot {
+  box-sizing: border-box;
+  rotate: none;
+  animation: none;
+  transform: none;
+  border-radius: 3px;
+  box-shadow: none;
+  background: transparent;
+}
+#stage.arcana #menu.workshop-159 .tarot::before,
+#stage.arcana #menu.workshop-159 .tarot::after { content: none; }
+#stage.arcana #menu.workshop-159 .tarot:is(.on,:hover,:focus-visible) { background: #402e49; }
+#stage.arcana #menu.workshop-159 :is(.workshop-tabs-159,.workshop-footer-159) .tarot {
+  min-height: calc(var(--u) * 13);
+  min-width: 0;
+  width: max-content;
+  padding: calc(var(--u) * 2) calc(var(--u) * 5);
+}
+#stage.arcana #menu.workshop-159 .workshop-tabs-159 .tarot[aria-current] { border-color: #d5b379; }
+#stage.arcana #menu.workshop-159 .workshop-tabs-159 .tc-art { display: none; }
+#stage.arcana #menu.workshop-159 #menuItems > .tarot.skill {
+  display: grid;
+  width: 100%;
+  grid-template-columns: calc(var(--u) * 9) minmax(0, 1fr) max-content;
+  grid-template-rows: auto auto;
+  gap: 0 calc(var(--u) * 3);
+  align-items: center;
+  text-align: start;
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2);
+  margin: 0;
+  min-height: calc(var(--u) * 16);
+  border-color: #a98c5e28;
+}
+#stage.arcana #menu.workshop-159 .tarot.skill .tc-art { grid-area: 1 / 1 / 3 / 2; width: auto; }
+#stage.arcana #menu.workshop-159 .tarot.skill .tc-name { grid-area: 1 / 2; font-size: clamp(16px, 1.7vw, 27px); padding: 0; }
+#stage.arcana #menu.workshop-159 .tarot.skill .tc-sub { grid-area: 2 / 2; font-size: clamp(13px, 1.25vw, 21px); }
+#stage.arcana #menu.workshop-159 .tarot.skill .tc-foot {
+  grid-area: 1 / 3 / 3 / 4;
+  justify-content: flex-end;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#stage.arcana #menu.workshop-159 .tarot.skill :is(.tc-name,.tc-sub,.coin) { white-space: normal; }
+#stage.arcana #menu.workshop-159 #menuItems > .tarot:not(.skill) {
+  display: flex;
+  margin-block: calc(var(--u) * 2);
+}

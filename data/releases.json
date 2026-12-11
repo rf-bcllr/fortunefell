@@ -58,7 +58,8 @@
     "commit": "417fe6ad9990b5f4ab1e0728529e92e3c3312f42",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v153.zip",
     "summary": "Stormspawn animado, Molhado sob chuva e pausa nos hubs, Cofre Real ampliado, harpa, epílogo automático, correções de percurso e nova folha de Érculla aprovada.",
-    "checks": "Chromium: 12 quadros do Stormspawn e lógica de combate, cinco estágios do cofre, ida e volta de Éhrein a Myriadd, harpa, Molhado e sequência do epílogo. ZIP integral testado."
+    "checks": "Chromium: 12 quadros do Stormspawn e lógica de combate, cinco estágios do cofre, ida e volta de Éhrein a Myriadd, harpa, Molhado e sequência do epílogo. ZIP integral testado.",
+    "archive_only": true
   },
   {
     "version": "v154",
@@ -67,5 +68,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v154.zip",
     "summary": "Nova folha de Érculla, apoio do arco e do Nuvelho de Ouro, ovos dourados, tochas apagadas e música exclusiva da harpa.",
     "checks": "Chromium: Cofre Real nas duas artes nativas 2×, fumaça nos dois pavios, apoios, Érculla em escala real, harpa no cofre e na cutscene com retomada da trilha."
+  },
+  {
+    "version": "v159",
+    "entry": "demos/v159/myriadd/jogo.html",
+    "commit": "b1751c2a969fe2a63863f520c85a5cef685c94f3",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v159.zip",
+    "summary": "Oficina e Aposentos revisados, Pisada, goteira dos Terraços, vida e recuperação de Llewlás, ajustes de sprites e chefes, novos ícones e vinhetas.",
+    "checks": "Chromium: fluxos da Oficina e do final com teclado e mouse em 1280×720, 1600×900 e 1920×1080. 220 medidas por versão. Resgate da gansa em PT/EN, goteira antes e depois do reparo, Stormspawn, Pisada e recuperação do companheiro."
   }
 ]

@@ -172,11 +172,11 @@
   {
     "id": "FF-018",
     "title": "Revisar a v158: Oficina, cortes, animação e combate",
-    "status": "doing",
+    "status": "review",
     "priority": "P0",
     "owner": "codex-a",
     "branch": "codex-a/ff-018-revisa-v158",
-    "evidence": "",
+    "evidence": "Comparativos, 220 medidas por versão e testes Chromium em entregas/ff-018/validacao. Írlyn tem estudo aguardando aprovação.",
     "note": "Usar o ZIP oficial v158. Mostrar as prévias solicitadas e validar em Chromium. A roda de Írlyn aguarda aprovação."
   }
 ]
