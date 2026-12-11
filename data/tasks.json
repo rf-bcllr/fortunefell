@@ -172,11 +172,11 @@
   {
     "id": "FF-018",
     "title": "Revisar a v158: Oficina, cortes, animação e combate",
-    "status": "review",
+    "status": "done",
     "priority": "P0",
     "owner": "codex-a",
     "branch": "codex-a/ff-018-revisa-v158",
-    "evidence": "Comparativos, 220 medidas por versão e testes Chromium em entregas/ff-018/validacao. Írlyn tem estudo aguardando aprovação.",
+    "evidence": "Tag v159. Comparativos, 220 medidas por versão e testes Chromium em entregas/ff-018/validacao. PR #17 integrado; deploy GitHub Pages confirmado no workflow 48804416908 (commit 0470cdc, v154 e v118-revisao arquivadas para caber no Pages). Írlyn tem estudo aguardando aprovação.",
     "note": "Usar o ZIP oficial v158. Mostrar as prévias solicitadas e validar em Chromium. A roda de Írlyn aguarda aprovação."
   }
 ]
