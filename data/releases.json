@@ -50,5 +50,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v152.zip",
     "summary": "Epílogo no Cofre Real com Írlyn, Nimbus e os resgates da partida. Nuvelho Dourado redesenhado e ampliado.",
     "checks": "Chromium: sequência do epílogo, quatro combinações de resgates, retrato, escalas, idiomas, áudio e saídas. Build conferida com o ZIP da tag v152."
+  },
+  {
+    "version": "v153",
+    "entry": "demos/v153/myriadd/jogo.html",
+    "commit": "417fe6ad9990b5f4ab1e0728529e92e3c3312f42",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v153.zip",
+    "summary": "Stormspawn animado, Molhado sob chuva e pausa nos hubs, Cofre Real ampliado, harpa, epílogo automático, correções de percurso e nova folha de Érculla aprovada.",
+    "checks": "Chromium: 12 quadros do Stormspawn e lógica de combate, cinco estágios do cofre, ida e volta de Éhrein a Myriadd, harpa, Molhado e sequência do epílogo. ZIP integral testado."
   }
 ]

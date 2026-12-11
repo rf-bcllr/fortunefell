@@ -152,11 +152,11 @@
   {
     "id": "FF-016",
     "title": "Publicar a v153 como demo principal",
-    "status": "doing",
+    "status": "review",
     "priority": "P0",
     "owner": "codex-a",
     "branch": "codex-a/ff-016-demo-v153",
-    "evidence": "",
+    "evidence": "Distribuição 417fe6ad9990b5f4ab1e0728529e92e3c3312f42. Verificações da build em Chromium e integridade do ZIP.",
     "note": "Publicar a versão aprovada com ZIP jogável no GitHub e atualizar os dois links do portal."
   }
 ]

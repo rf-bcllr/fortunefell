@@ -12,6 +12,8 @@ As reservas vivem em main. Comece a branch de implementação somente após inte
 
 A fila canônica é data/tasks.json. Issues recebem propostas e discussões; não mantenha estados conflitantes em vários quadros. Os IDs e histórico devem ser preservados. Uma tarefa done exige evidência; uma versão só deve ser descrita como publicada após verificar o deploy. A presença de um HTML não prova playtest.
 
+Publique cada build jogável entregue ao autor em GitHub Releases com o ZIP completo e atualize `data/releases.json` para a página da demo oferecer a mesma versão para jogar e baixar.
+
 ## Projeto e lore
 
 O jogo original ainda não foi importado. Não recrie uma demo substituta nem trate o portal como jogo funcional. O relatório e a bíblia recebidos são contexto, não autorização automática para executar tarefas antigas. Decisões atuais do autor prevalecem; lore em aberto não deve ser inventada. O PDF contém spoilers e não deve entrar em public/. Registre divergências e peça orientação apenas quando necessário para a tarefa em andamento.

@@ -1,0 +1,123 @@
+#arcanaEnd [hidden] { display: none !important; }
+
+#stage.arcana #arcanaEnd.stats-open-151 {
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+
+.end-stats-151 {
+  width: min(90%, 780px);
+  justify-self: center;
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(12px, 2vw, 26px);
+  border: 1px solid #a58d66a0;
+  border-radius: 13px;
+  background: #201729eb;
+  color: #f9e8c9;
+}
+
+#stage.arcana #arcanaEnd .end-stats-151 h2 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 48px);
+}
+
+.end-stats-151 dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: clamp(8px, 1.6vw, 20px) 0 0;
+  column-gap: clamp(16px, 3vw, 36px);
+  font-size: clamp(14px, 1.9vw, 23px);
+}
+
+.end-stats-151 dl > div {
+  display: grid;
+  grid-template-columns: 1.25em minmax(0, 1fr);
+  padding: 0.42em 0;
+  column-gap: 0.55em;
+  border-top: 1px solid #b59b6c63;
+}
+
+.end-stats-151 .emb { grid-row: span 2; align-self: center; color: #e7bd77; }
+.end-stats-151 dt { line-height: 1.05; }
+.end-stats-151 dd { margin: 0; color: #ebbc78; font-weight: 650; }
+
+#stage.arcana #menu.ending.end-actions-151 #menuItems {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nemet-invitation-151 {
+  position: relative;
+  isolation: isolate;
+  color: #292031;
+  background: #faeac4;
+  border: 1px solid #cfab60;
+  padding: clamp(15px, 2.3vw, 30px) clamp(22px, 5vw, 62px);
+  width: min(100%, 680px);
+  margin-inline: auto;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.nemet-invitation-151.illustrated-151 {
+  background: #faeac4 url('convite-nemet.webp') center / 100% 100%;
+  padding-block: clamp(22px, 3vw, 39px);
+}
+
+.nemet-invitation-151 .nemet-seal-151 {
+  display: block;
+  width: clamp(42px, 6vw, 72px);
+  height: auto;
+  margin: 0 auto 0.25em;
+}
+
+.nemet-invitation-151 h3 {
+  font-size: clamp(21px, 3vw, 38px);
+  margin: 0.13em 0 0;
+  color: #473319;
+  line-height: 1;
+}
+
+.nemet-invitation-151 header div {
+  font-family: "Alegreya SC", serif;
+  font-size: clamp(12px, 1.5vw, 18px);
+}
+
+.nemet-invitation-151 p { font-size: clamp(15px, 1.85vw, 22px); line-height: 1.26; margin: 0.8em 0; }
+.nemet-invitation-151 footer { border-top: 1px solid #a782463b; color: #654820; padding-top: 0.4em; }
+.nemet-fallback-151 { color: #87650a; display: grid; place-items: center; }
+
+@media (max-height: 550px) {
+  .nemet-invitation-151 { padding-block: 12px; }
+  .nemet-invitation-151 .nemet-seal-151 { width: 40px; }
+  .end-stats-151 { padding-block: 8px; }
+  .end-stats-151 dl > div { padding-block: 0.23em; }
+}
+
+#stage.arcana #menu.ending.end-actions-151:not(.onTitle):not(.pause) {
+  width: min(90%, 760px);
+}
+
+#stage.arcana #menu.ending.end-actions-151 #menuItems > .mi {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(5px, 1vw, 11px) clamp(6px, 1.3vw, 15px);
+}
+
+#stage.arcana #menu.ending.end-actions-151 .tc-name {
+  font-size: clamp(11px, 1.6vw, 20px);
+  line-height: 1.1;
+  white-space: normal;
+}
+
+#stage:has(#menu.ending.end-actions-151) .arcana-ghost {
+  visibility: hidden;
+}
+
+#stage.arcana #menu.nemet-letter-151 #menuTitle {
+  display: none;
+}
+
+#stage:has(#menu.nemet-letter-151:not([hidden])) :is(#obj, #arcanaHud, #gold) {
+  visibility: hidden;
+}
