@@ -158,5 +158,15 @@
     "branch": "codex-a/ff-016-demo-v153",
     "evidence": "Tag v153, distribuição 417fe6ad. ZIP público com 330 arquivos idênticos à build validada. Chromium abriu a versão no portal e o Cofre Real cheio. PR #11 integrado, deploy GitHub Pages 8461762113 confirmado no workflow 48708873089.",
     "note": "Publicar a versão aprovada com ZIP jogável no GitHub e atualizar os dois links do portal."
+  },
+  {
+    "id": "FF-017",
+    "title": "Refinar Érculla, o Cofre Real e a música da harpa",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-017-cofre-v154",
+    "evidence": "",
+    "note": "Ajustar arte, encaixe e tochas do cofre; trocar temporariamente a trilha pela harpa e publicar a v154."
   }
 ]
