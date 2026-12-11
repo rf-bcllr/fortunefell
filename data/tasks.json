@@ -142,11 +142,21 @@
   {
     "id": "FF-015",
     "title": "Publicar a v152 como demo principal",
-    "status": "review",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-015-demo-v152",
-    "evidence": "Tag v152, commit 0dee4ae. Cinco testes do portal, sintaxe JS e Chromium sob /fortunefell/ confirmaram os dois links, a abertura do jogo e o epílogo com os resgates.",
+    "evidence": "Tag v152, commit 0dee4ae. Cinco testes do portal, sintaxe JS e Chromium sob /fortunefell/ confirmaram os dois links, a abertura do jogo e o epílogo com os resgates. PRs #8 e #9 integrados. Deploy GitHub Pages 8457072397 confirmado no workflow 48670786441.",
     "note": "Importar a build validada da tag v152, atualizar o portal e conferir o deploy no GitHub Pages."
+  },
+  {
+    "id": "FF-016",
+    "title": "Publicar a v153 como demo principal",
+    "status": "doing",
+    "priority": "P0",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-016-demo-v153",
+    "evidence": "",
+    "note": "Publicar a versão aprovada com ZIP jogável no GitHub e atualizar os dois links do portal."
   }
 ]
