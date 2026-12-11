@@ -4,6 +4,7 @@ Na branch, abra `public/demos/v161/myriadd/jogo.html?previa=nwyasach3d-v2` por H
 
 - [Tabela de estados e poses apresentada antes da montagem](estados-nwyasach.md)
 - [Comparativos a 1600×900 das três versões, com poses a 3×](comparativos.md)
+- [Antes e depois do visor do Nwyasách](capturas/visor-antes-depois.png)
 - [Cinco ícones na interface da v161](capturas/icones-hud.jpg)
 - [Diagnóstico e scorecard](validacao.md)
 
@@ -11,7 +12,7 @@ Na branch, abra `public/demos/v161/myriadd/jogo.html?previa=nwyasach3d-v2` por H
 
 | Arquivo | Mudança |
 |---|---|
-| `myriadd/ff160/nwyasach3d-v2.js` | Antebraços com placas facetadas e mapeamento da arte atual, articulações distintas por ataque, efeitos junto aos punhos, peso e abertura das placas. Correntes e efeitos usam lotes de instâncias e vetores reutilizados. |
+| `myriadd/ff160/nwyasach3d-v2.js` | Antebraços com placas facetadas e mapeamento da arte atual, articulações distintas por ataque, efeitos junto aos punhos, peso e abertura das placas. O visor usa a textura do elmo. Correntes e efeitos usam lotes de instâncias e vetores reutilizados. |
 | `myriadd/jogo.html` | Carrega a prévia por parâmetro. A rota normal usa o módulo original. |
 | `myriadd/jogo-d6ca5ca280fb.js`, `myriadd/ff153/revisao.css` e `myriadd/ui/benefits` | Os ícones dos efeitos aparecem no HUD e nos avisos. A gota integra o indicador Molhado. A licença e os créditos ficam em `myriadd/ff159/licenca-icones.txt`. |
 | `tools/guardioes-3d/cdp-luta.mjs` e `cdp-poses.mjs` | Suporte ao Chromium deste ambiente e ao parâmetro da prévia na folha de poses. |

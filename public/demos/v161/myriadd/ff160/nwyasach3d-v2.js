@@ -110,7 +110,6 @@ async function build() {
 
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, metalness: .3, roughness: .5, ...o });
   const mGold = mat(0xe8b04a, { metalness: .45, roughness: .32 });
-  const mGlow = new T.MeshBasicMaterial({ color: 0xb98cff });
   const markLight = new T.MeshBasicMaterial({color:0xc9a8ff});
   const markDark = new T.MeshBasicMaterial({color:0x8972bf});
   const artMat = tex => new T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(.42, .42, .46), alphaTest: .5 });
@@ -151,7 +150,6 @@ async function build() {
   }
   const helm = new T.Group(); helm.position.set(1, 70, 2); torso.add(helm);
   mesh(plate([[-20, 0], [20, 0], [22, 20], [12, 44], [0, 52], [-12, 44], [-22, 20]], 30, 2), mArt, helm);
-  const eye = mesh(new T.BoxGeometry(12, 2, 2), mGlow, helm, 0, 15, 18);
   const arms = [-1, 1].map(side => {
     const sh = new T.Group(); sh.position.set(side * 31, 62, 0); torso.add(sh);
     mesh(new T.SphereGeometry(22, 12, 8), mArm, sh).scale.set(1.05, .9, .95);
@@ -205,12 +203,12 @@ async function build() {
   const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
   const lerp = (a,b,t) => a+(b-a)*t;
   const slots = [
-    new Float32Array(9), new Float32Array(9), new Float32Array(9)
+    new Float32Array(8), new Float32Array(8), new Float32Array(8)
   ];
   const [desired, current, from] = slots;
-  const UP_L=0, UP_R=1, SW_L=2, SW_R=3, PITCH=4, TILT=5, CROUCH=6, LEAN=7, GLOW=8;
+  const UP_L=0, UP_R=1, SW_L=2, SW_R=3, PITCH=4, TILT=5, CROUCH=6, LEAN=7;
   function rest(p) {
-    p.fill(0);p[UP_L]=REST;p[UP_R]=REST;p[GLOW]=.35;
+    p.fill(0);p[UP_L]=REST;p[UP_R]=REST;
   }
   rest(current);
   const S = { phase:-1, mode:'', effect:'', start:0, phase2At:-1, lastTick:-1,
@@ -235,7 +233,7 @@ async function build() {
     rest(p);
     S.power=0;S.shape=0;S.socket=-1;
     S.open=b.phase===2?ease((b.tick-S.phase2At)/24):0;
-    if(b.done) { p[CROUCH]=10;p[TILT]=.12;p[GLOW]=0;return 25; }
+    if(b.done) { p[CROUCH]=10;p[TILT]=.12;return 25; }
     if(b.phase===1){
       const frame=b.fissureAge%90 || 0;
       const pullSide=Math.floor(b.fissureAge/90)%2===0?-1:1;
@@ -244,7 +242,6 @@ async function build() {
       p[LEAN]=pullSide*.09*slide;
       p[CROUCH]=4*exert;
       p[UP_L]-=.14*exert;p[UP_R]-=.14*exert;
-      p[GLOW]=.5+.36*exert;
       if(exert>.07){S.power=exert*.55;S.shape=3;S.socket=pullSide<0?UP_L:UP_R;}
       return 12;
     }
@@ -302,7 +299,7 @@ async function build() {
     if(attack)for(const at of pullAt)compression=Math.max(compression,wave(t-at));
     p[UP_L]=p[UP_R]=REST-.18*preparation-.26*compression;
     p[SW_L]=p[SW_R]=.65*preparation+.38*compression;
-    p[CROUCH]=3*preparation+8*compression;p[GLOW]=.5+compression*.7;
+    p[CROUCH]=3*preparation+8*compression;
     S.power=warning?preparation*.54:Math.max(.2,compression);S.shape=3;
     return 6;
   }
@@ -365,9 +362,6 @@ async function build() {
       A.fore.rotation.z = -A.side * p[i+2] - A.side * up;
       A.sh.rotation.x = breath * .02 + p[PITCH];
     }
-    const glow = b.done ? 0 : p[GLOW] + (b.revealed && b.revealed() ? .8 : 0);
-    mGlow.color.setHSL(.74, .9, Math.min(.85, .55 + glow * .15));
-    eye.scale.x = 1 + glow * .4;
     // Fase 2: a placa se partiu, as metades recolhem e fica o peito vazio (o núcleo é o do jogo, por cima).
     const open = S.open;
     for (const c of chest) { const k = Math.min(1, open * 1.4); c.hinge.position.x = c.s * (30 + k * 10); c.hinge.position.z = 23 - k * 29; c.hinge.rotation.y=-c.s*k*.61; c.hinge.visible = k < .98; }

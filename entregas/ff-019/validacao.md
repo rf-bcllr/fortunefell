@@ -9,11 +9,11 @@
 
 | Medida isolada em Chromium, cenário de portais | v161 | Prévia |
 |---|---:|---:|
-| Custo de CPU por atualização do 3D, média | 1,33 ms | 1,36 ms |
-| Custo de CPU do 3D, percentil 95 | 2,70 ms | 2,90 ms |
-| Quadro completo no renderizador por software, média | 136,8 ms | 129,8 ms |
-| Chamadas de desenho na amostra | — | 52 |
-| Triângulos na amostra | — | 11.138 |
+| Custo de CPU por atualização do 3D, média | 1,33 ms | 1,19 ms |
+| Custo de CPU do 3D, percentil 95 | 2,70 ms | 2,80 ms |
+| Quadro completo no renderizador por software, média | 136,8 ms | 114,7 ms |
+| Chamadas de desenho na amostra | — | 50 |
+| Triângulos na amostra | — | 11.114 |
 
 [Diagnóstico da v161](capturas/old-diagnostico.json) · [Diagnóstico da prévia](capturas/preview-diagnostico.json). A máquina de teste usa renderização por software. A meta de 60 fps com GPU física segue sem validação. Safari, Firefox e celular também ficaram fora desta rodada.
 
@@ -29,7 +29,7 @@ Notas de 0 a 3 com a escala do Three.js AAA Graphics Builder, avaliadas no mesmo
 | Interações da arena | 2 | 2 | Presilhas, fenda e alvo do núcleo aparecem nas mesmas posições de jogo nos três painéis. |
 | Cenário | 2,5 | 2,5 | As colunas, o piso e a arquitetura ao fundo mantêm a leitura de profundidade da arena. |
 | Materiais | 2 | 2,5 | As quinas do antebraço seguram a borda do dourado mesmo quando o braço roda. |
-| Luz e renderização | 2 | 2 | Eclipse, luz lateral e brilho do olho preservam a separação entre silhueta e fundo. |
+| Luz e renderização | 2 | 2 | Eclipse e luz lateral separam a silhueta do fundo. O traço do visor vem da textura do elmo. |
 | VFX e movimento | 2 | 2,5 | Varrida horizontal, trilhas verticais na queda e pulsos convergentes no puxão seguem os quadros da luta. |
 | HUD | 2,5 | 2,5 | Nome, HP e objetivos da luta seguem legíveis. Os cinco ícones de benefícios usam as áreas atuais do HUD. |
 | Desempenho verificado | 2 | 2 | Dois perfis comparáveis, contagem da prévia e quatro cenários de retorno ao sprite. A medição de GPU física segue pendente. |

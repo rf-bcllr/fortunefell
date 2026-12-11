@@ -362,7 +362,7 @@ button { font-family:inherit; color:var(--fg); cursor:pointer; }
 <script type="module">
   const settings = new URLSearchParams(location.search);
   if (!settings.has('sem3d')) {
-    if (settings.get('previa') === 'nwyasach3d-v2') import('./ff160/nwyasach3d-v2.js');
+    if (settings.get('previa') === 'nwyasach3d-v2') import('./ff160/nwyasach3d-v2.js?v=visor');
     else import('./ff160/nwyasach3d.js?v=161');
   }
 </script>
