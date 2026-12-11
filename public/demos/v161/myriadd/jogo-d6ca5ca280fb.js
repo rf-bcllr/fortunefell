@@ -3009,13 +3009,16 @@ function palaceSeconds(category){
   return PALACE_DURATION_SECONDS[clamp(level,1,3)-1];
 }
 function palaceActiveFood(){return G.flags.palaceHome?.benefits.food?.id || null;}
+function palaceBenefitIcon(id){
+  return 'ui/benefits/'+id+(id==='rest'?'.png':'.svg');
+}
 function palaceNotice(id,text){
   const host=$('arcanaToasts');
   if(!host)return;
   const card=document.createElement('div'),img=document.createElement('img'),label=document.createElement('span');
   const name=document.createElement('b'),message=document.createElement('small');
   card.className='atoast palace-notice';card.style.setProperty('--kc','#cfab72');
-  img.alt='';img.src='ui/benefits/'+id+'.png';name.textContent=TR(...PALACE_BENEFITS[id].name);
+  img.alt='';img.src=palaceBenefitIcon(id);name.textContent=TR(...PALACE_BENEFITS[id].name);
   message.textContent=TR(...text);label.append(name,message);card.append(img,label);host.append(card);
   requestAnimationFrame(()=>card.classList.add('in'));
   setTimeout(()=>{card.classList.add('out');setTimeout(()=>card.remove(),300);},2800);
@@ -3089,7 +3092,7 @@ function palaceHud(hud){
     const effect=benefits?.[slot.dataset.category];
     slot.hidden=!effect;if(!effect)continue;
     const img=slot.firstElementChild,time=slot.lastElementChild;
-    if(slot.dataset.id!==effect.id){img.src='ui/benefits/'+effect.id+'.png';slot.dataset.id=effect.id;}
+    if(slot.dataset.id!==effect.id){img.src=palaceBenefitIcon(effect.id);slot.dataset.id=effect.id;}
     const label=TR(...PALACE_BENEFITS[effect.id].name);
     if(img.alt!==label)img.alt=label;
     const s=Math.ceil(effect.frames/60), formatted=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -4470,8 +4473,9 @@ const guardianEngine = {
 };
 ENT.boss = e => {
   guardianEngine.Story = Story;
-  return window.FFGuardians?.create(e, guardianEngine)
+  const boss=window.FFGuardians?.create(e, guardianEngine)
     || (e.kind === 'g' ? bossG(e) : e.kind === 'i' ? bossI(e) : bossE(e));
+  return attachArenaStorm(boss);
 };
 
 
@@ -6338,6 +6342,7 @@ ctx.imageSmoothingEnabled = false;
 const _mapCache = {}, _bgCache = {};
 
 function loadMap(id, spawn, wx, wy) {
+  arenaStorm=null;
   if (G.map?.id === 'gd' && id !== 'gd') window.FFGuardians?.leaveGilead();
   const m = LEVELS[id];
   vaultSmoke154=null;
@@ -6973,6 +6978,7 @@ function tickWorld() {
   if (!G.lock && !G.dead && !(p?.guardianStasis > 0) && !G.inputCD && I.pressed('interact') && G.near && G.near.interact) G.near.interact();
   G.ents = G.ents.filter(e => !e.dead);
   tickMoorStorm();
+  tickArenaStorm();
   if (G.frozen && (!(G.frozen.frozenT > 0) || G.frozen.dead || G.frozen.stage === 2)) G.frozen = null; // morto ou virado estátua: solta a barra do Tempo
   // Barra de ouro compartilhada: cada novo inimigo dourado a reinicia; ao zerar, as estátuas despertam.
   if (G.goldHold > 0) G.goldHold--; // flecha do Tempo: a barra do ouro fica parada
@@ -7119,6 +7125,7 @@ function drawWorld(x) {
   if(!cottage) drawIomadhTrees(x,G.map,c);
   if(!cottage) drawMyriaddWater(x, G.map, c);
   if(!cottage) drawSourceScenery(x,G.map,c);
+  drawArenaBay(x,c);
   if(cottage){
     x.save();
     x.filter='none';
@@ -7183,6 +7190,7 @@ function drawWorld(x) {
   for (const f of G.fx) { x.fillStyle = f.col; x.fillRect(Math.round(f.x - c.x), Math.round(f.y - c.y), f.s || 1, f.s || 1); }
   if (G.theme && G.theme.rain && G.map.outdoor) drawRain(x, c); // nunca chove dentro de santuários e salões
   drawMoorStorm(x,c);
+  drawArenaRain(x,c);
   if(!cottage){
     drawMotes(x,G.map.theme,c);sparkleMotes(x,c);
     drawRealmAir(x);sceneGrade(x);drawSoftVignette(x);
@@ -21186,24 +21194,32 @@ function drawMoorStorm(ctx, camera) {
         Math.round(refuge.y - camera.y - Math.sin(angle) * 58), 1, 1);
     }
   }
-  if (bolt) {
-    const x = Math.round(bolt.x - camera.x), y = Math.round(bolt.y - camera.y), age = bolt.age - MOOR_WARNING;
-    const still = quietWeather.matches;
-    const atlas = Art.get('moor_lightning');
-    if (age < 0) {
-      const pulse = still ? 1 : .67 + .33 * Math.cos(bolt.age * .16);
-      ctx.globalAlpha = pulse; ctx.fillStyle = '#bed7ff';
-      ctx.fillRect(x - MOOR_HIT_RADIUS, y - 2, MOOR_HIT_RADIUS * 2 + 1, 1);
-      for (const side of [-1, 1]) {
-        ctx.fillRect(x + side * MOOR_HIT_RADIUS, y - 7, 1, 5);
-        ctx.fillRect(x + side * 3, y - 11, 1, 2);
-      }
+  ctx.restore();
+  if(bolt)drawWeatherStrike(ctx,camera,bolt);
+}
+function drawWeatherStrike(ctx,camera,bolt){
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  const x = Math.round(bolt.x - camera.x), y = Math.round(bolt.y - camera.y), age = bolt.age - MOOR_WARNING;
+  if(bolt.top!==undefined){
+    const top=Math.round(bolt.top-camera.y);
+    ctx.beginPath();ctx.rect(x-64,top,128,Math.max(0,y-top+17));ctx.clip();
+  }
+  const still = quietWeather.matches;
+  const atlas = Art.get('moor_lightning');
+  if (age < 0) {
+    const pulse = still ? 1 : .67 + .33 * Math.cos(bolt.age * .16);
+    ctx.globalAlpha = pulse; ctx.fillStyle = '#bed7ff';
+    ctx.fillRect(x - MOOR_HIT_RADIUS, y - 2, MOOR_HIT_RADIUS * 2 + 1, 1);
+    for (const side of [-1, 1]) {
+      ctx.fillRect(x + side * MOOR_HIT_RADIUS, y - 7, 1, 5);
+      ctx.fillRect(x + side * 3, y - 11, 1, 2);
     }
-    if (atlas && (age >= 0 || (!still && age > -9))) {
-      const frame = age < 0 ? 0 : age < (still ? 9 : 5) ? 1 : 2;
-      ctx.globalAlpha = frame === 0 ? .45 : frame === 1 ? (still ? .74 : 1) : (24 - age) / 24;
-      ctx.drawImage(atlas, frame * 128, bolt.variant * 320, 128, 320, x - 64, y - 302, 128, 320);
-    }
+  }
+  if (atlas && (age >= 0 || (!still && age > -9))) {
+    const frame = age < 0 ? 0 : age < (still ? 9 : 5) ? 1 : 2;
+    ctx.globalAlpha = frame === 0 ? .45 : frame === 1 ? (still ? .74 : 1) : (24 - age) / 24;
+    ctx.drawImage(atlas, frame * 128, bolt.variant * 320, 128, 320, x - 64, y - 302, 128, 320);
   }
   ctx.restore();
 }
@@ -23749,7 +23765,7 @@ function wetHud153(hud){
   let slot=buffs.querySelector('.wet-153');
   if(!slot){
     slot=document.createElement('span');slot.className='wet-153';slot.dataset.category='wet';
-    slot.innerHTML='<i aria-hidden="true"></i><b></b><time></time>';
+    slot.innerHTML='<img src="ui/benefits/wet.svg" alt="" aria-hidden="true"><b></b><time></time>';
     buffs.appendChild(slot);
   }
   slot.hidden=!wetActive153();
@@ -23802,7 +23818,7 @@ function statusTips153(buffs){
   }
 }
 
-const stormspawn153={chance:.28,limit:2,cloud:112,shock:111,sight:124,range:110,hover:14};
+const stormspawn153={chance:.30,limit:2,cloud:112,shock:111,sight:124,range:110,hover:14};
 ART_PNG.stormspawn_2x='ff153/stormspawn.png';
 ASSET_SPEC.stormspawn_2x={width:960,height:80,alpha:true,category:'sprite',required:true};
 ENEMY_DEF.stormspawn={...ENEMY_DEF.stormcrow,w:21,h:21,hp:2,gold:5};
@@ -23819,8 +23835,9 @@ function spawnStorm153({x,y},random=Math.random){
   const col=Math.floor(x/TS),row=Math.round(y/TS);
   if(!stormFooting153(col,row)) return null;
   const live=G.ents.filter(e=>!e.dead&&(e.type==='enemy'||e.type==='moorCompanion'));
-  if(live.some(e=>Math.abs(e.x-x)<27&&Math.abs(e.y-y)<48) || live.filter(e=>e.kind==='stormspawn').length>=stormspawn153.limit) return null;
-  if(random()>=stormspawn153.chance) return null;
+  if(live.some(e=>Math.abs(e.x-x)<27&&Math.abs(e.y-y)<48) ||
+     live.filter(e=>e.kind==='stormspawn').length>=stormspawn153.limit)return null;
+  if(random()>=stormspawn153.chance)return null;
   let left=col,right=col;
   while(stormFooting153(left-1,row))left--;
   while(stormFooting153(right+1,row))right++;
@@ -23835,11 +23852,11 @@ function stormLineClear153(fromX,fromY,toX,toY){
   for(let i=1;i<steps;i++)if(solidPoint(lerp(fromX,toX,i/steps),lerp(fromY,toY,i/steps)))return false;
   return true;
 }
-function fireStorm153(fromX,fromY,target){
+function fireStorm153(fromX,fromY,target,arenaBoss){
   const angle=Math.atan2(target.y-fromY,target.x-fromX);
   const shot=newShot(fromX,fromY,Math.cos(angle)*2.8,Math.sin(angle)*2.8,0,'#8fdafc',2);
   shot.life=60;
-  shot.companion159=target.ally;shot.electric159=true;
+  shot.companion159=target.ally;shot.electric159=true;shot.arenaStormBoss=arenaBoss;
   shot.draw=function(ctx){
     const px=Math.round(this.x-G.cam.x),py=Math.round(this.y-G.cam.y);
     const colors=this.frozenT>0?['#f4dbff','#b375e5']:['#f1fdff','#7dbef6'];
@@ -23917,7 +23934,7 @@ ENT.stormspawn=e=>{
       if(this.mode==='shock'&&(this.modeAge===22||this.modeAge===72)&&sight&&Math.abs(p.x-this.x)<stormspawn153.range)
         this.wind={x:p.x,y:p.y-13,fire:this.modeAge+16,ally:p===pl()?null:p};
       if(this.wind && this.modeAge>=this.wind.fire){
-        fireStorm153(this.x,this.y-14,this.wind);
+        fireStorm153(this.x,this.y-14,this.wind,this.arenaStormBoss);
         puffFx(this.x,this.y-12,5,stormSparkColors153,1.3,13,-.015);
         this.burstAge=0;
         this.wind=null;
@@ -24284,6 +24301,194 @@ function stomp159(p,previousFeet){
   focusIdhri159(target);
   p.y=top-.01;p.vy=-2.7;p.onGround=false;
   puffFx(p.x,top,5,['#f9e8c7','#cda78a'],1.35,15,.09);
+}
+
+// The same arena preview runs with either the 2D sprite or the experimental model.
+const arenaStormPreview = new URLSearchParams(location.search).get('previa') === 'nwyasach3d-v2';
+const arenaBayArt = 'nwyasach_arena_bay';
+const arenaBay = {width:168, height:213, top:212, left:92, right:242, rainLeft:132};
+const arenaFractureEdges = [[54,78],[68,98],[88,111],[109,143]];
+const arenaMasonryColors = ['#33374e','#535875','#848da9'];
+const arenaSplashColors = ['#718aad','#bdd3ec','#e1ecfa'];
+let arenaStorm = null;
+if(arenaStormPreview){
+  ART_PNG[arenaBayArt]='ff160/nwyasach-abobada.png?v=emendas';
+  ASSET_SPEC[arenaBayArt]={width:672,height:426,alpha:true,required:false,category:'decoration'};
+}
+
+function attachArenaStorm(boss) {
+  if(!arenaStormPreview||boss.kind!=='e'||!boss.openFissure||!Art.get(arenaBayArt))return boss;
+  const storm = {boss,opened:false,age:0,wait:0,strike:null,cycle:0,burdenShift:0};
+  arenaStorm=storm;
+  const open=boss.openFissure, finish=boss.finish, drawBurden=boss.drawBurden;
+  boss.drawBurden=function(ctx,x,y){
+    const shiftedX=x+Math.round(storm.burdenShift);
+    drawEclipseCurrent(ctx,shiftedX,y,storm.burdenShift,storm.age);
+    drawBurden.call(this,ctx,shiftedX,y);
+  };
+  boss.openFissure=function(){
+    open.call(this);
+    if(storm.opened)return;
+    storm.opened=true;
+    storm.wait=17;
+    if(!quietWeather.matches){
+      for(const [x,y] of arenaFractureEdges){
+        puffFx(this.x+arenaBay.left+x,this.y-arenaBay.top+y,6,arenaMasonryColors,1.1,28,.07);
+      }
+    }
+  };
+  boss.finish=function(){
+    storm.strike=null;
+    storm.burdenShift=0;
+    for(const entity of G.ents)if(entity.arenaStormBoss===this)entity.dead=true;
+    finish.call(this);
+  };
+  return boss;
+}
+
+function betweenGuardianAttacks(boss, lead=0) {
+  if(boss.phase===1){
+    const age=(boss.fissureAge+lead)%90;
+    return age>=72||age<=24;
+  }
+  if(!lead)return boss.mode!=='attack';
+  const nextWarning=boss.phase===0?46:boss.spec.warning[boss.phase];
+  return boss.mode==='wait'&&boss.clock+nextWarning>lead+1;
+}
+
+function planArenaStrike(storm) {
+  const {boss,cycle}=storm, left=boss.x+arenaBay.rainLeft, right=boss.x+arenaBay.right;
+  const laneCount=Math.floor((right-left)/TS)+1;
+  const marked=left+((cycle*3+1)%laneCount)*TS;
+  const target=pl().x;
+  const x=Math.round(target>=left&&target<=right?target:marked);
+  if(!stormFooting153(Math.floor(x/TS),Math.round(boss.y/TS)))return null;
+  return {x,y:boss.y,top:boss.y-188,age:0,variant:(cycle+1)%4,phase:boss.phase};
+}
+
+function impactArenaStrike(storm, strike, random=Math.random) {
+  const {boss}=storm, player=pl();
+  Snd.thunder(true);
+  puffFx(strike.x,strike.y-2,10,arenaSplashColors,1.5,18,.05);
+  if(Math.abs(player.x-strike.x)<=MOOR_HIT_RADIUS&&player.y>=strike.top&&player.y-player.h<=strike.y+7){
+    hurtPlayer(1);
+    return;
+  }
+  const spawn=spawnStorm153(strike,random);
+  if(!spawn)return;
+  spawn.arenaStormBoss=boss;
+  spawn.left=Math.max(spawn.left,(boss.ax+2)*TS+8);
+  spawn.right=Math.min(spawn.right,(boss.ax+38)*TS+8);
+}
+
+function tickArenaStorm() {
+  const storm=arenaStorm;
+  if(!storm?.opened||!storm.boss.active||storm.boss.done)return;
+  if(G.dead){storm.strike=null;return;}
+  if(G.lock||G.fade>.1)return;
+  storm.age++;
+  const {boss,strike}=storm;
+  const force=boss.phase===2&&boss.mode==='attack'&&boss.effect==='pull' ? boss.eclipsePullForce(pl()) : 0;
+  const target=force ? Math.sign(force)*(20+Math.abs(force)*8) : 0;
+  storm.burdenShift+=(target-storm.burdenShift)*(force ? .25 : .2);
+  if(!force&&Math.abs(storm.burdenShift)<.5)storm.burdenShift=0;
+  if(!strike){
+    if(storm.wait>0){storm.wait--;return;}
+    if(betweenGuardianAttacks(boss,MOOR_WARNING)){
+      storm.strike=planArenaStrike(storm);
+      if(!storm.strike)storm.wait=24;
+    }
+    return;
+  }
+  if(strike.age<MOOR_WARNING&&strike.phase!==boss.phase){
+    storm.strike=null;
+    storm.wait=16;
+    return;
+  }
+  strike.age++;
+  if(strike.age===MOOR_WARNING){
+    if(!betweenGuardianAttacks(boss)){
+      storm.strike=null;
+      storm.wait=20;
+      return;
+    }
+    impactArenaStrike(storm,strike);
+  }
+  if(strike.age>=MOOR_WARNING+24){
+    storm.strike=null;
+    storm.wait=138+(storm.cycle%3)*19;
+    storm.cycle++;
+  }
+}
+
+function drawEclipseCurrent(ctx,x,y,shift,age) {
+  const energy=Math.min(1,Math.abs(shift)/28), side=Math.sign(shift);
+  if(energy<.15||quietWeather.matches)return;
+  ctx.save();
+  for(let i=0;i<5;i++){
+    const travel=(age*3+i*13)%34;
+    const px=Math.round(x-side*(74-travel)), py=Math.round(y+((i*17)%39)-19);
+    const length=5+i%3*2, back=px-(side>0?length:0);
+    ctx.globalAlpha=energy*Math.min(travel,34-travel,8)/8;
+    ctx.fillStyle='#8566bd';
+    ctx.fillRect(back,py,length,1);
+    ctx.fillStyle='#c8b6f2';
+    ctx.fillRect(px-(side>0?2:0),py,2,1);
+  }
+  ctx.restore();
+}
+
+function drawArenaBay(ctx,camera) {
+  const storm=arenaStorm;
+  if(!storm||G.map.id!=='ed')return;
+  const {boss}=storm, x=Math.round(boss.x+arenaBay.left-camera.x);
+  const y=Math.round(boss.y-arenaBay.top-camera.y);
+  if(x>=W||x+arenaBay.width<=0)return;
+  const image=Art.get(arenaBayArt);
+  const frame=storm.opened?arenaBay.width*2:0;
+  ctx.drawImage(image,frame,0,arenaBay.width*2,arenaBay.height*2,x,y,arenaBay.width,arenaBay.height);
+  if(!storm.opened||quietWeather.matches)return;
+  ctx.save();
+  for(let i=0;i<arenaFractureEdges.length;i++){
+    const age=(storm.age+i*47)%163;
+    if(age>29)continue;
+    const [edgeX,edgeY]=arenaFractureEdges[i];
+    ctx.globalAlpha=(1-age/30)*.68;
+    ctx.fillStyle=arenaMasonryColors[1+i%2];
+    ctx.fillRect(x+edgeX+Math.floor(age/6),y+edgeY+Math.floor(age*age/62),1,1+i%2);
+  }
+  ctx.restore();
+}
+
+function drawArenaRain(ctx,camera) {
+  const storm=arenaStorm;
+  if(!storm?.opened||G.map.id!=='ed')return;
+  const {boss,age,strike}=storm;
+  const left=boss.x+arenaBay.rainLeft-camera.x, right=boss.x+arenaBay.right-camera.x;
+  const top=boss.y-185-camera.y, ground=boss.y-camera.y;
+  if(right<0||left>W)return;
+  const calm=quietWeather.matches, time=calm?38:age, drops=calm?19:65;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.beginPath();
+  ctx.rect(Math.round(left-10),Math.round(top),Math.round(right-left+12),185);
+  ctx.clip();
+  for(let i=0;i<drops;i++){
+    const sx=left+(i*59)%Math.floor(right-left);
+    const progress=(time*(5+i%4)+i*43)%185;
+    const x=Math.round(sx-progress*.053), y=Math.round(top+progress);
+    ctx.fillStyle=arenaSplashColors[i%3];
+    ctx.globalAlpha=.17+(i%5)*.07;
+    if(progress>179){
+      ctx.fillRect(x-1,y-1,1,1);
+      ctx.fillRect(x+2,y-2,1,1);
+    }else{
+      ctx.fillRect(x,y,1,3+i%4);
+      if(i%3===0)ctx.fillRect(x+1,y-2,1,2);
+    }
+  }
+  ctx.restore();
+  if(strike&&!G.dead)drawWeatherStrike(ctx,camera,strike);
 }
 
 })();

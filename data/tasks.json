@@ -178,5 +178,15 @@
     "branch": "codex-a/ff-018-revisa-v158",
     "evidence": "Tag v159. Comparativos, 220 medidas por versão e testes Chromium em entregas/ff-018/validacao. PR #17 integrado; deploy GitHub Pages confirmado no workflow 48804416908 (commit 0470cdc, v154 e v118-revisao arquivadas para caber no Pages). Írlyn tem estudo aguardando aprovação.",
     "note": "Usar o ZIP oficial v158. Mostrar as prévias solicitadas e validar em Chromium. A roda de Írlyn aguarda aprovação."
+  },
+  {
+    "id": "FF-019",
+    "title": "Refinar Nwyasách 3D e trocar cinco ícones de efeitos na v161",
+    "status": "review",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-019-nwyasach-v161",
+    "evidence": "Comparativos de Nwyasách, teste dos cinco ícones, retorno ao 2D e validação da tempestade na arena em entregas/ff-019. Prévia no PR #18.",
+    "note": "Prévia de Nwyasách na branch e PR. Aguardar aprovação antes de Caryaxis e manter a publicação pública suspensa."
   }
 ]

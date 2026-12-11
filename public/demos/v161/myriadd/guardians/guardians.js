@@ -1053,8 +1053,8 @@
           }
           if(t>=71) this.wait(22);
         }else{
-          const dx=body-p.x, distance=Math.abs(dx);
-          if(distance<188&&distance>7) api.moveX(p,Math.sign(dx)*Math.min(1.725,(1-distance/206)*2.1));
+          const distance=Math.abs(body-p.x), force=this.eclipsePullForce(p);
+          if(force) api.moveX(p,force);
           for(const f of this.particleSet){
             f.vx+=(body-f.x)*.0018;f.vy+=(core.y-f.y)*.0018;
           }
@@ -1072,6 +1072,10 @@
         const side=hand.side;
         const startX=this.x+side*23,endX=side===this.direction?this.anchorX:this.x+side*104;
         return [mix(startX,endX,ease(t)*(1-returnT)),this.y-mix(94,24,ease(t)*(1-returnT))];
+      },
+      eclipsePullForce(player) {
+        const dx=this.x-player.x, distance=Math.abs(dx);
+        return distance<188&&distance>7 ? Math.sign(dx)*Math.min(1.725,(1-distance/206)*2.1) : 0;
       },
       fissurePull() {
         const frame=this.fissureAge%pullPeriod;
