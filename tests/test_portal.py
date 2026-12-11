@@ -78,6 +78,25 @@ class PortalTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             portal.validate(self.root)
 
+    def test_archived_demo_keeps_download_at_its_original_address(self):
+        for number in (200, 201):
+            folder = self.root / 'public/demos' / f'v{number}'
+            folder.mkdir(parents=True)
+            (folder / 'index.html').write_text('Playable')
+            (folder / 'sample.js').write_text('const example = true;')
+        old = {'version': 'v200', 'entry': 'demos/v200/index.html', 'commit': 'old', 'checks': 'fixture',
+               'archive_url': portal.ARCHIVE_BASE + 'v200.zip'}
+        recent = {'version': 'v201', 'entry': 'demos/v201/index.html', 'commit': 'recent', 'checks': 'fixture'}
+        self.write('releases.json', [old, recent])
+        portal.build(self.root)
+        old['archive_only'] = True
+        self.write('releases.json', [old, recent])
+        self.assertIn('Jogar v201', portal.build(self.root))
+        previous = self.root / 'site/demos/v200'
+        self.assertIn(old['archive_url'], (previous / 'index.html').read_text())
+        self.assertFalse((previous / 'sample.js').exists())
+        self.assertTrue((self.root / 'public/demos/v200/sample.js').is_file())
+
     def test_duplicate_ids_rejected(self):
         tasks = json.loads((self.root / 'data/tasks.json').read_text())
         tasks.append(tasks[0])

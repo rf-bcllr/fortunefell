@@ -49,7 +49,8 @@
     "commit": "0dee4aeefc0e62d2ab9e4da1e57c4e20e150b355",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v152.zip",
     "summary": "Epílogo no Cofre Real com Írlyn, Nimbus e os resgates da partida. Nuvelho Dourado redesenhado e ampliado.",
-    "checks": "Chromium: sequência do epílogo, quatro combinações de resgates, retrato, escalas, idiomas, áudio e saídas. Build conferida com o ZIP da tag v152."
+    "checks": "Chromium: sequência do epílogo, quatro combinações de resgates, retrato, escalas, idiomas, áudio e saídas. Build conferida com o ZIP da tag v152.",
+    "archive_only": true
   },
   {
     "version": "v153",
@@ -58,5 +59,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v153.zip",
     "summary": "Stormspawn animado, Molhado sob chuva e pausa nos hubs, Cofre Real ampliado, harpa, epílogo automático, correções de percurso e nova folha de Érculla aprovada.",
     "checks": "Chromium: 12 quadros do Stormspawn e lógica de combate, cinco estágios do cofre, ida e volta de Éhrein a Myriadd, harpa, Molhado e sequência do epílogo. ZIP integral testado."
+  },
+  {
+    "version": "v154",
+    "entry": "demos/v154/myriadd/jogo.html",
+    "commit": "fa20e29899f37755b193eaac514fcf8ef351ba46",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v154.zip",
+    "summary": "Nova folha de Érculla, apoio do arco e do Nuvelho de Ouro, ovos dourados, tochas apagadas e música exclusiva da harpa.",
+    "checks": "Chromium: Cofre Real nas duas artes nativas 2×, fumaça nos dois pavios, apoios, Érculla em escala real, harpa no cofre e na cutscene com retomada da trilha."
   }
 ]
