@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "public/demos/v161/myriadd/ff160/nwyasach-abobada.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 672,
+      "height": 416,
+      "bytes": 335375,
+      "color_count": 210,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 26024,
+      "content_bounds": [
+        2,
+        1,
+        670,
+        416
+      ],
+      "problems": []
+    }
+  ]
+}

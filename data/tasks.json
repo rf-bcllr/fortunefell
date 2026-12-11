@@ -186,7 +186,7 @@
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-019-nwyasach-v161",
-    "evidence": "Comparativo de 22 estados, poses a 3×, teste dos cinco ícones e dos quatro caminhos de retorno ao 2D em entregas/ff-019. Prévia no PR #18.",
+    "evidence": "Comparativos de Nwyasách, teste dos cinco ícones, retorno ao 2D e validação da tempestade na arena em entregas/ff-019. Prévia no PR #18.",
     "note": "Prévia de Nwyasách na branch e PR. Aguardar aprovação antes de Caryaxis e manter a publicação pública suspensa."
   }
 ]

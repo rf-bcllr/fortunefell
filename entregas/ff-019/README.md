@@ -5,6 +5,7 @@ Na branch, abra `public/demos/v161/myriadd/jogo.html?previa=nwyasach3d-v2` por H
 - [Tabela de estados e poses apresentada antes da montagem](estados-nwyasach.md)
 - [Comparativos a 1600×900 das três versões, com poses a 3×](comparativos.md)
 - [Antes e depois do visor do Nwyasách](capturas/visor-antes-depois.png)
+- [Tempestade na arena e comparativos](arena.md)
 - [Cinco ícones na interface da v161](capturas/icones-hud.jpg)
 - [Diagnóstico e scorecard](validacao.md)
 
