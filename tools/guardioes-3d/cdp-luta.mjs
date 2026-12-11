@@ -11,7 +11,7 @@ mkdirSync(outDir, { recursive: true });
 const dbg = 9334 + Number(port) % 10;
 rmSync(join(tmpdir(), 'ff-guardioes-3d-luta'), { recursive: true, force: true });
 const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', `--remote-debugging-port=${dbg}`, `--user-data-dir=${join(tmpdir(), 'ff-guardioes-3d-luta')}`,
+  '--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', `--remote-debugging-port=${dbg}`, `--user-data-dir=${join(tmpdir(), 'ff-guardioes-3d-luta')}`,
   `--window-size=${VW},${VH}`, '--hide-scrollbars', '--force-device-scale-factor=1', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws;

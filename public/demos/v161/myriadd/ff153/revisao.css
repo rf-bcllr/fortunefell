@@ -12,14 +12,10 @@
   border-color: #8ab8ce80;
 }
 
-#arcanaHud .wet-153 i {
-  width: .65em;
-  height: .72em;
+#arcanaHud .wet-153 > img {
   flex: 0 0 auto;
-  margin-inline: .16em .2em;
-  transform: rotate(45deg);
-  background: linear-gradient(135deg,#d3f1fc,#67b4d0);
-  border-radius: 0 64% 64% 64%;
+  width: 1em;
+  height: 1em;
 }
 
 #arcanaHud .cloud-suspended-153 > :is(img, time) {

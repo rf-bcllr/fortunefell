@@ -1,5 +1,5 @@
 // Fortune Fell · guardiões 3D: salva o canvas do modelo a 3× em cada pose, com um chefe de mentira.
-// Uso: [JOGO=/myriadd/jogo.html] node cdp-poses.mjs <saída> <porta> <tag>
+// Uso: [JOGO=/myriadd/jogo.html] [Q='?previa=nwyasach3d-v2'] node cdp-poses.mjs <saída> <porta> <tag>
 // O objeto fb tem só os campos que nwyasach3d.js lê; ajuste para cada guardião.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -11,7 +11,7 @@ mkdirSync(outDir, { recursive: true });
 const dbg = 9334 + Number(port) % 10;
 rmSync(join(tmpdir(), 'ff-guardioes-3d-poses'), { recursive: true, force: true });
 const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', `--remote-debugging-port=${dbg}`, `--user-data-dir=${join(tmpdir(), 'ff-guardioes-3d-poses')}`,
+  '--headless=new', '--no-sandbox', '--enable-unsafe-swiftshader', `--remote-debugging-port=${dbg}`, `--user-data-dir=${join(tmpdir(), 'ff-guardioes-3d-poses')}`,
   `--window-size=${VW},${VH}`, '--hide-scrollbars', '--force-device-scale-factor=1', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws;
@@ -29,7 +29,10 @@ const shot = async name => { const r = await send('Page.captureScreenshot', { fo
 const clickText = t => ev(`const b=[...document.querySelectorAll('#menu button')].find(b=>b.textContent.includes(${JSON.stringify(t)}));if(b){b.click();await w(800);return 'ok'}return 'missing'`);
 await send('Emulation.setDeviceMetricsOverride', { width: VW, height: VH, deviceScaleFactor: 1, mobile: false });
 await send('Runtime.enable');
-await send('Page.navigate', { url: `http://localhost:${port}${process.env.JOGO || '/myriadd/jogo.html'}?r=${Date.now()}` });
+const page = new URL(process.env.JOGO || '/myriadd/jogo.html', `http://localhost:${port}`);
+page.search = process.env.Q || '';
+page.searchParams.set('r', String(Date.now()));
+await send('Page.navigate', { url: page.href });
 await ev(`for(let i=0;i<200&&!window.__n3d;i++)await w(100)`);
 // chefe de mentira, só com o que o módulo lê
 await ev(`window.fb={tick:0,phase:0,mode:'wait',effect:'fall',clock:0,x:0,y:0,flash:0,done:false,direction:1,

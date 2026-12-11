@@ -3009,13 +3009,16 @@ function palaceSeconds(category){
   return PALACE_DURATION_SECONDS[clamp(level,1,3)-1];
 }
 function palaceActiveFood(){return G.flags.palaceHome?.benefits.food?.id || null;}
+function palaceBenefitIcon(id){
+  return 'ui/benefits/'+id+(id==='rest'?'.png':'.svg');
+}
 function palaceNotice(id,text){
   const host=$('arcanaToasts');
   if(!host)return;
   const card=document.createElement('div'),img=document.createElement('img'),label=document.createElement('span');
   const name=document.createElement('b'),message=document.createElement('small');
   card.className='atoast palace-notice';card.style.setProperty('--kc','#cfab72');
-  img.alt='';img.src='ui/benefits/'+id+'.png';name.textContent=TR(...PALACE_BENEFITS[id].name);
+  img.alt='';img.src=palaceBenefitIcon(id);name.textContent=TR(...PALACE_BENEFITS[id].name);
   message.textContent=TR(...text);label.append(name,message);card.append(img,label);host.append(card);
   requestAnimationFrame(()=>card.classList.add('in'));
   setTimeout(()=>{card.classList.add('out');setTimeout(()=>card.remove(),300);},2800);
@@ -3089,7 +3092,7 @@ function palaceHud(hud){
     const effect=benefits?.[slot.dataset.category];
     slot.hidden=!effect;if(!effect)continue;
     const img=slot.firstElementChild,time=slot.lastElementChild;
-    if(slot.dataset.id!==effect.id){img.src='ui/benefits/'+effect.id+'.png';slot.dataset.id=effect.id;}
+    if(slot.dataset.id!==effect.id){img.src=palaceBenefitIcon(effect.id);slot.dataset.id=effect.id;}
     const label=TR(...PALACE_BENEFITS[effect.id].name);
     if(img.alt!==label)img.alt=label;
     const s=Math.ceil(effect.frames/60), formatted=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -23749,7 +23752,7 @@ function wetHud153(hud){
   let slot=buffs.querySelector('.wet-153');
   if(!slot){
     slot=document.createElement('span');slot.className='wet-153';slot.dataset.category='wet';
-    slot.innerHTML='<i aria-hidden="true"></i><b></b><time></time>';
+    slot.innerHTML='<img src="ui/benefits/wet.svg" alt="" aria-hidden="true"><b></b><time></time>';
     buffs.appendChild(slot);
   }
   slot.hidden=!wetActive153();

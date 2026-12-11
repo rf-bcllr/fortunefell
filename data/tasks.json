@@ -182,11 +182,11 @@
   {
     "id": "FF-019",
     "title": "Refinar Nwyasách 3D e trocar cinco ícones de efeitos na v161",
-    "status": "doing",
+    "status": "review",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-019-nwyasach-v161",
-    "evidence": "",
+    "evidence": "Comparativo de 22 estados, poses a 3×, teste dos cinco ícones e dos quatro caminhos de retorno ao 2D em entregas/ff-019. Prévia no PR #18.",
     "note": "Prévia de Nwyasách na branch e PR. Aguardar aprovação antes de Caryaxis e manter a publicação pública suspensa."
   }
 ]
