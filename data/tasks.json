@@ -152,11 +152,11 @@
   {
     "id": "FF-016",
     "title": "Publicar a v153 como demo principal",
-    "status": "review",
+    "status": "done",
     "priority": "P0",
     "owner": "codex-a",
     "branch": "codex-a/ff-016-demo-v153",
-    "evidence": "Distribuição 417fe6ad9990b5f4ab1e0728529e92e3c3312f42. Verificações da build em Chromium e integridade do ZIP.",
+    "evidence": "Tag v153, distribuição 417fe6ad. ZIP público com 330 arquivos idênticos à build validada. Chromium abriu a versão no portal e o Cofre Real cheio. PR #11 integrado, deploy GitHub Pages 8461762113 confirmado no workflow 48708873089.",
     "note": "Publicar a versão aprovada com ZIP jogável no GitHub e atualizar os dois links do portal."
   }
 ]
