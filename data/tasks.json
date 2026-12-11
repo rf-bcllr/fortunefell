@@ -168,5 +168,15 @@
     "branch": "codex-a/ff-017-cofre-v154",
     "evidence": "Tag v154, distribuição fa20e29. ZIP público com 334 arquivos idênticos à build testada. Capturas e Chromium em entregas/ff-017. PR #14 integrado e deploy GitHub Pages 8471417430 confirmado no workflow 48784485937.",
     "note": "Ajustar arte, encaixe e tochas do cofre; trocar temporariamente a trilha pela harpa e publicar a v154."
+  },
+  {
+    "id": "FF-018",
+    "title": "Revisar a v158: Oficina, cortes, animação e combate",
+    "status": "doing",
+    "priority": "P0",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-018-revisa-v158",
+    "evidence": "",
+    "note": "Usar o ZIP oficial v158. Mostrar as prévias solicitadas e validar em Chromium. A roda de Írlyn aguarda aprovação."
   }
 ]
