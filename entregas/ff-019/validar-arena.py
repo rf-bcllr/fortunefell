@@ -39,10 +39,10 @@ with sync_playwright() as pw:
     def chapter():
         ev("""()=>{const f=__ff;f.Menu.close();f.CHAPTERS.find(c=>c.n[0].includes('Nwyasách')).go();f.G.opts.sound=false;
           arenaQA.finishIntro();const b=f.G.ents.find(e=>e.kind==='e');b.begin();f.G.fade=f.G.fadeTo=0;}""")
-    def frame(name):
-        ev("""()=>{const g=__ff.G,b=g.ents.find(e=>e.kind==='e'),p=g.player;
-          g.cam.x=b.x-122;g.cam.y=b.y-196;g.shake=0;g.flash=0;g.bar=0;g.state='paused';
-          __ff.renderNow();}""")
+    def frame(name, center=122):
+        ev("""center=>{const g=__ff.G,b=g.ents.find(e=>e.kind==='e');
+          g.cam.x=b.x-center;g.cam.y=b.y-196;g.shake=0;g.flash=0;g.bar=0;g.state='paused';
+          __ff.renderNow();}""", center)
         page.wait_for_timeout(75)
         page.screenshot(path=str(out/f'{name}.jpg'),quality=92,timeout=20000)
 
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     if os.getenv('FF161_RENDER')!='sprite':
         wait("window.__n3dStatus==='preview'",timeout=30000)
     chapter()
-    check('Módulo de alvenaria carregado',ev("arenaQA.Art.get('nwyasach_arena_bay')?.naturalWidth===672 && !!arenaQA.state"))
+    check('Módulo de alvenaria carregado',ev("arenaQA.Art.get('nwyasach_arena_bay')?.naturalWidth===672 && arenaQA.Art.get('nwyasach_arena_bay').naturalHeight===426 && !!arenaQA.state"))
     ev("""()=>{const {G:g}=__ff,b=arenaQA.state.boss;g.player.x=b.x+92;g.player.y=b.y;
       window.originalTerrain=g.map.t.slice();window.initialHp=b.hp;window.originalFloor=b.y;}""")
     frame('01-inteira')
@@ -110,6 +110,37 @@ with sync_playwright() as pw:
       return [warning,impact];}""")
     check('A luta produz o primeiro raio naturalmente fora da puxada',
           None not in natural and natural[1]-natural[0]==54 and 72<=natural[1]<90)
+    gravity="""side=>{const a=arenaQA,s=a.state,b=s.boss,g=__ff.G,p=g.player;
+      s.strike=null;s.wait=120;g.fx=[];b.particleSet.length=0;
+      b.phase=2;b.mode='attack';b.effect='pull';b.clock=42;b.tick=240;b.coreReveal=0;g.playFrames=240;
+      document.querySelector('#caption').hidden=true;
+      p.y=b.y;p.x=b.x-side*92;p.vx=0;p.inv=0;p.face=side;
+      const before=p.x,hp=g.hp,force=b.eclipsePullForce(p),steps=12;
+      for(let i=0;i<steps;i++){b.attack();a.tickArenaStorm();}
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),x=160,y=96;
+      let spriteX=null;
+      const nativeDraw=ctx.drawImage.bind(ctx);
+      ctx.drawImage=(img,sx,sy,sw,sh,dx,dy,...end)=>{
+        if(sw===320&&sh===240)spriteX=dx+80;
+        nativeDraw(img,sx,sy,sw,sh,dx,dy,...end);
+      };
+      b.drawBurden(ctx,x,y);
+      return {force, movement:p.x-before, shift:s.burdenShift, spriteX:spriteX-x, sameHp:hp===g.hp};}"""
+    for side,label in ((1,'direita'),(-1,'esquerda')):
+        result=ev(gravity,side)
+        check(f'Eclipse puxa e desenha o atlas para a {label}',
+              result['force']*side>1 and result['movement']*side>12 and
+              26<result['shift']*side<35 and result['spriteX']==round(result['shift']) and result['sameHp'])
+        frame(f'06-eclipse-{label}',180)
+    settle=ev("""()=>{const a=arenaQA,s=a.state,b=s.boss,g=__ff.G,p=g.player;
+      const shift=s.burdenShift;g.lock=true;a.tickArenaStorm();g.lock=false;
+      const locked=shift===s.burdenShift;
+      p.x=b.x+205;const outside=b.eclipsePullForce(p);
+      p.x=b.x+7;const center=b.eclipsePullForce(p);
+      b.mode='wait';for(let i=0;i<25;i++)a.tickArenaStorm();
+      return [locked,outside,center,s.burdenShift];}""")
+    check('O eclipse volta ao centro e pausa com o jogo',settle==[True,0,0,0])
+
     lifecycle=ev("""()=>{const a=arenaQA,s=a.state,b=s.boss,g=__ff.G,p=g.player;
       b.closeFissure();const open=s.opened;
       b.phase=2;b.mode='attack';s.strike={x:p.x,y:b.y,top:b.y-188,age:a.warning-1,phase:2};

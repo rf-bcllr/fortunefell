@@ -421,11 +421,14 @@ async function build() {
       uniform vec3 ink; uniform float near; uniform float far;
       const ivec2 SZ = ivec2(${W}, ${H});
       vec3 toSrgb(vec3 v){ return mix(v * 12.92, 1.055 * pow(max(vec3(0.0001), v), vec3(1. / 2.4)) - .055, step(.0031308, v)); }
+      vec3 paletteColor(vec3 rgb){
+        ivec3 q = ivec3(floor(clamp(rgb, 0., 1.) * 255. + .5)) >> 3;
+        return texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb;
+      }
       vec4 snapAt(ivec2 p){
         if (p.x < 0 || p.y < 0 || p.x >= SZ.x || p.y >= SZ.y) return vec4(0.);
         vec4 c = texelFetch(src, p, 0); if (c.a < .5) return vec4(0.);
-        ivec3 q = ivec3(floor(toSrgb(clamp(c.rgb, 0., 1.)) * 255. + .5)) >> 3;
-        return vec4(texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb, 1.);
+        return vec4(paletteColor(toSrgb(clamp(c.rgb, 0., 1.))), 1.);
       }
       bool same(vec4 a, vec4 b){ return a.a > 0. && b.a > 0. && all(lessThan(abs(a.rgb - b.rgb), vec3(.002))); }
       vec4 clean(ivec2 p){
@@ -450,21 +453,28 @@ async function build() {
         float z = texelFetch(depth, p, 0).r * 2. - 1.;
         return 2. * near * far / (far + near - z * (far - near));
       }
-      // Segunda camada Codixel: linha de 1 px na cor de contorno da arte onde a peça da frente encontra
-      // uma peça de trás (degrau de profundidade). Disfarça as emendas entre as partes do modelo
-      // do mesmo jeito que o desenhista separa volumes na pixel art.
+      // Contorno seletivo Codixel. Uma sombra de contato acompanha a profundidade real das placas.
+      // A cor fica na paleta original e a silhueta não recebe pixels extras.
       void main(){
         ivec2 p = ivec2(gl_FragCoord.xy);
         vec4 c = clean(p);
         if (c.a == 0. || texelFetch(src, p, 0).a > .95) { gl_FragColor = c; return; }   // só pixels de braço
         float z = zAt(p), jump = 0.;
+        vec3 behind = c.rgb;
         ivec2 o4[4]; o4[0] = ivec2(-1, 0); o4[1] = ivec2(1, 0); o4[2] = ivec2(0, 1); o4[3] = ivec2(0, -1);
         for (int i = 0; i < 4; i++) {
           ivec2 q = p + o4[i];
-          if (snapAt(q).a == 0.) continue;
-          jump = max(jump, zAt(q) - z);
+          vec4 neighbor = snapAt(q);
+          if (neighbor.a == 0.) continue;
+          float separation = zAt(q) - z;
+          if (separation > jump) { jump = separation; behind = neighbor.rgb; }
         }
-        gl_FragColor = jump > 6. ? vec4(ink, 1.) : c;
+        if (jump > 6.) {
+          float sameFinish = 1. - smoothstep(.14, .32, length(c.rgb - behind));
+          vec3 joint = mix(c.rgb, behind, sameFinish * .25);
+          c.rgb = paletteColor(mix(joint, ink, mix(.17, .54, smoothstep(6., 34., jump))));
+        }
+        gl_FragColor = c;
       }`,
   })));
   const ms = { gl: 0, total:0, calls:0, triangles:0 };

@@ -24306,29 +24306,40 @@ function stomp159(p,previousFeet){
 // The same arena preview runs with either the 2D sprite or the experimental model.
 const arenaStormPreview = new URLSearchParams(location.search).get('previa') === 'nwyasach3d-v2';
 const arenaBayArt = 'nwyasach_arena_bay';
-const arenaBay = {width:168, height:208, left:92, right:242, rainLeft:132};
+const arenaBay = {width:168, height:213, top:212, left:92, right:242, rainLeft:132};
+const arenaFractureEdges = [[54,78],[68,98],[88,111],[109,143]];
 const arenaMasonryColors = ['#33374e','#535875','#848da9'];
 const arenaSplashColors = ['#718aad','#bdd3ec','#e1ecfa'];
 let arenaStorm = null;
 if(arenaStormPreview){
-  ART_PNG[arenaBayArt]='ff160/nwyasach-abobada.png';
-  ASSET_SPEC[arenaBayArt]={width:672,height:416,alpha:true,required:false,category:'decoration'};
+  ART_PNG[arenaBayArt]='ff160/nwyasach-abobada.png?v=emendas';
+  ASSET_SPEC[arenaBayArt]={width:672,height:426,alpha:true,required:false,category:'decoration'};
 }
 
 function attachArenaStorm(boss) {
   if(!arenaStormPreview||boss.kind!=='e'||!boss.openFissure||!Art.get(arenaBayArt))return boss;
-  const storm = {boss,opened:false,age:0,wait:0,strike:null,cycle:0};
+  const storm = {boss,opened:false,age:0,wait:0,strike:null,cycle:0,burdenShift:0};
   arenaStorm=storm;
-  const open=boss.openFissure, finish=boss.finish;
+  const open=boss.openFissure, finish=boss.finish, drawBurden=boss.drawBurden;
+  boss.drawBurden=function(ctx,x,y){
+    const shiftedX=x+Math.round(storm.burdenShift);
+    drawEclipseCurrent(ctx,shiftedX,y,storm.burdenShift,storm.age);
+    drawBurden.call(this,ctx,shiftedX,y);
+  };
   boss.openFissure=function(){
     open.call(this);
     if(storm.opened)return;
     storm.opened=true;
     storm.wait=17;
-    this.burst(this.x+arenaBay.rainLeft+18,this.y-165,24,arenaMasonryColors);
+    if(!quietWeather.matches){
+      for(const [x,y] of arenaFractureEdges){
+        puffFx(this.x+arenaBay.left+x,this.y-arenaBay.top+y,6,arenaMasonryColors,1.1,28,.07);
+      }
+    }
   };
   boss.finish=function(){
     storm.strike=null;
+    storm.burdenShift=0;
     for(const entity of G.ents)if(entity.arenaStormBoss===this)entity.dead=true;
     finish.call(this);
   };
@@ -24377,6 +24388,10 @@ function tickArenaStorm() {
   if(G.lock||G.fade>.1)return;
   storm.age++;
   const {boss,strike}=storm;
+  const force=boss.phase===2&&boss.mode==='attack'&&boss.effect==='pull' ? boss.eclipsePullForce(pl()) : 0;
+  const target=force ? Math.sign(force)*(20+Math.abs(force)*8) : 0;
+  storm.burdenShift+=(target-storm.burdenShift)*(force ? .25 : .2);
+  if(!force&&Math.abs(storm.burdenShift)<.5)storm.burdenShift=0;
   if(!strike){
     if(storm.wait>0){storm.wait--;return;}
     if(betweenGuardianAttacks(boss,MOOR_WARNING)){
@@ -24406,15 +24421,43 @@ function tickArenaStorm() {
   }
 }
 
+function drawEclipseCurrent(ctx,x,y,shift,age) {
+  const energy=Math.min(1,Math.abs(shift)/28), side=Math.sign(shift);
+  if(energy<.15||quietWeather.matches)return;
+  ctx.save();
+  for(let i=0;i<5;i++){
+    const travel=(age*3+i*13)%34;
+    const px=Math.round(x-side*(74-travel)), py=Math.round(y+((i*17)%39)-19);
+    const length=5+i%3*2, back=px-(side>0?length:0);
+    ctx.globalAlpha=energy*Math.min(travel,34-travel,8)/8;
+    ctx.fillStyle='#8566bd';
+    ctx.fillRect(back,py,length,1);
+    ctx.fillStyle='#c8b6f2';
+    ctx.fillRect(px-(side>0?2:0),py,2,1);
+  }
+  ctx.restore();
+}
+
 function drawArenaBay(ctx,camera) {
   const storm=arenaStorm;
   if(!storm||G.map.id!=='ed')return;
   const {boss}=storm, x=Math.round(boss.x+arenaBay.left-camera.x);
-  const y=Math.round(boss.y-arenaBay.height-4-camera.y);
+  const y=Math.round(boss.y-arenaBay.top-camera.y);
   if(x>=W||x+arenaBay.width<=0)return;
   const image=Art.get(arenaBayArt);
   const frame=storm.opened?arenaBay.width*2:0;
   ctx.drawImage(image,frame,0,arenaBay.width*2,arenaBay.height*2,x,y,arenaBay.width,arenaBay.height);
+  if(!storm.opened||quietWeather.matches)return;
+  ctx.save();
+  for(let i=0;i<arenaFractureEdges.length;i++){
+    const age=(storm.age+i*47)%163;
+    if(age>29)continue;
+    const [edgeX,edgeY]=arenaFractureEdges[i];
+    ctx.globalAlpha=(1-age/30)*.68;
+    ctx.fillStyle=arenaMasonryColors[1+i%2];
+    ctx.fillRect(x+edgeX+Math.floor(age/6),y+edgeY+Math.floor(age*age/62),1,1+i%2);
+  }
+  ctx.restore();
 }
 
 function drawArenaRain(ctx,camera) {
