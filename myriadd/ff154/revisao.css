@@ -1,0 +1,31 @@
+#stage.arcana #arcanaEnd:has(.ending-continue-154) {
+  grid-template-rows: auto minmax(0,1fr) auto;
+  max-height: 100%;
+  overflow-y: auto;
+}
+#stage.arcana #arcanaEnd.stats-open-151:has(.ending-continue-154) {
+  grid-template-rows: minmax(0,1fr) auto;
+}
+#stage.arcana #arcanaEnd .ending-continue-154 {
+  justify-self: center;
+  margin-block: .4em .2em;
+  min-width: 10em;
+  padding: .36em 1.5em;
+  font: 700 clamp(15px,calc(var(--u)*8),26px)/1.08 var(--title);
+  border: 1px solid #d8ad66;
+  border-radius: 6px;
+  color: #3b2835;
+  background: linear-gradient(145deg,#f9ebc8,#d9b975);
+  box-shadow: 0 2px 8px #11102294,inset 0 0 0 1px #f9ebc88a;
+  cursor: pointer;
+}
+#stage.arcana #arcanaEnd .ending-continue-154:focus-visible {
+  outline: 2px solid #ffefb6;
+  outline-offset: 3px;
+}
+#stage.arcana #arcanaEnd:has(.ending-continue-154) {
+  padding-bottom: calc(var(--u)*8);
+}
+#stage.arcana #arcanaEnd .ending-continue-154 {
+  pointer-events: auto;
+}
