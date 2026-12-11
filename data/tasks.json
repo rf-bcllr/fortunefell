@@ -162,11 +162,11 @@
   {
     "id": "FF-017",
     "title": "Refinar Érculla, o Cofre Real e a música da harpa",
-    "status": "review",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-017-cofre-v154",
-    "evidence": "Build fa20e29899f37755b193eaac514fcf8ef351ba46. Capturas e teste Chromium em entregas/ff-017.",
+    "evidence": "Tag v154, distribuição fa20e29. ZIP público com 334 arquivos idênticos à build testada. Capturas e Chromium em entregas/ff-017. PR #14 integrado e deploy GitHub Pages 8471417430 confirmado no workflow 48784485937.",
     "note": "Ajustar arte, encaixe e tochas do cofre; trocar temporariamente a trilha pela harpa e publicar a v154."
   }
 ]
