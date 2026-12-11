@@ -78,6 +78,15 @@
     "commit": "b1751c2a969fe2a63863f520c85a5cef685c94f3",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v159.zip",
     "summary": "Oficina e Aposentos revisados, Pisada, goteira dos Terraços, vida e recuperação de Llewlás, ajustes de sprites e chefes, novos ícones e vinhetas.",
-    "checks": "Chromium: fluxos da Oficina e do final com teclado e mouse em 1280×720, 1600×900 e 1920×1080. 220 medidas por versão. Resgate da gansa em PT/EN, goteira antes e depois do reparo, Stormspawn, Pisada e recuperação do companheiro."
+    "checks": "Chromium: fluxos da Oficina e do final com teclado e mouse em 1280×720, 1600×900 e 1920×1080. 220 medidas por versão. Resgate da gansa em PT/EN, goteira antes e depois do reparo, Stormspawn, Pisada e recuperação do companheiro.",
+    "archive_only": true
+  },
+  {
+    "version": "v160",
+    "entry": "demos/v160/myriadd/jogo.html",
+    "commit": "aa7dde00760e9c93d4da1a524fbd2679d977546d",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v160.zip",
+    "summary": "Oficina, roda de diálogo e menus de pausa, opções, créditos e pedidos refinados na mesma grade. Seleção e cursor separados, música mais baixa durante as falas e retorno ao clicar nos menus.",
+    "checks": "Chromium: oficina, roda, pausa, opções, créditos e escolhas em 1280×720, 1600×900 e 1920×1080, com teclado e mouse. Volume da música medido com e sem fala. Sem erros no console."
   }
 ]
