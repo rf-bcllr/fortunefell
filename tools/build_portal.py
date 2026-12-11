@@ -1,6 +1,7 @@
 """Build the public portal from versioned records, using only Python's stdlib."""
 import html
 import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -51,6 +52,8 @@ def validate(root):
         if 'archive_url' in release:
             expected = f'{ARCHIVE_BASE}{release["version"]}.zip'
             assert release['archive_url'] == expected, 'O ZIP deve apontar para a tag desta versão'
+        if release.get('archive_only'):
+            assert release is not releases[-1] and 'archive_url' in release, 'Só versões antigas com ZIP podem ser arquivadas'
         assert release['commit'] and release['checks'], 'Versão exige commit de origem e verificações'
     for path in (root / 'public').rglob('*'):
         assert not path.is_symlink(), 'Links simbólicos não são permitidos no conteúdo público'
@@ -80,7 +83,28 @@ def build(root=ROOT, output=None, commit='local'):
     template = (root / 'public/index.html').read_text()
     page = template.replace('{{COMMIT}}', esc(commit)).replace('{{DEMO}}', demo_actions(releases))
     output.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(root / 'public', output, dirs_exist_ok=True)
+    archived = {release['version']: release for release in releases if release.get('archive_only')}
+
+    def skip_archived(path, names):
+        return archived.keys() & set(names) if Path(path) == root / 'public' / 'demos' else ()
+
+    shutil.copytree(root / 'public', output, dirs_exist_ok=True, ignore=skip_archived)
+    for version, release in archived.items():
+        folder = output / 'demos' / version
+        if folder.is_dir():
+            shutil.rmtree(folder)
+        entry = output / release['entry']
+        entry.parent.mkdir(parents=True)
+        portal = posixpath.relpath('index.html', posixpath.dirname(release['entry']))
+        entry.write_text(f'''<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Fortune Fell {esc(version)}</title>
+<h1>Fortune Fell {esc(version)}</h1>
+<p><a href="{esc(release['archive_url'])}">Baixar o ZIP da {esc(version)}</a></p>
+<p><a href="{esc(portal)}">Abrir a página da demo atual</a></p>
+</html>
+''')
     (output / 'index.html').write_text(page)
     (output / 'build.json').write_text(json.dumps({'portal_commit': commit, 'demo_versions': [r['version'] for r in releases]}, indent=2))
     return page
