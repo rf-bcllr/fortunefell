@@ -555,7 +555,7 @@ const Art = {
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
     ART_PNG.portrait_vaultkeeper_new = 'retratos/ercula.webp';
     ASSET_SPEC.portrait_vaultkeeper_new = {width:192,height:192,alpha:true,category:'portrait'};
-    ART_PNG.ercula_idle = 'ff153/erculla-idle.png';
+    ART_PNG.ercula_idle = 'ff154/erculla-idle.png';
     ASSET_SPEC.ercula_idle = {width:320,height:96,alpha:true,category:'sprite'};
     const entries = Object.entries(ART_PNG), total = entries.length;
     let done = 0;
@@ -2718,7 +2718,8 @@ const Snd = {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination);
         this.gain.gain.value = G.opts.sound ? .5 : 0;
-        this.bus = this.ctx.createGain(); this.bus.gain.value = 1; this.bus.connect(this.gain);
+        this.musicOutput = this.ctx.createGain(); this.musicOutput.connect(this.gain);
+        this.bus = this.ctx.createGain(); this.bus.gain.value = 1; this.bus.connect(this.musicOutput);
         setInterval(() => this.tickMusic(), 80);
       } catch (e) { this.ctx = null; }
     }
@@ -6843,7 +6844,13 @@ function drawWorld(x) {
   if(!cottage)drawRegionalFlames(x,c);
   drawContactShadows(x); stepDust(); drawFountains(x, c);
   for (const e of G.ents) if (e.layer !== 0 && e.layer < 3 && e.draw) e.draw(x);
-  if (G.player) { drawPlayer(x, G.player); drawWaterContact(x,G.map,c,G.player); }
+  if (G.player) {
+    x.save();
+    if (G.map.id === 'vault') x.translate(0, VAULT_PROP_INSET);
+    drawPlayer(x, G.player);
+    x.restore();
+    drawWaterContact(x,G.map,c,G.player);
+  }
   drawGardenRailings(x,G.map,c);
   drawMyriaddGardenLip(x, G.map, c);
   for (const e of G.ents) if (e.layer >= 3 && e.draw) e.draw(x);
@@ -20981,7 +20988,7 @@ function escChoice148() {
     FA_wrapEntity('pedestal', pedestal => { pedestal.layer = 0; }); // o único pedestal do jogo é o do cofre
   };
   // Ao retirar Myrdhórin, as duas tochas do nicho se apagam (a sala passa à arte apagada) e soltam fumaça.
-  const VAULT_TORCHES = [[184, 133], [211, 133]];
+  const VAULT_TORCHES = [[259, 120], [301.5, 120]];
   const takeBowBefore148 = Story.takeBow;
   Story.takeBow = function (e) {
     const r = takeBowBefore148.apply(this, arguments);
@@ -21727,7 +21734,7 @@ function escChoice148() {
       },
       draw(ctx) {
         if (!inPalace()) return;
-        const bed = Art.get('vault_nuvelho_bed_2x'), base = VAULT_FLOOR()-8, cx = G.cam.x;
+        const bed = Art.get('vault_nuvelho_bed_2x'), base = VAULT_FLOOR()-3, cx = G.cam.x;
         if (bed) {
           const f = (this.awake ? 2 : 0) + ((G.tick >> (this.awake ? 4 : 6)) & 1);
           ditherEllipse(ctx, Math.round(BED_X + 34 - cx), base - 1, 32, 2, '#2c192e', .6);
@@ -21769,14 +21776,17 @@ function escChoice148() {
     const installBeforeGN = installFinalArt;
     installFinalArt = function () {
       installBeforeGN();
-      // A sala nova já tem o altar pintado no nicho: no cofre, só o arco flutua sobre ele.
+      // O arco repousa sobre a superfície do pedestal pintado.
       FA_wrapEntity('pedestal', pedestal => {
         const before = pedestal.draw;
         pedestal.draw = function (ctx) {
           if (G.map?.id !== 'vault' || !Art.get('vault_room_lit_148')) return before.call(this, ctx);
           if (flag('hasBow')) return;
-          const bow = Art.get('bow_detail'), bob = Math.round(Math.sin(G.tick * .05) * 2);
-          if (bow) ctx.drawImage(bow, Math.round(this.x - G.cam.x - bow.width / 4), VAULT_FLOOR() - 15 - bow.height / 2 + bob, bow.width / 2, bow.height / 2);
+          const bow = Art.get('bow_detail');
+          if (!bow) return;
+          const alpha = FA_bounds(bow), top = 142;
+          const left = this.x - (alpha.x + alpha.w / 2) / 2;
+          ctx.drawImage(bow, left - G.cam.x, top - G.cam.y - (alpha.y + alpha.h) / 2, bow.width / 2, bow.height / 2);
         };
       });
     };
@@ -22631,47 +22641,66 @@ const beans150 = (() => {
     },
   });
 
-  let harpBuffer, harpVoice, harpGain, harpRequest=0;
+  let harpBuffer, activeHarp, harpRequest=0;
+  const harpFade=.14;
+  function rampHarpGain(param,volume,time) {
+    const level=param.value;
+    param.cancelScheduledValues(time);
+    param.setValueAtTime(level,time);
+    param.linearRampToValueAtTime(volume,time+harpFade);
+  }
+  function fadeMapMusic(volume) {
+    rampHarpGain(Snd.musicOutput.gain,volume,Snd.ctx.currentTime);
+  }
   async function playHarp() {
-    if (!G.opts.sound || !Snd.ctx) return;
-    const ctx=Snd.ctx;
-    const map=G.map;
+    const ctx=Snd.ctx, map=G.map;
+    if(!G.opts.sound||!ctx) return;
     const request=++harpRequest;
+    let voice;
     try {
       harpBuffer ||= fetch('ff150/harpa.mp3').then(response=>{
         if(!response.ok) throw Error(`Harpa: ${response.status}`);
         return response.arrayBuffer();
       }).then(bytes=>ctx.decodeAudioData(bytes));
       const buffer=await harpBuffer;
-      if (request!==harpRequest || ctx!==Snd.ctx || G.map!==map || !G.opts.sound || G.state!=='play') return;
+      if(request!==harpRequest||ctx!==Snd.ctx||G.map!==map||!G.opts.sound||G.state!=='play') return;
+
+      voice=ctx.createBufferSource();
+      const gain=ctx.createGain();
+      voice.buffer=buffer;
+      gain.gain.value=.58;
+      voice.connect(gain);
+      gain.connect(Snd.gain);
       stopHarp(false);
-      harpVoice=ctx.createBufferSource();
-      harpGain=ctx.createGain();
-      harpGain.gain.value=.58;
-      harpVoice.buffer=buffer;
-      harpVoice.connect(harpGain);
-      harpGain.connect(Snd.gain);
-      const voice=harpVoice;
-      const gain=harpGain;
+      activeHarp={voice,gain};
       voice.onended=()=>{
         voice.disconnect();
         gain.disconnect();
-        if(harpVoice===voice) { harpVoice=null; harpGain=null; }
+        if(activeHarp?.voice!==voice) return;
+        activeHarp=null;
+        fadeMapMusic(1);
       };
-      voice.start();
+      voice.start(ctx.currentTime+harpFade);
+      fadeMapMusic(0);
     } catch(error) {
       harpBuffer=null;
+      if(voice&&activeHarp?.voice===voice){
+        voice.disconnect();
+        activeHarp.gain.disconnect();
+        activeHarp=null;
+        fadeMapMusic(1);
+      }
       console.warn('Falha ao tocar a harpa',error);
     }
   }
-  function stopHarp(cancelRequest=true) {
-    if(cancelRequest) harpRequest++;
-    if (!harpVoice) return;
-    const time=Snd.ctx.currentTime;
-    harpGain.gain.setTargetAtTime(0,time,.085);
-    harpVoice.stop(time+.35);
-    harpVoice=null;
-    harpGain=null;
+  function stopHarp(restore=true) {
+    if(restore) harpRequest++;
+    if(!activeHarp) return;
+    const {voice,gain}=activeHarp, time=Snd.ctx.currentTime;
+    activeHarp=null;
+    rampHarpGain(gain.gain,0,time);
+    voice.stop(time+harpFade);
+    if(restore) fadeMapMusic(1);
   }
 
   function* harpMemory(q) {
@@ -22685,18 +22714,16 @@ const beans150 = (() => {
     paint.density=4;
     paint.fullFrame=true;
     const previous=G.paint;
-    const motes=G.paintMotes, song=Snd.want??Snd.song;
+    const motes=G.paintMotes;
     yield fadeTo(1,16);
     setPaint(paint);
     G.paintMotes=null;
-    Snd.music(null);
     playHarp();
     yield fadeTo(0,16);
     yield 640;
     yield fadeTo(1,16);
     setPaint(previous);
     G.paintMotes=motes;
-    Snd.music(song);
     q.memory=true;
     saveGame();
     yield fadeTo(0,16);
@@ -22781,6 +22808,11 @@ const beans150 = (() => {
     },
   });
 
+  const previousTitle=openTitle;
+  openTitle=function(...args) {
+    stopHarp();
+    return previousTitle.apply(this,args);
+  };
   const previousLoad=loadMap;
   loadMap=function(...args) {
     stopHarp();
@@ -23114,9 +23146,18 @@ moveVaultProp153('door',73);
 moveVaultProp153('pedestal',280);
 moveVaultProp153('cloudPiglet',110);
 moveVaultProp153('beanHarp150',340,142);
-moveVaultProp153('beanGoose150',390,147);
+moveVaultProp153('beanGoose150',386,146);
+ART_PNG.vault153_eggs='ff154/ovos-cofre.png';
+ART_PNG.vault154_dark='ff154/sala-cofre-apagada.webp';
+ASSET_SPEC.vault154_dark={...ASSET_SPEC.vault153_room};
 const palaceRoomBefore153=palaceRoomPlate;
-palaceRoomPlate=function(id){return id==='vault'&&Art.get('vault153_room')?'vault153_room':palaceRoomBefore153(id);};
+palaceRoomPlate=function(id){
+  if(id==='vault'){
+    const key=flag('hasBow')?'vault154_dark':'vault153_room';
+    if(Art.get(key)) return key;
+  }
+  return palaceRoomBefore153(id);
+};
 ENT.treasuryDisplay=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
@@ -23137,7 +23178,7 @@ ENT.treasuryDisplay=e=>Object.assign(e,{
     };
     onShelf('vault153_gold',[1,50,100,150,300].filter(need=>amount>=need).length,156,147);
     onShelf('vault153_wool',Math.min(5,wool),223,142);
-    onShelf('vault153_eggs',Math.min(5,eggs),422,147);
+    onShelf('vault153_eggs',Math.min(5,eggs),416,146);
     if(flag('guardian_mythril_g')) placement('treasury_relic_2x',308,161,.88);
     if(flag('guardian_mythril_i')) placement('treasury_relic_2x',252,161,.88);
   },
