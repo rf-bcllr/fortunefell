@@ -1,7 +1,7 @@
-Última passagem: codex-a · 2026-12-12T22:25Z · SHA 8d08f98
-Concluído L01. Sem interrupção. S1 0 · S2 1 · S3 1. Sem bloqueios.
+Última passagem: codex-a · 2026-12-12T22:27Z · SHA d70b817
+Concluídos L01 e L02. Sem interrupção. S1 0 · S2 1 · S3 1. Sem bloqueios. Próximo: L03.
 Servidor: python -m http.server 8766 --directory public/demos/v167 --bind 127.0.0.1
-Em entregas/qa-v167, execute python ferramentas/l01.py com Playwright e /usr/bin/chromium. Próximo: L02.
+Em entregas/qa-v167, execute python ferramentas/l01.py com Playwright e /usr/bin/chromium. Para o palácio use python ferramentas/l02.py.
 
 Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e publique a trava antes de testar. Retome após 3h de inatividade. Só QA, sem correções. Registre console e HTTP ≥400 em cada lote.
 
@@ -9,7 +9,7 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | Lote | Área | O que olhar | Estado |
 |---|---|---|---|
 | L01 | Título, opções, capítulos, salvar e carregar, PT/EN | Cada capítulo abre? O save sobrevive a recarregar a página? Ao trocar o idioma, algum texto fica sem tradução? | concluído · S1 0 · S2 1 · S3 1 |
-| L02 | Audiência e Palácio de Myriadd, cofre, jardins | Prólogo, falas novas do Conselheiro e de Idhrí, pegar o arco, primeiro encontro com o Arauto da Fortuna | em andamento · codex-a · 2026-12-12T22:25Z |
+| L02 | Audiência e Palácio de Myriadd, cofre, jardins | Prólogo, falas novas do Conselheiro e de Idhrí, pegar o arco, primeiro encontro com o Arauto da Fortuna | concluído · S1 0 · S2 0 · S3 0 |
 | L03 | Exterior, Mirante, Terraços de Nuvem | Escolha de rota, plataformas, quedas, segredos | livre |
 | L04 | Gileád: Capital Mnemônica, Corte, Arquivos Reais, Campo dos Monumentos | Autorização da rainha, estante falsa, porta de contrapeso | livre |
 | L05 | Santuário da Fortuna Atemporal e Caryaxis 3D | Fases, núcleo, acertos e bloqueios; repetir com `?sem3d=1` | livre |
