@@ -5,6 +5,7 @@
   const load = names => names.forEach(name => {
     const img = new Image();
     const url = new URL(name + '.webp', directory);
+    if(name==='atlas-core-singularity'||name==='atlas-dark-core') url.searchParams.set('v','166-indigo');
     if(name==='cary-broken') url.searchParams.set('v','138');
     if(name==='atlas-eclipse'||name==='gravity-fx') url.searchParams.set('v','147');
     img.src = url;
