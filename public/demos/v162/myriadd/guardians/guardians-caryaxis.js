@@ -18,9 +18,9 @@
   const lavender = ['#553b7b','#af75e7','#f5bcff','#fff1ff'];
   const gold = ['#694532','#c67a39','#ffcc74','#fff4ae'];
   const tune = {
-    g: {name:'Caryaxis', title:['Sentinela das Areias','Sentinel of the Sands'], height:211, life:[11.5,10.35,11.5], supportHP:[3.45,4.6,3.45], sand:[470,425,380], rebuild:126, stasis:128, coreHP:8, coreDamage:1},
-    i: {name:'Jörmadhra', title:['Serpente das Cinco Máscaras','Serpent of the Five Masks'], height:195, life:[3.45,4.6,3.45,4.6,3.45], central:174, rotate:45, warning:48, lunge:32},
-    e: {name:'Nwyasách', title:['O Fardo do Firmamento','The Burden of the Firmament'], height:219, maxHp:96, arrowDamage:3, warning:[60,0,38], fissureWindow:390, frozen:300, clampHP:3, clampRenew:480, coreWindow:420}
+    g: {name:'Caryaxis', title:['A Roda do Tempo','The Wheel of Time'], height:211, life:[11.5,10.35,11.5], supportHP:[3.45,4.6,3.45], sand:[470,425,380], rebuild:126, stasis:128, coreHP:8, coreDamage:1},
+    i: {name:'Jörmadhra', title:['A Serpente do Mundo','The World Serpent'], height:195, life:[3.45,4.6,3.45,4.6,3.45], central:174, rotate:45, warning:48, lunge:32},
+    e: {name:'Nwyasách', title:['A Torre','The Tower'], height:219, maxHp:96, arrowDamage:3, warning:[60,0,38], fissureWindow:390, frozen:300, clampHP:3, clampRenew:480, coreWindow:420}
   };
   const wheelNames = ['fortune-wheel-0','fortune-wheel-1','fortune-wheel-2'];
   const shared = ['guardian-cores','guardian-markers','guardian-shards'];

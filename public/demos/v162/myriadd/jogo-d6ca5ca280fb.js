@@ -484,7 +484,7 @@ function room(id, w, h, theme, music) {
   b.put('checkpoint', 1).flat(3);
   b.put('sign', -1, { key: 's_p4' }); hp(2); hp(6); hp(10); hp(14); b.gap(18);
   b.flat(2);
-  b.put('door', 6, { to: 'ih', spawn: 'secret', label: 'd_secret', sets: 'secret_iomadh', kind: 'arch' }).flat(9); // saída pelo poço; a cabeceira agora fica na Mata Alta
+  b.put('door', 6, { to: 'ih', spawn: 'secret', label: 'd_secret', sets: 'secret_iomadh', kind: 'arch' }).flat(9); // saída pelo poço; a cabeceira agora fica nas Matas Altas
   m.spawns.head = [b.x + 8, 16];
 
   // Segredo opcional: exige Tempo, para quem volta depois de Gileád.
@@ -4547,13 +4547,13 @@ const HINTS = {
 // Títulos de trabalho: PROPOSTA até o autor aprovar. Reinos e Hubs preservam os nomes da Bíblia.
 const ZONES = {
   castle: ['Palácio Real de Myriadd · Salão', 'Royal Palace of Myriadd · Hall'], out: ['Palácio Real de Myriadd · Exterior', 'Royal Palace of Myriadd · Grounds'], terr: ['Myriadd · Terraços de Nuvem', 'Myriadd · Cloud Terraces'],
-  gh: ['Gileád · Capital', 'Gileád · Capital'], gc: ['Gileád · Corte da Rainha', 'Gileád · Queen’s Court'], ga: ['Gileád · Arquivos Reais', 'Gileád · Royal Archives'], gm: ['Gileád · Campo dos Monumentos', 'Gileád · Field of Monuments'], gd: ['Gileád · Santuário da Fortuna', 'Gileád · Shrine of Fortune'],
-  ih: ['Iomadh · Praça', 'Iomadh · Square'], ic: ['Iomadh · Sede do Conselho', 'Iomadh · Council Hall'], im: ['Iomadh · Mata Alta', 'Iomadh · High Woods'], id: ['Iomadh · Santuário da Fortuna', 'Iomadh · Shrine of Fortune'],
-  eh: ['Éhrein · Vila murada', 'Éhrein · Walled Town'], ec: ['Éhrein · Corte', 'Éhrein · Court'], em: ['Éhrein · Charneca', 'Éhrein · The Moor'], ed: ['Éhrein · Santuário da Fortuna', 'Éhrein · Shrine of Fortune'],
+  gh: ['Gileád · Mnemonic Capital Mnemônica', 'Gileád · Mnemonic Capital Mnemônica'], gc: ['Gileád · Corte da Rainha Niobhán', 'Gileád · Queen Niobhán’s Court'], ga: ['Gileád · Os Arquivos Reais', 'Gileád · The Royal Archives'], gm: ['Gileád · Campo dos Monumentos', 'Gileád · Field of Monuments'], gd: ['Gileád · Santuário da Fortuna', 'Gileád · Shrine of Fortune'],
+  ih: ['Iomadh · A Praça do Povo', 'Iomadh · Peoples’ Plaza'], ic: ['Iomadh · A Sede do Conselho', 'Iomadh · The Council Hall'], im: ['Iomadh · As Matas Altas', 'Iomadh · The Highwoods'], id: ['Iomadh · Santuário da Fortuna', 'Iomadh · Shrine of Fortune'],
+  eh: ['Éhrein · Vila Murada', 'Éhrein · Walled Town'], ec: ['Éhrein · Corte', 'Éhrein · Court'], em: ['Éhrein · Charneca', 'Éhrein · The Moor'], ed: ['Éhrein · Santuário da Fortuna', 'Éhrein · Shrine of Fortune'],
 };
 const DOORS = {
   d_ga: () => TR('Entrar nos Arquivos', 'Enter the Archives'), d_gc: () => TR('Entrar na Corte', 'Enter the Court'), d_ic: () => TR('Entrar na Sede do Conselho', 'Enter the Council Hall'), d_ec: () => TR('Entrar na Corte', 'Enter the Court'),
-  d_toCity: () => TR('Voltar à cidade', 'Back to the city'), d_field: () => TR('Ir ao Campo dos Monumentos', 'Go to the Field of Monuments'), d_forest: () => TR('Ir à Mata Alta', 'Go to the High Woods'), d_moor: () => TR('Ir à Charneca', 'Go to the Moor'),
+  d_toCity: () => TR('Voltar à cidade', 'Back to the city'), d_field: () => TR('Ir ao Campo dos Monumentos', 'Go to the Field of Monuments'), d_forest: () => TR('Ir às Matas Altas', 'Go to the Highwoods'), d_moor: () => TR('Ir à Charneca', 'Go to the Moor'),
   d_fort: () => TR('Ir à fortaleza do Santuário', 'Go to the Shrine fortress'), d_back: () => TR('Voltar', 'Go back'), d_terr: () => TR('Subir aos Terraços de Nuvem', 'Climb to the Cloud Terraces'), d_backOut: () => TR('Voltar ao exterior do palácio', 'Back to the palace grounds'),
   d_vault: () => (flag('audienceDone') ? TR('Entrar no cofre', 'Enter the vault') : TR('Cofre real (trancado)', 'Royal vault (locked)')), d_workshop: () => TR('Entrar no workshop', 'Enter the workshop'), d_toHall: () => TR('Voltar ao salão', 'Back to the hall'), d_down: () => TR('Descer do Mirante', 'Climb down the Lookout'),
   d_out: () => TR('Sair aos jardins', 'Out to the gardens'), d_garden: () => TR('Entrar nos jardins do palácio', 'Enter the palace gardens'), d_toPlaza: () => TR('Ir à praça das pontes', 'Go to the bridge plaza'), d_castle: () => TR('Entrar no Palácio Real', 'Enter the Royal Palace'), d_toMyriadd: () => TR('Atravessar para Myriadd', 'Cross to Myriadd'),
@@ -4771,7 +4771,10 @@ function* audience() {
   G.overlay = (x, t) => { x.fillStyle = '#c0304a'; x.globalAlpha = (Math.sin(t * .09) + 1) * .1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }; G.overlayT = 0;
   yield* sayAt148(0,'soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da praça viram o arco-íris apagar de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch in the square saw the rainbow go dark from end to end!', 'shout');
   yield* sayAt148(0,'idhri', 'Destruída? Essas pontes resistem desde Mhoirín.', 'Destroyed? Those bridges have stood since Mhoirín.', 'surprise');
-  yield* sayAt148(0,'courtHerald', 'Sem a ponte, Éhrein fica sozinha lá fora. Só um poder já ergueu essas pontes, Majestade: Myrdhórin, o arco guardado no cofre.', 'Without the bridge, Éhrein stands alone out there. Only one power ever raised those bridges, Your Majesty: Myrdhórin, the bow kept in the vault.');
+  yield* sayAt148(0,'courtHerald', 'Sem a ponte, Éhrein fica isolada, Majestade.', 'Without the bridge, Éhrein is cut off, Your Majesty.');
+  yield* sayAt148(0,'courtHerald', 'Majestade, Mhoirín, seu antepassado, usou os sete anéis e o arco de Mhóira para erguer estas pontes há oitocentos anos. Desde então, Myrdhórin fica guardado em nosso cofre, e os anéis, nos Santuários de cada reino.', 'Your Majesty, Mhoirín, your ancestor, used the seven rings and the bow of Mhóira to raise these bridges eight hundred years ago. Since then, Myrdhórin has been kept in our vault, and the rings in the Shrines of each realm.');
+  yield* sayAt148(0,'idhri', 'Sem os anéis, Myrdhórin não erguerá ponte nenhuma.', 'Without the rings, Myrdhórin raises no bridge.');
+  yield* sayAt148(0,'courtHerald', 'Ninguém precisa tirá-los de lá. Myrdhórin ressoa com cada anel e guarda esse poder. Com os sete, as pontes podem voltar.', 'No one has to take them out. Myrdhórin resonates with each ring and keeps that power. With all seven, the bridges can return.');
   yield* sayAt148(1,'idhri', 'Abram o cofre.', 'Open the vault.');
   G.overlay = null; G.camFocus = null;
   setFlag('audienceDone');
@@ -4788,7 +4791,7 @@ const Story = {
       setFlag('hasBow');
       caption('Myrdhórin', 170, TR('O arco sagrado de Mhóira', 'The sacred bow of Mhóira'));
       yield 80;
-      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhóira transformou a ave em ouro.', 'This is the bow Mhóira used to turn the bird to gold.');
+      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhóira transformou em ouro a besta celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhóira turned the celestial beast to gold. The seven rings were forged from that very gold.');
       G.signText = null;
       caption(TR('Mire com o mouse ou as setas. Dispare com clique ou X.', 'Aim with the mouse or arrow keys. Fire with click or X.'), 220);
       G.cp = {map:'vault',x:e.x,y:e.y};saveGame();
@@ -4797,7 +4800,7 @@ const Story = {
   useDoor(d) {
     if (d.needs && !flag(d.needs)) { Snd.fx('tink'); return run(say(null, 'A porta do cofre só se abre por ordem real.', 'The vault door opens only by royal order.')); }
     if (d.to === 'BRIDGE') return travel('mir', 'from_' + d.k); // volta ao topo do Mirante, diante do portão do reino
-    if (d.to === 'BRIDGE_BACK') { const k = K2[brokenBridge()] || 'iomadh'; return travel(k === 'gilead' ? 'gm' : 'im', 'bridgeHead'); } // a cabeceira fica no Campo / na Mata Alta
+    if (d.to === 'BRIDGE_BACK') { const k = K2[brokenBridge()] || 'iomadh'; return travel(k === 'gilead' ? 'gm' : 'im', 'bridgeHead'); } // a cabeceira fica no Campo / nas Matas Altas
     const spawn = d.spawnIf && flag(d.spawnIf.flag) ? d.spawnIf.spawn : d.spawn, reveal = d.sets && !flag(d.sets);
     if (d.sets) setFlag(d.sets);
     Snd.fx('door');
@@ -4926,6 +4929,7 @@ function* resonanceScene(k, boss) {
   G.camFocus = { x: boss.x, y: boss.y - 80 };
   yield 50;
   yield* sayAt148(0,'idhri', 'O anel continua no centro da Roda. Não vou retirá-lo. Basta ressoar.', 'The ring stays at the center of the Wheel. I will not take it. Resonance is enough.');
+  yield* sayAt148(0,'idhri', 'Uma ressonância. Faltam seis para o arco erguer uma ponte.', 'One resonance. Six more before the bow can raise a bridge.');
   setFlag(k + '_won');
   G.rings.push(ring); G.res = ring;
   if (!G.route.first) G.route.first = kn;
@@ -5037,7 +5041,7 @@ const Talk = {
   }()),
   queen: () => (function* () {
     if (flag('g_won')) { yield* tail148(1,sayNews('queen','vitoria', 'O anel continua na Roda, como deve ser. Pode seguir.', 'The ring remains in the Wheel, as it should. You may go on.')); return; }
-    if (flag('auth_gilead')) { yield* sayAt148(1,'queen', 'O caminho está aberto. O Guardião não reconhece coroas.', 'The way is open. The Guardian does not recognize crowns.'); return; }
+    if (flag('auth_gilead')) { yield* sayAt148(1,'queen', 'O caminho está aberto. Cuidado lá dentro.', 'The way is open. Be careful in there.'); return; }
     yield* sayAt148(0,'queen', 'Rei de Myriadd. Minhas antecessoras registraram cada visita de seus antecessores. Poucas foram por boas notícias.', 'King of Myriadd. My predecessors recorded every visit from yours. Few brought good news.');
     const toneQ = yield* tail148(0,choose('idhri', 'O que Idhrí diz à rainha?', 'What does Idhrí tell the queen?', [['Sua ponte até Éhrein é uma das últimas. Peço sua permissão.', 'Your bridge to Éhrein is one of the last. I ask your leave.'], ['Éhrein não tem tempo para protocolo. Preciso atravessar.', 'Éhrein has no time for protocol. I must cross.']]));
     setFlag('tone_queen', toneQ + 1);
@@ -5050,9 +5054,9 @@ const Talk = {
   }()),
   explorer: () => (function* () {
     if (!heard('explorer')) {
-      yield* sayAt148(0,'explorer', 'Vi a sombra passar sobre as nuvens. Não voava como ave nenhuma, e passei a vida contando aves nas copas da Mata Alta.', 'I saw the shadow pass above the clouds. It flew like no bird at all, and I have spent my life counting birds in the High Woods canopy.');
+      yield* sayAt148(0,'explorer', 'Vi a sombra passar sobre as nuvens. Não voava como ave nenhuma, e passei a vida contando aves nas copas das Matas Altas.', 'I saw the shadow pass above the clouds. It flew like no bird at all, and I have spent my life counting birds in the Highwoods canopy.');
       yield* sayAt148(1,'explorer', 'Foi das copas que vi melhor a sombra. Se for seguir pelo mesmo caminho, vá por cima: as copas são mais seguras. Entre as raízes há mais caça.', 'I saw the shadow best from the canopy. If you mean to follow my trail, the canopy is safer. There is more game among the roots.');
-    } else if (flag('credential_gilead')) yield* tail148(1,sayNews('explorer','gilead', 'Dizem que Gileád já escreveu sobre isso. Quem escreveu não estava lá. Eu estava.', 'They say Gileád has already written about this. Whoever wrote it was not there. I was.'));
+    } else if (flag('credential_gilead')) yield* tail148(1,sayNews('explorer','gilead', 'Dizem que Gileád já escreveu sobre a sombra. Os escribas de lá nunca subiram numa copa.', 'They say Gileád already wrote about the shadow. Their scribes never climbed a canopy.'));
     else yield* sayAt148(1,'explorer', 'Besouros de âmbar cedem em duas flechas. Os javalis-de-espinhos, em três. Aprendi do jeito difícil.', 'Amber beetles give in after two arrows. Thorn boars take three. I learned that the hard way.');
   }()),
   councilA: () => (function* () {
@@ -5060,12 +5064,12 @@ const Talk = {
     else yield* sayAt148(1,'councilA', 'Abrir o Santuário para um rei de fora? Quem responde se a Roda falhar?', 'Open the Shrine to a foreign king? Who answers if the Wheel fails?');
   }()),
   councilB: () => (function* () {
-    if (flag('auth_iomadh')) yield* tail148(1,sayNews('councilB','votacao', 'Ele perdeu o voto e continua na mesa. É assim que funciona aqui.', 'He lost the vote and he keeps his seat. That is how it works here.'));
+    if (flag('auth_iomadh')) yield* tail148(1,sayNews('councilB','votacao', 'Ele perdeu o voto e amanhã volta à mesa para reclamar de novo.', 'He lost the vote, and tomorrow he will be back at the table to complain again.'));
     else yield* sayAt148(1,'councilB', 'E quem responde se Éhrein cair sem ajuda? Meu voto é abrir, mas o debate é de todos.', 'And who answers if Éhrein falls without help? My vote is to open, but the debate belongs to everyone.');
   }()),
   governor: () => (function* () {
     if (flag('i_won')) { yield* tail148(1,sayNews('governor','vitoria', 'O conselho registrou sua passagem. Pode usar a ponte. Se der errado, quem responde sou eu.', 'The council has recorded your passage. You may use the bridge. If it goes wrong, I answer for it.')); return; }
-    if (flag('auth_iomadh')) { yield* sayAt148(1,'governor', 'O caminho está aberto. O Guardião não pede voto.', 'The way is open. The Guardian does not ask for votes.'); return; }
+    if (flag('auth_iomadh')) { yield* sayAt148(1,'governor', 'O caminho está aberto. O Conselho espera notícias suas.', 'The way is open. The Council is waiting for news from you.'); return; }
     yield* sayAt148(0,'governor', 'Aqui nenhum rei decide sozinho, nem você. A ponte até Éhrein fica além do Santuário, e o Santuário é de todos os povos de Iomadh.', 'No king decides alone here, not even you. The bridge to Éhrein lies beyond the Shrine, and the Shrine belongs to all the peoples of Iomadh.');
     const toneC = yield* tail148(0,choose('idhri', 'O que Idhrí responde?', 'What does Idhrí answer?', [['Então peço ao conselho.', 'Then I ask the council.'], ['Um reino em perigo não pode esperar por votos.', 'A kingdom in danger cannot wait for votes.']]));
     setFlag('tone_council', toneC + 1);
@@ -5085,7 +5089,7 @@ const Talk = {
       'I vote against. I want my vote recorded alongside the others.');
     yield* sayAt148(1,'governor', 'A maioria autoriza. Leve a mensagem do conselho à corte de Éhrein. E cuidado com o Guardião: ele não pede voto.', 'The majority authorizes it. Take the council’s message to the court of Éhrein. And beware the Guardian: it does not ask for votes.');
     setFlag('auth_iomadh'); setFlag('credential_iomadh');
-    caption(TR('A passagem para a Mata Alta se abriu', 'The way to the High Woods has opened'), 170);
+    caption(TR('A passagem para as Matas Altas se abriu', 'The way to the Highwoods has opened'), 170);
   }()),
   fisher: () => (function* () {
     if (!heard('fisher')) yield* sayAt148(1,'fisher', 'Quarenta anos hei olhado este mar. Jamais o vi tão longe lá embaixo.', 'Forty years have I watched this sea. Never have I seen it so far below.');
@@ -5128,11 +5132,11 @@ const VILLAGERS = {
   gateGuardG: [['Este portão leva ao Campo dos Monumentos. Só abre com a palavra da rainha.', 'This gate leads to the Field of Monuments. It opens only on the queen’s word.'], ['Cuidado lá fora. As sentinelas não param para conversar.', 'Be careful out there. The sentinels do not stop to talk.']],
   merchA: [['Ferramenta de Airgeád, a melhor que existe: os Dvernara entendem de metal como ninguém. Se a ponte reabrir, faço preço bom.', 'Tools from Airgeád, the best there are. The Dvernara know metal like no one else. If the bridge reopens, I will make you a good price.'], ['Minha última carga chegou de Airgeád na véspera do ataque. Quando acabar, não sei o que vou pôr na banca.', 'My last load came from Airgeád the day before the attack. When it runs out, I do not know what I will sell.']],
   merchB: [['Ervas de Nemet, colhidas antes do ataque. Com a ponte selada, não tenho como repor. Estão acabando.', 'Herbs from Nemet, picked before the attack. With the bridge sealed, I cannot restock. They are running out.'], ['Vou ao conselho pedir uma taxa menor. Peço todo ano. Perco todo ano.', 'I am going to the council to ask for a lower tax. I ask every year. I lose every year.']],
-  dwellerA: [['Minha família veio de Fiódhor faz três gerações. Aqui ninguém pergunta de onde. Mas a ponte de lá está selada, e eu ainda escrevo cartas que não têm por onde ir.', 'My family came from Fiódhor three generations ago. Here no one asks where from. But the bridge there is sealed, and I still write letters with nowhere to go.'], ['As plantas da Mata Alta mordem quem passa perto. Meu primo tem a cicatriz.', 'The High Woods plants bite anyone who passes close. My cousin has the scar.']],
+  dwellerA: [['Minha família veio de Fiódhor faz três gerações. Aqui ninguém pergunta de onde. Mas a ponte de lá está selada, e eu ainda escrevo cartas que não têm por onde ir.', 'My family came from Fiódhor three generations ago. Here no one asks where from. But the bridge there is sealed, and I still write letters with nowhere to go.'], ['As plantas das Matas Altas mordem quem passa perto. Meu primo tem a cicatriz.', 'The Highwoods plants bite anyone who passes close. My cousin has the scar.']],
   dwellerB: [['Sinto falta da água de Morgwang. Desde que a ponte foi selada, aqui ela só vem de balde.', 'I miss the water of Morgwang. Since the bridge was sealed, here it only comes by the bucket.'], ['Votei a favor de deixar você entrar. Agora não me faça arrepender.', 'I voted to let you in. Now do not make me regret it.']],
-  childI: [['Minha mãe diz que a Mata Alta não é lugar de criança. Eu já fui duas vezes.', 'My mother says the High Woods are no place for children. I have been twice.'], ['A governante me deixou segurar a bandeira uma vez.', 'The governor let me hold the banner once.']],
+  childI: [['Minha mãe diz que as Matas Altas não são lugar de criança. Eu já fui duas vezes.', 'My mother says the Highwoods are no place for children. I have been twice.'], ['A governante me deixou segurar a bandeira uma vez.', 'The governor let me hold the banner once.']],
   councilC: [['Conselho bom é o que discute. Este aqui é ótimo.', 'A good council is one that argues. This one is excellent.'], ['Em Airgeád eu seria só mais um ferreiro. Aqui tenho voto.', 'In Airgeád I would be just another smith. Here I have a vote.']],
-  gateGuardI: [['Daqui se vai à Mata Alta. O conselho decide quem passa.', 'This way leads to the High Woods. The council decides who passes.'], ['Fui eleito guarda, acredita? Até isso aqui tem voto.', 'I was elected guard, can you believe it? Even that goes to a vote here.']],
+  gateGuardI: [['Daqui se vai às Matas Altas. O conselho decide quem passa.', 'This way leads to the Highwoods. The council decides who passes.'], ['Fui eleito guarda, acredita? Até isso aqui tem voto.', 'I was elected guard, can you believe it? Even that goes to a vote here.']],
   healer: [['As fendas nas torres já feriram duas almas. Pouco remédio me resta.', 'The cracks in the towers have hurt two souls already. Little medicine is left to me.'], ['Se puderdes, repousai junto aos marcos de pedra. Valem mais que eu.', 'If you can, rest by the stone markers. They are worth more than I.']],
   messenger: [['Fui à borda da ilha e tornei. As nuvens estavam mais altas que ontem.', 'I went to the island’s edge and back. The clouds stood higher than yesterday.'], ['Sem pontes, não tenho a quem levar recado.', 'Without bridges, I have none to carry word to.']],
   heir: [['Meu pai não dorme há dois dias. Se de algo precisardes, pedi a mim.', 'My father has not slept these two days. Should you need aught, ask it of me.'], ['Ensinaram-me a governar um reino. Ninguém me ensinou o que fazer se ele cair.', 'They taught me to rule a kingdom. No one taught me what to do if it falls.']],
@@ -5155,8 +5159,8 @@ const QUESTS = {
     done: ['Está inteira. Faltava esta parte da crônica. Aceite o pagamento dos arquivos.', 'It is intact. This part of the chronicle was missing. Accept this payment from the archives.'] },
   plants: { giver: 'explorer', kind: 'plant', need: 3, reward: 30,
     name: ['Trilha limpa', 'A clear trail'],
-    offer: ['Plantas vorazes fecharam minha trilha na Mata Alta. Eu pago se você quebrar três.', 'Voracious plants closed my trail in the High Woods. I will pay if you break three.'],
-    active: ['Ainda há plantas no caminho. Procure na Mata Alta e no Santuário.', 'There are still plants in the way. Look in the High Woods and the Shrine.'],
+    offer: ['Plantas vorazes fecharam minha trilha nas Matas Altas. Eu pago se você quebrar três.', 'Voracious plants closed my trail in the Highwoods. I will pay if you break three.'],
+    active: ['Ainda há plantas no caminho. Procure nas Matas Altas e no Santuário.', 'There are still plants in the way. Look in the Highwoods and the Shrine.'],
     done: ['Obrigada. Tome o combinado.', 'Thank you. Here is what we agreed.'] },
   dogs: { giver: 'marshal', kind: 'dog', need: 3, reward: 30,
     name: ['Cães da charneca', 'Moor hounds'],
@@ -6490,7 +6494,7 @@ const CHAPTERS = [
   { n: ['Campo dos Monumentos', 'Field of Monuments'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1 }, [], 'gm', 'hub'); } },
   { n: ['Santuário de Gileád', 'Gileád Shrine'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1 }, [], 'gd', 'hub'); } },
   { n: ['Volta de Gileád: puzzles de Tempo', 'Gileád return: Time puzzles'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1, g_start: 1, g_won: 1 }, ['tempo'], 'gd', 'afterBoss'); G.route.first = 'gilead'; } },
-  { n: ['Mata Alta', 'High Woods'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'im', 'hub'); G.route.first = 'gilead'; } },
+  { n: ['Mata Alta', 'Highwoods'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'im', 'hub'); G.route.first = 'gilead'; } },
   { n: ['Santuário de Iomadh', 'Iomadh Shrine'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'id', 'hub'); G.route.first = 'gilead'; } },
   { n: ['Volta de Iomadh: puzzles de Percepção', 'Iomadh return: Perception puzzles'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1, i_start: 1, i_won: 1, cut_gilead: 1 }, ['tempo', 'perc'], 'id', 'afterBoss'); G.route.first = 'gilead'; } },
   { n: ['Charneca de Éhrein', 'The Moor of Éhrein'], go() { warp({ audienceDone: 1, auth_gilead: 1, auth_iomadh: 1, credential_gilead: 1, credential_iomadh: 1, g_won: 1, i_won: 1, hasBow: 1, mirante: 1, cut_gilead: 1, crossed: 1, auth_ehrein: 1 }, ['tempo', 'perc'], 'em', 'hub'); G.route.first = 'gilead'; } },
@@ -6826,7 +6830,7 @@ function* palaceKitchen() {
     yield* sayEnd('brygdel', ...recipe.lesson);
   }
   const answer = yield* tail148(0,choose('brygdel', 'O que lhe preparo hoje, Majestade?', 'What shall I make for you today, Your Majesty?',
-    [['Abrir o livro de receitas', 'Open the cookbook'], ['Encerrar conversa', 'End conversation']]));
+    [['Abrir o livro de receitas', 'Open the cookbook'], ['Despedir-se', 'Say goodbye']]));
   if (answer !== 0) return;
   palaceCookbook();
   yield () => !Menu.active;
@@ -7591,7 +7595,7 @@ function shrineObjective(realm, map) {
   }
   if (!flag('auth_iomadh')) return TR('Peça ao Conselho de Iomadh acesso ao Santuário.', 'Ask the Iomadh Council for access to the Shrine.');
   if (map === 'id') return TR('Enfrente o Guardião do Santuário de Iomadh.', 'Face the Guardian of the Iomadh Shrine.');
-  return TR('Siga para o Santuário de Iomadh pela Mata Alta.', 'Go to the Iomadh Shrine through the High Woods.');
+  return TR('Siga para o Santuário de Iomadh pelas Matas Altas.', 'Go to the Iomadh Shrine through the Highwoods.');
 }
 function objectiveNow() {
   const f = flag, map = G.map?.id, realm = campaignRealmByMap[map];
@@ -9121,12 +9125,12 @@ Talk.king=()=> (function*(){
  setFlag('auth_ehrein');saveGame();
 }());
 Talk.oracle=()=> (function*(){
- yield* sayAt148(0,'oracle','Nem toda salvação toma a forma de uma partida. Às vezes, a raiz sustenta o que o vento deseja levar.','Not every salvation takes the shape of departure. Sometimes the root sustains what the wind would carry away.');
- if(requestedEhreinAdviser()){yield* sayAt148(1,'oracle','Diga a Lúgham: que Éhrein conserve seu povo junto à Roda. Uma casa abandonada já começou a cair.','Tell Lúgham: let Éhrein keep its people beside the Wheel. An abandoned home has already begun to fall.');setFlag('consulted_oracle');saveGame();}
+ yield* sayAt148(0,'oracle','Vejo Éhrein presa à Roda como raiz em pedra. Arrancada, a raiz não pega em outro chão.','I see Éhrein bound to the Wheel like a root in stone. Torn out, a root takes to no other ground.');
+ if(requestedEhreinAdviser()){yield* sayAt148(1,'oracle','Uma casa abandonada já começou a cair. Diga a Lúgham que mantenha o povo junto à Roda. É o que eu vejo. Se acredita, é com ele.','An abandoned house has already begun to collapse. Tell Lúgham to keep his people by the Wheel. That is what I see. Whether he believes it is up to him.');setFlag('consulted_oracle');saveGame();}
 }());
 Talk.hag=()=> (function*(){
  yield* sayAt148(0,'hag','A Oráculo de Gileád tem palavras macias. Boas para travesseiro; ruins para enxergar onde se pisa. Não confieis nelas só porque soam como destino.','The Oracle of Gileád has soft words. Good for a pillow; poor for seeing where you step. Do not trust them merely because they sound like fate.');
- if(flag('consultation_requested')) { yield* sayAt148(1,'hag','Levai ao rei o que ouvistes, não uma certeza emprestada. Ainda há uma ponte. Pedras não precisam dela; gente precisa.','Take the king what you heard, not borrowed certainty. There is still a bridge. Stones have no need of it; people do.');if(G.flags.consultation_required==='hag') { setFlag('consulted_hag'); saveGame(); }}
+ if(flag('consultation_requested')) { yield* sayAt148(1,'hag','Levai ao rei o que ouvistes, e só isso. Ainda há uma ponte de pé.','Bring the king what you heard, and nothing more. One bridge still stands.');if(G.flags.consultation_required==='hag') { setFlag('consulted_hag'); saveGame(); }}
 }());
 const expansionFinale=Story.finale;
 Story.finale=function(boss){const outcome=fallOutcome(); G.flags.ehrein_citizens_fate=outcome.fate; G.flags.ehrein_outcome=outcome; try { localStorage.setItem(SAVE_KEY+'-ehrein-outcome',JSON.stringify(outcome)); } catch {} return expansionFinale.call(this,boss);};
@@ -11543,7 +11547,7 @@ const WITCH_SCENE = Object.freeze({
   else ent(m,'npc',48,17,{id:'hag',look:'hag',face:-1});
   // Reuse existing local ground decoration. No enemy or new collision puzzle.
   deco(m,'heather',10,17);deco(m,'heather',61,17);deco(m,'stones',59,17);
-  ZONES.witchclearing=['Éhrein · Clareira da Bruxa','Éhrein · Witch’s Clearing'];
+  ZONES.witchclearing=['Éhrein · A Clareira da Bruxa','Éhrein · The Witch’s Clearing'];
   DOORS.d_witchClearing=()=>TR('Ir à clareira da Bruxa','Go to the Witch’s Clearing');
   DOORS.d_fromWitchClearing=()=>TR('Voltar às Charnecas','Return to the Moors');
   delete moor._terr;delete moor._lights;delete _mapCache.em;
@@ -11834,9 +11838,9 @@ ent(LEVELS.vault, 'treasuryDisplay', 0, 12);
   ent(river, 'npc', 38, 20, { id: 'podhraic', look: 'podhraic', face: -1, podhraicAt: 'river' });
   LEVELS.highwoods_river = river;
   ent(LEVELS.castle, 'npc', 62, 12, { id: 'podhraic', look: 'podhraic', face: -1, podhraicAt: 'castle' });
-  ZONES.highwoods_river = ['Iomadh · Rio da Mata Alta', 'Iomadh · High Woods River'];
-  DOORS.d_river = () => TR('Ir ao Rio da Mata Alta', 'Go to High Woods River');
-  DOORS.d_highwoods = () => TR('Voltar à Mata Alta', 'Return to High Woods');
+  ZONES.highwoods_river = ['Iomadh · Rio das Matas Altas', 'Iomadh · The Highwoods River'];
+  DOORS.d_river = () => TR('Ir ao Rio das Matas Altas', 'Go to Highwoods River');
+  DOORS.d_highwoods = () => TR('Voltar às Matas Altas', 'Return to Highwoods');
 }
 ENT.riverFall = e => Object.assign(e, {
   layer: 0,
@@ -12036,7 +12040,7 @@ let podhraicShocked = false;
 Talk.podhraic = () => (function* () {
   if (!flag('podhraic_returned')) {
     yield* sayAt148(0,'podhraic', 'Majestade! Encerrei meus compromissos com o Conselho e vim apreciar a margem. Não esperava encontrá-lo aqui.', 'Your Majesty! I concluded my duties with the Council and came to admire the riverbank. I did not expect to find you here.');
-    yield* sayAt148(0,'idhri', 'A ponte entre Myriadd e Éhrein foi destruída. Estou procurando uma forma de ajudar o reino.', 'The bridge between Myriadd and Éhrein was destroyed. I am looking for a way to help the kingdom.');
+    yield* sayAt148(0,'idhri', 'A ponte de Éhrein caiu. Vou até lá pela ponte de Iomadh, passando pelo Santuário. Preciso alcançar os sete anéis e reconstruir a ponte antes que seja tarde.', 'The bridge to Éhrein fell. I am going there by the Iomadh bridge, through the Shrine. I need to reach the seven rings and rebuild the bridge before it’s too late.');
     yield 18;
     podhraicShocked = true;
     yield* sayAt148(0,'podhraic', 'A ponte... caiu? Eu tinha três cartas para mandar por ela!', 'The bridge… fell? I had three letters to send across it!', 'surprise');
@@ -12134,7 +12138,7 @@ for (const [look,id] of [['dwellerA','iomadh_river_local'],['gateGuardI','iomadh
 NAMES.iomadh_river_local = ['Morador de Iomadh','Iomadh resident'];
 NAMES.iomadh_river_guard = ['Guarda de Iomadh','Iomadh guard'];
 Talk.iomadh_river_local = () => (function*(){
-  yield* sayAt148(1,'iomadh_river_local', flag('podhraic_returned') ? 'O conselheiro de Myriadd já partiu. Que a mata o proteja.' : 'Um conselheiro de Myriadd foi visto perto do rio, além da Mata Alta.', flag('podhraic_returned') ? 'The Myriadd adviser has already left. May the woods protect him.' : 'A Myriadd adviser was seen near the river beyond the High Woods.');
+  yield* sayAt148(1,'iomadh_river_local', flag('podhraic_returned') ? 'O conselheiro de Myriadd já partiu. Que a mata o proteja.' : 'Um conselheiro de Myriadd foi visto perto do rio, além das Matas Altas.', flag('podhraic_returned') ? 'The Myriadd adviser has already left. May the woods protect him.' : 'A Myriadd adviser was seen near the river beyond the Highwoods.');
 }());
 Talk.iomadh_river_guard = () => (function*(){
   yield* sayAt148(1,'iomadh_river_guard', flag('podhraic_returned') ? 'O caminho do rio continua aberto, Majestade.' : 'O conselheiro de Myriadd seguiu até o rio. Tome cuidado na mata, Majestade.', flag('podhraic_returned') ? 'The river road remains open, Your Majesty.' : 'The Myriadd adviser went to the river. Take care in the woods, Your Majesty.');
@@ -12145,7 +12149,7 @@ function governorHasRiverNews(){
 const governorBeforeRiverNews = Talk.governor;
 Talk.governor = () => (function*(){
   if (governorHasRiverNews() && (!flag('i_won') || G.flags.dialogue_variant_governor === 'vitoria')) {
-    yield* sayAt148(1,'governor', 'Seu conselheiro passou por Iomadh. Você encontra Pódhraic junto ao rio, além da Mata Alta.', 'Your adviser passed through Iomadh. You will find Pódhraic by the river beyond the High Woods.');
+    yield* sayAt148(1,'governor', 'Seu conselheiro passou por Iomadh. Você encontra Pódhraic junto ao rio, além das Matas Altas.', 'Your adviser passed through Iomadh. You will find Pódhraic by the river beyond the Highwoods.');
     setFlag('governor_river_news');saveGame();
     return;
   }
@@ -12474,7 +12478,7 @@ ENT.moorCompanion = e => Object.assign(e,{
   const plant=river.ents.find(e=>e.kind==='plant');plant.tx=97;
   river.spawns.mill=[33,20];
   CHAPTERS.splice(CHAPTERS.findIndex(c=>c.n[0]==='Mata Alta')+1,0,{
-    n:['Rio da Mata Alta · Moinho','High Woods River · Mill'],
+    n:['Rio das Matas Altas · Moinho','Highwoods River · Mill'],
     go(){warp({audienceDone:1,hasBow:1,mirante:1,auth_iomadh:1},['tempo'],'highwoods_river','mill');G.route.first='gilead';}
   });
   const art={};
@@ -13415,7 +13419,7 @@ function arcanaIconFor(label, fallback = 'd_star') {
     [/acompanhe|come with me|seguir s[oó]|go alone/, 'x_compass'],
     [/fazer uma pergunta|ask a question|perguntar sobre|ask about|conversar|talk about|^sobre |^about /, 'm_dialogue'],
     [/confirmar|confirm/, 'c_confirm'], [/cancelar|cancel/, 'c_cancel'], [/revisar|review/, 'c_scroll'], [/decidir depois|decide later|agora n[aã]o|not now/, 'c_cancel'], [/voltar|^back|go back|return/, 'm_back'],
-    [/gile[aá]d|monumentos|monuments|arquivo|archive/, 'k_gilead'], [/iomadh|mata alta|high woods/, 'k_iomadh'], [/[eé]hrein|charneca|moor/, 'k_ehrein'],
+    [/gile[aá]d|monumentos|monuments|arquivo|archive/, 'k_gilead'], [/iomadh|matas? altas?|high ?woods/, 'k_iomadh'], [/[eé]hrein|charneca|moor/, 'k_ehrein'],
     [/airge[aá]d/, 'k_airgead'], [/nemet/, 'k_nemet'], [/fi[oó]dhor/, 'k_fiodhor'], [/morgwang?/, 'k_morgwang'],
     [/myriadd|mirante|lookout|terra[cç]os|terraces|audi[eê]ncia|audience|exterior/, 'k_myriadd'],
   ];
@@ -14072,7 +14076,7 @@ Talk.vaultkeeper=function* () {
     const option=yield* tail148(0,chooseService('vaultkeeper','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
       ['Abrir o Tesouro Real','Open the Royal Treasury'],
       ['Fazer uma pergunta','Ask a question'],
-      ['Encerrar conversa','End conversation'],
+      ['Despedir-se','Say goodbye'],
     ]));
     if(option===0){
       const {deposits,withdrawals}=yield* tail148(0,arcanaTreasuryFlow());
@@ -14108,12 +14112,12 @@ objectiveNow = function () {
     return TR('Aconselhe Lúgham sobre a evacuação de Éhrein.', 'Advise Lúgham about evacuating Éhrein.');
   const map = G.map?.id;
   if (podhraicSearchPending() && (map === 'im' || map === 'highwoods_river' || f('woods_podhraic_hint')))
-    return TR('Encontre Pódhraic no moinho do Rio da Mata Alta e conte o que houve com a ponte de Éhrein.', 'Find Pódhraic at the High Woods River mill and tell him what happened to the Éhrein bridge.');
+    return TR('Encontre Pódhraic no moinho do Rio das Matas Altas e conte o que houve com a ponte de Éhrein.', 'Find Pódhraic at the Highwoods River mill and tell him what happened to the Éhrein bridge.');
   return objectiveBeforeArcanaC();
 };
 
-/* ---------- Falas de Idhrí: Rio da Mata Alta, Santuário de Iomadh e saída da corte de Éhrein ---------- */
-const ARCANA_PODHRAIC_LINE = ['Pódhraic deve estar no rio da Mata Alta. Preciso contar a ele o que aconteceu com a ponte de Éhrein antes de seguir para o Santuário.', 'Pódhraic should be at the High Woods river. I need to tell him what happened to the Éhrein bridge before I go on to the Shrine.'];
+/* ---------- Falas de Idhrí: Rio das Matas Altas, Santuário de Iomadh e saída da corte de Éhrein ---------- */
+const ARCANA_PODHRAIC_LINE = ['Pódhraic deve estar no rio das Matas Altas. Preciso contar a ele o que aconteceu com a ponte de Éhrein antes de seguir para o Santuário.', 'Pódhraic should be at the Highwoods river. I need to tell him what happened to the Éhrein bridge before I go on to the Shrine.'];
 const useDoorBeforeArcanaC = Story.useDoor;
 Story.useDoor = function (d) {
   if (G.map && G.map.id !== 'id' && d.to === 'id' && podhraicSearchPending())
@@ -14139,10 +14143,10 @@ function arcanaStoryTick() { // chamado a cada quadro pelo HUD
 /* ---------- Falas novas de NPCs ---------- */
 // Iomadh comenta a passagem de Pódhraic enquanto ele ainda não foi encontrado (uma vez por personagem).
 const ARCANA_PODHRAIC_RUMORS = {
-  merchA: ['Um senhor de Myriadd, com o selo da coroa na pasta, comprou uma faca de bolso aqui. Perguntou o caminho do rio da Mata Alta e nem pechinchou.', 'A gentleman from Myriadd, with the crown’s seal on his satchel, bought a pocketknife here. He asked the way to the High Woods river and did not even haggle.'],
+  merchA: ['Um senhor de Myriadd, com o selo da coroa na pasta, comprou uma faca de bolso aqui. Perguntou o caminho do rio das Matas Altas e nem pechinchou.', 'A gentleman from Myriadd, with the crown’s seal on his satchel, bought a pocketknife here. He asked the way to the Highwoods river and did not even haggle.'],
   childI: ['Um moço de Myriadd me deu uma moeda para eu mostrar a trilha do rio. Ele fala tão bonito que parece que está lendo uma carta.', 'A man from Myriadd gave me a coin to show him the river trail. He talks so fancy it sounds like he is reading a letter.'],
-  dwellerB_village: ['Seu conselheiro bebeu da água do meu balde e ainda reclamou que estava morna. Depois seguiu para o rio da Mata Alta. Gente da corte.', 'Your adviser drank from my bucket and still complained it was warm. Then he went on to the High Woods river. Courtiers.'],
-  gateGuardI: ['Deixei passar um homem com o selo de Myriadd rumo à Mata Alta. Levava cartas debaixo do braço e pressa de quem perdeu a hora.', 'I let a man with the seal of Myriadd through to the High Woods. He had letters under his arm and the hurry of someone running late.'],
+  dwellerB_village: ['Seu conselheiro bebeu da água do meu balde e ainda reclamou que estava morna. Depois seguiu para o rio das Matas Altas. Gente da corte.', 'Your adviser drank from my bucket and still complained it was warm. Then he went on to the Highwoods river. Courtiers.'],
+  gateGuardI: ['Deixei passar um homem com o selo de Myriadd rumo às Matas Altas. Levava cartas debaixo do braço e pressa de quem perdeu a hora.', 'I let a man with the seal of Myriadd through to the Highwoods. He had letters under his arm and the hurry of someone running late.'],
   councilC: ['Seu chanceler assistiu à sessão de ontem lá do fundo. Saiu antes da votação; disse que tinha cartas para despachar e que esperaria no rio.', 'Your chancellor watched yesterday’s session from the back. He left before the vote, saying he had letters to send and would wait by the river.'],
 };
 for (const [id, line] of Object.entries(ARCANA_PODHRAIC_RUMORS)) {
@@ -14162,8 +14166,8 @@ for (const [id, line] of Object.entries(ARCANA_PODHRAIC_RUMORS)) {
   const base = Talk.merchB;
   if (base) Talk.merchB = () => (function* () {
     if (G.rings.length >= 2 && !flag('merchB_hair')) {
-      yield* sayAt148(1,'merchB', 'Dizem que a maioria dos aelv tem cabelos brancos por conta de sua afinidade com magia. A linhagem de Mhóira, embora dwyn, compartilhava desses traços... mas não vejo nenhum branco no seu cabelo agora.',
-        'They say most aelv have white hair because of their affinity with magic. Mhóira’s line, though dwyn, shared those traits... but I see no white in your hair now.');
+      yield* sayAt148(1,'merchB', 'Dizem que quase todo aelv tem cabelo branco por causa da magia. A linhagem de Mhóira era dwyn e tinha o mesmo traço. Mas agora não vejo nenhum fio branco no seu cabelo.',
+        'They say almost every aelv has white hair because of magic. Mhóira’s line was dwyn and shared the trait. But now I see no white strand in your hair.');
       setFlag('merchB_hair');
       saveGame();
       return;
@@ -14195,7 +14199,7 @@ if (typeof VILLAGERS !== 'undefined') {
     const place = G.map.id;
     if (!flag('fortune_priest_met')) { yield* tail148(1,base()); return; }
     if (place === 'ih' && !flag('podhraic_returned') && !flag('rumor_priest')) {
-      yield* sayAt148(1,'fortune_priest', 'Abençoei um viajante de Myriadd ao amanhecer, Majestade. Disse que era chanceler e que seguia para o rio da Mata Alta.', 'I blessed a traveller from Myriadd at dawn, Your Majesty. He said he was a chancellor and was heading for the High Woods river.');
+      yield* sayAt148(1,'fortune_priest', 'Abençoei um viajante de Myriadd ao amanhecer, Majestade. Disse que era chanceler e que seguia para o rio das Matas Altas.', 'I blessed a traveller from Myriadd at dawn, Your Majesty. He said he was a chancellor and was heading for the Highwoods river.');
       setFlag('rumor_priest');
       saveGame();
       return;
@@ -14269,7 +14273,7 @@ showRoyalEpilogue = arcanaShowEnding;
 showEnd = arcanaShowEnding;
 
 /* ---------- Capítulos agrupados por reino ---------- */
-const ARCANA_CHAPTER_REALM = n => /gile|monument|campo dos/i.test(n) ? 'gilead' : /iomadh|mata alta|rio da mata|moinho/i.test(n) ? 'iomadh' : /éhrein|ehrein|charneca|clareira|moor/i.test(n) ? 'ehrein' : 'myriadd';
+const ARCANA_CHAPTER_REALM = n => /gile|monument|campo dos/i.test(n) ? 'gilead' : /iomadh|matas? altas?|rio das? matas?|moinho/i.test(n) ? 'iomadh' : /éhrein|ehrein|charneca|clareira|moor/i.test(n) ? 'ehrein' : 'myriadd';
 openChapters = function () {
   const groups = { myriadd: [], gilead: [], iomadh: [], ehrein: [] };
   for (const c of CHAPTERS) groups[ARCANA_CHAPTER_REALM(c.n[0])].push(c);
@@ -14320,7 +14324,7 @@ if (window.__ff) Object.assign(window.__ff, { arcanaShowEnding, objectiveNow: ()
       revelado pelo anel da Percepção, prende a porta aberta pelo lado da estante.
    7. Besouros em galhos de mão única viravam de lado a cada quadro e ficavam tremendo no lugar.
    8. Niobhán à frente do trono, Seyrín atrás dele, os dois voltados para a corte; sacerdote no meio da praça de Iomadh.
-   16. Água com reflexo na frente do Rio da Mata Alta. */
+   16. Água com reflexo na frente do Rio das Matas Altas. */
 
 /* Retrato do nobre dos jardins: o sprite courtierP é o mesmo nobre loiro de casaco verde de portrait_courtierB */
 {
@@ -14381,7 +14385,7 @@ ENT.hiddenLatch = e => Object.assign(e, {
   };
 }
 
-/* 16. Água da frente do Rio da Mata Alta.
+/* 16. Água da frente do Rio das Matas Altas.
    Técnicas (SpriteCook, "pond water"): a cor vem só da paleta da água que o mapa já usa (tons, não misturas);
    reflexo achatado a 55% e quantizado em tons; ondulação por linha em pixels inteiros (0 px nas 3 primeiras
    linhas, 1 px até a 30ª, 2 px depois); anéis em 5 quadros de 0,2 s; brilhos curtos. Em volta de Idhrí a água
@@ -14896,27 +14900,27 @@ const courtReactions = {
     ['moor_hounds','O Pódhraic disse que já dá para passar pelas charnecas com mais segurança. Se um cachorro for bonzinho, pode trazer para brincar comigo?','Pódhraic said it’s safer to cross the moors now. If a dog is friendly, could you bring it to play with me?'],
   ],
   governor: [
-    ['plants','A exploradora voltou pela Mata Alta e encontrou a trilha aberta. Os moradores que precisam passar por ali vão se lembrar disso.','The explorer returned through the High Woods and found the trail open. The people who use it will remember that.'],
+    ['plants','A exploradora voltou pelas Matas Altas e encontrou a trilha aberta. Os moradores que precisam passar por ali vão se lembrar disso.','The explorer returned through the Highwoods and found the trail open. The people who use it will remember that.'],
     ['river','Recebemos os recursos para reparar a passagem junto ao rio. O conselho registrou o auxílio de Myriadd na ata.','We received the funds to repair the riverside crossing. The council recorded Myriadd’s assistance in the minutes.'],
   ],
   lupin: [
-    ['dogs','O marechal disse que a estrada está livre. Conheço o perigo, mas gosto muito daqueles cães. Preferia poder vê-los correr sem assustar ninguém.','The marshal says the road is clear. I know the danger, yet I’m very fond of those hounds. I wish I could see them run without frightening anyone.'],
+    ['dogs','Disse-me o marechal que a estrada está livre. Sei do perigo, mas quero bem àqueles cães. Quisera vê-los correr sem espantar ninguém.','The marshal told me the road is clear. I know the danger, but I am fond of those dogs. I wish I could watch them run without frightening anyone.'],
     ['moor_hounds','Chegou a resposta da Chancelaria. Oxalá as famílias possam passar em paz. Tenho mais estima pelos cães da charneca do que a guarda imagina.','The Chancellery’s answer arrived. I hope families may pass in peace. I have more affection for the moor hounds than the guard imagines.'],
-    ['hollow_king_hunt','Soube da caçada. Fico contente que a clareira esteja mais segura. Meu irmão ficará contente se os cães o deixarem em paz por uma tarde.','I heard about the hunt. I am glad the clearing is safer. My brother will be glad if the hounds leave him in peace for an afternoon.'],
+    ['hollow_king_hunt','Soube da caçada. Folgo que a clareira esteja mais segura, e meu irmão há de folgar ainda mais.','I heard about the hunt. I am glad the clearing is safer, and my brother will be gladder still.'],
   ],
 };
 const courtTopics = {
   queen: [
-    [['Por que as rainhas de Gileád guardam tantas crônicas?','Why do the queens of Gileád keep so many chronicles?'],['Minhas antecessoras registraram até as visitas que preferiam esquecer. Quem sobe ao trono precisa ler sobre os próprios erros e os das que vieram antes.','My predecessors recorded even the visits they would rather forget. Whoever takes the throne must read about her own mistakes and those of the women before her.']],
-    [['O Guardião já serviu à coroa?','Did the Guardian ever serve the crown?'],['No Santuário, o Guardião não reconhece coroas. Minha autorização abre o caminho até ele. O que você fizer lá dentro cabe a você.','In the Shrine, the Guardian recognizes no crown. My permission opens the way to it. What you do inside is up to you.']],
+    [['Por que as rainhas de Gileád guardam tantas crônicas?','Why do the queens of Gileád keep so many chronicles?'],['Minhas antecessoras registraram até as visitas que preferiam esquecer. Li todas antes da coroação.','My predecessors recorded even the visits they would rather forget. I read every one before my coronation.']],
+    [['O Guardião já serviu à coroa?','Did the Guardian ever serve the crown?'],['Minha autorização abre o caminho até o Santuário. Lá dentro, ela não vale nada.','My authorization opens the way to the Shrine. Inside, it is worth nothing.']],
   ],
   governor: [
-    [['Quem pode tomar a palavra no conselho?','Who has a voice on the council?'],['Você ouviu votos de povos diferentes porque Iomadh é de todos eles. Pode pedir passagem à governante, mas ela ainda precisa levar o pedido à mesa.','You heard votes from different peoples because Iomadh belongs to all of them. You can ask the governor for passage, but she still has to bring the request to the table.']],
-    [['Por que a governante é eleita?','Why is the governor elected?'],['O cargo é para responder pelo que decidimos juntos. A eleição me deu essa obrigação. Na próxima votação, ainda preciso convencer quem discorda de mim.','The office makes me answer for what we decide together. The election gave me that duty. At the next vote I still have to persuade those who disagree.']],
+    [['Quem pode tomar a palavra no conselho?','Who has a voice on the council?'],['Você ouviu votos de vários povos porque Iomadh é de todos eles. Eu recebo o pedido, mas quem decide é a mesa.','You heard votes from many peoples because Iomadh belongs to all of them. I receive the request, but the table decides.']],
+    [['Por que a governante é eleita?','Why is the governor elected?'],['Fui eleita para responder pelo que o Conselho decide. Na próxima votação, ainda vou ter de convencer quem votou contra mim.','I was elected to answer for what the Council decides. At the next vote I will still have to win over those who voted against me.']],
   ],
   lupin: [
-    [['O que você sabe sobre os cães da charneca?','What do you know of the moor hounds?'],['De longe acho admirável vê-los correr, como se conhecessem cada pedra. De perto prefiro dar-lhes espaço. Têm dentes, mesmo quando os acho bonitos.','From afar, I love watching them run as though they knew every stone. Up close I give them room. They have teeth, however handsome I find them.']],
-    [['O que você procura nos registros de Éhrein?','What do you look for in Éhrein’s records?'],['Uma crise que nos ensine a enfrentar esta. Os livros contam o que fizeram os reis. Eu procuro também o que aconteceu com as famílias depois.','A crisis that might teach us to face this one. The books tell what kings did. I also look for what happened to the families afterward.']],
+    [['O que você sabe sobre os cães da charneca?','What do you know of the moor hounds?'],['De longe, folgo de vê-los correr, como se conhecessem cada pedra. De perto, dou-lhes espaço: têm dentes, por bonitos que me pareçam.','From afar, I love watching them run as if they knew every stone. Up close, I give them room: they have teeth, however lovely they seem to me.']],
+    [['O que você procura nos registros de Éhrein?','What do you look for in Éhrein’s records?'],['Os livros contam o que fizeram os reis. Eu busco também o que foi das famílias depois.','The books tell what the kings did. I also look for what became of the families afterward.']],
   ],
 };
 const reactionReadKey = (id,key) => 'reaction_' + id + '_' + key;
@@ -14930,31 +14934,31 @@ const bridgeNews = {
   },
   iomadh: {
     governor: ['A ponte de Iomadh para Éhrein caiu. Vou reunir o Conselho para abrigar quem ficou deste lado e mandar aviso a Gileád.', 'The bridge from Iomadh to Éhrein has fallen. I will call the Council together to shelter those stranded on our side and send word to Gileád.'],
-    explorer: ['Vi gente descer da cabeceira pela Mata Alta. Vou deixar a trilha marcada até a vila para os que ainda vêm atrás.', 'I saw people coming down from the bridgehead through the High Woods. I will mark the trail to the village for those still on their way.'],
+    explorer: ['Vi gente descer da cabeceira pelas Matas Altas. Vou deixar a trilha marcada até a vila para os que ainda vêm atrás.', 'I saw people coming down from the bridgehead through the Highwoods. I will mark the trail to the village for those still on their way.'],
     merchA: ['A ponte de Éhrein caiu? Então vou abrir os fardos que estavam separados para a feira de lá. Muita gente ficou presa deste lado.', 'The bridge to Éhrein fell? Then I will open the bundles I set aside for their market. A lot of people were stranded on this side.'],
-    councilA: ['A mesa vai reservar abrigo para quem perdeu a travessia de Éhrein. Começamos pelas famílias que já chegaram da Mata Alta.', 'The Council will set aside shelter for those who lost their crossing to Éhrein. We will start with the families who have already come in from the High Woods.'],
+    councilA: ['A mesa vai reservar abrigo para quem perdeu a travessia de Éhrein. Começamos pelas famílias que já chegaram das Matas Altas.', 'The Council will set aside shelter for those who lost their crossing to Éhrein. We will start with the families who have already come in from the Highwoods.'],
     gateGuardI: ['Fui até a trilha quando soube da queda. Quem vem da ponte de Éhrein pode passar pela guarda e pedir abrigo na vila.', 'I went out to the trail when I heard about the collapse. Anyone coming from the Éhrein bridge can pass the gate and ask for shelter in the village.'],
   },
   ehrein: {
     fisher: [
-      realm => `Primeiro caiu a ponte de Myriadd, depois a de ${realm}. Desde então, toda vez que alguém aparece na estrada, corro para ver se é um dos nossos voltando.`,
-      realm => `First we lost the bridge to Myriadd, then the one to ${realm}. Now whenever someone comes down the road, I run to see if it is one of ours coming home.`,
+      realm => `Caiu a de Myriadd, e depois a de ${realm}. Desde então, quando assoma alguém na estrada, corro a ver se é dos nossos que torna.`,
+      realm => `First the Myriadd bridge fell, then the one to ${realm}. Since then, whenever someone appears on the road, I run to see if it is one of ours coming home.`,
     ],
     messenger: [
-      realm => `Carreguei despachos quando a ponte de Myriadd caiu. Agora também perdemos a de ${realm}. As cartas para os dois reinos estão empilhadas à espera de portador.`,
-      realm => `I carried dispatches when the bridge to Myriadd fell. Now we have lost the crossing to ${realm} as well. Letters for both realms are piling up, waiting for a courier.`,
+      realm => `Levava despachos quando caiu a ponte de Myriadd. Agora perdemos também a de ${realm}, e as cartas para os dois reinos jazem empilhadas à espera de portador.`,
+      realm => `I was carrying dispatches when the Myriadd bridge fell. Now we have lost the one to ${realm} as well, and letters for both realms lie piled up waiting for a courier.`,
     ],
     marshal: [
-      realm => `Perdemos a ponte de Myriadd e agora a de ${realm}. Mandei reforçar a guarda na última cabeceira. Por ali ainda podemos buscar socorro.`,
-      realm => `We lost the bridge to Myriadd, and now the one to ${realm}. I sent more guards to the last bridgehead. We can still send for help that way.`,
+      realm => `Perdemos a ponte de Myriadd, e agora a de ${realm}. Mandei dobrar a guarda na última cabeceira. Por ali inda nos pode vir socorro.`,
+      realm => `We lost the bridge to Myriadd, and now the one to ${realm}. I doubled the guard at the last bridgehead. Help may still reach us that way.`,
     ],
     lupin: [
-      realm => `Desde a queda da ponte de Myriadd, havia famílias contando com a de ${realm}. Hoje passei a manhã procurando seus nomes nos registros do portão.`,
-      realm => `Ever since the Myriadd bridge fell, families had been counting on the one to ${realm}. I spent the morning looking for their names in the gate records.`,
+      realm => `Desde que caiu a ponte de Myriadd, muitas famílias contavam com a de ${realm}. Passei a manhã a buscar-lhes os nomes nos registros do portão.`,
+      realm => `Ever since the Myriadd bridge fell, many families had been counting on the one to ${realm}. I spent the morning looking for their names in the gate records.`,
     ],
     king: [
-      realm => `A ponte de Myriadd já nos fazia falta. Com a queda da ponte de ${realm}, resta uma única travessia para trazer socorro a Éhrein.`,
-      realm => `We were already feeling the loss of the Myriadd bridge. With the fall of the crossing to ${realm}, we have a single route left to bring aid into Éhrein.`,
+      realm => `Já nos faltava a ponte de Myriadd. Caída a de ${realm}, resta-nos uma só travessia por onde chegue socorro a Éhrein.`,
+      realm => `We were already missing the Myriadd bridge. With the one to ${realm} fallen, a single crossing remains for aid to reach Éhrein.`,
     ],
   },
 };
@@ -15101,7 +15105,7 @@ installFinalArt = function () {
           return;
         }
         if (metNpc(id) && courtTopics[id] && !hasDialogueNews(id)) {
-          yield* tail148(1,askDialogueTopics(id, courtTopics[id], ['Encerrar conversa','End conversation']));
+          yield* tail148(1,askDialogueTopics(id, courtTopics[id], ['Despedir-se','Say goodbye']));
           return;
         }
       }
@@ -15139,7 +15143,7 @@ Talk.podhraic=function* (...args) {
     const choice=yield* tail148(0,choose('podhraic','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
       ['Abrir a Chancelaria Real','Open the Royal Chancellery'],
       ['Perguntar sobre os reinos e o palácio','Ask about the kingdoms and the palace'],
-      ['Encerrar conversa','End conversation'],
+      ['Despedir-se','Say goodbye'],
     ]));
     if(choice===0)yield* tail148(0,previousChancellorTalk(...args));
     else if(choice===1){
@@ -15481,7 +15485,7 @@ Talk.hag=()=> (function*(){
     yield* sayAt148(0,'hag','Príncipe, se descerdes com ele ao Santuário, escutai o que a pedra cala. Há caminhos cuja volta a chuva apaga.','Prince, if you go down to the Shrine with him, listen to what the stone leaves unsaid. Some roads have their way back washed away.');
     setFlag('hag_warned_llew');
   }
-  yield* sayAt148(0,'hag','A Oráculo de Gileád aconselha que o povo fique junto à Roda. Ela escuta o que é antigo. Eu escuto a chuva. Nunca a ouvi cair assim.','The Oracle of Gileád advises the people to stay by the Wheel. She listens to old things. I listen to the rain. I have never heard it fall like this.');
+  yield* sayAt148(0,'hag','A Oráculo de Gileád manda o povo ficar junto à Roda. Pois eu vivo nesta Charneca há muitos invernos e jamais vi chover assim.','The Oracle of Gileád tells the people to stay by the Wheel. I have lived on this moor many winters and never seen rain like this.');
   yield* sayAt148(1,'hag','Dizei a Lúgham que evacue Éhrein pela ponte que ainda resta. Ele pode discordar. Mas pedras não precisam de ponte, e gente precisa.','Tell Lúgham to evacuate Éhrein across the last bridge. He may disagree. But stones do not need bridges, and people do.');
   const completed=request.state==='active';
   setFlag('consulted_hag');
@@ -15507,10 +15511,10 @@ function* askLlewlas(){
       ['Por que você caça nas Charnecas?','Why do you hunt on the Moors?'],
       ['Como era Éhrein antes da queda da ponte?','What was Éhrein like before the bridge fell?'],
       ['Como está o rei Lúgham?','How is King Lúgham?'],
-      ['Voltar.','Back.']
+      ['Voltar','Back']
     ]));
-    if(choice===0)yield* sayAt148(0,'llewlas','Meu irmão Llúpin conhece cada cão das Charnecas pelo nome. Eu aprendi pelas pegadas quais voltavam para casa e quais precisavam de ajuda. É por isso que continuo saindo.','My brother Llúpin knows every hound on the Moors by name. I learned from their tracks which were going home and which needed help. That is why I keep coming out here.');
-    else if(choice===1)yield* sayAt148(0,'llewlas','Chovia antes também. Mas dava para ouvir os sinos da cidade entre uma chuva e outra. Agora, nas Charnecas, escuto o vento no lugar onde ficava a ponte.','It rained before, too. But you could hear the city bells between showers. Now, on the Moors, I hear the wind where the bridge used to be.');
+    if(choice===0)yield* sayAt148(0,'llewlas','Meu irmão Llúpin conhece pelo nome cada cão da Charneca. Eu aprendi pelas pegadas quais tornavam a casa e quais careciam de ajuda. Por isso inda saio.','My brother Llúpin knows every dog on the moor by name. I learned from their tracks which ones went home and which needed help. That is why I still go out.');
+    else if(choice===1)yield* sayAt148(0,'llewlas','Também chovia antes, mas entre uma chuva e outra ouviam-se os sinos da cidade. Agora, na Charneca, só me chega o vento de onde estava a ponte.','It rained before too, but between showers you could hear the city bells. Now, on the moor, only the wind reaches me from where the bridge was.');
     else if(choice===2)yield* sayAt148(0,'llewlas','Meu pai Lúgham, desde que a ponte caiu, pesa em silêncio coisas que a balança não pode medir. Se tendes conselho para ele, dizei logo.','My father Lúgham has been silently weighing things the scales cannot measure since the bridge fell. If you have counsel for him, tell him soon.');
     else return;
   }
@@ -15685,7 +15689,7 @@ drawScaleIntroduction.highResolution=true;
 
 function* introduceEhreinScales(scales){
   if(!scales||!Art.get('ehrein_scale_scene_vo')||flag('ehrein_scale_intro_seen')){
-    yield* sayAt148(1,'king','Halberd forjou aquela balança atrás do trono. Midhra, vosso pai, a trouxe para mim. Halberd usou ouro e mythril. O mythril ressoa à magia e faz os pratos penderem enquanto hesito. Quando me decido, a balança repousa.','Halberd forged the scales behind my throne. Midhra, your father, brought them to me. They weigh metal perfectly. Decisions, less so.');
+    yield* sayAt148(1,'king','Aquela balança atrás do trono, forjou-a Halberd em ouro e mythril, e Midhra, vosso pai, ma trouxe. O mythril ressoa à magia: enquanto hesito, os pratos pendem. Quando me decido, repousam.','Halberd forged that scale behind the throne from gold and mythril, and Midhra, your father, brought it to me. Mythril answers to magic: while I hesitate, the pans tip. When I decide, they rest.');
     return;
   }
   yield fadeTo(1,14);
@@ -15694,7 +15698,7 @@ function* introduceEhreinScales(scales){
   try{
     yield fadeTo(0,23);
     yield 58;
-    yield* sayAt148(0,'king','Halberd forjou esta balança. Midhra, vosso pai, a trouxe para mim. Halberd usou ouro e mythril. O mythril ressoa à magia e faz os pratos penderem enquanto hesito. Quando me decido, a balança repousa.','Halberd forged these scales. Midhra, your father, brought them to me. They weigh metal perfectly. Decisions, less so.');
+    yield* sayAt148(0,'king','Esta balança, forjou-a Halberd em ouro e mythril, e Midhra, vosso pai, ma trouxe. O mythril ressoa à magia: enquanto hesito, os pratos pendem. Quando me decido, repousam.','Halberd forged this scale from gold and mythril, and Midhra, your father, brought it to me. Mythril answers to magic: while I hesitate, the pans tip. When I decide, they rest.');
     setFlag('ehrein_scale_intro_seen');saveGame();
     yield fadeTo(1,15);
   }finally{setPaint(null);}
@@ -16105,11 +16109,11 @@ function* askDialogueTopics(speaker,topics,back=['Voltar à conversa','Back to c
 
 const halberdTopics=[
   [['Sobre Airgeád','About Airgeád'],
-   ['Em Airgeád, aprendi a ouvir o metal. O som de uma peça muda antes de ela rachar. Aqui em Myriadd já salvei muito fole e evitei que muita peça rachasse por causa disso.',
-    'In Airgeád I learned to listen to metal. A piece sounds different before it cracks. Here in Myriadd that has kept many a tool from splitting.']],
+   ['Em Airgeád aprendi a ouvir o metal. O som de uma peça muda antes de ela rachar. Já salvei muita peça desta forja assim.',
+    'In Airgeád I learned to listen to metal. A piece changes its sound before it cracks. I have saved many pieces of this forge that way.']],
   [['Sobre Myrdhórin e Mhóira','About Myrdhórin and Mhóira'],
-   ['Dizem que Mhóira derrubou a Tecelã do Tempo com esse arco. Posso ajustar a corda e o encaixe das flechas. O que acontece quando o senhor coloca um anel nele é coisa que nem a melhor forja de Airgeád me ensinou.',
-    'They say Mhóira brought down the Time-Threader with that bow. I can adjust the string and the arrow nock. What happens when you fit it with a ring is something even the finest forge in Airgeád never taught me.']],
+   ['Dizem que Mhóira derrubou a Tecelã do Tempo com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
+    'They say Mhóira brought down the Time-Threader with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
   [['Sobre a balança de Éhrein','About the scales of Éhrein'],
    ['Forjei a balança que seu pai levou a Éhrein. Ajustei o pivô até que os pratos respondessem ao menor peso. Agora, se o rei Lúgham põe uma decisão de cada lado, essa medida é dele.',
     'I forged the scales your father took to Éhrein. I adjusted the pivot until the pans answered to the smallest weight. If King Lúgham puts a decision on each pan, that measure is his to take.']],
@@ -16138,7 +16142,7 @@ function* talkToHalberd(){
       : ['Ouvir o pedido dos foles','Hear the bellows request',requestIcon('hides',hides.state === 'active' ? 'active' : 'offer')];
     const options=[workshop];
     if(hides.state==='active'||hides.state==='none'&&bellowsAvailable())options.push(request);
-    options.push(questions,['Encerrar conversa','End conversation']);
+    options.push(questions,['Despedir-se','Say goodbye']);
     const offering=hides.state==='none'&&bellowsAvailable();
     const prompt=offering
       ? ['Saudações, Majestade. Pode me dar uma mão com os foles?','Greetings, Your Majesty. Could you give me a hand with the bellows?']
@@ -16527,12 +16531,12 @@ ENT.fountainCoins=o=>Object.assign(o,{
 {
   const previous=Talk.fortune_priest;
   const topics=[
-    [['Sobre a Roda Sagrada','About the Sacred Wheel'],['Cada raio da Roda aponta para uma direção. Nenhuma delas diz para onde a Roda vai girar. Nosso culto começa por aceitar isso.','Each spoke of the Wheel points in a direction. None tells us which way it will turn. Our faith begins by accepting that.']],
-    [['Sobre as bestas celestiais','About the celestial beasts'],['Uma besta pode mudar o curso de uma ilha. A Fortuna é o nome que damos à mudança que até as bestas precisam enfrentar.','A beast may change an island’s course. Fortune is the name we give the change even beasts must face.']],
+    [['Sobre a Roda Sagrada','About the Sacred Wheel'],['Ninguém sabe para que lado a Roda vai girar. Rezamos assim mesmo.','No one knows which way the Wheel will turn. We pray anyway.']],
+    [['Sobre as bestas celestiais','About the celestial beasts'],['Uma besta celestial pode mover uma ilha inteira. Até ela gira com a Roda.','A celestial beast can move a whole island. Even it turns with the Wheel.']],
   ];
   Talk.fortune_priest=function*(){
     if(G.map.id==='ih'&&!flag('fortune_prayer_choice')){
-      yield* sayAt148(0,'fortune_priest','Seu chanceler rezou à Fortuna antes de entrar na Mata Alta. Quer fazer o mesmo?','Your chancellor prayed to Fortune before entering the High Woods. Will you do the same?');
+      yield* sayAt148(0,'fortune_priest','Seu chanceler rezou à Fortuna antes de entrar nas Matas Altas. Quer fazer o mesmo?','Your chancellor prayed to Fortune before entering the Highwoods. Will you do the same?');
       const result=yield* tail148(0,choose('idhri','A Roda Sagrada','The Sacred Wheel',[
         ['Rezar à Fortuna','Pray to Fortune'],['Seguir caminho','Go on your way']
       ]));
@@ -18269,7 +18273,7 @@ Talk.smidrin = function*(){
     saveGame();
   }else{
     const topic = yield* tail148(0,choose('smidrin','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
-      ['Perguntar pela Mata Alta','Ask about the High Woods'],
+      ['Perguntar pelas Matas Altas','Ask about the Highwoods'],
       ['Perguntar sobre a cadeira','Ask about the wheelchair'],
       ['Perguntar se ele é um gato','Ask if he is a cat'],
       ['Despedir-se','Say goodbye'],
@@ -18279,7 +18283,7 @@ Talk.smidrin = function*(){
     if (topic !== 0) return;
   }
   if(!flag('auth_iomadh')) {
-    yield* sayAt148(1,'smidrin','O portão da Mata Alta está fechado por ordem do Conselho. Com a licença deles, deixo o senhor passar.','The High Woods gate is closed by order of the Council. Bring their permission and I’ll let you through.');
+    yield* sayAt148(1,'smidrin','O portão das Matas Altas está fechado por ordem do Conselho. Com a licença deles, deixo o senhor passar.','The Highwoods gate is closed by order of the Council. Bring their permission and I’ll let you through.');
     return;
   }
   yield* sayAt148(1,'smidrin','O caminho está aberto. Depois das árvores, o barulho da água diz onde fica o moinho.','The way is open. Beyond the trees, follow the sound of water to the mill.');
@@ -18991,8 +18995,8 @@ ENT.ballotUrn=e=>Object.assign(e,{
   update(){if(!G.lock&&!G.near&&near(this,24))G.near=this;},
   label(){return TR('Examinar a urna de Iomadh','Examine Iomadh’s ballot urn');},
   interact(){
-    run(say('idhri','É aqui que os povos de Iomadh depositam seus votos quando escolhem quem governa ou precisam tomar uma decisão importante para a ilha.',
-      'This is where the peoples of Iomadh cast their votes when they choose who governs, or when the island faces an important decision.'));
+    run(say('idhri','A urna do Conselho. Aqui Iomadh vota tudo, da governante ao conserto de uma ponte.',
+      'The Council’s urn. Here Iomadh votes on everything, from the governor to a bridge repair.'));
   },
   draw(ctx){drawSurveyedProp(ctx,Art.get('iomadh_ballot_urn'),this.x,this.y,G.cam);},
 });
@@ -19150,8 +19154,8 @@ installFinalArt=function(){
     secret.label=function(){return this.open()?label.call(this):TR('Examinar o poço','Examine the well');};
     secret.interact=function(){
       if(this.open())return interact.call(this);
-      return run(say('idhri','Há alguns anos Iomadh sofreu uma seca terrível. Foi a magia da Mística dos aelvara de Nemet que trouxe a vida de volta ao Rio da Mata Alta.',
-        'A few years ago, Iomadh suffered a terrible drought. It was the Mist magic of Nemet’s aelvara that brought the High Woods River back to life.'));
+      return run(say('idhri','Há alguns anos Iomadh sofreu uma seca terrível. Foi a magia da Mística dos aelvara de Nemet que trouxe a vida de volta ao Rio das Matas Altas.',
+        'A few years ago, Iomadh suffered a terrible drought. It was the Mist magic of Nemet’s aelvara that brought the Highwoods River back to life.'));
     };
   });
 };
@@ -19181,8 +19185,8 @@ Talk.healer=function*(){
     return;
   }
   if(state.state==='active'&&state.n){
-    yield* sayAt148(1,'healer','Ainda estão secas. Posso preparar chá para os feridos. Agradeço-vos, Majestade. Se passardes pelo porto, procurai meu pai, o pescador. Ele vos ensinará a preparar o caldo de peixe da nossa família.',
-      'They’re still dry. I can brew tea for the wounded. Thank you, Your Majesty. If you pass through the harbor, find my father, the fisherman. He’ll teach you to make our family’s fish broth.');
+    yield* sayAt148(1,'healer','Inda estão secas; delas farei chá para os feridos. Agradeço-vos, Majestade. Se passardes pelo porto, buscai meu pai, o pescador: há de ensinar-vos o caldo de peixe da nossa família.',
+      'They are still dry; I will make tea from them for the wounded. Thank you, Your Majesty. If you pass by the harbor, find my father, the fisherman: he will teach you our family’s fish broth.');
     state.state='done';approvalChange('ehrein',6,['Ervas entregues aos feridos','Herbs delivered to the wounded']);return;
   }
   if(state.state==='active'){
@@ -19966,7 +19970,7 @@ function installV118() {
     const icon = requestIcon(id,'active');
     const about = ready ? ['Entregar o pedido: ' + q.name[0], 'Hand in the request: ' + q.name[1], icon] :
       ['Perguntar sobre o pedido: ' + q.name[0], 'Ask about the request: ' + q.name[1], icon];
-    const r = yield* tail148(0,chooseService(q.giver, ...prompt, [about, ['Conversar sobre outras coisas', 'Talk about something else'], ['Encerrar conversa', 'End conversation']]));
+    const r = yield* tail148(0,chooseService(q.giver, ...prompt, [about, ['Conversar sobre outras coisas', 'Talk about something else'], ['Despedir-se', 'Say goodbye']]));
     if (r === 0) return yield* tail148(1,questFlowBeforeMenu(id, heardOffer, ...rest)); // conclui o pedido ou dá notícias dele
     if (r === 1) return false;                                               // segue para a conversa normal do NPC
     return true;
