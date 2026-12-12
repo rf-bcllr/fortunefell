@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 repo=Path(__file__).resolve().parents[2]
-version=os.getenv('FF_VERSION','v166')
+version=os.getenv('FF_VERSION','v167')
 root=repo/'public/demos'/version/'myriadd'
 out=Path(os.getenv('FF_QA',tempfile.gettempdir()))/sys.argv[1]
 baseline='release' in sys.argv

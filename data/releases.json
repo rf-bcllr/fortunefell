@@ -122,6 +122,15 @@
     "commit": "20d5c4d5eb0b2650176c1d94fb13dd0ffab5cbbb",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v166/fortune-fell-v166.zip",
     "summary": "Jörmadhra em 3D, com malhas e atlas das máscaras, efeitos de vendaval, chuva e raios e som próprio. Ajustes no Nwyasách e na Caryaxis 3D. Inclui a revisão de falas, os Sete Preceitos da Fortuna e os novos nomes dos santuários.",
-    "checks": "Chromium: título sem erros no console; luta de Jörmadhra aberta pelos Capítulos, com os 17 arquivos novos carregados (malhas, atlas, efeitos e som) e o ataque Vendaval em jogo. ZIP íntegro de 392 arquivos. Luta completa não jogada."
+    "checks": "Chromium: título sem erros no console; luta de Jörmadhra aberta pelos Capítulos, com os 17 arquivos novos carregados (malhas, atlas, efeitos e som) e o ataque Vendaval em jogo. ZIP íntegro de 392 arquivos. Luta completa não jogada.",
+    "archive_only": true
+  },
+  {
+    "version": "v167",
+    "entry": "demos/v167/myriadd/jogo.html",
+    "commit": "f424b4bf85ec629d3abba319e7e071a6f9f83821",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v167/fortune-fell-v167.zip",
+    "summary": "Arenas dos três Guardiões revistas. Caryaxis tem o centro livre, Jörmadhra ganha vendaval mais legível e a abertura de Éhrein conduz a tempestade para a arena. O final tem quatro cenas ilustradas e falas de Idhrí e Llewlás.",
+    "checks": "Chromium em 3D e 2D. Plataformas, tempestade em duas posições de câmera, pedras na fase III e final com e sem Llewlás em PT e EN até os resultados. ZIP com 398 arquivos."
   }
 ]
