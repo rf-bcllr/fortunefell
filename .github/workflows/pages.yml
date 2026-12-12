@@ -29,6 +29,50 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: site
+  upload-v167:
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.number == 21
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.head.ref == 'codex-a/ff-020-guardioes-visuais-v166'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f424b4bf85ec629d3abba319e7e071a6f9f83821
+          persist-credentials: false
+      - name: Verificar e anexar o ZIP da v167
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ZIP="${RUNNER_TEMP}/fortune-fell-v167.zip"
+          python - "$ZIP" <<'PYZIP'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+          import sys
+          source=Path('public/demos/v167')
+          paths={p.relative_to(source).as_posix():p for p in sorted(source.rglob('*')) if p.is_file()}
+          assert len(paths)==398
+          with ZipFile(sys.argv[1],'w') as package:
+              for name,path in paths.items():
+                  entry=ZipInfo(name)
+                  entry.create_system=3
+                  entry.external_attr=0o100644 << 16
+                  package.writestr(entry,path.read_bytes(),compress_type=ZIP_DEFLATED,compresslevel=3)
+          with ZipFile(sys.argv[1]) as package:
+              assert package.testzip() is None
+              assert set(package.namelist()) == set(paths)
+              assert all(package.read(name)==path.read_bytes() for name,path in paths.items())
+          print('398 arquivos idênticos à distribuição v167.')
+          PYZIP
+          sha256sum "$ZIP"
+          if ! gh release view v167 --json assets --jq '.assets[] | select(.name=="fortune-fell-v167.zip" and .state=="uploaded") | .name' | grep -qx 'fortune-fell-v167.zip'; then
+            gh release upload v167 "$ZIP"
+          fi
+          gh release view v167 --json assets --jq '.assets[] | select(.name=="fortune-fell-v167.zip") | [.name,.state,.size,.digest]'
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
