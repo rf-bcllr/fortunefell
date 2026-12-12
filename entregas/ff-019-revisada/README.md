@@ -32,6 +32,6 @@ A montagem reduz recalcular a cor das juntas e deixa a abóbada pronta no cache.
 
 ## Prova de textura
 
-A [folha do antebraço](folha-antebraco.png) usa dez vistas do próprio modelo. O [pacote da prova](prova-antebraco.zip) inclui os PNGs individuais, a âncora com a arte frontal original, o prompt e o script local de projeção. O teste sintético percorreu as dez vistas em cerca de 1,4 s, sem chamadas pagas. O resultado artístico aguarda as vistas laterais pintadas.
+A [folha do antebraço](folha-antebraco.png) usa dez vistas do próprio modelo. O [pacote da prova](prova-antebraco.zip) inclui os PNGs individuais, a âncora com a arte frontal original, o prompt para o Gemini e o script local de projeção. A primeira rodada usa três vistas para avaliar a continuidade do antebraço no puxão e na varrida, na escala do jogo. O teste sintético percorreu as dez vistas em cerca de 1,4 s, sem chamadas pagas. O resultado artístico aguarda as vistas laterais pintadas.
 
 Do pacote `threejs-game-skills`, o Graphics Builder ajuda a comparar forma, material e iluminação, o VFX Builder ajuda a conferir a leitura dos golpes e o Debug Profiler ajuda a isolar custos. Para prototipar nova geometria, `text-to-cad` serve quando cortes e chanfros precisarem ser exportados em GLB. A instalação proposta usa somente `cad[build123d]` em um ambiente virtual do projeto, com `CAD_TELEMETRY=0`, `DO_NOT_TRACK=1` e `CAD_UPDATE_CHECK=0`. O jogo carregaria só o GLB.
