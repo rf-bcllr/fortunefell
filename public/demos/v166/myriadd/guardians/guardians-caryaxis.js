@@ -5,7 +5,6 @@
   const load = names => names.forEach(name => {
     const img = new Image();
     const url = new URL(name + '.webp', directory);
-    if(name==='atlas-core-singularity'||name==='atlas-dark-core') url.searchParams.set('v','166-indigo');
     if(name==='cary-broken') url.searchParams.set('v','138');
     if(name==='atlas-eclipse'||name==='gravity-fx') url.searchParams.set('v','147');
     img.src = url;
@@ -739,20 +738,10 @@
         for(const lane of this.lanes){
           const lx=lane.x-api.G.cam.x;
           floorMark(ctx,lx,y,lane.width,this.tick,0,lane.t<10);
-          const impact=lane.t<=0, age=-lane.t;
-          const frame=impact?8+Math.min(7,Math.floor(age/2)):(this.tick>>2)%8;
-          ctx.globalAlpha=impact?limit(1-age/15,0,1):lane.t<14?.67:.32;
+          const impact=lane.t<=0;
+          const frame=impact?8+Math.min(7,Math.floor(-lane.t/2)):(this.tick>>2)%8;
+          ctx.globalAlpha=impact?1+lane.t/15:lane.t<14?.86:.48;
           atlas(ctx,'cary-sands',frame%8,Math.floor(frame/8),32,110,lx,y-55,lane.width,110);
-          if(impact){
-            // Only the actual impact sends grains along the floor of the marked lane.
-            for(let grain=0;grain<14;grain++){
-              const side=grain%2?-1:1;
-              const spread=lane.width*(.22+(grain%7)*.04);
-              const px=lx+side*(spread+age*(.75+(grain%3)*.26));
-              const py=y-1-Math.max(0,age*(1.15+(grain%5)*.26)-age*age*.11);
-              rect(ctx,px,py,grain%4===0?2:1,1,grain%3===0?'#ffedbd':'#ba8ac8');
-            }
-          }
           ctx.globalAlpha=1;
         }
         this.drawDebris(ctx);
@@ -843,13 +832,13 @@
     cue.start(0, start, duration);
   }
 
-  function jorLayer(ctx, name, frame, columns, w, h, x, y, px, py, opacity, scale=1) {
+  function jorLayer(ctx, name, frame, columns, w, h, x, y, px, py, opacity) {
     const art = images[name];
     if (!ready(art)) return;
     ctx.save();
     ctx.globalAlpha *= opacity;
     ctx.drawImage(art, frame % columns * w, Math.floor(frame / columns) * h, w, h,
-      Math.round(x-px*scale),Math.round(y-py*scale),Math.round(w*scale),Math.round(h*scale));
+      Math.round(x - px), Math.round(y - py), w, h);
     ctx.restore();
   }
 
@@ -910,57 +899,39 @@
       },
       drawWind(ctx,x,y) {
         if(this.wind<0)return;
-        const strength=this.windStrength(), active=this.wind>=windup;
-        const rush=active?Math.max(0,1-(this.wind-windup)/24):0;
+        const active=this.wind>=windup && this.wind<windEnd;
+        const strength=this.windStrength();
         const {cam}=api.G;
-        const left=Math.max(0,windLeft-cam.x), right=Math.min(ctx.canvas.width,windRight-cam.x);
-        if(right<=left)return;
+        const left=Math.max(0,windLeft-cam.x), right=Math.min(440,windRight-cam.x);
         const dangerY=y-safeHeight;
+        if(right<=left)return;
         ctx.save();
         ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
-        // Broken bands of grit feed the same funnel, at different heights and speeds.
+        const fade=ctx.createLinearGradient(0,dangerY,0,y);
+        fade.addColorStop(0,'rgba(240,175,92,0)');
+        fade.addColorStop(1,active?'rgba(191,106,66,.46)':'rgba(206,121,66,.22)');
+        ctx.fillStyle=fade;
+        ctx.fillRect(left,dangerY,right-left,safeHeight);
+        ctx.globalAlpha=(active?.85:.50)*Math.max(.25,strength);
         const span=Math.max(1,windRight-windLeft);
-        const elapsed=Math.max(0,this.wind-windup);
-        const gustTravel=elapsed*3+Math.min(elapsed,24)*4;
-        for(let i=0;i<56;i++){
-          const band=i%4, side=(i>>2)%2?-1:1;
-          const travel=this.wind*(3+band)+gustTravel;
-          const phase=((i*79+travel)%span)/span;
-          const reach=side<0?this.x-windLeft:windRight-this.x;
-          if(reach<=0)continue;
-          const px=x+side*reach*(1-phase);
-          const py=y-4-band*6-Math.sin(phase*7+i)*3;
-          const length=8+(i*7)%23+Math.round(rush*8);
-          const taper=Math.min(1,phase*8,(1-phase)*7);
-          ctx.globalAlpha=(active?.54:.50)*strength*taper;
-          rect(ctx,px,py,length,band<2?2:1,band>1?'#bd8560':'#dca570');
-          rect(ctx,px+(side<0?length-5:1),py-1,4,1,'#ffe5ae');
-        }
-        // The Pixel VFX dust stays under the safe platform height.
-        jorLayer(ctx,'jor-dust',(this.wind>>1)%33,5,176,80,x,y-1,88,69,strength*.90);
-        for(const side of [-1,1]){
-          const range=side<0?this.x-windLeft:windRight-this.x;
-          const wave=((this.wind*.016+side*.25+1)%1), drift=.16+.74*(1-wave);
-          const opacity=strength*Math.sin(wave*Math.PI)*(.77+rush*.18);
-          jorLayer(ctx,'jor-dust',Math.min(31,6+Math.floor(wave*26)),
-            5,176,80,x+side*range*drift,y-1,88,70,opacity,1.22);
+        for(let i=0;i<54;i++){
+          const world=windLeft+(i*71+this.wind*(active?8:3)+i%6*this.wind)%span;
+          const px=world-cam.x;
+          const py=y-3-i%7*4-Math.sin(this.wind*.13+i)*2;
+          rect(ctx,px,py,11+i%5*3,1,i%3?'#ffd69a':'#be775d');
         }
         ctx.restore();
-
-        if(!active){
-          ctx.save();ctx.globalAlpha=.12+strength*1.75;
-          const step=24;
-          const worldStart=Math.ceil((left+cam.x-windLeft)/step)*step+windLeft;
-          for(let world=worldStart;world-cam.x<right;world+=step){
-            rect(ctx,world-cam.x,dangerY,5,1,'#ffe4aa');
-          }
-          ctx.restore();
+        ctx.save();
+        ctx.globalAlpha=active?.68:.48;
+        for(let px=left+(this.wind%12);px<right;px+=12)
+          rect(ctx,px,dangerY,6,1,active?'#ffd598':'#fff2c8');
+        ctx.restore();
+        const frame=Math.floor(this.wind*.3)%36;
+        jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+2,144,208,strength*.85);
+        for(let wx=windLeft+42,i=0;wx<windRight;wx+=92,i++){
+          jorLayer(ctx,'jor-leaves',(Math.floor(this.wind/4)+i*27)%150,
+            11,128,96,wx-cam.x,y+27,64,94,strength*.65);
         }
-
-        // Register the authored loop to the floor, leaving room for its upper ring in frame.
-        const frame=Math.floor(this.wind*2/5)%36;
-        jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+1,144,221,
-          active?strength:strength*.92,.93);
       },
       sound(key,x,rate,fallback) { jorSound(api,key,x,rate,fallback); },
       stir(x,opacity=1) {
@@ -970,7 +941,7 @@
       drawChamber(ctx,x,y,homeX) {
         // Light and distant leaves stay behind the guardian and its attack telegraphs.
         const t=this.tick;
-        const energy=(.72+.28*Math.sin(t*.025))*(1-.68*this.windStrength());
+        const energy=.72+.28*Math.sin(t*.025);
         const glow=ctx.createRadialGradient(homeX,y-123,13,homeX,y-112,141);
         glow.addColorStop(0,'#f8a94938');
         glow.addColorStop(.5,'#a75a252d');
@@ -979,16 +950,6 @@
         ctx.globalAlpha=energy;
         ctx.fillStyle=glow;
         ctx.fillRect(homeX-143,y-255,286,286);
-        const wind=this.windStrength();
-        if(wind>0){
-          const shade=ctx.createRadialGradient(x,y-108,30,x,y-108,168);
-          shade.addColorStop(0,'#201524');
-          shade.addColorStop(.42,'#291a28');
-          shade.addColorStop(1,'#291a2800');
-          ctx.globalAlpha=wind*.69;
-          ctx.fillStyle=shade;
-          ctx.fillRect(x-168,y-276,336,336);
-        }
         ctx.restore();
         jorLayer(ctx,'jor-leaves',Math.floor(t/4)%150,11,128,96,homeX-93,y-98,64,94,.42);
         jorLayer(ctx,'jor-leaves',(Math.floor(t/4)+51)%150,11,128,96,homeX+98,y-76,64,94,.52);
@@ -1187,14 +1148,14 @@
         const homeX=home-api.G.cam.x;
         if(!this.done) this.drawChamber(ctx,x,y,homeX);
         ctx.save();
-        ctx.globalAlpha*=1-.86*this.windStrength();
+        ctx.globalAlpha*=1-.38*this.windStrength();
         api.drawWheel(ctx,homeX,y-142,70,api.G.playFrames*.009,this.done?'#ff9a36':'#f4882f');
         ctx.restore();
         if(this.done) return;
         ctx.save(); ctx.imageSmoothingEnabled=false;
         const [sx,sy]=this.socket();
         const bodyScale=-this.facing;
-        const vanish=1-.94*this.windStrength();
+        const vanish=1-.72*this.windStrength();
         ctx.save();
         ctx.globalAlpha*=vanish;
         const heads=jormadhraFactory ? masks.filter(m=>!m.dead).map(m=>{

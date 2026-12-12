@@ -25,9 +25,9 @@ function ghostMaterial(material) {
     shader.fragmentShader = 'uniform float spectral;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `
       #include <alphatest_fragment>
-      // Keep the mask's painted contours through the palette pass.
-      // The spectral pose uses translucent pixels rather than holes in the surface.
-      if (spectral > 0.5) diffuseColor.a = 0.61;
+      // Two-pixel groups keep the dither intact in the Codixel edge pass.
+      float hatch = mod(floor(gl_FragCoord.x / 2.0) + floor(gl_FragCoord.y / 2.0), 2.0);
+      if (spectral > 0.5 && hatch > 0.5) discard;
     `);
   };
   return spectral;
