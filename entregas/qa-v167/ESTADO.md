@@ -6,7 +6,7 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 
 | Lote | Área | O que olhar | Estado |
 |---|---|---|---|
-| L01 | Título, opções, capítulos, salvar e carregar, PT/EN | Cada capítulo abre? O save sobrevive a recarregar a página? Ao trocar o idioma, algum texto fica sem tradução? | livre |
+| L01 | Título, opções, capítulos, salvar e carregar, PT/EN | Cada capítulo abre? O save sobrevive a recarregar a página? Ao trocar o idioma, algum texto fica sem tradução? | em andamento · codex-a · 2026-12-12T22:22Z |
 | L02 | Audiência e Palácio de Myriadd, cofre, jardins | Prólogo, falas novas do Conselheiro e de Idhrí, pegar o arco, primeiro encontro com o Arauto da Fortuna | livre |
 | L03 | Exterior, Mirante, Terraços de Nuvem | Escolha de rota, plataformas, quedas, segredos | livre |
 | L04 | Gileád: Capital Mnemônica, Corte, Arquivos Reais, Campo dos Monumentos | Autorização da rainha, estante falsa, porta de contrapeso | livre |
