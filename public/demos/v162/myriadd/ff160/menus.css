@@ -1,0 +1,154 @@
+/* Fortune Fell v160 · Menus, cartões da pausa, escolhas e objetivo
+   A mesma grade da oficina para todas as listas de menu (pausa e submenus, opções, créditos,
+   pedidos, livro de receitas, cartas, capítulos): ícone numa coluna fixa, texto alinhado à
+   esquerda ao lado dele, espaço igual entre as linhas, sem a carta em foco ficar mais larga.
+   O menu do título e as cartas do epílogo têm desenho próprio e ficam como estão. */
+
+/* ---------- Listas de menu ---------- */
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) {
+  --mn-icon: calc(var(--u) * 11);
+  --mn-line: #d4b06a33;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems {
+  display: flex !important; flex-direction: column; gap: calc(var(--u) * 2) !important;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot {
+  display: grid; flex: none;
+  grid-template-columns: var(--mn-icon) minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: calc(var(--u) * 4); row-gap: calc(var(--u) * .5);
+  align-items: center; justify-items: start; text-align: start;
+  width: 100%; min-height: calc(var(--u) * 15);
+  margin: 0; padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 2);
+  border-radius: 4px;
+}
+/* A carta em foco subia 4 px e crescia 1,5%, saindo da coluna das outras. */
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot:is(.on, :hover, :focus-visible) { transform: none; scale: none; }
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot .tc-art {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid; place-items: center;
+  width: var(--mn-icon); height: var(--mn-icon);
+  margin: 0; padding: 0; border-radius: 3px;
+  font-size: 0; background: #0b070e40;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot .tc-art svg { width: 72%; height: 72%; }
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot .tc-art :is(img, canvas) { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot.on .tc-art { background: #39293a14; }
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot :is(.tc-name, span:not([class])) {
+  grid-area: 1 / 2; align-self: end;
+  margin: 0; padding: 0;
+  font: 600 clamp(15px, calc(var(--u) * 6.2), 28px)/1.15 var(--ff-display);
+  letter-spacing: .03em; text-align: start; white-space: normal;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot .tc-sub {
+  grid-area: 2 / 2; align-self: start;
+  margin: 0; padding: 0;
+  font: italic 500 clamp(13px, calc(var(--u) * 4.6), 21px)/1.3 var(--ff-body);
+  text-align: start; white-space: normal; opacity: .85;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot:not(:has(.tc-sub:not(:empty))) :is(.tc-name, span:not([class])) { grid-row: 1 / 3; align-self: center; }
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot .tc-foot {
+  grid-area: 1 / 3 / 3 / 4; align-self: center; margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot:focus-visible { outline: 2px solid var(--ff-gold-hi); outline-offset: 2px; }
+
+/* Quando nome e descrição vêm embrulhados num span sem classe, o embrulho ocupa a coluna inteira e centraliza. */
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot > span:not([class]):has(.tc-name) {
+  grid-area: 1 / 2 / 3 / 3; align-self: center;
+  display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * .5);
+  font: inherit; letter-spacing: normal; text-align: start;
+}
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot > span:not([class]) > * { text-align: start; align-self: stretch; }
+
+/* Subtítulo do menu (objetivo na pausa, explicação nos submenus) alinhado à lista. */
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuSub:not(:empty) {
+  font: italic 500 var(--ff-small)/1.35 var(--ff-body);
+  text-wrap: pretty;
+}
+
+/* ---------- Pausa: os dois blocos presos pelo topo ---------- */
+/* Centralizados, título e cartões pulavam a cada submenu (Pedidos subia 160 px). */
+#stage.arcana #menu#menu.pause:not([hidden]) { top: 20%; transform: none; max-height: 74%; }
+#stage.arcana #arcanaSide#arcanaSide { top: 20%; transform: none; }
+
+/* Cartões ao lado da pausa: a mesma noite violeta e o mesmo filete dourado do menu, não um azul à parte. */
+#stage.arcana #arcanaSide .side-card {
+  background: linear-gradient(165deg, #2a2033, #1b1522 75%);
+  box-shadow: inset 0 0 0 1px #d4b06a59, 0 4px 10px #0b070e80;
+  border-radius: 6px;
+}
+#stage.arcana #arcanaSide .side-card > :first-child {
+  font-family: var(--ff-display);
+  letter-spacing: .06em;
+}
+
+/* ---------- Escolhas da conversa ---------- */
+/* Ícones de 12 px ao lado de texto de 30 px: agora com a altura da linha do texto. */
+#stage.arcana #dlg#dlg.speech #dlgChoices .tarot .tc-art {
+  display: grid; place-items: center; flex: none;
+  width: calc(var(--u) * 7); height: calc(var(--u) * 7);
+  font-size: 0;
+}
+#stage.arcana #dlg#dlg.speech #dlgChoices .tarot .tc-art svg { width: 100%; height: 100%; }
+#stage.arcana #dlg#dlg.speech #dlgChoices .tarot { column-gap: calc(var(--u) * 3); }
+
+/* ---------- Objetivo no HUD ---------- */
+/* A mancha radial atrás do objetivo virou uma placa com a mesma moldura dos corações e das moedas. */
+#stage.arcana #obj#obj.ui .oc::before { content: none; }
+#stage.arcana #obj#obj.ui .oc {
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 4);
+  background: #1d1624d9;
+  box-shadow: inset 0 0 0 1px #d4b06a40 !important;
+  border-radius: 6px;
+  text-shadow: none;
+}
+#stage.arcana #obj#obj .oc b { letter-spacing: .08em; }
+
+/* ---------- Refino visual (critérios anti-genérico) ----------
+   1. O ícone mantém o quadrado escuro: os desenhos são grossos e a caixa os contém.
+   2. A linha em repouso quase some: um passo acima do fundo e um filete fraco, sem sombra.
+      Só a carta escolhida tem moldura forte e sombra, então o olho vai direto para ela.
+   3. Dourado só onde orienta (carta escolhida, aba ativa, títulos de categoria), não em toda borda. */
+
+#stage.arcana #menu#menu:not(.onTitle):not(.ending):not(.workshop-159) #menuItems > .tarot:not(.on) {
+  background: #231c2c;
+  box-shadow: inset 0 0 0 1px #d4b06a2e;
+}
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot:not(.on) {
+  background: #231c2c;
+  box-shadow: inset 0 0 0 1px #d4b06a24;
+}
+
+/* Saldo da oficina: texto, não pílula de site. */
+#stage.arcana #menu#menu.workshop-159 #menuSub .ws-chip {
+  padding: 0; border: 0; border-radius: 0; background: none;
+  color: #dbc39e;
+}
+#stage.arcana #menu#menu.workshop-159 #menuSub .ws-chip + .ws-chip::before { content: '·'; margin-inline-end: calc(var(--u) * 2); color: #d4b06a80; }
+
+/* Cartões da pausa: um filete fino e uma sombra curta, em vez de moldura grossa dourada. */
+/* A regra antiga é !important e vale também para os avisos (.atoast); os dois ganham o mesmo filete. */
+#stage.arcana #arcanaSide#arcanaSide .side-card,
+#stage.arcana#stage .atoast {
+  box-shadow: inset 0 0 0 1px #d4b06a40, 0 2px 6px #0b070e66 !important;
+}
+
+/* Cursor e seleção são estados diferentes (game-ui-ux: foco distinto de hover). A carta creme
+   segue a seleção do teclado ou do controle; o cursor parado sobre outra linha só a clareia. */
+#stage.arcana #menu#menu:not(.onTitle):not(.ending) #menuItems > .tarot:not(.on):hover,
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot:not(.on):hover {
+  background: #2c2338;
+  box-shadow: inset 0 0 0 1px #d4b06a73;
+}
+
+/* Clicar numa linha de menu dá um retorno curto de pressão (game-feel). As linhas são largas,
+   então a escala é .985 em vez da .96 dos botões pequenos; sem movimento com movimento reduzido. */
+#stage.arcana #menu#menu:not(.onTitle):not(.ending) #menuItems > .tarot:active,
+#stage.arcana #menu#menu.workshop-159 :is(.workshop-tabs-159, .workshop-footer-159) .tarot:active {
+  scale: .985; transition: scale 80ms var(--ff-ease, ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage.arcana #menu#menu #menuItems > .tarot:active,
+  #stage.arcana #menu#menu.workshop-159 :is(.workshop-tabs-159, .workshop-footer-159) .tarot:active { scale: none; }
+}
