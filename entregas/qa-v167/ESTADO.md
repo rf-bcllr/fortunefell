@@ -12,7 +12,7 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L02 | Audiência e Palácio de Myriadd, cofre, jardins | Prólogo, falas novas do Conselheiro e de Idhrí, pegar o arco, primeiro encontro com o Arauto da Fortuna | concluído · S1 0 · S2 0 · S3 0 |
 | L03 | Exterior, Mirante, Terraços de Nuvem | Escolha de rota, plataformas, quedas, segredos | concluído · S1 0 · S2 0 · S3 0 |
 | L04 | Gileád: Capital Mnemônica, Corte, Arquivos Reais, Campo dos Monumentos | Autorização da rainha, estante falsa, porta de contrapeso | concluído · S1 0 · S2 0 · S3 0 |
-| L05 | Santuário da Fortuna Atemporal e Caryaxis 3D | Fases, núcleo, acertos e bloqueios; repetir com `?sem3d=1` | livre |
+| L05 | Santuário da Fortuna Atemporal e Caryaxis 3D | Fases, núcleo, acertos e bloqueios; repetir com `?sem3d=1` | em andamento · codex-a · 2026-12-12T23:06Z |
 | L06 | Iomadh: Praça do Povo, Sede do Conselho, Matas Altas, rio e moinho | Votação, Pódhraic, escolta, oração com o Arauto | livre |
 | L07 | Santuário da Fortuna Desvelada e Jörmadhra 3D | Máscaras, Vendaval, comparar com `?semtextura=1`, som | livre |
 | L08 | Éhrein: Charneca, Vila Murada, Corte, Clareira da Bruxa, Rei Oco | Registro arcaico, Llewlás, Lúgham e a balança | livre |
