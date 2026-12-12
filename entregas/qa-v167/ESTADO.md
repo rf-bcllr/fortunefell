@@ -15,7 +15,7 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L05 | Santuário da Fortuna Atemporal e Caryaxis 3D | Fases, núcleo, acertos e bloqueios; repetir com `?sem3d=1` | concluído · S1 0 · S2 0 · S3 0 |
 | L06 | Iomadh: Praça do Povo, Sede do Conselho, Matas Altas, rio e moinho | Votação, Pódhraic, escolta, oração com o Arauto | concluído · S1 0 · S2 0 · S3 0 |
 | L07 | Santuário da Fortuna Desvelada e Jörmadhra 3D | Máscaras, Vendaval, comparar com `?semtextura=1`, som | concluído · S1 0 · S2 0 · S3 0 |
-| L08 | Éhrein: Charneca, Vila Murada, Corte, Clareira da Bruxa, Rei Oco | Registro arcaico, Llewlás, Lúgham e a balança | livre |
+| L08 | Éhrein: Charneca, Vila Murada, Corte, Clareira da Bruxa, Rei Oco | Registro arcaico, Llewlás, Lúgham e a balança | em andamento · codex-a · 2026-12-12T23:39Z |
 | L09 | Santuário da Fortuna Irrestrita, Nwyasách 3D, queda de Éhrein, epílogo no Cofre Real | Fim da demo, resgates, harpa | livre |
 | L10 | Rota 2 completa: Myriadd → Iomadh → Gileád → Éhrein | Falas e flags que dependem da ordem; o Arauto nas duas ordens; nada travado | livre |
 | L11 | Varredura de texto com grep, PT e EN | Canon da seção 8, registro, nomes, frases cortadas, `${...}` sem valor, texto em EN igual ao PT | livre |
