@@ -354,7 +354,7 @@ function room(id, w, h, theme, music) {
     r.x = hx + 22; }
   resize(m, r.x + 1);
 }
-{ // Mata Alta: Iomadh, dois caminhos que convergem.
+{ // Matas Altas: Iomadh, dois caminhos que convergem.
   const m = mk('im', 150, 28, { theme: 'iomadh', music: 'iomadh', outdoor: true });
   const r = route(m, 0, 20, { outdoor: true, thick: 5 });
   m.spawns.hub = [5, 20];
@@ -4545,11 +4545,22 @@ const HINTS = {
   s_e3: () => TR('Uma plataforma oculta percorre o poço. Revele-a e suspenda-a no alto.', 'A hidden platform travels the shaft. Reveal it and suspend it up high.'),
 };
 // Títulos de trabalho: PROPOSTA até o autor aprovar. Reinos e Hubs preservam os nomes da Bíblia.
+// Os sete Santuários da Fortuna, nomeados pelos Sete Preceitos (canon 2026-12).
+// Airgeád, Nemet, Fiódhor e Morgwang ainda não estão na demo: ficam só registrados aqui.
+var SHRINES_FORTUNE = {
+  airgead:  { realm: 'Airgeád',  resonance: ['Matéria', 'Matter'],                 name: ['Santuário da Fortuna Imperecível', 'Shrine of Imperishable Fortune'],  tenet: ['Fortuna Imperecível', 'Imperishable Fortune'] },
+  iomadh:   { realm: 'Iomadh',   resonance: ['Percepção', 'Perception'],           name: ['Santuário da Fortuna Desvelada', 'Shrine of Unveiled Fortune'],         tenet: ['Fortuna Desvelada', 'Unveiled Fortune'] },
+  nemet:    { realm: 'Nemet',    resonance: ['Energia', 'Energy'],                 name: ['Santuário da Fortuna Infinita', 'Shrine of Infinite Fortune'],          tenet: ['Fortuna Infinita', 'Infinite Fortune'] },
+  fiodhor:  { realm: 'Fiódhor',  resonance: ['Espaço', 'Space'],                   name: ['Santuário da Fortuna Ubíqua', 'Shrine of Ubiquitous Fortune'],          tenet: ['Fortuna Ubíqua', 'Ubiquitous Fortune'] },
+  morgwang: { realm: 'Morgwang', resonance: ['Dimensionalidade', 'Dimensionality'], name: ['Santuário da Fortuna Transcendente', 'Shrine of Transcendent Fortune'], tenet: ['Fortuna Transcendente', 'Transcendent Fortune'] },
+  ehrein:   { realm: 'Éhrein',   resonance: ['Gravidade', 'Gravity'],              name: ['Santuário da Fortuna Irrestrita', 'Shrine of Boundless Fortune'],       tenet: ['Fortuna Irrestrita', 'Boundless Fortune'] },
+  gilead:   { realm: 'Gileád',   resonance: ['Tempo', 'Time'],                     name: ['Santuário da Fortuna Atemporal', 'Shrine of Timeless Fortune'],         tenet: ['Fortuna Atemporal', 'Timeless Fortune'] },
+};
 const ZONES = {
   castle: ['Palácio Real de Myriadd · Salão', 'Royal Palace of Myriadd · Hall'], out: ['Palácio Real de Myriadd · Exterior', 'Royal Palace of Myriadd · Grounds'], terr: ['Myriadd · Terraços de Nuvem', 'Myriadd · Cloud Terraces'],
-  gh: ['Gileád · Mnemonic Capital Mnemônica', 'Gileád · Mnemonic Capital Mnemônica'], gc: ['Gileád · Corte da Rainha Niobhán', 'Gileád · Queen Niobhán’s Court'], ga: ['Gileád · Os Arquivos Reais', 'Gileád · The Royal Archives'], gm: ['Gileád · Campo dos Monumentos', 'Gileád · Field of Monuments'], gd: ['Gileád · Santuário da Fortuna', 'Gileád · Shrine of Fortune'],
-  ih: ['Iomadh · A Praça do Povo', 'Iomadh · Peoples’ Plaza'], ic: ['Iomadh · A Sede do Conselho', 'Iomadh · The Council Hall'], im: ['Iomadh · As Matas Altas', 'Iomadh · The Highwoods'], id: ['Iomadh · Santuário da Fortuna', 'Iomadh · Shrine of Fortune'],
-  eh: ['Éhrein · Vila Murada', 'Éhrein · Walled Town'], ec: ['Éhrein · Corte', 'Éhrein · Court'], em: ['Éhrein · Charneca', 'Éhrein · The Moor'], ed: ['Éhrein · Santuário da Fortuna', 'Éhrein · Shrine of Fortune'],
+  gh: ['Gileád · Capital Mnemônica', 'Gileád · Mnemonic Capital'], gc: ['Gileád · Corte da Rainha Niobhán', 'Gileád · Queen Niobhán’s Court'], ga: ['Gileád · Os Arquivos Reais', 'Gileád · The Royal Archives'], gm: ['Gileád · Campo dos Monumentos', 'Gileád · Field of Monuments'], gd: ['Gileád · Santuário da Fortuna Atemporal', 'Gileád · Shrine of Timeless Fortune'],
+  ih: ['Iomadh · A Praça do Povo', 'Iomadh · Peoples’ Plaza'], ic: ['Iomadh · A Sede do Conselho', 'Iomadh · The Council Hall'], im: ['Iomadh · As Matas Altas', 'Iomadh · The Highwoods'], id: ['Iomadh · Santuário da Fortuna Desvelada', 'Iomadh · Shrine of Unveiled Fortune'],
+  eh: ['Éhrein · Vila Murada', 'Éhrein · Walled Town'], ec: ['Éhrein · Corte', 'Éhrein · Court'], em: ['Éhrein · Charneca', 'Éhrein · The Moor'], ed: ['Éhrein · Santuário da Fortuna Irrestrita', 'Éhrein · Shrine of Boundless Fortune'],
 };
 const DOORS = {
   d_ga: () => TR('Entrar nos Arquivos', 'Enter the Archives'), d_gc: () => TR('Entrar na Corte', 'Enter the Court'), d_ic: () => TR('Entrar na Sede do Conselho', 'Enter the Council Hall'), d_ec: () => TR('Entrar na Corte', 'Enter the Court'),
@@ -4626,18 +4637,18 @@ function setPaint(fn, resonance=false) { $('stage').classList.toggle('resonance'
 const prologuePages = [
   ['Na Primeira Era surgiu Mhóira, rainha dos Dwynara e deusa da soberania e do poder. À sua vontade se curvaram os povos da terra. Ela destronou seus reis, rompeu seus estandartes e uniu seus reinos sob uma só coroa.',
    'In the First Age arose Mhóira, queen of the Dwynara and goddess of sovereignty and might. At her will the peoples of the land bowed. She unseated their kings, broke their banners, and bound their realms beneath her crown.'],
-  ['Nenhuma terra ou mar bastava à ambição de Mhóira. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo das penas.',
-   'No land or sea could bound Mhóira’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the featherfolk.'],
-  ['Acima dos domínios dos Adhara voava a Tecelã do Tempo, a ave celeste que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhóira ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
-   'Above the Adhara’s realms flew the Time-Threader, the celestial bird that wove days and nights, mortal lives, and the turning of all things. There Mhóira raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
-  ['A Ave Celeste tombou, transfigurada em ouro. Os teares do mundo se calaram. O tempo perdeu a medida, os caminhos se partiram e os pilares da criação cederam. As ilhas despencaram, a terra tremeu e reinos arderam na grande queda.',
-   'The celestial bird fell, transfigured into gold. The looms of the world fell silent. Time lost its measure, paths split, and the pillars of creation gave way. The islands plunged, the earth shook, and kingdoms burned in the great fall.'],
+  ['Nenhuma terra ou mar bastava à ambição de Mhóira. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo-alado.',
+   'No land or sea could bound Mhóira’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the winged folk.'],
+  ['Acima dos domínios dos Adhara voava a Grande Besta Celestial que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhóira ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
+   'Above the Adhara’s realms flew the Great Celestial Beast that wove days and nights, mortal lives, and the turning of all things. There Mhóira raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
+  ['A Besta Celestial tombou, transfigurada em ouro. Os teares do mundo se calaram. O tempo perdeu a medida, os caminhos se partiram e os pilares da criação cederam. As ilhas despencaram, a terra tremeu e reinos arderam na grande queda.',
+   'The Celestial Beast fell, transfigured into gold. The looms of the world fell silent. Time lost its measure, paths split, and the pillars of creation gave way. The islands plunged, the earth shook, and kingdoms burned in the great fall.'],
   ['Após a Devastação, o mundo jazia ferido, seus povos dispersos e seu tempo à deriva. Então Mhoirín, filho de Mhóira, tomou para si a carruagem de sete rodas e o encargo de erguer de novo o que havia caído.',
    'After the Devastation the world lay broken, its peoples scattered and its time adrift. Then Mhoirín, son of Mhóira, took up the seven-wheeled chariot and the charge of raising what had fallen.'],
-  ['Do ouro da Ave Celeste forjaram-se anéis que guardavam seu poder. Com eles, Mhoirín reuniu os sobreviventes e ergueu sete reinos aos céus. Começou então a longa reconstrução, para que a vida e a esperança voltassem a criar raízes.',
-   'From the celestial bird’s gold were forged rings that held its power. With them, Mhoirín gathered the survivors and lifted seven realms into the sky. So began the long work of renewal, so life and hope might take root again.'],
-  ['Para além dos mares dos mortais ficam as Ilhas da Fortuna, oito reinos suspensos nas alturas e unidos pelas Pontes de Arco-Íris. No coração delas está Myriadd, a Cidadela Luminosa, onde todos os reinos se encontram e gira o destino da Fortuna.',
-   'Beyond the mortal seas lie the Fortune Isles, eight realms suspended in the heavens and joined by the Rainbow Bridges. At their heart stands Myriadd, the Bright Citadel, where all realms converge and the fate of Fortune turns.'],
+  ['Do ouro da Besta Celestial forjaram-se anéis que guardavam seu poder. Com eles, Mhoirín reuniu os sobreviventes e ergueu sete reinos aos céus. Começou então a longa reconstrução, para que a vida e a esperança voltassem a criar raízes.',
+   'From the Celestial Beast’s gold were forged rings that held its power. With them, Mhoirín gathered the survivors and lifted seven realms into the sky. So began the long work of renewal, so life and hope might take root again.'],
+  ['Hoje, para além dos céus dos mortais ficam as Ilhas da Fortuna, oito reinos suspensos nas alturas e unidos pelas Pontes de Arco-Íris. No coração delas está Myriadd, a Cidadela Luminosa, onde todos os reinos se encontram e gira o destino da Fortuna.',
+   'Beyond the mortal skies lie the Fortune Isles, eight realms suspended in the heavens and joined by the Rainbow Bridges. At their heart stands Myriadd, the Bright Citadel, where all realms converge and the fate of Fortune turns.'],
 ];
 const prologueArt = prologuePages.map((_, index) => {
   const id = 'prologue_' + (index + 1);
@@ -4791,7 +4802,7 @@ const Story = {
       setFlag('hasBow');
       caption('Myrdhórin', 170, TR('O arco sagrado de Mhóira', 'The sacred bow of Mhóira'));
       yield 80;
-      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhóira transformou em ouro a besta celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhóira turned the celestial beast to gold. The seven rings were forged from that very gold.');
+      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhóira transformou em ouro a Besta Celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhóira turned the Celestial Beast to gold. The seven rings were forged from that very gold.');
       G.signText = null;
       caption(TR('Mire com o mouse ou as setas. Dispare com clique ou X.', 'Aim with the mouse or arrow keys. Fire with click or X.'), 220);
       G.cp = {map:'vault',x:e.x,y:e.y};saveGame();
@@ -5047,7 +5058,7 @@ const Talk = {
     setFlag('tone_queen', toneQ + 1);
     if (toneQ === 0) yield* sayAt148(0,'queen', 'Obrigada por pedir. Pode entrar.', 'Thank you for asking. You may enter.');
     else yield* sayAt148(0,'queen', 'Registrarei a pressa nas crônicas. Desta vez, entendo o motivo.', 'I will record your haste in the chronicles. This time, I understand the reason.');
-    yield* sayAt148(0,'queen', 'A cabeceira fica além do Santuário da Fortuna. Quem a construiu quis assim. Autorizo sua entrada.', 'Its head lies beyond the Shrine of Fortune. Its builders wanted it so. I authorize your entry.');
+    yield* sayAt148(0,'queen', 'A cabeceira fica além do Santuário da Fortuna Atemporal. Quem a construiu quis assim. Autorizo sua entrada.', 'Its head lies beyond the Shrine of Timeless Fortune. Its builders wanted it so. I authorize your entry.');
     yield* sayAt148(1,'queen', 'Leve esta carta à corte de Éhrein. E saiba: lá dentro, o Guardião não reconhece coroas.', 'Take this letter to the court of Éhrein. And know this: inside, the Guardian does not recognize crowns.');
     setFlag('auth_gilead'); setFlag('credential_gilead');
     caption(TR('A passagem para o Campo dos Monumentos se abriu', 'The way to the Field of Monuments has opened'), 170);
@@ -5281,7 +5292,7 @@ SLIDES.splice(0, SLIDES.length,
     drawChariot(x, cx, cy, t);
     strip(x, cloudStrip('s2c', ['#f0e0f0', '#c0a0cc', '#8a6ca8'], 205, 232, 16, 26, 7), p * 1.1);
   },
-  // A Tecelã do Tempo
+  // A Grande Besta Celestial
   (x, t) => {
     const hit = t > 70, T0 = hit ? 70 : t;
     x.drawImage(sky('gilead'), 0, 0); stars(x, t, 30);
@@ -6492,10 +6503,10 @@ const CHAPTERS = [
   { n: ['Terraços de Nuvem', 'Cloud Terraces'], go() { warp({ audienceDone: 1, hasBow: 1 }, [], 'terr', 'door'); } },
   { n: ['Gileád: Capital e Corte', 'Gileád: Capital and Court'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1 }, [], 'gh', 'bridge'); } },
   { n: ['Campo dos Monumentos', 'Field of Monuments'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1 }, [], 'gm', 'hub'); } },
-  { n: ['Santuário de Gileád', 'Gileád Shrine'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1 }, [], 'gd', 'hub'); } },
+  { n: ['Santuário da Fortuna Atemporal', 'Shrine of Timeless Fortune'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1 }, [], 'gd', 'hub'); } },
   { n: ['Volta de Gileád: puzzles de Tempo', 'Gileád return: Time puzzles'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_gilead: 1, g_start: 1, g_won: 1 }, ['tempo'], 'gd', 'afterBoss'); G.route.first = 'gilead'; } },
-  { n: ['Mata Alta', 'Highwoods'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'im', 'hub'); G.route.first = 'gilead'; } },
-  { n: ['Santuário de Iomadh', 'Iomadh Shrine'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'id', 'hub'); G.route.first = 'gilead'; } },
+  { n: ['Matas Altas', 'Highwoods'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'im', 'hub'); G.route.first = 'gilead'; } },
+  { n: ['Santuário da Fortuna Desvelada', 'Shrine of Unveiled Fortune'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1 }, ['tempo'], 'id', 'hub'); G.route.first = 'gilead'; } },
   { n: ['Volta de Iomadh: puzzles de Percepção', 'Iomadh return: Perception puzzles'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1, auth_iomadh: 1, i_start: 1, i_won: 1, cut_gilead: 1 }, ['tempo', 'perc'], 'id', 'afterBoss'); G.route.first = 'gilead'; } },
   { n: ['Charneca de Éhrein', 'The Moor of Éhrein'], go() { warp({ audienceDone: 1, auth_gilead: 1, auth_iomadh: 1, credential_gilead: 1, credential_iomadh: 1, g_won: 1, i_won: 1, hasBow: 1, mirante: 1, cut_gilead: 1, crossed: 1, auth_ehrein: 1 }, ['tempo', 'perc'], 'em', 'hub'); G.route.first = 'gilead'; } },
   { n: ['Éhrein: vila e Corte', 'Éhrein: town and Court'], go() { warp({ audienceDone: 1, auth_gilead: 1, auth_iomadh: 1, credential_gilead: 1, credential_iomadh: 1, g_won: 1, i_won: 1, hasBow: 1, mirante: 1, cut_gilead: 1, crossed: 1 }, ['tempo', 'perc'], 'eh', 'bridge'); G.route.first = 'gilead'; } },
@@ -7590,12 +7601,12 @@ const campaignRealmByMap = {
 function shrineObjective(realm, map) {
   if (realm === 'gilead') {
     if (!flag('auth_gilead')) return TR('Peça à rainha de Gileád acesso ao Santuário.', 'Ask the Queen of Gileád for access to the Shrine.');
-    if (map === 'gd') return TR('Enfrente a Guardiã do Santuário de Gileád.', 'Face the Guardian of the Gileád Shrine.');
-    return TR('Atravesse o Campo dos Monumentos até o Santuário de Gileád.', 'Cross the Field of Monuments to the Gileád Shrine.');
+    if (map === 'gd') return TR('Enfrente a Guardiã do Santuário da Fortuna Atemporal.', 'Face the Guardian of the Shrine of Timeless Fortune.');
+    return TR('Atravesse o Campo dos Monumentos até o Santuário da Fortuna Atemporal.', 'Cross the Field of Monuments to the Shrine of Timeless Fortune.');
   }
   if (!flag('auth_iomadh')) return TR('Peça ao Conselho de Iomadh acesso ao Santuário.', 'Ask the Iomadh Council for access to the Shrine.');
-  if (map === 'id') return TR('Enfrente o Guardião do Santuário de Iomadh.', 'Face the Guardian of the Iomadh Shrine.');
-  return TR('Siga para o Santuário de Iomadh pelas Matas Altas.', 'Go to the Iomadh Shrine through the Highwoods.');
+  if (map === 'id') return TR('Enfrente o Guardião do Santuário da Fortuna Desvelada.', 'Face the Guardian of the Shrine of Unveiled Fortune.');
+  return TR('Siga pelas Matas Altas até o Santuário da Fortuna Desvelada.', 'Go through the Highwoods to the Shrine of Unveiled Fortune.');
 }
 function objectiveNow() {
   const f = flag, map = G.map?.id, realm = campaignRealmByMap[map];
@@ -7605,8 +7616,8 @@ function objectiveNow() {
   if (f('e_won')) return null;
   if (realm === 'ehrein') {
     if (!f('auth_ehrein')) return TR('Fale com Lúgham na Corte de Éhrein.', 'Speak to Lúgham at the Court of Éhrein.');
-    if (map === 'ed') return TR('Enfrente o Guardião do Santuário de Éhrein.', 'Face the Guardian of the Éhrein Shrine.');
-    return TR('Siga pela Charneca até o Santuário de Éhrein.', 'Cross the Moor to the Éhrein Shrine.');
+    if (map === 'ed') return TR('Enfrente o Guardião do Santuário da Fortuna Irrestrita.', 'Face the Guardian of the Shrine of Boundless Fortune.');
+    return TR('Siga pela Charneca até o Santuário da Fortuna Irrestrita.', 'Cross the Moor to the Shrine of Boundless Fortune.');
   }
 
   const cut = f('cut_gilead') ? 'gilead' : f('cut_iomadh') ? 'iomadh' : f('crossed') ? G.route?.first || 'gilead' : null;
@@ -9670,7 +9681,7 @@ installFinalArt = function () {
   if (window.__ff) window.__ff.update = update;
 };
 
-/* ---------- Saída do Santuário de Iomadh: o balde do poço descendo do teto ---------- */
+/* ---------- Saída do Santuário da Fortuna Desvelada (Iomadh): o balde do poço descendo do teto ---------- */
 const BUCKET_PAL = { o: '#2a1a14', w: '#9a6a3a', l: '#c8935a', d: '#6a4424', i: '#7a7488', h: '#b8b2c8', a: '#3a6a8a' };
 const BUCKET_ROWS = [
   '...oooo...',
@@ -10897,7 +10908,7 @@ installFinalArt=function(){
 };
 
 // ---- 99_zzzzzzzzzzzzzzzzzzzzzzzzzzz_iomadh_butterflies.js ----
-/* Reuse two native ambient insects in the safe opening of Mata Alta. */
+/* Reuse two native ambient insects in the safe opening of the Highwoods. */
 const installBeforeMataButterflies=installFinalArt;
 installFinalArt=function(){
  installBeforeMataButterflies();
@@ -11696,24 +11707,58 @@ NAMES.fortune_priest = ['Arauto da Fortuna', 'Fortune Teller'];
 let priestExpression = '';
 Talk.fortune_priest = () => (function* () {
   const place = G.map.id;
-  const firstMeeting = !flag('fortune_priest_met');
-  const firstHere = !flag('fortune_priest_' + place);
   priestExpression = '';
-  if (firstMeeting) {
-    yield* sayAt148(0,'fortune_priest', 'Majestade. Alguns me chamam Arauto da Fortuna. Sigo a Roda e escuto as histórias dos povos.', 'Your Majesty. Some call me the Fortune Teller. I follow the Wheel and listen to the stories of the people.');
-    priestExpression = '_conviction';
-    yield* sayAt148(1,'fortune_priest', 'Mhóira mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhóira showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
-    setFlag('fortune_priest_met');
-  } else if (firstHere) {
-    yield* sayAt148(0,'idhri', 'Você outra vez? Como chegou aqui tão depressa?', 'You again? How did you get here so quickly?');
-    priestExpression = '_enigmatic';
-    yield* sayAt148(1,'fortune_priest', 'Caminho a pé desde menino, Majestade, e as trilhas da mata me conhecem. Que a Fortuna gire a seu favor.', 'I have walked since I was a boy, Your Majesty, and the forest trails know me. May Fortune turn in your favor.');
-  } else {
-    yield* sayAt148(1,'fortune_priest', 'A Roda continua girando, Majestade. Que ela lhe conceda bons encontros pelo caminho.', 'The Wheel keeps turning, Your Majesty. May it grant you good encounters along the way.');
-  }
+  yield* sayAt148(0,'fortune_priest', 'Majestade. Alguns me chamam Arauto da Fortuna. Sigo a Roda e escuto as histórias dos povos.', 'Your Majesty. Some call me the Fortune Teller. I follow the Wheel and listen to the stories of the people.');
+  priestExpression = '_conviction';
+  yield* sayAt148(0,'fortune_priest', 'Mhóira mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhóira showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
+  priestExpression = '_enigmatic';
+  yield* sayAt148(0,'fortune_priest', 'Muitos desejam uma grande Fortuna, jovem rei. Poucos se perguntam de que natureza ela deveria ser.', 'Many wish for great Fortune, young king. Few ever wonder what manner of Fortune they ought to wish for.');
+  yield* sayAt148(1,'fortune_priest', 'A Roda nos ensina sete maneiras de desejá-la. Nenhuma exige que o mundo gire como queremos.', 'The Wheel teaches us seven ways to wish for it. None require the world to turn as we desire.');
+  setFlag('fortune_priest_met');
   setFlag('fortune_priest_' + place);
   saveGame();
 }());
+// Arauto da Fortuna e os Sete Preceitos (canon 2026-12). Ele aparece nos jardins de Myriadd,
+// na Praça do Povo (Iomadh) e na Vila Murada (Éhrein).
+var PRIEST_REALM_148 = { garden: 'myriadd', ih: 'iomadh', eh: 'ehrein' };
+// Há algo novo para ele contar aqui? (Primeira visita ao lugar, o preceito do lugar, o de Gileád.)
+function fortunePriestNews(place) {
+  const realm = PRIEST_REALM_148[place];
+  if (!realm || !flag('fortune_priest_met')) return false;
+  if (!flag('fortune_priest_' + place)) return true;
+  if ((realm === 'iomadh' || realm === 'ehrein') && !flag('priest_tenet_' + realm)) return true;
+  return G.rings.includes('tempo') && !flag('priest_tenet_gilead');
+}
+function priestHeard148(key) { (G.flags.priest_heard ??= {})[key] = 1; }
+var PRIEST_BLESSINGS_148 = [
+  ['imperecivel', 'Que tua Fortuna seja imperecível.', 'May your Fortune be imperishable.'],
+  ['desvelada', 'Que tua Fortuna seja desvelada.', 'May your Fortune be unveiled.'],
+  ['infinita', 'Que tua Fortuna seja infinita.', 'May your Fortune be infinite.'],
+  ['ubiqua', 'Que tua Fortuna seja ubíqua.', 'May your Fortune be ubiquitous.'],
+  ['transcendente', 'Que tua Fortuna seja transcendente.', 'May your Fortune be transcendent.'],
+  ['irrestrita', 'Que tua Fortuna seja irrestrita.', 'May your Fortune be boundless.'],
+  ['atemporal', 'Que tua Fortuna seja atemporal.', 'May your Fortune be timeless.'],
+  ['roda', 'Que a Roda gire a teu favor.', 'May the Wheel turn in your favor.'],
+];
+// Despedida: só bênçãos de preceitos que Idhrí já ouviu, mais a tradicional. A do preceito do lugar
+// tem preferência; depois vale a menos usada, nunca a mesma duas vezes seguidas.
+function* priestFarewell148() {
+  const realm = PRIEST_REALM_148[G.map.id];
+  const heard = G.flags.priest_heard || {};
+  const local = { iomadh: 'desvelada', ehrein: 'irrestrita' }[realm];
+  const order = [local, 'roda', ...PRIEST_BLESSINGS_148.map(b => b[0])]
+    .filter((k, i, a) => k && a.indexOf(k) === i && (k === 'roda' || heard[k]));
+  const count = (G.flags.priest_blessings ??= {});
+  const last = G.flags.priest_last_blessing;
+  const options = order.filter(k => k !== last);
+  const pick = options.reduce((best, k) => (count[k] || 0) < (count[best] || 0) ? k : best, options[0] || order[0]);
+  count[pick] = (count[pick] || 0) + 1;
+  G.flags.priest_last_blessing = pick;
+  const b = PRIEST_BLESSINGS_148.find(x => x[0] === pick);
+  priestExpression = '_conviction';
+  yield* sayAt148(1, 'fortune_priest', b[1], b[2]);
+  saveGame();
+}
 const beforeFortunePriestInstall = installFinalArt;
 installFinalArt = function () {
   beforeFortunePriestInstall();
@@ -12477,7 +12522,7 @@ ENT.moorCompanion = e => Object.assign(e,{
   stash.tx=88;stash.ty=23;
   const plant=river.ents.find(e=>e.kind==='plant');plant.tx=97;
   river.spawns.mill=[33,20];
-  CHAPTERS.splice(CHAPTERS.findIndex(c=>c.n[0]==='Mata Alta')+1,0,{
+  CHAPTERS.splice(CHAPTERS.findIndex(c=>c.n[0]==='Matas Altas')+1,0,{
     n:['Rio das Matas Altas · Moinho','Highwoods River · Mill'],
     go(){warp({audienceDone:1,hasBow:1,mirante:1,auth_iomadh:1},['tempo'],'highwoods_river','mill');G.route.first='gilead';}
   });
@@ -14116,7 +14161,7 @@ objectiveNow = function () {
   return objectiveBeforeArcanaC();
 };
 
-/* ---------- Falas de Idhrí: Rio das Matas Altas, Santuário de Iomadh e saída da corte de Éhrein ---------- */
+/* ---------- Falas de Idhrí: Rio das Matas Altas, Santuário da Fortuna Desvelada e saída da corte de Éhrein ---------- */
 const ARCANA_PODHRAIC_LINE = ['Pódhraic deve estar no rio das Matas Altas. Preciso contar a ele o que aconteceu com a ponte de Éhrein antes de seguir para o Santuário.', 'Pódhraic should be at the Highwoods river. I need to tell him what happened to the Éhrein bridge before I go on to the Shrine.'];
 const useDoorBeforeArcanaC = Story.useDoor;
 Story.useDoor = function (d) {
@@ -14180,23 +14225,53 @@ if (typeof VILLAGERS !== 'undefined') {
   if (VILLAGERS.messenger) VILLAGERS.messenger[1] = ['Há uma mulher que veio de Gileád há muitos invernos e vive numa clareira no meio da Charneca. Uns a têm por bruxa; os pastores lhe levam leite e voltam com conselho.', 'There is a woman who came from Gileád many winters ago and lives in a clearing in the middle of the Moor. Some call her a witch; the shepherds bring her milk and come back with counsel.'];
   if (VILLAGERS.healer) VILLAGERS.healer[1] = ['Os pastores falam de uma armadura oca que anda pela Charneca como quem é rei, de lança riscando as pedras. Chamam-na o Rei Oco. Eu jamais a vi, nem desejo vê-la.', 'The shepherds speak of a hollow armor that walks the Moor as if it were king, its spear scoring the stones. They call it the Hollow King. I have not seen it, nor do I wish to.'];
 }
-// Arauto da Fortuna: falas por lugar e por visita, sem repetir a mesma frase.
+// Arauto da Fortuna: cada encontro acrescenta um dos Sete Preceitos da Fortuna, sem repetir falas.
 {
-  const PLACE = {
-    ih: ['Em Iomadh cada povo reza à sua maneira, e a Fortuna escuta todas. Por isso volto sempre a esta praça.', 'In Iomadh every people prays in its own way, and Fortune hears them all. That is why I always return to this square.'],
-    gh: ['Gileád escreve tudo o que vê. Eu prefiro escutar o que ficou de fora das crônicas.', 'Gileád writes down everything it sees. I prefer to listen to what was left out of the chronicles.'],
-    eh: ['Os de Éhrein rezam de joelhos, voltados para a Roda. Este ano rezam mais alto, Majestade.', 'The people of Éhrein pray on their knees, facing the Wheel. This year they pray louder, Your Majesty.'],
+  const TENET = {
+    iomadh: ['desvelada', [
+      ['Nem toda desventura é o que parece, Majestade. Nem toda boa Fortuna, tampouco.', 'Not every misfortune is what it seems, Your Majesty. Nor is every stroke of good Fortune.'],
+      ['Que tua Fortuna seja desvelada, jovem rei. Há quem passe a vida inteira sem reconhecer a sorte que caminha a seu lado.', 'May your Fortune be unveiled, young king. Some spend their whole lives without recognizing the luck that walks beside them.']]],
+    ehrein: ['irrestrita', [
+      ['Há pesos que nos mantêm firmes, Majestade, e outros que nos impedem de seguir adiante.', 'Some burdens keep us grounded, Your Majesty, while others keep us from moving forward.'],
+      ['Que tua Fortuna seja irrestrita, jovem rei. Que nenhuma força consiga aprisioná-la.', 'May your Fortune be boundless, young king. May no force ever bind it.']]],
+    gilead: ['atemporal', [
+      ['Passou por Gileád, Majestade. Lá se aprende a desejar uma Fortuna que nem o tempo consiga reclamar.', 'You have been to Gileád, Your Majesty. There one learns to wish for a Fortune that not even time can claim.'],
+      ['Que tua Fortuna seja atemporal, jovem rei. O que hoje te favorece amanhã pode já não existir.', 'May your Fortune be timeless, young king. What favors you today may be gone tomorrow.']]],
   };
-  const AGAIN = [
-    ['A Roda continua girando, Majestade. Que ela lhe conceda bons encontros pelo caminho.', 'The Wheel keeps turning, Your Majesty. May it grant you good encounters along the way.'],
-    ['Os peregrinos chegam com menos bagagem desde o ataque. Trazem o que cabe nas mãos e o que cabe nas preces.', 'Pilgrims arrive with less baggage since the attack. They bring what fits in their hands and what fits in their prayers.'],
-    ['Pergunte a dez povos o que é a Fortuna e ouvirá dez respostas. Nenhuma está errada, Majestade.', 'Ask ten peoples what Fortune is and you will hear ten answers. None of them is wrong, Your Majesty.'],
-    ['A Roda não promete nada a ninguém. Por isso é a única promessa em que confio.', 'The Wheel promises nothing to anyone. That is why it is the only promise I trust.'],
+  // Uma reflexão própria de cada lugar, dita uma vez.
+  const PLACE = {
+    iomadh: ['Em Iomadh cada povo reza à sua maneira. Por isso volto sempre a esta praça: aqui se ouvem todas.', 'In Iomadh every people prays in its own way. That is why I always come back to this plaza: here you can hear them all.'],
+    ehrein: ['Os de Éhrein rezam de joelhos, voltados para a Roda. Este ano rezam mais alto, Majestade.', 'The people of Éhrein pray on their knees, facing the Wheel. This year they pray louder, Your Majesty.'],
+  };
+  const PERCEPTION = ['Voltou do Santuário da Fortuna Desvelada. Diga-me, Majestade: o mundo parece maior ou menor do que antes?', 'You are back from the Shrine of Unveiled Fortune. Tell me, Your Majesty: does the world look larger or smaller than before?'];
+  // Conversa comum, em ordem e partilhada entre os lugares: os preceitos dos reinos que a demo
+  // ainda não mostra, entremeados com as falas que já eram dele.
+  const TALK = [
+    [null, 'Pergunte a dez povos o que é a Fortuna e ouvirá dez respostas. Nenhuma está errada, Majestade.', 'Ask ten peoples what Fortune is and you will hear ten answers. None of them is wrong, Your Majesty.'],
+    ['imperecivel', 'Em Airgeád deseja-se uma Fortuna imperecível: que ela não pereça, ainda que tudo o que se possui vire pó.', 'In Airgeád they wish for an imperishable Fortune: one that does not perish, even if all you own crumbles to dust.'],
+    [null, 'A Roda não promete nada a ninguém. Por isso é a única promessa em que confio.', 'The Wheel promises nothing to anyone. That is why it is the only promise I trust.'],
+    ['infinita', 'Em Nemet deseja-se uma Fortuna infinita, que não se esgote nem quando se apagarem as forças que movem o mundo.', 'In Nemet they wish for an infinite Fortune, one that never runs dry, even when every force that moves the world has faded.'],
+    [null, 'Gileád escreve tudo o que vê. Eu prefiro escutar o que ficou de fora das crônicas.', 'Gileád writes down everything it sees. I prefer to listen to what was left out of the chronicles.'],
+    ['ubiqua', 'Em Fiódhor deseja-se uma Fortuna ubíqua, que acompanhe o viajante por mais longe que ele vá, qualquer que seja o caminho.', 'In Fiódhor they wish for a ubiquitous Fortune, one that stays with travelers however far they wander, whichever path they choose.'],
+    [null, 'Os peregrinos chegam com menos bagagem desde o ataque. Trazem o que cabe nas mãos e o que cabe nas preces.', 'Pilgrims arrive with less baggage since the attack. They bring what fits in their hands and what fits in their prayers.'],
+    ['transcendente', 'O preceito de Morgwang é o mais difícil de explicar: que a Fortuna transcenda os limites da realidade que conhecemos.', 'Morgwang’s tenet is the hardest to explain: that Fortune may transcend the boundaries of the reality we know.'],
+    [null, 'Sete preceitos, Majestade, e nenhum pede que a Roda pare de girar.', 'Seven tenets, Your Majesty, and not one asks the Wheel to stop turning.'],
   ];
-  const IDHRI = [['Você outra vez? Como chegou aqui tão depressa?', 'You again? How did you get here so quickly?'], ['De novo você. Começo a achar que a Fortuna nos põe no mesmo caminho.', 'You again. I am starting to think Fortune keeps putting us on the same road.']];
+  const AGAIN = [TALK[0], TALK[2], TALK[4], TALK[6],
+    [null, 'A Roda continua girando, Majestade. Que ela lhe conceda bons encontros pelo caminho.', 'The Wheel keeps turning, Your Majesty. May it grant you good encounters along the way.']];
+  function* tenet(realm) {
+    const [key, lines] = TENET[realm];
+    priestExpression = '';
+    yield* sayAt148(0, 'fortune_priest', ...lines[0]);
+    priestExpression = '_conviction';
+    yield* sayAt148(1, 'fortune_priest', ...lines[1]);
+    setFlag('priest_tenet_' + realm);
+    priestHeard148(key);
+    saveGame();
+  }
   const base = Talk.fortune_priest;
   Talk.fortune_priest = () => (function* () {
-    const place = G.map.id;
+    const place = G.map.id, realm = PRIEST_REALM_148[place];
     if (!flag('fortune_priest_met')) { yield* tail148(1,base()); return; }
     if (place === 'ih' && !flag('podhraic_returned') && !flag('rumor_priest')) {
       yield* sayAt148(1,'fortune_priest', 'Abençoei um viajante de Myriadd ao amanhecer, Majestade. Disse que era chanceler e que seguia para o rio das Matas Altas.', 'I blessed a traveller from Myriadd at dawn, Your Majesty. He said he was a chancellor and was heading for the Highwoods river.');
@@ -14205,16 +14280,31 @@ if (typeof VILLAGERS !== 'undefined') {
       return;
     }
     if (!flag('fortune_priest_' + place)) {
-      const seen = ['ih', 'gh', 'eh'].filter(k => flag('fortune_priest_' + k)).length;
-      yield* sayAt148(0,'idhri', ...IDHRI[Math.min(IDHRI.length - 1, Math.max(0, seen - 1))]);
-      if (typeof priestExpression !== 'undefined') priestExpression = '_enigmatic';
-      const l = PLACE[place] || AGAIN[0];
-      yield* sayAt148(1,'fortune_priest', l[0], l[1]);
-      setFlag('fortune_priest_' + place); saveGame(); return;
+      setFlag('fortune_priest_' + place);
+      // Só em Éhrein, o último reino da demo, Idhrí estranha encontrá-lo de novo, e só uma vez.
+      if (realm === 'ehrein' && !flag('priest_surprise') && (flag('fortune_priest_garden') || flag('fortune_priest_ih'))) {
+        setFlag('priest_surprise');
+        yield* sayAt148(0,'idhri', 'Você outra vez? Como chegou aqui tão depressa?', 'You again? How did you get here so quickly?');
+        priestExpression = '_enigmatic';
+        yield* sayAt148(0,'fortune_priest', 'Caminho a pé desde menino, Majestade, e as trilhas me conhecem.', 'I have walked since I was a boy, Your Majesty, and the trails know me.');
+      }
     }
-    const n = (G.flags.priest_talks = (G.flags.priest_talks || 0) + 1);
-    if (typeof priestExpression !== 'undefined') priestExpression = '';
-    yield* sayAt148(1,'fortune_priest', ...AGAIN[(n - 1) % AGAIN.length]);
+    if (TENET[realm] && !flag('priest_tenet_' + realm)) { yield* tenet(realm); return; }
+    if (G.rings.includes('tempo') && !flag('priest_tenet_gilead')) { yield* tenet('gilead'); return; }
+    let line;
+    if (realm === 'iomadh' && G.rings.includes('perc') && !flag('priest_perception')) {
+      setFlag('priest_perception'); priestExpression = '_enigmatic'; line = PERCEPTION;
+    } else if (PLACE[realm] && !flag('priest_place_' + realm)) {
+      setFlag('priest_place_' + realm); priestExpression = ''; line = PLACE[realm];
+    } else {
+      const n = G.flags.priest_talk_n || 0;
+      G.flags.priest_talk_n = n + 1;
+      const l = n < TALK.length ? TALK[n] : AGAIN[(n - TALK.length) % AGAIN.length];
+      if (l[0]) priestHeard148(l[0]);
+      priestExpression = l[0] ? '_conviction' : '';
+      line = [l[1], l[2]];
+    }
+    yield* sayAt148(1,'fortune_priest', line[0], line[1]);
     saveGame();
   }());
 }
@@ -14319,7 +14409,7 @@ if (window.__ff) Object.assign(window.__ff, { arcanaShowEnding, objectiveNow: ()
 
 // ---- 99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_arcana_d_world.js ----
 /* ---------- ARCANA D: ajustes de mundo (jogo 21) ----------
-   3. Santuário de Gileád: quem entra pela estante falsa dos Arquivos encontra a porta de contrapeso fechada.
+   3. Santuário da Fortuna Atemporal (Gileád): quem entra pela estante falsa dos Arquivos encontra a porta de contrapeso fechada.
       A porta ocupa o corredor do chão ao teto, então nenhuma plataforma passa por cima dela. Um trinco oculto,
       revelado pelo anel da Percepção, prende a porta aberta pelo lado da estante.
    7. Besouros em galhos de mão única viravam de lado a cada quadro e ficavam tremendo no lugar.
@@ -14869,7 +14959,7 @@ update=function(){
 }
 /* Garden monuments, NPC conversations and world indicators */
 const gardenMonuments = [
-  {id:'mhoira', x:54, name:['Mhóira','Mhóira'], line:['Mhóira, a sacra imperatriz que fundou Myriadd. Foi com Myrdhórin que ela derrubou a Tecelã do Tempo.','Mhóira, the sacred empress who founded Myriadd. She brought down the Time-Threader with Myrdhórin.']},
+  {id:'mhoira', x:54, name:['Mhóira','Mhóira'], line:['Mhóira, a sacra imperatriz que fundou Myriadd. Foi com Myrdhórin que ela derrubou a Grande Besta Celestial.','Mhóira, the sacred empress who founded Myriadd. She brought down the Great Celestial Beast with Myrdhórin.']},
   {id:'mhoirin', x:102, name:['Mhoirín','Mhoirín'], line:['Mhoirín, filho de Mhóira. Quando as ilhas originais dos Adhara caíram dos céus, ele deu refúgio aos povos. Depois ergueu os sete reinos de volta aos céus e salvou seu povo dos cataclismos. Assim nasceram as Ilhas da Fortuna.','Mhoirín, son of Mhóira. When the original Adhara islands fell from the skies, he sheltered their peoples. Then he raised the seven kingdoms back into the skies and saved his people from the cataclysms. That was how the Isles of Fortune came to be.']},
   {id:'avô', x:150, name:['Pedestal vazio','Empty pedestal'], line:['Meu avô abdicou da coroa e se tornou um eremita. É tudo o que sei.','My grandfather abdicated the crown and became a hermit. That is all I know.']},
   {id:'midhra', x:186.5, name:['Midhra','Midhra'], line:['Midhra. Meu pai e pai de Írlyn. Era neto de Mhoirín. Sinto falta dele.','Midhra. My father and Írlyn’s. He was Mhoirín’s grandson. I miss him.']},
@@ -15017,6 +15107,7 @@ function hasDialogueNews(id,map=G.map?.id){
   if (id === 'governor' && governorHasRiverNews()) return true;
   if (id === 'fortune_priest' && map === 'ih' &&
       (!flag('fortune_prayer_choice') || flag('fortune_priest_met') && !flag('podhraic_returned') && !flag('rumor_priest'))) return true;
+  if (id === 'fortune_priest' && fortunePriestNews(map)) return true;
   if(flag('auth_iomadh')&&!flag('podhraic_returned')&&!flag('rumor_'+id)&& id in ARCANA_PODHRAIC_RUMORS)return true;
   const active=dialogueVariant[id]?.();
   const seen=G.flags['dialogue_variant_'+id];
@@ -16112,8 +16203,8 @@ const halberdTopics=[
    ['Em Airgeád aprendi a ouvir o metal. O som de uma peça muda antes de ela rachar. Já salvei muita peça desta forja assim.',
     'In Airgeád I learned to listen to metal. A piece changes its sound before it cracks. I have saved many pieces of this forge that way.']],
   [['Sobre Myrdhórin e Mhóira','About Myrdhórin and Mhóira'],
-   ['Dizem que Mhóira derrubou a Tecelã do Tempo com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
-    'They say Mhóira brought down the Time-Threader with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
+   ['Dizem que Mhóira derrubou a Grande Besta Celestial com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
+    'They say Mhóira brought down the Great Celestial Beast with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
   [['Sobre a balança de Éhrein','About the scales of Éhrein'],
    ['Forjei a balança que seu pai levou a Éhrein. Ajustei o pivô até que os pratos respondessem ao menor peso. Agora, se o rei Lúgham põe uma decisão de cada lado, essa medida é dele.',
     'I forged the scales your father took to Éhrein. I adjusted the pivot until the pans answered to the smallest weight. If King Lúgham puts a decision on each pan, that measure is his to take.']],
@@ -16533,6 +16624,7 @@ ENT.fountainCoins=o=>Object.assign(o,{
   const topics=[
     [['Sobre a Roda Sagrada','About the Sacred Wheel'],['Ninguém sabe para que lado a Roda vai girar. Rezamos assim mesmo.','No one knows which way the Wheel will turn. We pray anyway.']],
     [['Sobre as bestas celestiais','About the celestial beasts'],['Uma besta celestial pode mover uma ilha inteira. Até ela gira com a Roda.','A celestial beast can move a whole island. Even it turns with the Wheel.']],
+    [['Sobre os Sete Preceitos','About the Seven Tenets'],['São sete maneiras de desejar a Fortuna, uma para cada propriedade que os anéis representam. Nenhuma pede nada à Roda.','They are seven ways to wish for Fortune, one for each property the rings stand for. None of them asks anything of the Wheel.']],
   ];
   Talk.fortune_priest=function*(){
     if(G.map.id==='ih'&&!flag('fortune_prayer_choice')){
@@ -16547,7 +16639,7 @@ ENT.fountainCoins=o=>Object.assign(o,{
       return;
     }
     const place = G.map.id;
-    const hasLocalNews = !flag('fortune_priest_' + place) ||
+    const hasLocalNews = fortunePriestNews(place) ||
       place === 'ih' && !flag('podhraic_returned') && !flag('rumor_priest');
     if (!flag('fortune_priest_met') || hasLocalNews) {
       if (previous) yield* tail148(1,previous());
@@ -16555,10 +16647,11 @@ ENT.fountainCoins=o=>Object.assign(o,{
     }
     const option=yield* tail148(0,choose('idhri','O Arauto da Fortuna','The Fortune Teller',[
       ['Conversar sobre a Fortuna','Talk about Fortune'],
-      ['Fazer uma pergunta','Ask a question'],['Despedir-se','Say farewell']
+      ['Fazer uma pergunta','Ask a question'],['Despedir-se','Say goodbye']
     ]));
     if(option===0 && previous)yield* tail148(0,previous());
-    if(option===1)yield* tail148(1,askDialogueTopics('fortune_priest',topics,['Despedir-se','Say farewell']));
+    if(option===1){yield* tail148(0,askDialogueTopics('fortune_priest',topics,['Despedir-se','Say goodbye']));yield* tail148(1,priestFarewell148());}
+    if(option===2)yield* tail148(1,priestFarewell148());
   };
 }
 
@@ -21804,7 +21897,7 @@ function escChoice148() {
     v148.stores = { funded: storesFunded, x0: X0, x1: X1 };
   }
 
-  /* 10. Mata Alta: a ponte grande depois da cachoeira (carta "As margens do rio").
+  /* 10. Matas Altas: a ponte grande depois da cachoeira (carta "As margens do rio").
      O mapa do rio cresce para a direita: a margem depois da queda d'água (tiles 97–99) segue até o
      tile 102 e daí em diante só há rio fundo até o fim do mapa (tile 124). Uma ponte de pedra sai da
      margem e termina quebrada no meio do rio; o outro lado fica fora da demo. Idhrí anda até a borda
