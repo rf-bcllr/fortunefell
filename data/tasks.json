@@ -182,11 +182,11 @@
   {
     "id": "FF-019",
     "title": "Integrar Nwyasách na v161-revisada",
-    "status": "review",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-019-nwyasach-revisada",
-    "evidence": "PR #19. Capturas, medições e testes em entregas/ff-019-revisada.",
-    "note": "Etapa 2.1 em revisão. Aprovação antes de dobrar o HP do núcleo de Caryaxis. Prova de antebraço aguarda as vistas pintadas."
+    "evidence": "Build v162 (255dde6), PR #19. Chromium com 3D e 2D, acertos, núcleo, fases e ícones validados. Testes e comparativos em entregas/ff-019-revisada.",
+    "note": "A prova de textura por várias vistas segue como estudo separado da v162."
   }
 ]

@@ -47,6 +47,14 @@ class PortalTest(unittest.TestCase):
         self.assertIn(f'href="{entry}?v=test-origin"', page)
         self.assertIn(f'href="{zip_url}"', page)
         self.assertNotIn(releases[-2]['entry'], page)
+        asset_url = portal.RELEASE_BASE + 'v200/fortune-fell-v200.zip'
+        releases[-1]['archive_url'] = asset_url
+        self.write('releases.json', releases)
+        self.assertIn(f'href="{asset_url}"', portal.build(self.root))
+        releases[-1]['archive_url'] = portal.RELEASE_BASE + 'v200/fortune-fell-v199.zip'
+        self.write('releases.json', releases)
+        with self.assertRaises(AssertionError):
+            portal.validate(self.root)
         releases[-1]['archive_url'] = portal.ARCHIVE_BASE + 'v199.zip'
         self.write('releases.json', releases)
         with self.assertRaises(AssertionError):
