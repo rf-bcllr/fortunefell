@@ -17,7 +17,7 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L07 | Santuário da Fortuna Desvelada e Jörmadhra 3D | Máscaras, Vendaval, comparar com `?semtextura=1`, som | concluído · S1 0 · S2 0 · S3 0 |
 | L08 | Éhrein: Charneca, Vila Murada, Corte, Clareira da Bruxa, Rei Oco | Registro arcaico, Llewlás, Lúgham e a balança | concluído · S1 0 · S2 1 · S3 0 |
 | L09 | Santuário da Fortuna Irrestrita, Nwyasách 3D, queda de Éhrein, epílogo no Cofre Real | Fim da demo, resgates, harpa | concluído · S1 0 · S2 0 · S3 0 |
-| L10 | Rota 2 completa: Myriadd → Iomadh → Gileád → Éhrein | Falas e flags que dependem da ordem; o Arauto nas duas ordens; nada travado | livre |
+| L10 | Rota 2 completa: Myriadd → Iomadh → Gileád → Éhrein | Falas e flags que dependem da ordem; o Arauto nas duas ordens; nada travado | em andamento · codex-a · 2026-12-12T23:47Z |
 | L11 | Varredura de texto com grep, PT e EN | Canon da seção 8, registro, nomes, frases cortadas, `${...}` sem valor, texto em EN igual ao PT | livre |
 | L12 | Varredura visual em 1280×720, 1600×900 e 1920×1080 | Escala inteira da pixel art, fontes, texto estourando balões e menus em PT e EN, HUD, foco por teclado | livre |
 | L13 | Desempenho | Tempo de quadro (média e p95) nas três lutas 3D e em dois mapas grandes; recursos que demoram | livre |
