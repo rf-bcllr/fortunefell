@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 STATES = {'blocked', 'todo', 'doing', 'review', 'done'}
 ARCHIVE_BASE = 'https://github.com/rf-bcllr/fortunefell/archive/refs/tags/'
+RELEASE_BASE = 'https://github.com/rf-bcllr/fortunefell/releases/download/'
 
 
 def esc(value):
@@ -50,8 +51,12 @@ def validate(root):
             pack = target.with_name(archive)
             assert pack.is_file() and not pack.is_symlink(), 'ZIP da demo ausente'
         if 'archive_url' in release:
-            expected = f'{ARCHIVE_BASE}{release["version"]}.zip'
-            assert release['archive_url'] == expected, 'O ZIP deve apontar para a tag desta versão'
+            version = release['version']
+            matching_archives = (
+                f'{ARCHIVE_BASE}{version}.zip',
+                f'{RELEASE_BASE}{version}/fortune-fell-{version}.zip',
+            )
+            assert release['archive_url'] in matching_archives, 'O ZIP deve pertencer à versão da demo'
         if release.get('archive_only'):
             assert release is not releases[-1] and 'archive_url' in release, 'Só versões antigas com ZIP podem ser arquivadas'
         assert release['commit'] and release['checks'], 'Versão exige commit de origem e verificações'

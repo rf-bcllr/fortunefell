@@ -46,3 +46,47 @@ jobs:
       - name: Publicar
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Conferir os links publicados
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PORTAL_COMMIT: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          from urllib.error import URLError
+          from urllib.parse import urljoin
+          from urllib.request import Request, urlopen
+
+          base = os.environ['PAGE_URL'].rstrip('/') + '/'
+          commit = os.environ['PORTAL_COMMIT']
+          query = '?v=' + commit
+          for attempt in range(12):
+              try:
+                  with urlopen(base + 'build.json' + query, timeout=10) as response:
+                      deployed = json.load(response)
+                  if deployed['portal_commit'] == commit:
+                      break
+              except (URLError, json.JSONDecodeError):
+                  pass
+              time.sleep(5)
+          else:
+              raise SystemExit('O Pages ainda serve o build.json anterior')
+
+          versions = deployed['demo_versions']
+          if versions:
+              with urlopen(base + query, timeout=10) as response:
+                  html = response.read().decode('utf-8')
+              links = re.findall(r'<a\b[^>]*href="([^"]+)"', html)
+              latest = versions[-1]
+              play = next(link for link in links if link.startswith(f'demos/{latest}/'))
+              download = next(link for link in links if f'{latest}.zip' in link)
+              with urlopen(urljoin(base, play), timeout=20) as response:
+                  assert b'<title>Fortune Fell' in response.read(4096)
+              request = Request(urljoin(base, download), headers={'Range': 'bytes=0-3'})
+              with urlopen(request, timeout=30) as response:
+                  assert response.read(4) == b'PK\x03\x04'
+              print(f'Jogo e ZIP de {latest} acessíveis em {base}')
+          PY
