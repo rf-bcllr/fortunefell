@@ -29,48 +29,6 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: site
-  upload-v162:
-    if: >-
-      github.event_name == 'pull_request'
-      && github.event.pull_request.number == 19
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && github.event.pull_request.head.ref == 'codex-a/ff-019-nwyasach-revisada'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 255dde6e02aa8930a46930b54dc649878876b80b
-          persist-credentials: false
-      - name: Anexar o ZIP integral à release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          SOURCE="${RUNNER_TEMP}/fortune-fell-v162-source"
-          mkdir -p "$SOURCE"
-          git archive HEAD:public/demos/v162 | tar -xf - -C "$SOURCE"
-          python - "$SOURCE" "${RUNNER_TEMP}/fortune-fell-v162.zip" <<'PY'
-          import sys
-          from pathlib import Path
-          from zipfile import ZIP_DEFLATED, ZipFile
-
-          source, destination = map(Path, sys.argv[1:])
-          files = sorted(p for p in source.rglob('*') if p.is_file())
-          assert len(files) == 366
-          with ZipFile(destination, 'w', compression=ZIP_DEFLATED, compresslevel=3) as archive:
-              for path in files:
-                  archive.write(path, 'fortune-fell-v162/' + path.relative_to(source).as_posix())
-          with ZipFile(destination) as archive:
-              assert archive.testzip() is None
-              for path in files:
-                  assert archive.read('fortune-fell-v162/' + path.relative_to(source).as_posix()) == path.read_bytes()
-          PY
-          if ! gh release view v162 --json assets --jq '.assets[] | select(.name=="fortune-fell-v162.zip" and .state=="uploaded") | .name' | grep -qx 'fortune-fell-v162.zip'; then
-            gh release upload v162 "${RUNNER_TEMP}/fortune-fell-v162.zip"
-          fi
-          gh release view v162 --json assets --jq '.assets[] | select(.name=="fortune-fell-v162.zip") | [.name,.state,.size,.digest]'
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
@@ -98,6 +56,7 @@ jobs:
           import os
           import re
           import time
+          from urllib.error import URLError
           from urllib.parse import urljoin
           from urllib.request import Request, urlopen
 
@@ -105,10 +64,13 @@ jobs:
           commit = os.environ['PORTAL_COMMIT']
           query = '?v=' + commit
           for attempt in range(12):
-              with urlopen(base + 'build.json' + query, timeout=10) as response:
-                  deployed = json.load(response)
-              if deployed['portal_commit'] == commit:
-                  break
+              try:
+                  with urlopen(base + 'build.json' + query, timeout=10) as response:
+                      deployed = json.load(response)
+                  if deployed['portal_commit'] == commit:
+                      break
+              except (URLError, json.JSONDecodeError):
+                  pass
               time.sleep(5)
           else:
               raise SystemExit('O Pages ainda serve o build.json anterior')
