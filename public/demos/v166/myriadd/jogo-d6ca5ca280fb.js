@@ -1584,7 +1584,6 @@ function buildMapCanvas(m, density=1) {
       }
     }
   }
-  paintShrinePlatforms(scene,m);
   terrainSurfaces.set(m,surface);
   for(const d of m.deco){
     if(!FRONT_DECO.has(d.kind))continue;
@@ -7224,8 +7223,10 @@ function drawWorld(x) {
   if(G.map.id==='castle')drawWallBanners(x,G.map,c);
   drawHighwoodsLeaves(x, G.map, c);
   // Fundo do Guardião e objetos em camadas
+  drawArenaStormLightning(x,c,true);
   for (const e of G.ents) if (e.layer === 0 && e.draw) e.draw(x);
   drawArenaMounts(x,c,true);
+  drawShrineDecks(x,G.map,c);
   // Áreas de Percepção: clarão, e o que está oculto só aparece dentro delas.
   if (G.reveals.length) {
     x.save();x.beginPath();
@@ -7270,7 +7271,7 @@ function drawWorld(x) {
   for (const f of G.fx) { x.fillStyle = f.col; x.fillRect(Math.round(f.x - c.x), Math.round(f.y - c.y), f.s || 1, f.s || 1); }
   if (G.theme && G.theme.rain && G.map.outdoor) drawRain(x, c); // nunca chove dentro de santuários e salões
   drawMoorStorm(x,c);
-  drawArenaRain(x,c,true);
+  drawArenaStormLightning(x,c,false);
   if(!cottage){
     if(!drawShrineFireflies(x,c)) drawMotes(x,G.map.theme,c);
     sparkleMotes(x,c);
@@ -7705,7 +7706,7 @@ let _flash = 0, _nextBolt = 600;
 function drawRain(x, c) {
   const t = G.tick;
   x.save();
-  if (!paintFusionRain(x,c,false)) {
+  if (!paintFusionRain(x,c)) {
   x.globalAlpha = .28; x.fillStyle = '#8a94b8'; // fundo: fios finos e lentos
   for (let i = 0; i < 70; i++) { const px = ((i * 37 - t * .8 - c.x * .25) % W + W) % W, py = (i * 61 + t * 3.2 * witchRainRate(px+c.x)) % H; x.fillRect(Math.round(px), Math.round(py), 1, 3); }
   x.globalAlpha = .55; x.fillStyle = '#b4c0e0'; // frente: gotas inclinadas pelo vento
@@ -16893,6 +16894,24 @@ function paintShrineWood(ctx,left,y,width) {
   }
 }
 
+const shrineDecks=new WeakMap();
+function drawShrineDecks(ctx,map,camera) {
+  if(!drawsShrinePlatform(map))return;
+  const skin=Art.get('guardian_platforms');
+  let deck=shrineDecks.get(map);
+  if(!deck||deck.skin!==skin){
+    const image=mkc(map.w*TS,map.h*TS);
+    paintShrinePlatforms(image.getContext('2d'),map);
+    deck={image,skin};
+    shrineDecks.set(map,deck);
+  }
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.filter='saturate(95%) contrast(102%) brightness(96%)';
+  ctx.drawImage(deck.image,camera.x,camera.y,W,H,0,0,W,H);
+  ctx.restore();
+}
+
 function paintShrinePlatforms(ctx,map) {
   if(!drawsShrinePlatform(map))return;
   ctx.save();
@@ -21370,18 +21389,18 @@ function drawMoorStorm(ctx, camera) {
   ctx.restore();
   if(bolt)drawWeatherStrike(ctx,camera,bolt);
 }
-function drawWeatherStrike(ctx,camera,bolt){
+function drawWeatherStrike(ctx,camera,bolt,entry){
   ctx.save();
   ctx.imageSmoothingEnabled=false;
   const x = Math.round(bolt.x - camera.x), y = Math.round(bolt.y - camera.y), age = bolt.age - MOOR_WARNING;
-  if(bolt.top!==undefined){
+  if(bolt.top!==undefined&&!entry){
     const top=Math.round(bolt.top-camera.y);
     ctx.beginPath();ctx.rect(x-64,top,128,Math.max(0,y-top+17));ctx.clip();
   }
   const still = quietWeather.matches;
   const fusion = Art.get('sf_strike');
   const atlas = Art.get('moor_lightning');
-  if (age < 0) {
+  if (age < 0 && !entry?.behind) {
     const pulse = still ? 1 : .67 + .33 * Math.cos(bolt.age * .16);
     ctx.globalAlpha = pulse; ctx.fillStyle = '#bed7ff';
     ctx.fillRect(x - MOOR_HIT_RADIUS, y - 2, MOOR_HIT_RADIUS * 2 + 1, 1);
@@ -21390,14 +21409,24 @@ function drawWeatherStrike(ctx,camera,bolt){
       ctx.fillRect(x + side * 3, y - 11, 1, 2);
     }
   }
+  let image, sw, sh, sx, sy, top;
   if (fusion && age>=-7) {
     const stage=age<0?0:Math.min(11,1+Math.floor((still?Math.min(age,10):age)*.46));
+    const frame=bolt.variant*12+stage;
+    image=fusion;sw=240;sh=264;sx=frame%8*sw;sy=Math.floor(frame/8)*sh;top=y-228;
     ctx.globalAlpha=age<0?.58:clamp((25-age)/9,0,1);
-    drawFusionFrame(ctx,fusion,bolt.variant*12+stage,8,240,264,x-120,y-228);
   }else if (atlas && (age >= 0 || (!still && age > -9))) {
     const frame = age < 0 ? 0 : age < (still ? 9 : 5) ? 1 : 2;
+    image=atlas;sw=128;sh=320;sx=frame*sw;sy=bolt.variant*sh;top=y-302;
     ctx.globalAlpha = frame === 0 ? .45 : frame === 1 ? (still ? .74 : 1) : (24 - age) / 24;
-    ctx.drawImage(atlas, frame * 128, bolt.variant * 320, 128, 320, x - 64, y - 302, 128, 320);
+  }
+  if(image){
+    if(entry&&age>=0){
+      // The two atlases have different lateral offsets at the aperture height.
+      const drift=(image===fusion?[43,15,-8,13]:[-14,6,22,16])[bolt.variant];
+      drawArenaBolt(ctx,image,sx,sy,sw,sh,x,y,top,entry,drift);
+    }
+    else if(!entry)ctx.drawImage(image,sx,sy,sw,sh,x-sw/2,top,sw,sh);
   }
   ctx.restore();
 }
@@ -24080,15 +24109,13 @@ function allyElectricShape(){
   return canvas;
 }
 
-function paintFusionRain(ctx,camera,inside){
+function paintFusionRain(ctx,camera){
   const display=window.FFSpriteFusion;
   if(!display)return false;
-  const id=inside?'sanctuary':'outdoor';
-  let weather=fusionWeather.get(id);
+  let weather=fusionWeather.get('outdoor');
   if(!weather||weather.map!==G.map){
-    const state={map:G.map,left:0,right:W,groundY:H+16,points:new Map(),position:{x:camera.x,y:camera.y},tick:G.tick-1};
+    const state={map:G.map,points:new Map(),position:{x:camera.x,y:camera.y},tick:G.tick-1};
     function ground(screenX){
-      if(inside)return state.groundY*2;
       const wx=screenX/2+state.position.x, col=Math.floor(wx/TS);
       if(state.points.has(col))return state.points.get(col);
       let row=Math.max(0,Math.floor(state.position.y/TS));
@@ -24098,38 +24125,23 @@ function paintFusionRain(ctx,camera,inside){
       state.points.set(col,height);
       return height;
     }
-    state.effect=display.rain({area:{x:inside?125*2:-24,y:-20,w:inside?128*2:(W+26)*2,h:(H+24)*2},
-      ground,density:inside?.53:.73,slant:inside?-.31:-.24,seed:inside?32:16});
-    fusionWeather.set(id,state);
+    state.effect=display.rain({area:{x:-24,y:-20,w:(W+26)*2,h:(H+24)*2},
+      ground,density:.73,slant:-.24,seed:16});
+    fusionWeather.set('outdoor',state);
     weather=state;
   }
   weather.position.x=camera.x;weather.position.y=camera.y;
   if(weather.cameraX!==Math.floor(camera.x/TS)||weather.cameraY!==camera.y){
     weather.points.clear();weather.cameraX=Math.floor(camera.x/TS);weather.cameraY=camera.y;
   }
-  if(inside)weather.groundY=arenaStorm.boss.y-camera.y;
-  const time=inside?arenaStorm.age:G.tick;
-  if(weather.tick!==time){
-    for(let i=0;i<Math.max(1,Math.min(3,time-weather.tick));i++)
+  if(weather.tick!==G.tick){
+    for(let i=0;i<Math.max(1,Math.min(3,G.tick-weather.tick));i++)
       weather.effect.update(quietWeather.matches?1/145:1/60);
-    weather.tick=time;
+    weather.tick=G.tick;
   }
   ctx.save();
-  if(inside){
-    const [bx,by]=arenaWallOffset(camera);
-    const left=arenaStorm.boss.x+arenaBay.rainLeft-camera.x;
-    const right=arenaStorm.boss.x+arenaBay.right-camera.x+17;
-    const floor=weather.groundY;
-    arenaPath(ctx,[[bx+251,by+77],[bx+294,by+77],[right,floor-5],[right-3,floor+7],[left-18,floor+7],[left-16,floor-4]]);
-    ctx.clip();
-    ctx.globalAlpha=clamp((arenaStorm.age-11)/29,0,1)*.88;
-    // Keep the native drop density while following the pane as the camera scrolls.
-    const shift=bx+117;
-    display.paint(ctx,weather.effect,0,0,W,H,shift,0);
-  }else{
-    ctx.globalAlpha=quietWeather.matches?.60:.77;
-    display.paint(ctx,weather.effect,0,0,W,H,0,0);
-  }
+  ctx.globalAlpha=quietWeather.matches?.60:.77;
+  display.paint(ctx,weather.effect,0,0,W,H,0,0);
   ctx.restore();
   return true;
 }
@@ -24812,6 +24824,16 @@ const arenaCrack = [[322,149],[316,145],[317,138],[310,135],[310,129],[304,130],
 const rearWindow = [[248,164],[246,82],[248,68],[253,51],[263,36],[272,35],[280,41],[286,51],[292,65],[295,83],[296,164]];
 const breachLine = [[249,74],[258,69],[258,62],[270,63],[273,54],[281,56],[284,67],[290,70],[293,85],
   [288,88],[290,95],[285,100],[289,106],[288,120],[281,122],[276,116],[270,119],[269,108],[264,105],[262,97],[255,96],[256,88],[250,87]];
+const breachCenter=[271,81];
+function breachScale(age){
+  return quietWeather.matches?1:clamp(age/27,.05,1);
+}
+function breachOutline(size){
+  const [cx,cy]=breachCenter;
+  return breachLine.map(([x,y])=>[Math.round(lerp(cx,x,size)),Math.round(lerp(cy,y,size))]);
+}
+// The entry points sit inside the fracture and share its animated origin.
+const breachRainPoints=[[264,76],[273,72],[282,78],[259,83],[270,83],[283,86],[264,91],[275,94]];
 const arenaMasonryColors = ['#33374e','#535875','#848da9'];
 const arenaSplashColors = ['#82a0ce','#bdd8f6','#e6f4ff'];
 let arenaStorm = null;
@@ -24819,6 +24841,8 @@ let arenaBayCache = null;
 let arenaRumbleData, arenaRumble;
 ART_PNG[arenaBayArt]='ff160/nwyasach-abobada.png';
 ASSET_SPEC[arenaBayArt]={width:672,height:426,alpha:true,required:false,category:'decoration'};
+ART_PNG.nwyasach_clasps='guardians/nwyasach-clasps.webp';
+ASSET_SPEC.nwyasach_clasps={width:210,height:42,alpha:true,required:false,category:'decoration'};
 
 function primeArenaRumble() {
   arenaRumbleData ??= fetch('ff160/nwyasach-parede.ogg').then(response=>response.ok?response.arrayBuffer():null).catch(()=>null);
@@ -25053,16 +25077,18 @@ function makeArenaMount(front,hp) {
 function drawArenaMounts(ctx, camera, front){
   if(!arenaStorm || G.map.id!=='ed')return;
   const {boss}=arenaStorm;
+  const atlas=Art.get('nwyasach_clasps');
   for(const clasp of boss.clamps){
     const x=Math.round(clasp.x-camera.x), y=Math.round(clasp.y-camera.y);
     if(x<-22||x>W+22||y<-22||y>H+22)continue;
     const frame=front?clasp.hp:-1;
-    if(!arenaMountCache.has(frame))arenaMountCache.set(frame,makeArenaMount(front,frame));
+    if(!atlas&&!arenaMountCache.has(frame))arenaMountCache.set(frame,makeArenaMount(front,frame));
     ctx.save();ctx.translate(x,y);
-    ctx.scale(clasp.side,1);
+    ctx.scale(atlas?-clasp.side:clasp.side,1);
     ctx.imageSmoothingEnabled=false;
     if(front && clasp.flash>5 && clasp.hp)ctx.filter='brightness(1.36)';
-    ctx.drawImage(arenaMountCache.get(frame),-21,-21);
+    if(atlas)ctx.drawImage(atlas,(frame+1)*42,0,42,42,-21,-21,42,42);
+    else ctx.drawImage(arenaMountCache.get(frame),-21,-21);
     ctx.restore();
   }
   if(front)boss.drawClaspTargets(ctx);
@@ -25100,8 +25126,8 @@ function paintArenaBay(ctx,storm) {
     brush.drawImage(image,117,113,106,266,0,0,53,133);
     arenaBayCache={image,fill};
   }
-  const calm=quietWeather.matches;
-  const age=storm.age;
+  const calm=quietWeather.matches, age=storm.age;
+  const hole=storm.opened?breachOutline(breachScale(age)):null;
   ctx.save();
   arenaPath(ctx,rearWindow);
   ctx.clip();
@@ -25109,9 +25135,7 @@ function paintArenaBay(ctx,storm) {
     // Remove a hand-shaped section of the inset masonry to reveal the storm already painted behind it.
     ctx.beginPath();
     ctx.rect(244,32,55,133);
-    const size=calm?1:clamp(age/27,.05,1);
-    const hole=breachLine.map(([x,y])=>[271+(x-271)*size,81+(y-81)*size]);
-    for(const [i,[x,y]] of hole.entries()) i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y));
+    for(const [i,[x,y]] of hole.entries()) i?ctx.lineTo(x,y):ctx.moveTo(x,y);
     ctx.closePath();
     ctx.clip('evenodd');
     ctx.drawImage(arenaBayCache.fill,245,32);
@@ -25134,10 +25158,15 @@ function paintArenaBay(ctx,storm) {
   ctx.restore();
 
   if(!storm.opened)return;
-  const size=calm?1:clamp(age/27,.05,1);
-  const opening=breachLine.map(([x,y])=>[Math.round(271+(x-271)*size),Math.round(81+(y-81)*size)]);
   ctx.save();
-  arenaPath(ctx,opening);ctx.clip();
+  arenaPath(ctx,hole);ctx.clip();
+  const strikeGlow=storm.strike?.age-MOOR_WARNING;
+  if(strikeGlow>=0&&strikeGlow<12){
+    ctx.fillStyle='#cadfff';
+    ctx.globalAlpha=(1-strikeGlow/12)*.38;
+    ctx.fillRect(247,53,48,70);
+    ctx.globalAlpha=1;
+  }
   if(storm.skyFlash>0&&!calm){
     const pulse=storm.skyFlash;
     ctx.fillStyle=pulse>12?'#c8dcff':'#8aa8ee';
@@ -25163,42 +25192,66 @@ function paintArenaBay(ctx,storm) {
   ctx.restore();
 }
 
-function drawArenaRain(ctx,camera,foreground=false) {
+function drawArenaBolt(ctx,image,sx,sy,w,h,x,y,top,{x:fromX,y:fromY,behind},drift){
+  const join=y-46;
+  const left=x-w/2;
+  // Bend the upper branch into the aperture. The last segment and impact stay on the marked lane.
+  const shear=(fromX-x-drift)/(fromY-join);
+  const revealY=fromY+27;
+  // The first stretch comes through the back wall and can pass behind the armor.
+  ctx.beginPath();
+  ctx.rect(0,behind?0:revealY,W,behind?revealY:H-revealY);
+  ctx.clip();
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,fromY,W,join-fromY);ctx.clip();
+  ctx.transform(1,0,shear,1,-join*shear,0);
+  ctx.drawImage(image,sx,sy,w,h,left,top,w,h);
+  ctx.restore();
+  ctx.beginPath();ctx.rect(0,join,W,H-join);ctx.clip();
+  ctx.drawImage(image,sx,sy,w,h,left,top,w,h);
+}
+
+function drawArenaStormLightning(ctx,camera,behind){
+  const storm=arenaStorm;
+  if(!storm?.opened||!storm.strike||G.dead||G.map.id!=='ed')return;
+  if(behind&&storm.strike.age<MOOR_WARNING)return;
+  const [x,y]=arenaWallOffset(camera);
+  drawWeatherStrike(ctx,camera,storm.strike,{x:x+277,y:y+81,behind});
+}
+
+function drawArenaRain(ctx,camera) {
   const storm=arenaStorm;
   if(!storm?.opened||G.map.id!=='ed')return;
-  const {boss,age,strike}=storm;
-  if(!foreground){
-    if(paintFusionRain(ctx,camera,true))return;
-    const calm=quietWeather.matches, time=calm?45:age;
-    const left=boss.x+arenaBay.rainLeft-camera.x, right=boss.x+arenaBay.right-camera.x;
-    const floor=boss.y-camera.y;
-    const [rearX,rearY]=arenaWallOffset(camera);
-    const strength=calm?.75:clamp((age-12)/32,0,1);
-    ctx.save();ctx.imageSmoothingEnabled=false;
-    for(let i=0;i<(calm?26:97);i++){
-      const progress=((time*(5+i%5)+i*37)%137)/137;
-      const seed=(i*59)%106;
-      const entry=rearX+254+(i*23)%35;
-      const x=Math.round(lerp(entry,left+seed-12,progress));
-      const y=Math.round(lerp(rearY+76+(i%5)*3,floor-3,progress));
-      const end=progress>.95;
-      ctx.fillStyle=arenaSplashColors[i%3];
-      ctx.globalAlpha=strength*(end?.69:.30+(i%5)*.10);
-      if(end){
-        if(x>=left-16&&x<=right) {
-          ctx.fillRect(x-3,floor-2,2,1);
-          ctx.fillRect(x+2,floor-4,1,1);
-        }
-      }else {
-        const slant=Math.sign(left+seed-entry)||-1;
-        const length=5+i%6;
-        for(let j=0;j<length;j+=2)ctx.fillRect(x+slant*(j>>2),y+j,1,2);
-      }
+  const {boss,age}=storm;
+  const [rearX,rearY]=arenaWallOffset(camera);
+  const [centerX,centerY]=breachCenter;
+  const calm=quietWeather.matches, time=calm?42:age;
+  const size=breachScale(age), strength=calm?.63:clamp((age-7)/29,0,1);
+  if(!strength)return;
+  const left=boss.x+arenaBay.rainLeft-camera.x, span=arenaBay.right-arenaBay.rainLeft;
+  const floor=boss.y-camera.y;
+  ctx.save();
+  for(let i=0;i<(calm?34:82);i++){
+    const [ex,ey]=breachRainPoints[i%breachRainPoints.length];
+    const fromX=rearX+lerp(centerX,ex,size), fromY=rearY+lerp(centerY,ey,size);
+    const landing=left+((i*37)%101)/100*span;
+    const progress=((time*(3+i%4)+i*41)%139)/139;
+    const spread=progress*progress;
+    const x=Math.round(lerp(fromX,landing,spread)),y=Math.round(lerp(fromY,floor-2,progress));
+    if(x<-9||x>W+9||y<-9||y>H+9)continue;
+    ctx.fillStyle=arenaSplashColors[i%3];
+    if(progress>.96){
+      ctx.globalAlpha=strength*.63;
+      ctx.fillRect(x-3,floor-2,2,1);
+      ctx.fillRect(x+1,floor-4,1,1);
+    }else{
+      ctx.globalAlpha=strength*(.31+(i%5)*.10);
+      const lean=(landing-fromX)*progress*2/(floor-fromY);
+      const length=Math.min(floor-y-2,4+i%6);
+      for(let dy=0;dy<length;dy+=2)ctx.fillRect(x+Math.round(dy*lean),y+dy,1,2);
     }
-    ctx.restore();
-    return;
   }
-  if(strike&&!G.dead)drawWeatherStrike(ctx,camera,strike);
+  ctx.restore();
 }
 
 })();

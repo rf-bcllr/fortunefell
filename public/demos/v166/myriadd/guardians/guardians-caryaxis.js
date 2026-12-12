@@ -738,10 +738,20 @@
         for(const lane of this.lanes){
           const lx=lane.x-api.G.cam.x;
           floorMark(ctx,lx,y,lane.width,this.tick,0,lane.t<10);
-          const impact=lane.t<=0;
-          const frame=impact?8+Math.min(7,Math.floor(-lane.t/2)):(this.tick>>2)%8;
-          ctx.globalAlpha=impact?1+lane.t/15:lane.t<14?.86:.48;
+          const impact=lane.t<=0, age=-lane.t;
+          const frame=impact?8+Math.min(7,Math.floor(age/2)):(this.tick>>2)%8;
+          ctx.globalAlpha=impact?limit(1-age/15,0,1):lane.t<14?.67:.32;
           atlas(ctx,'cary-sands',frame%8,Math.floor(frame/8),32,110,lx,y-55,lane.width,110);
+          if(impact){
+            // Only the actual impact sends grains along the floor of the marked lane.
+            for(let grain=0;grain<14;grain++){
+              const side=grain%2?-1:1;
+              const spread=lane.width*(.22+(grain%7)*.04);
+              const px=lx+side*(spread+age*(.75+(grain%3)*.26));
+              const py=y-1-Math.max(0,age*(1.15+(grain%5)*.26)-age*age*.11);
+              rect(ctx,px,py,grain%4===0?2:1,1,grain%3===0?'#ffedbd':'#ba8ac8');
+            }
+          }
           ctx.globalAlpha=1;
         }
         this.drawDebris(ctx);
@@ -899,39 +909,45 @@
       },
       drawWind(ctx,x,y) {
         if(this.wind<0)return;
-        const active=this.wind>=windup && this.wind<windEnd;
-        const strength=this.windStrength();
+        const strength=this.windStrength(), active=this.wind>=windup;
         const {cam}=api.G;
-        const left=Math.max(0,windLeft-cam.x), right=Math.min(440,windRight-cam.x);
-        const dangerY=y-safeHeight;
+        const left=Math.max(0,windLeft-cam.x), right=Math.min(ctx.canvas.width,windRight-cam.x);
         if(right<=left)return;
+        const dangerY=y-safeHeight;
         ctx.save();
         ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
-        const fade=ctx.createLinearGradient(0,dangerY,0,y);
-        fade.addColorStop(0,'rgba(240,175,92,0)');
-        fade.addColorStop(1,active?'rgba(191,106,66,.46)':'rgba(206,121,66,.22)');
-        ctx.fillStyle=fade;
-        ctx.fillRect(left,dangerY,right-left,safeHeight);
-        ctx.globalAlpha=(active?.85:.50)*Math.max(.25,strength);
+        // Broken bands of grit feed the same funnel, at different heights and speeds.
         const span=Math.max(1,windRight-windLeft);
-        for(let i=0;i<54;i++){
-          const world=windLeft+(i*71+this.wind*(active?8:3)+i%6*this.wind)%span;
-          const px=world-cam.x;
-          const py=y-3-i%7*4-Math.sin(this.wind*.13+i)*2;
-          rect(ctx,px,py,11+i%5*3,1,i%3?'#ffd69a':'#be775d');
+        for(let i=0;i<40;i++){
+          const band=i%4, side=(i>>2)%2?-1:1;
+          const phase=((i*79+this.wind*(3+band))%span)/span;
+          const reach=side<0?this.x-windLeft:windRight-this.x;
+          if(reach<=0)continue;
+          const px=x+side*reach*(1-phase);
+          const py=y-4-band*6-Math.sin(phase*7+i)*3;
+          const length=7+(i*3)%17;
+          ctx.globalAlpha=(active?.72:.58)*strength*Math.min(1,phase*8,(1-phase)*9);
+          rect(ctx,px,py,length,1,band>1?'#c69665':'#edba7d');
+          rect(ctx,px+(side<0?length-3:1),py-1,2,1,'#ffe0a0');
         }
+        // The Pixel VFX dust stays under the safe platform height.
+        jorLayer(ctx,'jor-dust',(this.wind>>1)%33,5,176,80,x,y-1,88,70,strength*.66);
         ctx.restore();
-        ctx.save();
-        ctx.globalAlpha=active?.68:.48;
-        for(let px=left+(this.wind%12);px<right;px+=12)
-          rect(ctx,px,dangerY,6,1,active?'#ffd598':'#fff2c8');
-        ctx.restore();
-        const frame=Math.floor(this.wind*.3)%36;
-        jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+2,144,208,strength*.85);
-        for(let wx=windLeft+42,i=0;wx<windRight;wx+=92,i++){
-          jorLayer(ctx,'jor-leaves',(Math.floor(this.wind/4)+i*27)%150,
-            11,128,96,wx-cam.x,y+27,64,94,strength*.65);
+
+        if(!active){
+          ctx.save();ctx.globalAlpha=.12+strength*1.75;
+          const step=24;
+          const worldStart=Math.ceil((left+cam.x-windLeft)/step)*step+windLeft;
+          for(let world=worldStart;world-cam.x<right;world+=step){
+            rect(ctx,world-cam.x,dangerY,5,1,'#ffe4aa');
+          }
+          ctx.restore();
         }
+
+        // Play the authored 36-frame Pixel VFX loop at native size, registered to its dust foot.
+        const frame=Math.floor(this.wind*2/5)%36;
+        jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+1,144,221,
+          active?strength:strength*.92);
       },
       sound(key,x,rate,fallback) { jorSound(api,key,x,rate,fallback); },
       stir(x,opacity=1) {
@@ -941,7 +957,7 @@
       drawChamber(ctx,x,y,homeX) {
         // Light and distant leaves stay behind the guardian and its attack telegraphs.
         const t=this.tick;
-        const energy=.72+.28*Math.sin(t*.025);
+        const energy=(.72+.28*Math.sin(t*.025))*(1-.68*this.windStrength());
         const glow=ctx.createRadialGradient(homeX,y-123,13,homeX,y-112,141);
         glow.addColorStop(0,'#f8a94938');
         glow.addColorStop(.5,'#a75a252d');
@@ -1148,14 +1164,14 @@
         const homeX=home-api.G.cam.x;
         if(!this.done) this.drawChamber(ctx,x,y,homeX);
         ctx.save();
-        ctx.globalAlpha*=1-.38*this.windStrength();
+        ctx.globalAlpha*=1-.86*this.windStrength();
         api.drawWheel(ctx,homeX,y-142,70,api.G.playFrames*.009,this.done?'#ff9a36':'#f4882f');
         ctx.restore();
         if(this.done) return;
         ctx.save(); ctx.imageSmoothingEnabled=false;
         const [sx,sy]=this.socket();
         const bodyScale=-this.facing;
-        const vanish=1-.72*this.windStrength();
+        const vanish=1-.94*this.windStrength();
         ctx.save();
         ctx.globalAlpha*=vanish;
         const heads=jormadhraFactory ? masks.filter(m=>!m.dead).map(m=>{
