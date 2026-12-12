@@ -96,6 +96,15 @@
     "commit": "2116e276d82c859b81b9d27a1b47214c02e0e51b",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v161.zip",
     "summary": "Nwyasách em 3D na luta: a arte 2D projetada num modelo com braços articulados, luz e duas camadas Codixel (paleta e limpeza; contorno nas emendas dos braços). Braço superior gerado no Nano Banana. ?sem3d=1 volta ao sprite 2D.",
-    "checks": "Chromium: as três fases da luta, avisos e golpes em 1600×900, comparadas com o sprite 2D. 60 fps (17,0 ms por quadro, 1,9 ms do guardião). ?sem3d=1 testado. Sem erros no console."
+    "checks": "Chromium: as três fases da luta, avisos e golpes em 1600×900, comparadas com o sprite 2D. 60 fps (17,0 ms por quadro, 1,9 ms do guardião). ?sem3d=1 testado. Sem erros no console.",
+    "archive_only": true
+  },
+  {
+    "version": "v161-revisada",
+    "entry": "demos/v161-revisada/myriadd/jogo.html",
+    "commit": "4a814f059468924a1c6d6cc5d5bba38750289afe",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v161-revisada.zip",
+    "summary": "Revisão da v161: Caryaxis em 3D na luta, Dash Tunado na oficina (55 pepitas, com Anel do Tempo ou da Percepção), áreas de revelação e seletor de capítulos ajustado. O Nwyasách 3D continua.",
+    "checks": "Chromium: código novo revisado; luta da Caryaxis aberta pelos Capítulos com 3D e com ?sem3d=1, sem erros no console. Ritmo de quadros nessa luta igual ao da v161. Sem run completa."
   }
 ]
