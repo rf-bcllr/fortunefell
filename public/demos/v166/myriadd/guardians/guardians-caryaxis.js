@@ -843,13 +843,13 @@
     cue.start(0, start, duration);
   }
 
-  function jorLayer(ctx, name, frame, columns, w, h, x, y, px, py, opacity) {
+  function jorLayer(ctx, name, frame, columns, w, h, x, y, px, py, opacity, scale=1) {
     const art = images[name];
     if (!ready(art)) return;
     ctx.save();
     ctx.globalAlpha *= opacity;
     ctx.drawImage(art, frame % columns * w, Math.floor(frame / columns) * h, w, h,
-      Math.round(x - px), Math.round(y - py), w, h);
+      Math.round(x-px*scale),Math.round(y-py*scale),Math.round(w*scale),Math.round(h*scale));
     ctx.restore();
   }
 
@@ -911,6 +911,7 @@
       drawWind(ctx,x,y) {
         if(this.wind<0)return;
         const strength=this.windStrength(), active=this.wind>=windup;
+        const rush=active?Math.max(0,1-(this.wind-windup)/24):0;
         const {cam}=api.G;
         const left=Math.max(0,windLeft-cam.x), right=Math.min(ctx.canvas.width,windRight-cam.x);
         if(right<=left)return;
@@ -919,20 +920,31 @@
         ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
         // Broken bands of grit feed the same funnel, at different heights and speeds.
         const span=Math.max(1,windRight-windLeft);
-        for(let i=0;i<40;i++){
+        const elapsed=Math.max(0,this.wind-windup);
+        const gustTravel=elapsed*3+Math.min(elapsed,24)*4;
+        for(let i=0;i<56;i++){
           const band=i%4, side=(i>>2)%2?-1:1;
-          const phase=((i*79+this.wind*(3+band))%span)/span;
+          const travel=this.wind*(3+band)+gustTravel;
+          const phase=((i*79+travel)%span)/span;
           const reach=side<0?this.x-windLeft:windRight-this.x;
           if(reach<=0)continue;
           const px=x+side*reach*(1-phase);
           const py=y-4-band*6-Math.sin(phase*7+i)*3;
-          const length=7+(i*3)%17;
-          ctx.globalAlpha=(active?.72:.58)*strength*Math.min(1,phase*8,(1-phase)*9);
-          rect(ctx,px,py,length,1,band>1?'#c69665':'#edba7d');
-          rect(ctx,px+(side<0?length-3:1),py-1,2,1,'#ffe0a0');
+          const length=8+(i*7)%23+Math.round(rush*8);
+          const taper=Math.min(1,phase*8,(1-phase)*7);
+          ctx.globalAlpha=(active?.54:.50)*strength*taper;
+          rect(ctx,px,py,length,band<2?2:1,band>1?'#bd8560':'#dca570');
+          rect(ctx,px+(side<0?length-5:1),py-1,4,1,'#ffe5ae');
         }
         // The Pixel VFX dust stays under the safe platform height.
-        jorLayer(ctx,'jor-dust',(this.wind>>1)%33,5,176,80,x,y-1,88,70,strength*.66);
+        jorLayer(ctx,'jor-dust',(this.wind>>1)%33,5,176,80,x,y-1,88,69,strength*.90);
+        for(const side of [-1,1]){
+          const range=side<0?this.x-windLeft:windRight-this.x;
+          const wave=((this.wind*.016+side*.25+1)%1), drift=.16+.74*(1-wave);
+          const opacity=strength*Math.sin(wave*Math.PI)*(.77+rush*.18);
+          jorLayer(ctx,'jor-dust',Math.min(31,6+Math.floor(wave*26)),
+            5,176,80,x+side*range*drift,y-1,88,70,opacity,1.22);
+        }
         ctx.restore();
 
         if(!active){
@@ -945,10 +957,10 @@
           ctx.restore();
         }
 
-        // Play the authored 36-frame Pixel VFX loop at native size, registered to its dust foot.
+        // Register the authored loop to the floor, leaving room for its upper ring in frame.
         const frame=Math.floor(this.wind*2/5)%36;
         jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+1,144,221,
-          active?strength:strength*.92);
+          active?strength:strength*.92,.93);
       },
       sound(key,x,rate,fallback) { jorSound(api,key,x,rate,fallback); },
       stir(x,opacity=1) {
@@ -967,6 +979,16 @@
         ctx.globalAlpha=energy;
         ctx.fillStyle=glow;
         ctx.fillRect(homeX-143,y-255,286,286);
+        const wind=this.windStrength();
+        if(wind>0){
+          const shade=ctx.createRadialGradient(x,y-108,30,x,y-108,168);
+          shade.addColorStop(0,'#201524');
+          shade.addColorStop(.42,'#291a28');
+          shade.addColorStop(1,'#291a2800');
+          ctx.globalAlpha=wind*.69;
+          ctx.fillStyle=shade;
+          ctx.fillRect(x-168,y-276,336,336);
+        }
         ctx.restore();
         jorLayer(ctx,'jor-leaves',Math.floor(t/4)%150,11,128,96,homeX-93,y-98,64,94,.42);
         jorLayer(ctx,'jor-leaves',(Math.floor(t/4)+51)%150,11,128,96,homeX+98,y-76,64,94,.52);

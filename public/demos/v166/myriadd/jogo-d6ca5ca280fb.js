@@ -428,10 +428,17 @@ function room(id, w, h, theme, music) {
   arena(m, ax, 31, 6, 37, 16, 'g');
   m.gileadArena={left:ax,right:ax+36,top:16,floor:31};
   m.spawns.guardian=[ax+4,31];
-  setT(m, ax + 9, 28, ax + 12, 28, T_ONEWAY); setT(m, ax + 13, 25, ax + 16, 25, T_ONEWAY);
-  setT(m, ax + 21, 25, ax + 24, 25, T_ONEWAY); setT(m, ax + 25, 28, ax + 28, 28, T_ONEWAY);
-  ent(m, 'boss', ax + 18, 31, { kind: 'g', ax });
-  m.spawns.afterBoss = [ax + 18, 31];
+  const center = ax + 18;
+  for (const side of [-1, 1]) {
+    const deck = (near, far, row) => {
+      const first=center+side*near, last=center+side*far;
+      setT(m,Math.min(first,last),row,Math.max(first,last),row,T_ONEWAY);
+    };
+    deck(7,10,28);
+    deck(8,12,25);
+  }
+  ent(m, 'boss', center, 31, { kind: 'g', ax });
+  m.spawns.afterBoss = [center, 31];
 
   // Metade de volta: Tempo (T1 a T4). Direção: direita para esquerda.
   const b = route(m, ax - 1, 16, { ceil: 7, dir: -1 });
@@ -5003,23 +5010,95 @@ function* finaleScene(boss) {
   for (let i = 0; i < 26; i++) { (boss.plates || boss.guardianHeight) && puffFx(boss.x + (i - 13) * 6, boss.y - 80, 3, GOLDC, 2.4, 40, .1); yield 4; shake(4); }
   Snd.fx('boom'); shake(16);
   boss.hideBody = true;
-  yield 60;
-  yield* sayAt148(0,'idhri', 'A Roda... não. Não, não.', 'The Wheel... no. No, no.');
-  shake(18); Snd.fx('boom');
+  const withLlewlas = llewPresentInScene();
+  yield 38;
   Snd.music('fall');
-  yield fadeTo(1, 50);
-  setPaint(x => paintFall(x, G.paintT));
-  yield fadeTo(0, 40);
-  caption(TR('Éhrein começa a cair', 'Éhrein begins to fall'), 300);
-  Snd.fx('boom');
-  yield 340;
-  yield fadeTo(1, 70);
-  setPaint(null);
+  yield* showEhreinFinale(withLlewlas);
   G.camFocus = null;
   clearSave();
   Snd.music('history');
   showRoyalEpilogue();
   yield fadeTo(0, 30);
+}
+
+const ehreinFinaleShots = [
+  {id:'guardian', sound:'boom',
+    idhri:['O fardo ainda está puxando as pedras!', 'The burden is still pulling the stones in!'],
+    llewlas:['Para trás, Majestade! O chão está cedendo!', 'Stand back, Your Majesty! The floor is giving way!']},
+  {id:'wheel', sound:'shatter',
+    idhri:['A Roda... não. Não, não.', 'The Wheel... no. No, no.']},
+  {id:'shrine', sound:'boom',
+    idhri:['As abóbadas estão desabando!', 'The vaults are collapsing!'],
+    llewlas:['Idhrí! Ficai longe das colunas!', 'Idhrí! Stay clear of the columns!']},
+  {id:'fall', sound:'boom',
+    idhri:['Éhrein... está caindo.', 'Éhrein... it’s falling.']},
+];
+for(const {id} of ehreinFinaleShots){
+  const key='ehrein_finale_'+id;
+  ART_PNG[key]='ff160/ehrein-final-'+id+'.webp';
+  ASSET_SPEC[key]={width:800,height:450,alpha:false,required:false,category:'cinematic'};
+}
+
+function paintEhreinFinale(shot){
+  const paint=ctx=>{
+    const t=G.paintT;
+    const image=Art.get('ehrein_finale_'+shot);
+    ctx.imageSmoothingEnabled=false;
+    if(image){
+      const drift=quietWeather.matches?0:Math.min(t/210,1);
+      const zoom=1+drift*(shot==='fall'?.052:.028);
+      const width=Math.round(W*zoom),height=Math.round(H*zoom);
+      const top=shot==='fall'?0:Math.round((H-height)/2);
+      ctx.drawImage(image,Math.round((W-width)/2),top,width,height);
+    }else if(shot==='fall')paintFall(ctx,t);
+    else {ctx.fillStyle='#18152b';ctx.fillRect(0,0,W,H);}
+    if(!quietWeather.matches){
+      const sky=shot==='fall', wheel=shot==='wheel';
+      ctx.save();
+      if(shot==='guardian'){
+        for(let i=0;i<15;i++){
+          const progress=((t*1.8+i*23)%135)/135;
+          const approach=progress*progress;
+          const startX=hash2(i,562)*276+66, startY=115+hash2(i,749)*105;
+          const x=Math.round(lerp(startX,325,approach)),y=Math.round(lerp(startY,55,approach));
+          ctx.globalAlpha=Math.sin(progress*Math.PI)*.46;
+          ctx.fillStyle=i%3?'#aab6df':'#ddd7f6';
+          ctx.fillRect(x,y,i%3?1:2,1);
+        }
+      }
+      for(let i=0;i<(sky?27:22);i++){
+        const k=(t*(sky?1.7:.7)+i*(sky?37:51))%(H+18);
+        const x=Math.round(hash2(i,21)*W-((sky?25:7)*k/H));
+        const y=Math.round(sky?H+10-k:k-9);
+        ctx.globalAlpha=(i%4===0?.44:.22)*Math.min(1,k/32,(H+18-k)/38);
+        ctx.fillStyle=wheel?(i%3?'#fbe3b7':'#fff5da'):(i%3?'#b2bbeb':'#e0e8ff');
+        ctx.fillRect(x,y,1,sky?3+i%4:1+i%2);
+      }
+      ctx.restore();
+    }
+    ctx.drawImage(VIG(),0,0);
+  };
+  paint.ehreinShot=shot;
+  paint.density=2;
+  paint.fullFrame=true;
+  return paint;
+}
+
+function* showEhreinFinale(withLlewlas){
+  yield fadeTo(1,22);
+  G.paintMotes=null;
+  for(const shot of ehreinFinaleShots){
+    if(shot.id!=='fall'&&!Art.get('ehrein_finale_'+shot.id))continue;
+    setPaint(paintEhreinFinale(shot.id));
+    Snd.fx(shot.sound);
+    yield fadeTo(0,shot.id==='fall'?30:17);
+    yield shot.id==='fall'?67:26;
+    if(withLlewlas&&shot.llewlas)yield* sayAt148(0,'llewlas',...shot.llewlas);
+    yield* sayAt148(0,'idhri',...shot.idhri);
+    yield shot.id==='fall'?105:25;
+    yield fadeTo(1,shot.id==='fall'?63:14);
+  }
+  setPaint(null);
 }
 
 /* ---------- DIÁLOGOS DOS HUBS ---------- */
@@ -6349,7 +6428,7 @@ function FA_installScenes() {
     x.drawImage(img, 0, 0, W, H); const hero = idhriSprite('idle' + ((t >> 5) & 1), G.rings)[0]; x.drawImage(hero, 10, 113);
   };
   paintFall = function (x, t) {
-    const img = Art.get('scene_fall'); if (!img) { Art.noteFallback('scene_fall', 'cinematic'); return FA_oldPaintFall(x, t); }
+    const img = Art.get('ehrein_finale_fall') || Art.get('scene_fall'); if (!img) { Art.noteFallback('scene_fall', 'cinematic'); return FA_oldPaintFall(x, t); }
     x.drawImage(img, 0, 0, W, H); rainFx(x, t, 70, '#7f8aa8', -1, -5);
   };
   drawArchipelago = function (x, t, o = {}) {
@@ -7224,6 +7303,7 @@ function drawWorld(x) {
   drawHighwoodsLeaves(x, G.map, c);
   // Fundo do Guardião e objetos em camadas
   drawArenaStormLightning(x,c,true);
+  drawArenaCaveIn(x,c);
   for (const e of G.ents) if (e.layer === 0 && e.draw) e.draw(x);
   drawArenaMounts(x,c,true);
   drawShrineDecks(x,G.map,c);
@@ -21423,7 +21503,7 @@ function drawWeatherStrike(ctx,camera,bolt,entry){
   if(image){
     if(entry&&age>=0){
       // The two atlases have different lateral offsets at the aperture height.
-      const drift=(image===fusion?[43,15,-8,13]:[-14,6,22,16])[bolt.variant];
+      const drift=(image===fusion?[47,16,-12,11]:[-9,10,12,12])[bolt.variant];
       drawArenaBolt(ctx,image,sx,sy,sw,sh,x,y,top,entry,drift);
     }
     else if(!entry)ctx.drawImage(image,sx,sy,sw,sh,x-sw/2,top,sw,sh);
@@ -24818,29 +24898,20 @@ Talk.forgeApprentice=function*(){
 // Nwyasách uses the same storm and eclipse in both rendering modes.
 const arenaBayArt = 'nwyasach_arena_bay';
 const arenaBay = {right:242, rainLeft:132};
-// In the rear painting, the two column shafts are centered at 78 and 322.
-const arenaWallCenter = 200, arenaWallFloor = 207;
-const arenaCrack = [[322,149],[316,145],[317,138],[310,135],[310,129],[304,130],[299,124],[300,119],[292,115],[288,105],[281,103]];
+// The slab is registered to the right clasp in the 400 × 225 chamber painting.
+const arenaWallClasp = [322,149];
 const rearWindow = [[248,164],[246,82],[248,68],[253,51],[263,36],[272,35],[280,41],[286,51],[292,65],[295,83],[296,164]];
-const breachLine = [[249,74],[258,69],[258,62],[270,63],[273,54],[281,56],[284,67],[290,70],[293,85],
-  [288,88],[290,95],[285,100],[289,106],[288,120],[281,122],[276,116],[270,119],[269,108],[264,105],[262,97],[255,96],[256,88],[250,87]];
-const breachCenter=[271,81];
-function breachScale(age){
-  return quietWeather.matches?1:clamp(age/27,.05,1);
-}
-function breachOutline(size){
-  const [cx,cy]=breachCenter;
-  return breachLine.map(([x,y])=>[Math.round(lerp(cx,x,size)),Math.round(lerp(cy,y,size))]);
-}
-// The entry points sit inside the fracture and share its animated origin.
-const breachRainPoints=[[264,76],[273,72],[282,78],[259,83],[270,83],[283,86],[264,91],[275,94]];
-const arenaMasonryColors = ['#33374e','#535875','#848da9'];
+const breachRainPoints=[[-19,-7],[-12,-15],[-2,-20],[9,-15],[19,-8],[14,2],[3,6],[-12,2]];
 const arenaSplashColors = ['#82a0ce','#bdd8f6','#e6f4ff'];
 let arenaStorm = null;
 let arenaBayCache = null;
 let arenaRumbleData, arenaRumble;
 ART_PNG[arenaBayArt]='ff160/nwyasach-abobada.png';
 ASSET_SPEC[arenaBayArt]={width:672,height:426,alpha:true,required:false,category:'decoration'};
+ART_PNG.nwyasach_breach='ff160/nwyasach-parede-rompida.webp';
+ASSET_SPEC.nwyasach_breach={width:132,height:110,alpha:true,required:false,category:'decoration'};
+ART_PNG.nwyasach_masonry='guardians/guardian-shards.webp';
+ASSET_SPEC.nwyasach_masonry={width:104,height:39,alpha:true,required:false,category:'effect'};
 ART_PNG.nwyasach_clasps='guardians/nwyasach-clasps.webp';
 ASSET_SPEC.nwyasach_clasps={width:210,height:42,alpha:true,required:false,category:'decoration'};
 
@@ -24866,7 +24937,8 @@ function playArenaRumble() {
 function attachArenaStorm(boss) {
   if(boss.kind!=='e'||!boss.openFissure)return boss;
   primeArenaRumble();
-  const storm = {boss,opened:false,age:0,wait:0,strike:null,cycle:0,burdenShift:0,skyFlash:0,pullSide:0};
+  const rightClasp=boss.clamps.find(clasp=>clasp.side>0);
+  const storm = {boss,rightClasp,opened:false,age:0,ruinAge:0,wait:0,strike:null,cycle:0,burdenShift:0,skyFlash:0,pullSide:0};
   arenaStorm=storm;
   const finish=boss.finish, drawBurden=boss.drawBurden;
   boss.drawBurden=function(ctx,x,y){
@@ -24880,6 +24952,7 @@ function attachArenaStorm(boss) {
     if(storm.opened)return;
     storm.opened=true;
     storm.wait=104;
+    puffFx(rightClasp.x,rightClasp.y,23,['#3b3e57','#606682','#9299b5'],2.3,35,.16);
     playArenaRumble();
     if(!quietWeather.matches)shake(7);
   };
@@ -24944,6 +25017,7 @@ function tickArenaStorm() {
     target=boss.mode==='warning'?.86:1;
   }
   storm.burdenShift+=(target*storm.pullSide-storm.burdenShift)*.15;
+  if(storm.boss.phase===2)storm.ruinAge++;
   if(!storm.opened)return;
   storm.age++;
   if(storm.age===29 || storm.age>240 && storm.age%287===54)storm.skyFlash=18;
@@ -25001,8 +25075,9 @@ function arenaPath(ctx,points,close=true){
 }
 
 function arenaWallOffset(camera){
-  const boss=arenaStorm.boss;
-  return [Math.round(boss.x-arenaWallCenter-camera.x),Math.round(boss.y-arenaWallFloor-camera.y)];
+  const {rightClasp}=arenaStorm;
+  return [Math.round(rightClasp.x-arenaWallClasp[0]-camera.x),
+    Math.round(rightClasp.y-arenaWallClasp[1]-camera.y)];
 }
 
 function drawArenaPanorama(ctx,camera,art){
@@ -25079,6 +25154,7 @@ function drawArenaMounts(ctx, camera, front){
   const {boss}=arenaStorm;
   const atlas=Art.get('nwyasach_clasps');
   for(const clasp of boss.clamps){
+    if(arenaStorm.opened&&clasp===arenaStorm.rightClasp)continue;
     const x=Math.round(clasp.x-camera.x), y=Math.round(clasp.y-camera.y);
     if(x<-22||x>W+22||y<-22||y>H+22)continue;
     const frame=front?clasp.hp:-1;
@@ -25094,117 +25170,99 @@ function drawArenaMounts(ctx, camera, front){
   if(front)boss.drawClaspTargets(ctx);
 }
 
+function arenaBreachScreen(camera){
+  const {rightClasp}=arenaStorm;
+  return {x:Math.round(rightClasp.x-camera.x),y:Math.round(rightClasp.y-camera.y)};
+}
+
 function drawArenaBay(ctx,camera){
   const storm=arenaStorm;
   if(!storm||G.map.id!=='ed')return;
   const [x,y]=arenaWallOffset(camera);
-  if(x+300<0||x+242>=W||y+168<0||y+32>H)return;
+  if(x+389<0||x+244>=W||y+199<0||y+32>H)return;
   ctx.save();ctx.translate(x,y);
-  if(storm.opened){
-    // The fracture spreads from the keeper into the neighboring wall panel.
-    const age=quietWeather.matches?27:storm.age;
-    const recent=arenaCrack.slice(0,Math.min(arenaCrack.length,2+Math.floor(age/2)));
-    ctx.strokeStyle='#161a30';ctx.lineWidth=2;
-    arenaPath(ctx,recent,false);ctx.stroke();
-    ctx.translate(0,1);
-    ctx.strokeStyle='#6a7294';ctx.lineWidth=1;
-    arenaPath(ctx,recent,false);ctx.stroke();
-    ctx.translate(0,-1);
+  const closed=Art.get(arenaBayArt);
+  if(closed){
+    if(arenaBayCache?.image!==closed){
+      const fill=mkc(53,133), brush=fill.getContext('2d');
+      brush.imageSmoothingEnabled=false;
+      brush.filter='saturate(.72) brightness(.72)';
+      brush.drawImage(closed,117,113,106,266,0,0,53,133);
+      arenaBayCache={image:closed,fill};
+    }
+    ctx.save();arenaPath(ctx,rearWindow);ctx.clip();
+    ctx.drawImage(arenaBayCache.fill,245,32);
+    ctx.restore();
   }
-  paintArenaBay(ctx,storm);
+  if(storm.opened){
+    const [cx,cy]=arenaWallClasp, art=Art.get('nwyasach_breach');
+    if(art){
+      ctx.globalAlpha=quietWeather.matches?1:clamp(storm.age/9,.3,1);
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(art,cx-66,cy-60);
+      ctx.globalAlpha=1;
+    }
+    const age=storm.strike?storm.strike.age-MOOR_WARNING:-1;
+    const energy=age>=0&&age<12?(1-age/12)*.43:storm.skyFlash*.012;
+    if(energy>0){
+      const light=ctx.createRadialGradient(cx,cy-5,1,cx,cy-5,24);
+      light.addColorStop(0,'#b6cfff');light.addColorStop(1,'#b6cfff00');
+      ctx.globalAlpha=energy;
+      ctx.fillStyle=light;
+      ctx.fillRect(cx-24,cy-29,48,48);
+    }
+  }
   ctx.restore();
 }
 
-function paintArenaBay(ctx,storm) {
-  const image=Art.get(arenaBayArt);
-  if(!image)return;
-  if(arenaBayCache?.image!==image){
-    const fill=mkc(53,133), brush=fill.getContext('2d');
-    brush.imageSmoothingEnabled=false;
-    brush.filter='saturate(.72) brightness(.72)';
-    // Only the inset stone from the old atlas is reused. The existing window and pillars stay in the panorama.
-    brush.drawImage(image,117,113,106,266,0,0,53,133);
-    arenaBayCache={image,fill};
-  }
-  const calm=quietWeather.matches, age=storm.age;
-  const hole=storm.opened?breachOutline(breachScale(age)):null;
-  ctx.save();
-  arenaPath(ctx,rearWindow);
-  ctx.clip();
-  if(storm.opened){
-    // Remove a hand-shaped section of the inset masonry to reveal the storm already painted behind it.
-    ctx.beginPath();
-    ctx.rect(244,32,55,133);
-    for(const [i,[x,y]] of hole.entries()) i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-    ctx.closePath();
-    ctx.clip('evenodd');
-    ctx.drawImage(arenaBayCache.fill,245,32);
-    // Deep mortar and an uneven pale rim only on upward-facing fragments.
-    ctx.strokeStyle='#171d37';ctx.lineWidth=4;
-    arenaPath(ctx,hole);ctx.stroke();
-    ctx.lineWidth=2;ctx.strokeStyle='#596380';
-    for(const i of [0,2,4,6,9,12,14,17,19,21]) {
-      const [x,y]=hole[i], [nx,ny]=hole[(i+1)%hole.length];
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();
+function drawArenaCaveIn(ctx,camera){
+  const storm=arenaStorm;
+  if(G.map.id!=='ed'||storm?.boss.phase!==2||quietWeather.matches)return;
+  const atlas=Art.get('nwyasach_masonry');
+  if(!atlas)return;
+  const {boss,ruinAge,burdenShift}=storm;
+  const floor=boss.y-camera.y;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  for(let i=0;i<8;i++){
+    const period=37+i%3*3, time=(ruinAge+17*i)%(103+i*9);
+    const delay=(i*13)%41;
+    if(ruinAge<delay||time>period+12)continue;
+    const ratio=Math.min(time/period,1), fall=ratio*ratio;
+    const from=boss.x-camera.x+(((i*89+37)%389)-194);
+    const x=Math.round(from+(i%2?1:-1)*ratio*11+burdenShift*fall*.72);
+    const y=Math.round(lerp(floor-218+i%3*14,floor-4,fall));
+    if(x<-16||x>W+16)continue;
+    if(time<=period){
+      const size=6+i%4*2;
+      const cell=Math.floor(time/9+i)%8;
+      ctx.globalAlpha=Math.min(1,(time+4)/12);
+      ctx.drawImage(atlas,cell*13,26,13,13,x-(size>>1),y-size,size,size);
+      continue;
     }
-    ctx.lineWidth=1;ctx.strokeStyle='#252b47';
-    for(const i of [2,5,10,14,18]){
-      const [x,y]=hole[i];
-      const dx=Math.sign(x-271), dy=Math.sign(y-81);
-      arenaPath(ctx,[[x,y],[x+dx*4,y+dy*3],[x+dx*6,y+dy*3],[x+dx*9,y+dy*6]],false);
-      ctx.stroke();
+    ctx.fillStyle='#9aa5bc';
+    ctx.globalAlpha=.55*(1-(time-period)/12);
+    const spread=time-period;
+    for(const side of [-1,1]){
+      ctx.fillRect(x+side*spread,floor-3,2,1);
+      ctx.fillRect(x+side*(spread+4),floor-5-(spread%3),1,1);
     }
-  }else ctx.drawImage(arenaBayCache.fill,245,32);
-  ctx.restore();
-
-  if(!storm.opened)return;
-  ctx.save();
-  arenaPath(ctx,hole);ctx.clip();
-  const strikeGlow=storm.strike?.age-MOOR_WARNING;
-  if(strikeGlow>=0&&strikeGlow<12){
-    ctx.fillStyle='#cadfff';
-    ctx.globalAlpha=(1-strikeGlow/12)*.38;
-    ctx.fillRect(247,53,48,70);
-    ctx.globalAlpha=1;
-  }
-  if(storm.skyFlash>0&&!calm){
-    const pulse=storm.skyFlash;
-    ctx.fillStyle=pulse>12?'#c8dcff':'#8aa8ee';
-    ctx.globalAlpha=pulse>12?.45:.16;
-    ctx.fillRect(245,50,54,67);
-    ctx.globalAlpha=1;
-    drawWeatherStrike(ctx,{x:0,y:0},{x:276,y:130,top:40,variant:1,age:MOOR_WARNING+18-pulse});
-  }
-  ctx.restore();
-  if(calm||age>53)return;
-  // Fragments remain on the backdrop plane and disappear behind its sill.
-  ctx.save();arenaPath(ctx,rearWindow);ctx.clip();
-  for(let i=0;i<23;i++){
-    const start=i%9;
-    if(age<start)continue;
-    const t=age-start, [x,y]=breachLine[i%breachLine.length];
-    const py=y+t*.65+t*t*.037;
-    if(py>161)continue;
-    ctx.globalAlpha=Math.min(1,(54-age)/14);
-    ctx.fillStyle=arenaMasonryColors[i%3];
-    ctx.fillRect(Math.round(x+(i%2?1:-1)*t*.45),Math.round(py),2+i%4,2+i%3);
   }
   ctx.restore();
 }
 
 function drawArenaBolt(ctx,image,sx,sy,w,h,x,y,top,{x:fromX,y:fromY,behind},drift){
-  const join=y-46;
+  const join=y-24, sourceY=y-110;
   const left=x-w/2;
-  // Bend the upper branch into the aperture. The last segment and impact stay on the marked lane.
-  const shear=(fromX-x-drift)/(fromY-join);
-  const revealY=fromY+27;
+  // Compress the descending stretch from the low breach. Keep the footprint on the marked lane.
+  const slope=(fromX-x-drift)/(sourceY-join), drop=(join-fromY)/(join-sourceY);
+  const revealY=Math.min(fromY+14,join);
   // The first stretch comes through the back wall and can pass behind the armor.
   ctx.beginPath();
   ctx.rect(0,behind?0:revealY,W,behind?revealY:H-revealY);
   ctx.clip();
   ctx.save();
   ctx.beginPath();ctx.rect(0,fromY,W,join-fromY);ctx.clip();
-  ctx.transform(1,0,shear,1,-join*shear,0);
+  ctx.transform(1,0,slope,drop,-join*slope,join*(1-drop));
   ctx.drawImage(image,sx,sy,w,h,left,top,w,h);
   ctx.restore();
   ctx.beginPath();ctx.rect(0,join,W,H-join);ctx.clip();
@@ -25215,25 +25273,24 @@ function drawArenaStormLightning(ctx,camera,behind){
   const storm=arenaStorm;
   if(!storm?.opened||!storm.strike||G.dead||G.map.id!=='ed')return;
   if(behind&&storm.strike.age<MOOR_WARNING)return;
-  const [x,y]=arenaWallOffset(camera);
-  drawWeatherStrike(ctx,camera,storm.strike,{x:x+277,y:y+81,behind});
+  const {x,y}=arenaBreachScreen(camera);
+  drawWeatherStrike(ctx,camera,storm.strike,{x,y:y-8,behind});
 }
 
 function drawArenaRain(ctx,camera) {
   const storm=arenaStorm;
   if(!storm?.opened||G.map.id!=='ed')return;
   const {boss,age}=storm;
-  const [rearX,rearY]=arenaWallOffset(camera);
-  const [centerX,centerY]=breachCenter;
+  const {x:centerX,y:centerY}=arenaBreachScreen(camera);
   const calm=quietWeather.matches, time=calm?42:age;
-  const size=breachScale(age), strength=calm?.63:clamp((age-7)/29,0,1);
+  const size=calm?1:clamp(age/12,0,1), strength=calm?.63:clamp((age-5)/22,0,1);
   if(!strength)return;
   const left=boss.x+arenaBay.rainLeft-camera.x, span=arenaBay.right-arenaBay.rainLeft;
   const floor=boss.y-camera.y;
   ctx.save();
   for(let i=0;i<(calm?34:82);i++){
     const [ex,ey]=breachRainPoints[i%breachRainPoints.length];
-    const fromX=rearX+lerp(centerX,ex,size), fromY=rearY+lerp(centerY,ey,size);
+    const fromX=centerX+ex*size, fromY=centerY+ey*size;
     const landing=left+((i*37)%101)/100*span;
     const progress=((time*(3+i%4)+i*41)%139)/139;
     const spread=progress*progress;
