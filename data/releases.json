@@ -113,6 +113,15 @@
     "commit": "255dde6e02aa8930a46930b54dc649878876b80b",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v162/fortune-fell-v162.zip",
     "summary": "Nwyasách 3D com ruína reativa e eclipse direcional, Caryaxis 3D com núcleo de 8 PV, impacto das flechas nos três Guardiões, Dash Tunado, capítulos e ícones de efeitos.",
-    "checks": "Chromium em 1600×900, padrão e sem3d. Acertos, bloqueios, núcleo de Caryaxis, fases, cinco ícones e ZIP íntegro de 366 arquivos."
+    "checks": "Chromium em 1600×900, padrão e sem3d. Acertos, bloqueios, núcleo de Caryaxis, fases, cinco ícones e ZIP íntegro de 366 arquivos.",
+    "archive_only": true
+  },
+  {
+    "version": "v166",
+    "entry": "demos/v166/myriadd/jogo.html",
+    "commit": "20d5c4d5eb0b2650176c1d94fb13dd0ffab5cbbb",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v166/fortune-fell-v166.zip",
+    "summary": "Jörmadhra em 3D, com malhas e atlas das máscaras, efeitos de vendaval, chuva e raios e som próprio. Ajustes no Nwyasách e na Caryaxis 3D. Inclui a revisão de falas, os Sete Preceitos da Fortuna e os novos nomes dos santuários.",
+    "checks": "Chromium: título sem erros no console; luta de Jörmadhra aberta pelos Capítulos, com os 17 arquivos novos carregados (malhas, atlas, efeitos e som) e o ataque Vendaval em jogo. ZIP íntegro de 392 arquivos. Luta completa não jogada."
   }
 ]
