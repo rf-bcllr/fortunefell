@@ -198,5 +198,14 @@
     "branch": "codex-a/ff-020-guardioes-visuais-v166",
     "evidence": "Build v167 (f424b4b), PR #21. Chromium em 3D e 2D, arenas, abertura em duas câmeras, fase III e final com e sem Llewlás em PT e EN. ZIP íntegro de 398 arquivos. Capturas em entregas/ff-020.",
     "note": "Partir da v166. Arte e VFX de Jörmadhra e Nwyasách, composição em Gileád e ordem visual nas arenas."
+  },
+  {
+    "id": "FF-021",
+    "title": "QA da v167: jogabilidade, bugs, narrativa e visual",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-021-qa-v167",
+    "note": "QA em lotes, alternado entre codex-a e codex-b no mesmo branch, sempre em sequência. Estado em entregas/qa-v167/ESTADO.md."
   }
 ]
