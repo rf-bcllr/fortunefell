@@ -103,7 +103,7 @@
     "version": "v161-revisada",
     "entry": "demos/v161-revisada/myriadd/jogo.html",
     "commit": "4a814f059468924a1c6d6cc5d5bba38750289afe",
-    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v161-revisada/fortune-fell-v161-revisada.zip",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v161-revisada.zip",
     "summary": "Revisão da v161: Caryaxis em 3D na luta, Dash Tunado na oficina (55 pepitas, com Anel do Tempo ou da Percepção), áreas de revelação e seletor de capítulos ajustado. O Nwyasách 3D continua.",
     "checks": "Chromium: código novo revisado; luta da Caryaxis aberta pelos Capítulos com 3D e com ?sem3d=1, sem erros no console. Ritmo de quadros nessa luta igual ao da v161. Sem run completa."
   }
