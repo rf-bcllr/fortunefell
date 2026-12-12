@@ -196,7 +196,7 @@
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-020-guardioes-visuais-v166",
-    "evidence": "Implementação 3e11f4f e f3ecbf6 sobre a v166. Capturas Chromium em 3D e 2D, pousos em Gileád e Iomadh, tempestade em duas posições de câmera e alfa do núcleo conferido quadro a quadro. ZIP íntegro de 393 arquivos. Comparativos em entregas/ff-020.",
+    "evidence": "PR #21 em revisão. Build a0ff48d sobre a v166. Chromium 3D e 2D, plataformas laterais, abertura alinhada à presilha em duas câmeras, pedras na fase III e quatro cenas finais com e sem Llewlás. ZIP íntegro de 398 arquivos. Capturas em entregas/ff-020.",
     "note": "Partir da v166. Arte e VFX de Jörmadhra e Nwyasách, composição em Gileád e ordem visual nas arenas."
   }
 ]
