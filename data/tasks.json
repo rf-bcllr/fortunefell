@@ -188,5 +188,15 @@
     "branch": "codex-a/ff-019-nwyasach-revisada",
     "evidence": "Build v162 (255dde6), PR #19. Chromium com 3D e 2D, acertos, núcleo, fases e ícones validados. Testes e comparativos em entregas/ff-019-revisada.",
     "note": "A prova de textura por várias vistas segue como estudo separado da v162."
+  },
+  {
+    "id": "FF-020",
+    "title": "Refinar a apresentação das três batalhas dos Guardiões",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-020-guardioes-visuais-v166",
+    "evidence": "",
+    "note": "Partir da v166. Arte e VFX de Jörmadhra e Nwyasách, composição em Gileád e ordem visual nas arenas."
   }
 ]
