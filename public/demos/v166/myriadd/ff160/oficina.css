@@ -1,0 +1,209 @@
+/* Fortune Fell v160 · Oficina e roda de serviços
+   Uma grade só para a oficina: o mesmo espaçamento (múltiplos de --u) em abas, linhas, rodapé e
+   detalhe. Os seletores repetem #menu para vencer as regras antigas sem !important. */
+
+/* ---------- Painel ---------- */
+#stage.arcana #menu#menu.workshop-159:not([hidden]) {
+  --ws-gap: calc(var(--u) * 2);
+  --ws-pad: calc(var(--u) * 7);
+  --ws-icon: calc(var(--u) * 12);
+  --ws-control: calc(var(--u) * 12);
+  --ws-row-line: #d4b06a2e;
+  width: min(86%, calc(var(--u) * 252));
+  /* Preso pelo topo: o painel cresce com o conteúdo, mas título e abas não mudam de lugar
+     ao trocar de aba (centralizado, ele pulava a cada troca). */
+  top: 6%;
+  transform: translateX(-50%);
+  height: auto;
+  max-height: 88%;
+}
+
+/* ---------- Cabeçalho ---------- */
+/* Os losangos do título invadiam a primeira letra. */
+#stage.arcana #menu#menu.workshop-159 #menuTitle::before,
+#stage.arcana #menu#menu.workshop-159 #menuTitle::after { content: none; }
+#stage.arcana #menu#menu.workshop-159 #menuTitle {
+  padding: calc(var(--u) * 5) var(--ws-pad) calc(var(--u) * 3);
+  font: 600 clamp(20px, calc(var(--u) * 9), 40px)/1.1 var(--ff-display);
+  letter-spacing: .03em;
+}
+#stage.arcana #menu#menu.workshop-159 #menuSub {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--u) * 1.5) calc(var(--u) * 2);
+  padding: calc(var(--u) * 3) var(--ws-pad) calc(var(--u) * 4);
+  font: italic 500 var(--ff-small)/1.3 var(--ff-body);
+  color: #dbc39e;
+}
+#stage.arcana #menu#menu.workshop-159 #menuSub .ws-desc { flex: 1 0 100%; margin: 0 0 calc(var(--u) * 1); color: var(--ff-on-night); }
+#stage.arcana #menu#menu.workshop-159 #menuSub .ws-chip {
+  display: inline-flex; align-items: center;
+  padding: calc(var(--u) * .5) calc(var(--u) * 2.5);
+  border: 1px solid var(--ws-row-line); border-radius: 999px;
+  font: normal 500 var(--ff-small)/1.2 var(--ff-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--ff-on-night); background: #ffffff08;
+}
+
+/* ---------- Abas ---------- */
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 {
+  gap: calc(var(--u) * 2);
+  padding: 0 var(--ws-pad);
+  border-top: 0;
+  border-bottom: 1px solid var(--ws-row-line);
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 .tarot {
+  flex: 0 1 calc(var(--u) * 60);
+  display: flex; align-items: center; justify-content: center;
+  width: auto; min-width: 0;
+  min-height: var(--ws-control);
+  margin: 0 0 -1px;
+  padding: 0 calc(var(--u) * 4);
+  border: 0; border-bottom: 2px solid transparent; border-radius: 4px 4px 0 0;
+  background: transparent; box-shadow: none;
+  color: #f3e6ccb3;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 .tarot .tc-name {
+  font: 600 clamp(14px, calc(var(--u) * 5.6), 26px)/1 var(--ff-display);
+  letter-spacing: .05em; color: inherit; text-decoration: none; text-shadow: none;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 .tarot[aria-selected="true"] {
+  color: var(--ff-gold-hi); border-bottom-color: var(--ff-gold-hi); background: #2c2136;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 .tarot:is(.on,:hover):not([aria-selected="true"]) {
+  color: var(--ff-on-night); background: #ffffff0a; box-shadow: none;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 .tarot:is(.on,:hover) .tc-name { color: inherit; }
+#stage.arcana #menu#menu.workshop-159 .workshop-tabs-159 .tarot.on { box-shadow: inset 0 -2px 0 #f0d59580; }
+
+/* ---------- Lista ---------- */
+#stage.arcana #menu#menu.workshop-159 #menuItems {
+  display: flex; flex-direction: column; gap: var(--ws-gap);
+  padding: calc(var(--u) * 4) var(--ws-pad) calc(var(--u) * 5);
+  scroll-padding-block: calc(var(--u) * 4);
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-category-159 {
+  display: flex; align-items: center; gap: calc(var(--u) * 3);
+  margin: calc(var(--u) * 3) 0 0;
+  font: 600 clamp(12px, calc(var(--u) * 4.6), 20px)/1.2 var(--ff-display);
+  letter-spacing: .09em; color: var(--ff-gold);
+  border: 0;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-category-159:first-child { margin-top: 0; }
+#stage.arcana #menu#menu.workshop-159 .workshop-category-159::after {
+  content: ''; flex: 1; height: 1px; background: var(--ws-row-line);
+}
+
+/* Linha: ícone | nome e descrição | nível e custo. Vale para habilidades, aposentos e ações do detalhe. */
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot {
+  display: grid; flex: none;
+  grid-template-columns: var(--ws-icon) minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: calc(var(--u) * 4); row-gap: calc(var(--u) * .5);
+  align-items: center; justify-items: start; text-align: start;
+  width: 100%; min-height: calc(var(--u) * 17);
+  margin: 0; padding: calc(var(--u) * 2.5) calc(var(--u) * 4) calc(var(--u) * 2.5) calc(var(--u) * 2.5);
+  border: 0; border-radius: 4px;
+  background: #ffffff06; box-shadow: inset 0 0 0 1px var(--ws-row-line);
+  color: var(--ff-on-night);
+}
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot .tc-art {
+  grid-area: 1 / 1 / 3 / 2;
+  display: grid; place-items: center;
+  width: var(--ws-icon); height: var(--ws-icon);
+  margin: 0; padding: 0; border-radius: 3px;
+  font-size: 0; color: var(--ff-line); background: #0b070e40;
+}
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot .tc-art svg { width: 76%; height: 76%; }
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot .tc-name {
+  grid-area: 1 / 2; align-self: end;
+  margin: 0; padding: 0;
+  font: 600 clamp(15px, calc(var(--u) * 6), 28px)/1.15 var(--ff-display);
+  letter-spacing: .03em; color: var(--ff-cream); text-align: start; white-space: normal;
+}
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot .tc-sub {
+  grid-area: 2 / 2; align-self: start;
+  margin: 0; padding: 0;
+  font: italic 500 clamp(13px, calc(var(--u) * 4.6), 21px)/1.3 var(--ff-body);
+  color: #f3e6ccc7; text-align: start; white-space: normal;
+}
+/* Ações sem classe no rótulo (detalhe, abas, rodapé) usam a mesma tipografia do nome. */
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot > span:not([class]) {
+  grid-area: 1 / 2 / 3 / 3; align-self: center;
+  font: 600 clamp(15px, calc(var(--u) * 6), 28px)/1.15 var(--ff-display);
+  letter-spacing: .03em; color: inherit;
+}
+#stage.arcana #menu#menu.workshop-159 :is(.workshop-tabs-159, .workshop-footer-159) .tarot > span:not([class]) {
+  font: 600 clamp(14px, calc(var(--u) * 5.4), 25px)/1 var(--ff-display); letter-spacing: .05em; color: inherit;
+}
+/* Sem descrição, o nome ocupa a altura toda e fica centrado no ícone. */
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot:not(:has(.tc-sub:not(:empty))) .tc-name { grid-row: 1 / 3; align-self: center; }
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot .tc-foot {
+  grid-area: 1 / 3 / 3 / 4; align-self: center;
+  display: flex; align-items: center; gap: calc(var(--u) * 2);
+  margin: 0; padding: 0;
+  font: 600 clamp(14px, calc(var(--u) * 5), 24px)/1 var(--ff-body);
+  font-variant-numeric: tabular-nums;
+}
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot .tc-foot .coin { display: inline-flex; align-items: center; gap: calc(var(--u) * 1); }
+
+/* Em foco: a mesma carta clara dos outros menus. Passar o mouse já seleciona, então os dois estados são iguais. */
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot.on {
+  background: var(--deck-face, #f3e2bf);
+  box-shadow: inset 0 0 0 1px #735537, 0 2px 6px #0b070e80;
+  color: #39293a;
+}
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot.on :is(.tc-name, .tc-sub, .tc-foot, .coin) { color: #39293a; text-shadow: none; }
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot.on .tc-art { color: #6a4a24; background: #39293a14; }
+/* A moeda clara sumia na carta creme. */
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot.on .coin svg { color: #8a5d1f; fill: #8a5d1f; }
+#stage.arcana #menu#menu.workshop-159 .tarot:focus-visible { outline: 2px solid var(--ff-gold-hi); outline-offset: 2px; }
+#stage.arcana #menu#menu.workshop-159 #menuItems > .tarot:disabled { opacity: .6; }
+
+/* ---------- Rodapé ---------- */
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 {
+  justify-content: flex-end;
+  padding: calc(var(--u) * 3) var(--ws-pad);
+  border-top: 1px solid var(--ws-row-line);
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot {
+  display: grid; grid-template-columns: auto auto auto; align-items: center; column-gap: calc(var(--u) * 3);
+  width: auto; min-height: var(--ws-control);
+  margin: 0; padding: 0 calc(var(--u) * 4);
+  border: 0; border-radius: 4px;
+  background: #ffffff06; box-shadow: inset 0 0 0 1px var(--ws-row-line);
+  color: var(--ff-on-night);
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot .tc-art {
+  display: grid; place-items: center; width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin: 0; font-size: 0; color: var(--ff-line);
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot .tc-art svg { width: 100%; height: 100%; }
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot .tc-name {
+  font: 600 clamp(14px, calc(var(--u) * 5.2), 24px)/1 var(--ff-display); letter-spacing: .04em; color: inherit; padding: 0;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot.on { background: var(--deck-face, #f3e2bf); box-shadow: inset 0 0 0 1px #735537; color: #39293a; }
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 .tarot.on :is(.tc-name, .tc-art) { color: #39293a; }
+/* A tecla Esc fica dentro do botão que ela aciona. */
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 kbd {
+  padding: calc(var(--u) * .3) calc(var(--u) * 1.4);
+  border: 1px solid currentColor; border-radius: 3px; opacity: .7;
+  font: 600 clamp(11px, calc(var(--u) * 3.6), 16px)/1.2 var(--ff-body); color: inherit;
+}
+#stage.arcana #menu#menu.workshop-159 .workshop-footer-159 > kbd { display: none; }
+
+/* ---------- Aviso de interação ---------- */
+/* "E · Falar com…" sumia só depois; com a oficina ou uma conversa abertas ele não tem função. */
+#stage:has(#menu.workshop-159:not([hidden])) #prompt,
+#stage:has(#dlg:not([hidden])) #prompt { visibility: hidden; }
+
+/* ---------- Roda de serviços ---------- */
+/* O arco parava em 400 px e os losangos em 42 px: em 1600×900 e 1920×1080 a roda ficava miúda. */
+#stage.arcana #dlg#dlg.speech.service-orbit:has(#dlgChoices:not([hidden])) { width: clamp(280px, calc(var(--u, 2px) * 120), 640px); }
+#stage.arcana #dlg#dlg.service-orbit .orbit-action { --orb: clamp(32px, calc(var(--u, 2px) * 13), 64px); }
+/* Um véu escuro atrás do arco deixa ícones e placa legíveis sobre fornalhas, céus e tochas. */
+#stage.arcana #dlg#dlg.service-orbit #dlgBody { position: relative; isolation: isolate; }
+#stage.arcana #dlg#dlg.service-orbit:has(#dlgChoices:not([hidden])) #dlgBody::before {
+  content: ''; position: absolute; inset: -14% -12% -4%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 50% 52% at 50% 64%, #0b070ecc 0 45%, #0b070e00 100%);
+}
+#stage.arcana #dlg#dlg.service-orbit .hub-plate { gap: calc(var(--u, 2px) * 1); padding: calc(var(--u, 2px) * 2) calc(var(--u, 2px) * 4.5); }
+#stage.arcana #dlg#dlg.service-orbit .hub-plate b { font-size: clamp(14px, calc(var(--u, 2px) * 6.4), 30px); }
+#stage.arcana #dlg#dlg.service-orbit .hub-plate i { font-size: clamp(13px, calc(var(--u, 2px) * 5), 24px); padding-top: calc(var(--u, 2px) * 1); }
