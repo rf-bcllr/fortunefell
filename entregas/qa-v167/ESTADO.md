@@ -1,5 +1,5 @@
-Última passagem: codex-a · 2026-12-12T23:10Z · SHA bea1c24
-Concluídos L01 a L06. Sem novos achados. Total S1 0 · S2 1 · S3 1. Sem bloqueios. Próximo L07. Em ferramentas execute python base.py l06.py.
+Última passagem: codex-a · 2026-12-12T23:36Z · SHA 4cd1a5b
+Concluídos L01 a L07. L07 sem novos achados. Total S1 0 · S2 1 · S3 1. Próximo L08. Em ferramentas execute python base.py l07.py.
 Servidor: python -m http.server 8766 --directory public/demos/v167 --bind 127.0.0.1
 Em entregas/qa-v167, execute python ferramentas/l01.py com Playwright e /usr/bin/chromium. Para o palácio use python ferramentas/l02.py.
 
@@ -14,7 +14,7 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L04 | Gileád: Capital Mnemônica, Corte, Arquivos Reais, Campo dos Monumentos | Autorização da rainha, estante falsa, porta de contrapeso | concluído · S1 0 · S2 0 · S3 0 |
 | L05 | Santuário da Fortuna Atemporal e Caryaxis 3D | Fases, núcleo, acertos e bloqueios; repetir com `?sem3d=1` | concluído · S1 0 · S2 0 · S3 0 |
 | L06 | Iomadh: Praça do Povo, Sede do Conselho, Matas Altas, rio e moinho | Votação, Pódhraic, escolta, oração com o Arauto | concluído · S1 0 · S2 0 · S3 0 |
-| L07 | Santuário da Fortuna Desvelada e Jörmadhra 3D | Máscaras, Vendaval, comparar com `?semtextura=1`, som | em andamento · codex-a · 2026-12-12T23:35Z |
+| L07 | Santuário da Fortuna Desvelada e Jörmadhra 3D | Máscaras, Vendaval, comparar com `?semtextura=1`, som | concluído · S1 0 · S2 0 · S3 0 |
 | L08 | Éhrein: Charneca, Vila Murada, Corte, Clareira da Bruxa, Rei Oco | Registro arcaico, Llewlás, Lúgham e a balança | livre |
 | L09 | Santuário da Fortuna Irrestrita, Nwyasách 3D, queda de Éhrein, epílogo no Cofre Real | Fim da demo, resgates, harpa | livre |
 | L10 | Rota 2 completa: Myriadd → Iomadh → Gileád → Éhrein | Falas e flags que dependem da ordem; o Arauto nas duas ordens; nada travado | livre |
