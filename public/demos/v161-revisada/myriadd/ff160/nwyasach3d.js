@@ -1,17 +1,17 @@
-/* Fortune Fell v161 · Nwyasách em 3D na luta real (ligado por padrão; ?sem3d=1 volta ao sprite 2D).
-   O corpo do guardião (sprites atlas / atlas-open) é trocado por um modelo 3D com a arte 2D
-   projetada nas peças, renderizado na resolução do jogo e passado pelo Codixel (paleta da arte,
-   limpeza de pixels soltos). Todo o resto da luta continua 2D e intocado: o eclipse acima da
-   cabeça, as presilhas, a fenda, o núcleo, os ataques e os acertos. As correntes das presilhas
-   passam a sair das mãos do modelo. Se o WebGL falhar, a luta segue com o sprite 2D.
-   Processo completo (para repetir com os outros guardiões): docs/guardioes-3d.md */
-const ON = !/[?&]sem3d\b/.test(location.search);
+/* Nwyasách 3D. O sprite original cobre falhas de WebGL e a opção sem3d. */
+const search = new URLSearchParams(location.search);
+const ON = !search.has('sem3d');
 const W = 361, H = 280, BASE = 6;                 // tela do modelo, em pixels do jogo; BASE = folga abaixo do chão
 const ART_W = 157, ART_H = 194;
 const ART = /\/atlas(-open)?\.webp(\?|$)/;
 const R = { ready: false };
 
-if (ON) { hook(); build().catch(err => console.warn('[nwyasach3d] prévia desligada:', err)); }
+let loading;
+if (ON) hook();
+function fallback() {
+  R.ready = false;
+  window.__n3dStatus = 'sprite';
+}
 
 function hook() {
   const F = window.FFGuardians;
@@ -20,31 +20,39 @@ function hook() {
   const create = F.create;
   F.create = function (e, api) {
     const b = create.apply(this, arguments);
-    return b && e.kind === 'e' ? wrap(b, api) : b;
+    if (!b || e.kind !== 'e') return b;
+    if (!loading) {
+      window.__n3dStatus = 'loading';
+      loading = build().catch(fallback);
+    }
+    return wrap(b);
   };
   F.__n3d = true;
 }
 
-function wrap(b, api) {
-  const draw = b.draw;
-  b.draw = function (ctx) {
-    if (!R.ready || this.hideBody) return draw.apply(this, arguments);
-    R.update(this, api);
-    // As correntes das presilhas (desenhadas antes do corpo) agora são do modelo; as dos ataques continuam 2D.
-    const chainSeg = this.chainSegment;
-    let beforeBody = true;
-    this.chainSegment = function () { if (!beforeBody) return chainSeg.apply(this, arguments); };
-    const di = ctx.drawImage;
-    ctx.drawImage = function (img, dx, dy) {
-      if (img && ART.test(img.src || '') && arguments.length === 5) {
-        beforeBody = false;
-        // A arte tem a base no centro (78.5) e embaixo (194); o modelo tem a origem em (180.5, H − BASE).
-        return di.call(this, R.canvas, dx + 78.5 - (W - 1) / 2 - .5, dy + ART_H - (H - BASE));
-      }
-      return di.apply(this, arguments);
-    };
-    try { return draw.apply(this, arguments); }
-    finally { ctx.drawImage = di; this.chainSegment = chainSeg; }
+function wrap(b) {
+  const draw=b.draw, chain=b.chainSegment;
+  let beforeBody, drawImage;
+  function drawChain(){
+    if(!beforeBody)return chain.apply(this,arguments);
+  }
+  function drawArt(img,dx,dy){
+    if(img&&ART.test(img.src||'')&&arguments.length===5){
+      beforeBody=false;
+      return drawImage.call(this,R.canvas,dx+78.5-(W-1)/2-.5,dy+ART_H-(H-BASE));
+    }
+    return drawImage.apply(this,arguments);
+  }
+  b.draw=function(ctx){
+    if(!R.ready||this.hideBody)return draw.call(this,ctx);
+    try{R.update(this);}
+    catch{fallback();return draw.call(this,ctx);}
+    beforeBody=true;
+    drawImage=ctx.drawImage;
+    this.chainSegment=drawChain;
+    ctx.drawImage=drawArt;
+    try{return draw.call(this,ctx);}
+    finally{ctx.drawImage=drawImage;this.chainSegment=chain;}
   };
   return b;
 }
@@ -72,22 +80,41 @@ async function build() {
     const p = pal[P.nearest(pal, [r * 8 + 4, g * 8 + 4, b * 8 + 4])];
     LUT[(r << 10) | (g << 5) | b] = P.rgb(p[0], p[1], p[2]);
   }
-  const TO_SRGB = new Uint8Array(256).map((_, i) => { const v = i / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); });
+
 
   // ---------- Renderização: câmera de frente, 1 unidade = 1 pixel do jogo no plano z = 0 ----------
   const scene = new T.Scene();
   const FOV = 16, dist = (H / 2) / Math.tan(FOV / 2 * Math.PI / 180), cy = H / 2 - BASE;
   const cam = new T.PerspectiveCamera(FOV, W / H, dist - 400, dist + 400);
   cam.position.set(0, cy, dist); cam.lookAt(0, cy, 0);
-  const gl = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+  const renderCanvas=document.createElement('canvas');
+  const context=renderCanvas.getContext('webgl2',{antialias:false,alpha:true,preserveDrawingBuffer:true});
+  if(!context)return fallback();
+  renderCanvas.addEventListener('webglcontextlost', fallback);
+  const gl = new T.WebGLRenderer({canvas:renderCanvas,context,antialias:false,alpha:true,preserveDrawingBuffer:true});
+  gl.debug.onShaderError=()=>{throw new Error('Falha na compilação do shader Codixel');};
   gl.setPixelRatio(1); gl.setSize(W, H, false);
+  gl.setClearColor(0,0);
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
+  const gpu = gl.getContext();
+  if (!gpu.getExtension('EXT_color_buffer_float')) { gl.dispose(); return fallback(); }
+  gl.domElement.addEventListener('webglcontextlost', fallback);
   const rt = new T.WebGLRenderTarget(W, H, { magFilter: T.NearestFilter, minFilter: T.NearestFilter, type: T.HalfFloatType });
-  rt.depthTexture = new T.DepthTexture(W, H);   // a profundidade marca onde uma peça passa na frente de outra
+  rt.depthTexture = new T.DepthTexture(W, H);
+  gl.setRenderTarget(rt);
+  let complete = false;
+  if (gpu.checkFramebufferStatus(gpu.FRAMEBUFFER) === gpu.FRAMEBUFFER_COMPLETE) {
+    complete = gpu.getFramebufferAttachmentParameter(gpu.FRAMEBUFFER, gpu.DEPTH_ATTACHMENT,
+      gpu.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) === gpu.TEXTURE;
+  }
+  gl.setRenderTarget(null);
+  if (!complete) { rt.dispose(); gl.dispose(); return fallback(); }
+  gl.info.autoReset = false;
 
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, metalness: .3, roughness: .5, ...o });
   const mGold = mat(0xe8b04a, { metalness: .45, roughness: .32 });
-  const mGlow = new T.MeshBasicMaterial({ color: 0xb98cff });
+  const markLight = new T.MeshBasicMaterial({color:0xc9a8ff});
+  const markDark = new T.MeshBasicMaterial({color:0x8972bf});
   const artMat = tex => new T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(.42, .42, .46), alphaTest: .5 });
   const mArt = artMat(rawTex(artImg)), mOpen = artMat(rawTex(openImg));
   // Braços: mesma arte, com alfa 0.9 no alvo de render (marca para o contorno da segunda camada).
@@ -126,7 +153,6 @@ async function build() {
   }
   const helm = new T.Group(); helm.position.set(1, 70, 2); torso.add(helm);
   mesh(plate([[-20, 0], [20, 0], [22, 20], [12, 44], [0, 52], [-12, 44], [-22, 20]], 30, 2), mArt, helm);
-  const eye = mesh(new T.BoxGeometry(12, 2, 2), mGlow, helm, 0, 15, 18);
   const arms = [-1, 1].map(side => {
     const sh = new T.Group(); sh.position.set(side * 31, 62, 0); torso.add(sh);
     mesh(new T.SphereGeometry(22, 12, 8), mArm, sh).scale.set(1.05, .9, .95);
@@ -135,7 +161,7 @@ async function build() {
     const elbow = new T.Group(); elbow.position.y = -40; upper.add(elbow);
     mesh(new T.SphereGeometry(11, 10, 8), mUpper, elbow);
     const fore = new T.Group(); elbow.add(fore);
-    mesh(new T.BoxGeometry(28, 62, 14), mArm, fore, 0, 30, 0);
+    mesh(plate([[-12,0],[12,0],[15,42],[13,55],[8,62],[-8,62],[-14,52],[-15,34]], 13, 1), mArm, fore);
     const hand = new T.Group(); hand.position.y = 60; fore.add(hand);
     mesh(new T.BoxGeometry(30, 14, 16), mArm, hand, 0, 7, 0);
     for (let f = 0; f < 4; f++) mesh(new T.BoxGeometry(6, 20, 7), mArm, hand, side * (-10 + f * 7), 22 - Math.abs(f - 1.5) * 2, 0);
@@ -144,7 +170,7 @@ async function build() {
   });
   const REST = .8;
   const linkG = new T.TorusGeometry(4.5, 1.6, 5, 10);
-  const chains = [-1, 1].map(s => { const links = new T.InstancedMesh(linkG, mGold, 40); links.castShadow = true; links.frustumCulled = false; G.add(links); return { s, links }; });
+  const chains = [-1, 1].map(s => { const links = new T.InstancedMesh(linkG, mGold, 40); links.frustumCulled = false; G.add(links); return { s, links }; });
 
   // Projeção da arte de frente sobre cada peça, na pose de descanso.
   for (const A of arms) { A.upper.rotation.z = A.side * REST; A.fore.rotation.z = -A.side * REST; }
@@ -175,129 +201,210 @@ async function build() {
     });
   }
 
-  // ---------- Poses ----------
+  // Reused pose slots. Every key corresponds to a state already emitted by the fight.
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
-  const lerp = (a, b, k) => a + (b - a) * k;
-  const pose = (o = {}) => ({ up: [REST, REST], sw: [0, 0], pitch: 0, tilt: 0, crouch: 0, lean: 0, glow: .35, ...o });
-  const mix = (a, b, k) => ({
-    up: [lerp(a.up[0], b.up[0], k), lerp(a.up[1], b.up[1], k)], sw: [lerp(a.sw[0], b.sw[0], k), lerp(a.sw[1], b.sw[1], k)],
-    pitch: lerp(a.pitch, b.pitch, k), tilt: lerp(a.tilt, b.tilt, k), crouch: lerp(a.crouch, b.crouch, k), lean: lerp(a.lean, b.lean, k), glow: lerp(a.glow, b.glow, k),
-  });
-  const REST_POSE = pose();
-  // Golpe: prep 0→1 ergue as mãos acima da cabeça; hit 0→1 varre os braços por fora e crava os punhos no chão.
-  const slam = (prep, hit) => {
-    const up = (REST + (1.45 - REST) * prep) * (1 - hit) + .72 * hit, sw = -.2 * prep * (1 - hit) + (Math.PI - .45) * hit;
-    return pose({ up: [up, up], sw: [sw, sw], pitch: -.12 * hit, tilt: -.07 * prep * (1 - hit) + .1 * hit,
-      crouch: -4 * prep * (1 - hit) + 14 * hit, glow: .35 + prep * 1.8 * (1 - hit) + hit * .6 });
-  };
-  const raise = k => pose({ up: [REST - k * .35, REST - k * .35], sw: [-k * .2, -k * .2], crouch: -3 * k, glow: .35 + k * 1.6 });
-  // Varrida: o braço do lado da onda desce para fora, rente ao chão.
-  const sweep = (side, prep, out) => {
-    const p = pose({ glow: .35 + prep * 1.2 }), i = side < 0 ? 0 : 1;
-    p.up[i] = lerp(lerp(REST, 1.45, prep), 1.3, out); p.sw[i] = lerp(-.2 * prep, 1.9, out);
-    p.lean = -side * .08 * out; p.crouch = 6 * out - 3 * prep * (1 - out);
-    return p;
-  };
-
-  const S = { key: '', start: 0, from: REST_POSE, cur: REST_POSE, blend: 10, lastTick: -1, phase2At: -1, rendered: false };
-  function target(b, e) {
-    const sp = b.spec, ph = b.phase, eff = b.effect, t = b.clock;
-    if (ph === 1) {
-      const pull = b.fissurePull();
-      const p = pose({ glow: .7, lean: -pull.side * .07 * pull.slide });
-      p.up = p.up.map(u => u - .12 * pull.exert);
-      return { p, blend: 12 };
-    }
-    if (b.mode === 'warning') {
-      const len = eff === 'fury' ? 46 : sp.warning[ph] || 40, k = ease(e / len);
-      if (eff === 'sweep') return { p: sweep(b.direction, k, 0), blend: 8 };
-      if (eff === 'portals' || eff === 'hands') return { p: raise(k), blend: 8 };
-      return { p: slam(k, 0), blend: 8 };
-    }
-    if (b.mode === 'attack') {
-      if (eff === 'fall' || eff === 'fury') return { p: slam(1, 1), blend: 7, impactAt: 7 };
-      if (eff === 'pull') {
-        const hit = t < 40 ? 0 : t < 48 ? ease((t - 40) / 8) : t < 58 ? 1 : t < 66 ? 1 - ease((t - 58) / 8) : t < 72 ? ease((t - 66) / 6) : 1;
-        return { p: slam(1, hit), blend: 4 };
-      }
-      if (eff === 'sweep') {
-        const w = (b.sweepWaves || []).find(w => t - w.at >= -20 && t - w.at < 53) || (b.sweepWaves || [])[0];
-        if (!w) return { p: REST_POSE, blend: 20 };
-        const age = t - w.at;
-        return { p: sweep(w.side, age < 0 ? ease((age + 20) / 14) : 1, age < 0 ? 0 : ease(age / 8) * (1 - ease((age - 45) / 8))), blend: 6 };
-      }
-      return { p: raise(1), blend: 8 };
-    }
-    return { p: REST_POSE, blend: ph === 2 && b.tick - S.phase2At < 40 ? 20 : 30 };
+  const lerp = (a,b,t) => a+(b-a)*t;
+  const slots = [
+    new Float32Array(8), new Float32Array(8), new Float32Array(8)
+  ];
+  const [desired, current, from] = slots;
+  const UP_L=0, UP_R=1, SW_L=2, SW_R=3, PITCH=4, TILT=5, CROUCH=6, LEAN=7;
+  function rest(p) {
+    p.fill(0);p[UP_L]=REST;p[UP_R]=REST;
   }
-  function fists(b) {
-    G.updateMatrixWorld(true);
-    for (const A of arms) {
-      A.hand.getWorldPosition(tmpV);
-      const gx = b.x + .5 + tmpV.x;
-      b.impact(gx, b.y);
-      b.burst(gx, b.y - 3, 9, ['#cdb6ff', '#9a8fd0', '#e8b04a']);
+  rest(current);
+  const S = { phase:-1, mode:'', effect:'', start:0, phase2At:-1, lastTick:-1,
+    rendered:false, boss:null, power:0, shape:0, socket:-1, open:0 };
+  const pullAt = [48,72], empty=[];
+
+  function wave(age) {
+    if(age<-20||age>31)return 0;
+    if(age<-5)return .58*ease((age+20)/15);
+    if(age<0)return .58-.33*ease((age+5)/5);
+    if(age<5)return 1-age*.095;
+    return .52*(1-ease((age-5)/26));
+  }
+  function slam(p,i,prep,hit) {
+    p[i] = lerp(lerp(REST,1.39,prep),.81,hit);
+    p[i+2] = lerp(-.18*prep,Math.PI-.28,hit);
+  }
+  function state(b) {
+    const p=desired, t=b.clock, effect=b.effect, direction=b.direction||1;
+    const warning=b.mode==='warning', attack=b.mode==='attack';
+    const side=direction<0?UP_L:UP_R;
+    rest(p);
+    S.power=0;S.shape=0;S.socket=-1;
+    S.open=b.phase===2?ease((b.tick-S.phase2At)/24):0;
+    if(b.done) { p[CROUCH]=10;p[TILT]=.12;return 25; }
+    if(b.phase===1){
+      const frame=b.fissureAge%90 || 0;
+      const pullSide=Math.floor(b.fissureAge/90)%2===0?-1:1;
+      const exert=clamp01((frame-26)/9)*clamp01((70-frame)/12);
+      const slide=frame<26?ease(frame/26):1-ease((frame-70)/20);
+      p[LEAN]=pullSide*.09*slide;
+      p[CROUCH]=4*exert;
+      p[UP_L]-=.14*exert;p[UP_R]-=.14*exert;
+      if(exert>.07){S.power=exert*.55;S.shape=3;S.socket=pullSide<0?UP_L:UP_R;}
+      return 12;
     }
+    if(!warning&&!attack)return 25;
+    const preparation=warning?ease((b.tick-S.start)/Math.max(1,(effect==='fury'?46:b.spec.warning[b.phase])-4)):1;
+    if(effect==='sweep'){
+      let i=side, age=-20;
+      if(attack){
+        for(const w of b.sweepWaves||empty){
+          if(t-w.at<-20)break;
+          i=w.side<0?UP_L:UP_R;age=t-w.at;
+        }
+      }
+      const swing=attack?ease(age/7)*(1-ease((age-34)/16)):0;
+      p[i]=REST+.64*preparation-.28*swing;p[i+2]=-.16*preparation+2.03*swing;
+      p[CROUCH]=5*swing;p[LEAN]=(i===UP_L?.078:-.078)*swing;
+      S.shape=1;S.socket=i;S.power=warning?preparation*.52:wave(age);
+      return warning?11:4;
+    }
+    if(effect==='fall'||effect==='fury'){
+      const fury=effect==='fury';
+      let age=-20, d=1e4, i=side;
+      const lanes=b.lanes;
+      if(attack&&lanes)for(const lane of lanes){
+        const a=t-lane.impact;
+        if(Math.abs(a)<d){ d=Math.abs(a); age=a;i=lane.x<b.x?UP_L:UP_R; }
+      }
+      const recoil=attack?ease((age+8)/8)*(1-ease((age-3)/17)):0;
+      slam(p,UP_L,fury&&i!==UP_L?preparation*.27:preparation,recoil*(fury&&i!==UP_L?.13:1));
+      slam(p,UP_R,fury&&i!==UP_R?preparation*.27:preparation,recoil*(fury&&i!==UP_R?.13:1));
+      p[CROUCH]=13*recoil-3*preparation;p[TILT]=recoil*.085;
+      S.power=warning?preparation*.5:wave(age);S.shape=fury?2:0;S.socket=fury?i:-1;
+      return attack?4:11;
+    }
+    if(effect==='portals'){
+      let power=0;
+      if(attack&&b.lanes)for(const lane of b.lanes)power=Math.max(power,wave(t-lane.delay-30));
+      const reach=preparation*(.45+.55*power);
+      p[UP_L]=REST-.43*reach;p[UP_R]=REST-.29*reach;
+      p[SW_L]=-.41*reach;p[SW_R]=-.26*reach;p[LEAN]=-.035*direction*reach;
+      S.power=warning?preparation*.38:power;S.shape=4;
+      return 7;
+    }
+    if(effect==='hands'){
+      for(let i=0;i<2;i++){
+        const age=t-(i===side?0:14), reach=warning?preparation*.38:ease(age/7)*(1-ease((age-27)/16));
+        p[i]=REST+.67*reach;p[i+2]=-.38*reach+1.54*reach*reach;
+        const energy=warning?preparation*.3:wave(age-5);
+        if(energy>S.power){S.power=energy;S.socket=i;}
+      }
+      p[PITCH]=-.12*Math.max(p[UP_L]-REST,p[UP_R]-REST);
+      S.shape=5;return 5;
+    }
+    let compression=0;
+    if(attack)for(const at of pullAt)compression=Math.max(compression,wave(t-at));
+    p[UP_L]=p[UP_R]=REST-.18*preparation-.26*compression;
+    p[SW_L]=p[SW_R]=.65*preparation+.38*compression;
+    p[CROUCH]=3*preparation+8*compression;
+    S.power=warning?preparation*.54:Math.max(.2,compression);S.shape=3;
+    return 6;
   }
 
   function step(b) {
-    const key = [b.phase, b.mode, b.effect].join('|');
-    if (key !== S.key) { S.key = key; S.start = b.tick; S.from = S.cur; }
-    if (b.phase === 2 && S.phase2At < 0) S.phase2At = b.tick;
-    if (b.phase !== 2) S.phase2At = -1;
-    const e = b.tick - S.start, tg = target(b, e);
-    S.cur = mix(S.from, tg.p, ease(e / tg.blend));
-    if (tg.impactAt && e === tg.impactAt) fists(b);
-    if (b.effect === 'pull' && b.mode === 'attack' && (b.clock === 48 || b.clock === 72)) fists(b);
+    if(b!==S.boss||b.tick<S.lastTick){
+      S.boss=b;S.phase=-1;S.start=b.tick;S.phase2At=-1;
+      rest(current);S.rendered=false;
+    }
+    if(b.phase!==S.phase||b.mode!==S.mode||b.effect!==S.effect){
+      S.phase=b.phase;S.mode=b.mode;S.effect=b.effect;S.start=b.tick;from.set(current);
+    }
+    if(b.phase===2&&S.phase2At<0)S.phase2At=b.tick;
+    if(b.phase!==2)S.phase2At=-1;
+    const blend=ease((b.tick-S.start)/state(b));
+    for(let i=0;i<current.length;i++)current[i]=lerp(from[i],desired[i],blend);
+  }
+
+  // Two small shared batches anchor to existing wrist sockets. All timing is tick-based.
+  const fxGs=[new T.BoxGeometry(1,1,1),new T.BoxGeometry(1,1,1)];
+  const fxBatches=[new T.InstancedMesh(fxGs[0],markLight,9),new T.InstancedMesh(fxGs[1],markDark,9)];
+  for(const batch of fxBatches){batch.frustumCulled=false;G.add(batch);}
+  const wrist=[new T.Vector3(),new T.Vector3()];
+  const fxPos=new T.Vector3(), fxScale=new T.Vector3();
+  const chainStart=new T.Vector3(), chainEnd=new T.Vector3(), chainPoint=new T.Vector3();
+  const chainRot=new T.Euler(), fxRot=new T.Euler();
+  function drawMarks(b) {
+    const count=Math.ceil(S.power*9);
+    for(let layer=0;layer<2;layer++){
+      const batch=fxBatches[layer];batch.count=count;batch.visible=count>0;
+      for(let i=0;i<count;i++){
+        const side=S.socket<0?i%2:S.socket, sign=side===0?-1:1;
+        const fxSocket=wrist[side];
+        const k=((b.tick+3*i)%20)/20, cross=(i%5-2)*3, tail=4+8*k;
+        let dx=0,dy=0,rot=0,sx=1.5,sy=2.5;
+        if(S.shape===0){dx=cross;dy=-k*17;sy=tail;}
+        else if(S.shape===1){dx=sign*k*24;dy=cross*.33;sx=tail;sy=1.5;}
+        else if(S.shape===2){dx=sign*k*14+cross;dy=k*18;rot=sign*.72;sy=4;}
+        else if(S.shape===3){dx=(1-k)*sign*17;dy=-cross*(1-k);rot=sign*.9;sx=2;sy=tail*.65;}
+        else if(S.shape===4){dx=sign*(4+k*15);dy=-(i%3)*6+4*k;rot=sign*.55;sy=4;}
+        else {dx=sign*k*16;dy=-k*k*12+cross*.42;rot=sign*1.15;sy=tail*.7;}
+        fxPos.set(Math.round(fxSocket.x+dx),Math.round(fxSocket.y+dy-layer*1.6),fxSocket.z+2-layer);
+        fxScale.set(sx+(layer?1:0),sy+(layer?1:0),1);
+        fxRot.set(0,0,rot);q4.setFromEuler(fxRot);
+        m4.compose(fxPos,q4,fxScale);batch.setMatrixAt(i,m4);
+      }
+      if(count)batch.instanceMatrix.needsUpdate=true;
+    }
   }
 
   function apply(b) {
-    const tk = b.tick, ts = tk / 60, p = S.cur, breath = Math.sin(ts * 1.6);
-    body.position.y = Math.round(breath * 1.5) - p.crouch;
-    torso.rotation.z = p.lean; torso.rotation.x = breath * .01 + p.tilt;
+    const tk = b.tick, ts = tk / 60, p = current, breath = Math.sin(ts * 1.6);
+    body.position.y = Math.round(breath * 1.5) - p[CROUCH];
+    torso.rotation.z = p[LEAN]; torso.rotation.x = breath * .01 + p[TILT];
     helm.rotation.x = breath * .02;
-    arms.forEach((A, i) => {
-      const up = p.up[i] + Math.sin(ts * 1.6 + .4) * .02;
+    for(let i=0;i<arms.length;i++){
+      const A=arms[i];
+      const up = p[i] + Math.sin(ts * 1.6 + .4) * .02;
       A.upper.rotation.z = A.side * up;
-      A.fore.rotation.z = -A.side * p.sw[i] - A.side * up;
-      A.sh.rotation.x = breath * .02 + p.pitch;
-    });
-    const glow = b.done ? 0 : p.glow + (b.revealed && b.revealed() ? .8 : 0);
-    mGlow.color.setHSL(.74, .9, Math.min(.85, .55 + glow * .15));
-    eye.scale.x = 1 + glow * .4;
+      A.fore.rotation.z = -A.side * p[i+2] - A.side * up;
+      A.sh.rotation.x = breath * .02 + p[PITCH];
+    }
     // Fase 2: a placa se partiu, as metades recolhem e fica o peito vazio (o núcleo é o do jogo, por cima).
-    const open = b.phase === 2 ? ease((tk - S.phase2At) / 24) : 0;
-    for (const c of chest) { const k = Math.min(1, open * 1.4); c.hinge.position.x = c.s * (30 + k * 10); c.hinge.position.z = 23 - k * 30; c.hinge.visible = k < .98; }
+    const open = S.open;
+    for (const c of chest) { const k = Math.min(1, open * 1.4); c.hinge.position.x = c.s * (30 + k * 10); c.hinge.position.z = 23 - k * 29; c.hinge.rotation.y=-c.s*k*.61; c.hinge.visible = k < .98; }
     coreLight.position.set(0, 64 + 34 + body.position.y, 50);
     coreLight.intensity = open * (5000 + Math.sin(ts * 9) * 1200) * (b.done ? 0 : 1);
     motes.visible = open > .3 && !b.done;
-    if (motes.visible) moteState.forEach((m, i) => {
-      m.r -= m.s * 40 / 60; if (m.r < 4) m.r = 34 + (i * 7) % 30;
-      m.a += (1.2 + 30 / m.r) / 60;
-      m4.makeTranslation(Math.cos(m.a) * m.r, 34 + Math.sin(m.a) * m.r * .8, 26); motes.setMatrixAt(i, m4);
-    });
-    motes.instanceMatrix.needsUpdate = true;
+    if(motes.visible) for(let i=0;i<moteState.length;i++){
+      const m=moteState[i];
+      const travel=(tk*m.s*.43+i*7)%35;
+      const r=5+((m.r-travel+35)%35), angle=m.a+tk*.034;
+      m4.makeTranslation(Math.cos(angle)*r,34+Math.sin(angle)*r*.8,26); motes.setMatrixAt(i, m4);
+    }
+    if(motes.visible)motes.instanceMatrix.needsUpdate=true;
     const hurt = Math.max(0, b.flash || 0) / 11, em = .42 + hurt * .9;
     mArt.emissive.setRGB(em, em, em + .04); mOpen.emissive.copy(mArt.emissive); mArm.emissive.copy(mArt.emissive); mUpper.emissive.copy(mArt.emissive);
     mGold.emissive.setRGB(hurt * .9, hurt * .8, hurt);
     // Correntes: das mãos até as presilhas, frouxas como no jogo quando a fenda está aberta.
     G.updateMatrixWorld(true);
+    for(let i=0;i<arms.length;i++)wrist[i].setFromMatrixPosition(arms[i].hand.matrixWorld);
     const sp = b.spec;
     for (const c of chains) {
-      const cl = (b.clamps || []).find(k => k.side === c.s) || {};
-      const loose = b.phase === 2 ? 1 : b.phase === 1 ? Math.min(1, b.seamClock / 32) : cl.renew ? Math.min(1, (sp.clampRenew - cl.renew) / 23, cl.renew / 31) : 0;
+      const cl=b.clamps?.[c.s<0?0:1];
+      const loose = b.phase === 2 ? 1 : b.phase === 1 ? Math.min(1, b.seamClock / 32) : cl?.renew ? Math.min(1, (sp.clampRenew - cl.renew) / 23, cl.renew / 31) : 0;
       const sway = Math.sin(tk * .13 + c.s) * 10 * loose;
-      arms[c.s < 0 ? 0 : 1].hand.getWorldPosition(tmpV); const a = tmpV.clone(); a.y += 6;
-      const end = new T.Vector3(c.s * 104 + sway, 17 + loose * 64, 6), n = c.links.count;
-      for (let i = 0; i < n; i++) {
-        const k = i / (n - 1), q = a.clone().lerp(end, k);
-        q.y -= Math.sin(k * Math.PI) * (18 + loose * 10 + Math.sin(ts * 1.3 + c.s) * 3);
-        q4.setFromEuler(new T.Euler(0, i % 2 ? Math.PI / 2 : 0, Math.atan2(end.y - a.y, end.x - a.x)));
-        m4.compose(q, q4, one); c.links.setMatrixAt(i, m4);
+      chainStart.copy(wrist[c.s<0?0:1]);
+      chainStart.y+=6;
+      chainEnd.set(c.s*104+sway,17+loose*64,6);
+      const n=c.links.count, angle=Math.atan2(chainEnd.y-chainStart.y,chainEnd.x-chainStart.x);
+      const sag=18+loose*10+Math.sin(ts*1.3+c.s)*3;
+      for(let i=0;i<n;i++){
+        const k=i/(n-1);
+        chainPoint.copy(chainStart).lerp(chainEnd,k);
+        chainPoint.y-=Math.sin(k*Math.PI)*sag;
+        chainRot.set(0,i%2?Math.PI/2:0,angle);
+        q4.setFromEuler(chainRot);
+        m4.compose(chainPoint,q4,one);c.links.setMatrixAt(i,m4);
       }
       c.links.instanceMatrix.needsUpdate = true;
     }
+    drawMarks(b);
   }
 
   // Camada Codixel na placa de vídeo, sem ler pixels de volta: cada pixel vai para a cor mais próxima
@@ -316,12 +423,15 @@ async function build() {
       precision highp float; uniform sampler2D src; uniform sampler2D lut; uniform sampler2D depth;
       uniform vec3 ink; uniform float near; uniform float far;
       const ivec2 SZ = ivec2(${W}, ${H});
-      vec3 toSrgb(vec3 v){ return mix(v * 12.92, 1.055 * pow(v, vec3(1. / 2.4)) - .055, step(.0031308, v)); }
+      vec3 toSrgb(vec3 v){ return mix(v * 12.92, 1.055 * pow(max(vec3(0.0001), v), vec3(1. / 2.4)) - .055, step(.0031308, v)); }
+      vec3 paletteColor(vec3 rgb){
+        ivec3 q = ivec3(floor(clamp(rgb, 0., 1.) * 255. + .5)) >> 3;
+        return texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb;
+      }
       vec4 snapAt(ivec2 p){
         if (p.x < 0 || p.y < 0 || p.x >= SZ.x || p.y >= SZ.y) return vec4(0.);
         vec4 c = texelFetch(src, p, 0); if (c.a < .5) return vec4(0.);
-        ivec3 q = ivec3(floor(toSrgb(clamp(c.rgb, 0., 1.)) * 255. + .5)) >> 3;
-        return vec4(texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb, 1.);
+        return vec4(paletteColor(toSrgb(clamp(c.rgb, 0., 1.))), 1.);
       }
       bool same(vec4 a, vec4 b){ return a.a > 0. && b.a > 0. && all(lessThan(abs(a.rgb - b.rgb), vec3(.002))); }
       vec4 clean(ivec2 p){
@@ -346,38 +456,49 @@ async function build() {
         float z = texelFetch(depth, p, 0).r * 2. - 1.;
         return 2. * near * far / (far + near - z * (far - near));
       }
-      // Segunda camada Codixel: linha de 1 px na cor de contorno da arte onde a peça da frente encontra
-      // uma peça de trás (degrau de profundidade). Disfarça as emendas entre as partes do modelo
-      // do mesmo jeito que o desenhista separa volumes na pixel art.
+      // Contorno seletivo Codixel. Uma sombra de contato acompanha a profundidade real das placas.
+      // A cor fica na paleta original e a silhueta não recebe pixels extras.
       void main(){
         ivec2 p = ivec2(gl_FragCoord.xy);
         vec4 c = clean(p);
         if (c.a == 0. || texelFetch(src, p, 0).a > .95) { gl_FragColor = c; return; }   // só pixels de braço
         float z = zAt(p), jump = 0.;
+        ivec2 behind = p;
         ivec2 o4[4]; o4[0] = ivec2(-1, 0); o4[1] = ivec2(1, 0); o4[2] = ivec2(0, 1); o4[3] = ivec2(0, -1);
         for (int i = 0; i < 4; i++) {
           ivec2 q = p + o4[i];
-          if (snapAt(q).a == 0.) continue;
-          jump = max(jump, zAt(q) - z);
+          if (q.x < 0 || q.y < 0 || q.x >= SZ.x || q.y >= SZ.y || texelFetch(src, q, 0).a < .5) continue;
+          float separation = zAt(q) - z;
+          if (separation > jump) { jump = separation; behind = q; }
         }
-        gl_FragColor = jump > 6. ? vec4(ink, 1.) : c;
+        if (jump > 6.) {
+          vec3 neighbor = snapAt(behind).rgb;
+          float sameFinish = 1. - smoothstep(.14, .32, length(c.rgb - neighbor));
+          vec3 joint = mix(c.rgb, neighbor, sameFinish * .25);
+          c.rgb = paletteColor(mix(joint, ink, mix(.17, .54, smoothstep(6., 34., jump))));
+        }
+        gl_FragColor = c;
       }`,
   })));
-  const ms = { gl: 0 };
+  const ms = { gl: 0, total:0, calls:0, triangles:0 };
   function render() {
     const t0 = performance.now();
-    gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam);
-    gl.setRenderTarget(null); gl.clear(); gl.render(post, postCam);
+    gl.info.reset();
+    gl.setRenderTarget(rt);gl.render(scene,cam);
+    gl.setRenderTarget(null);gl.render(post,postCam);
     ms.gl = performance.now() - t0;
+    ms.calls=gl.info.render.calls;ms.triangles=gl.info.render.triangles;
   }
 
   R.canvas = gl.domElement;
   R.update = (b) => {
-    if (b.tick === S.lastTick && S.rendered) return;
-    if (b.tick !== S.lastTick) step(b);
-    S.lastTick = b.tick;
-    apply(b); render(); S.rendered = true;
+    if(gpu.isContextLost())throw new Error('WebGL context lost');
+    if(b===S.boss&&b.tick===S.lastTick&&S.rendered)return;
+    const start=performance.now();
+    step(b);S.lastTick=b.tick;
+    apply(b);render();S.rendered=true;ms.total=performance.now()-start;
   };
   R.ready = true;
+  window.__n3dStatus = 'preview';
   window.__n3d = { S, render, ms, canvas: gl.domElement, update: R.update };
 }

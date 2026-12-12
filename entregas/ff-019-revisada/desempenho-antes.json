@@ -1,0 +1,20 @@
+{
+  "mode": "before",
+  "performance": {
+    "frame": {
+      "average": 116.66166666666668,
+      "p95": 166.70000000000073,
+      "max": 200
+    },
+    "boss": {
+      "average": 1.3616666668405135,
+      "p95": 2.2000000029802322,
+      "max": 19.5
+    },
+    "fps": 8.571795934111462,
+    "calls": null,
+    "triangles": null,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "errors": []
+}
