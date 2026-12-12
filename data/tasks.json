@@ -192,11 +192,11 @@
   {
     "id": "FF-020",
     "title": "Refinar a apresentação das três batalhas dos Guardiões",
-    "status": "doing",
+    "status": "review",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-020-guardioes-visuais-v166",
-    "evidence": "",
+    "evidence": "Implementação 3e11f4f e f3ecbf6 sobre a v166. Capturas Chromium em 3D e 2D, pousos em Gileád e Iomadh, tempestade em duas posições de câmera e alfa do núcleo conferido quadro a quadro. ZIP íntegro de 393 arquivos. Comparativos em entregas/ff-020.",
     "note": "Partir da v166. Arte e VFX de Jörmadhra e Nwyasách, composição em Gileád e ordem visual nas arenas."
   }
 ]
