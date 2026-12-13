@@ -1,0 +1,8 @@
+chapter('Volta de Gileád: puzzles de Tempo')
+p.wait_for_function("""()=>{let c=__ff.G.ents.find(e=>e.door==='gdoor');return c.ratio>.6 && !c.hiddenNow}""")
+print(ev("""()=>{let g=__ff.G,c=g.ents.find(e=>e.door==='gdoor'),d=g.ents.find(e=>e.id==='gdoor');return [d.open,!!d.solid(),c.ratio,c.arrowAt({x:c.x,y:c.wy+3,mode:'tempo'})]}"""))
+p.wait_for_function('__ff.G.flags.gdoor_latched',timeout=9000)
+reload()
+click(0)
+p.wait_for_timeout(1200)
+print(ev("""()=>{let g=__ff.G,d=g.ents.find(e=>e.id==='gdoor');return [g.map.id,d.open,d.solid(),g.flags.gdoor_latched]}"""))
