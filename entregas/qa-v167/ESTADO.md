@@ -1,5 +1,5 @@
-Última passagem: codex-a · 2026-12-13T14:09Z · SHA 4a2699f
-Concluídos L01 a L12. Total S1 0 · S2 2 · S3 1. Próximo L13. Em ferramentas execute python base.py l12.py.
+Última passagem: codex-a · 2026-12-13T14:10Z · SHA bbfbbf7
+Concluídos L01 a L13. Total S1 0 · S2 2 · S3 1. Próximo L14. Em ferramentas execute python base.py l13.py.
 Servidor: python -m http.server 8766 --directory public/demos/v167 --bind 127.0.0.1
 Em entregas/qa-v167, execute python ferramentas/l01.py com Playwright e /usr/bin/chromium. Para o palácio use python ferramentas/l02.py.
 
@@ -20,5 +20,5 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L10 | Rota 2 completa: Myriadd → Iomadh → Gileád → Éhrein | Falas e flags que dependem da ordem; o Arauto nas duas ordens; nada travado | concluído · S1 0 · S2 0 · S3 0 |
 | L11 | Varredura de texto com grep, PT e EN | Canon da seção 8, registro, nomes, frases cortadas, `${...}` sem valor, texto em EN igual ao PT | concluído · S1 0 · S2 0 · S3 0 |
 | L12 | Varredura visual em 1280×720, 1600×900 e 1920×1080 | Escala inteira da pixel art, fontes, texto estourando balões e menus em PT e EN, HUD, foco por teclado | concluído · S1 0 · S2 0 · S3 0 |
-| L13 | Desempenho | Tempo de quadro (média e p95) nas três lutas 3D e em dois mapas grandes; recursos que demoram | em andamento · codex-a · 2026-12-13T14:09Z |
+| L13 | Desempenho | Tempo de quadro (média e p95) nas três lutas 3D e em dois mapas grandes; recursos que demoram | concluído · S1 0 · S2 0 · S3 0 |
 | L14 | Consolidação (só depois de L01 a L13) | Juntar achados duplicados, ordenar, escrever `RELATORIO.md`, propor tarefas | livre |
