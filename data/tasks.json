@@ -207,5 +207,15 @@
     "owner": "codex-a",
     "branch": "codex-a/ff-021-qa-v167",
     "note": "QA em lotes, alternado entre codex-a e codex-b no mesmo branch, sempre em sequência. Estado em entregas/qa-v167/ESTADO.md."
+  },
+  {
+    "id": "FF-022",
+    "title": "Preceitos II e VII nas ressonâncias de Iomadh e Gileád",
+    "status": "done",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-022-preceitos",
+    "note": "Conferir legendas canônicas PT/EN no canvas e na camada cinematográfica. Retomar FF-021 após a tarefa editorial.",
+    "evidence": "a630425 · PR #25 · 12 combinações PT/EN em Chromium, capturas e gerador em entregas/ff-022. Integração na próxima distribuição."
   }
 ]
