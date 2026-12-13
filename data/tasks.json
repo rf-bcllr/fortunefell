@@ -222,37 +222,41 @@
   {
     "id": "FF-023",
     "title": "Classificar santuários pelo reino no seletor de capítulos",
-    "status": "todo",
+    "status": "done",
     "priority": "P2",
-    "owner": null,
-    "branch": null,
-    "note": "L01-01. Em PT/EN, Atemporal aparece apenas em Gileád e Desvelada apenas em Iomadh. Os 19 capítulos continuam acessíveis."
+    "owner": "codex-a",
+    "branch": "codex-a/ff-026-v168",
+    "note": "L01-01. Em PT/EN, Atemporal aparece apenas em Gileád e Desvelada apenas em Iomadh. Os 19 capítulos continuam acessíveis.",
+    "evidence": "v168 · f35579e · PR #27. Chromium, provas em entregas/ff-026 e entregas/ff-022/testar.py."
   },
   {
     "id": "FF-024",
     "title": "Uniformizar o pedido de Llewlás no registro de Éhrein",
-    "status": "todo",
+    "status": "done",
     "priority": "P2",
-    "owner": null,
-    "branch": null,
-    "note": "L08-01. Na Clareira, convite e orientação da caçada mantêm vós. Preservar registro moderno dos demais reinos e a versão EN."
+    "owner": "codex-a",
+    "branch": "codex-a/ff-026-v168",
+    "note": "L08-01. Na Clareira, convite e orientação da caçada mantêm vós. Preservar registro moderno dos demais reinos e a versão EN.",
+    "evidence": "v168 · f35579e · PR #27. Chromium, provas em entregas/ff-026 e entregas/ff-022/testar.py."
   },
   {
     "id": "FF-025",
     "title": "Permitir voltar ao título com Esc nos submenus",
-    "status": "todo",
+    "status": "done",
     "priority": "P3",
-    "owner": null,
-    "branch": null,
-    "note": "L01-02. Esc em Opções e Capítulos retorna ao título com foco no item de origem. Confirmar em PT e EN, sem perder opções ou save."
+    "owner": "codex-a",
+    "branch": "codex-a/ff-026-v168",
+    "note": "L01-02. Esc em Opções e Capítulos retorna ao título com foco no item de origem. Confirmar em PT e EN, sem perder opções ou save.",
+    "evidence": "v168 · f35579e · PR #27. Chromium, provas em entregas/ff-026 e entregas/ff-022/testar.py."
   },
   {
     "id": "FF-026",
     "title": "Entregar v168 com FF-023 a FF-025 e preceitos FF-022",
-    "status": "doing",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-026-v168",
-    "note": "Reserva conjunta das três correções do QA da v167 e publicação da nova demo."
+    "note": "Reserva conjunta das três correções do QA da v167 e publicação da nova demo.",
+    "evidence": "v168 · f35579e · PR #27. Chromium, provas em entregas/ff-026 e entregas/ff-022/testar.py."
   }
 ]

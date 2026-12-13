@@ -131,6 +131,15 @@
     "commit": "f424b4bf85ec629d3abba319e7e071a6f9f83821",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v167/fortune-fell-v167.zip",
     "summary": "Arenas dos três Guardiões revistas. Caryaxis tem o centro livre, Jörmadhra ganha vendaval mais legível e a abertura de Éhrein conduz a tempestade para a arena. O final tem quatro cenas ilustradas e falas de Idhrí e Llewlás.",
-    "checks": "Chromium em 3D e 2D. Plataformas, tempestade em duas posições de câmera, pedras na fase III e final com e sem Llewlás em PT e EN até os resultados. ZIP com 398 arquivos."
+    "checks": "Chromium em 3D e 2D. Plataformas, tempestade em duas posições de câmera, pedras na fase III e final com e sem Llewlás em PT e EN até os resultados. ZIP com 398 arquivos.",
+    "archive_only": true
+  },
+  {
+    "version": "v168",
+    "entry": "demos/v168/myriadd/jogo.html",
+    "commit": "f35579eb91f0cdaa84de0e6fe7b6063892f6edac",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v168/fortune-fell-v168.zip",
+    "summary": "Santuários nos filtros dos próprios reinos, Esc e foco nos submenus do título, registro de Llewlás e preceitos das duas ressonâncias em PT e EN.",
+    "checks": "Chromium PT/EN em 1280×720, 1600×900 e 1920×1080. Filtros com 19 entradas, retorno pelo mouse e Esc, save, convite e legendas. ZIP de 398 arquivos."
   }
 ]
