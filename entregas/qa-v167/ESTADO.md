@@ -20,5 +20,5 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L10 | Rota 2 completa: Myriadd → Iomadh → Gileád → Éhrein | Falas e flags que dependem da ordem; o Arauto nas duas ordens; nada travado | concluído · S1 0 · S2 0 · S3 0 |
 | L11 | Varredura de texto com grep, PT e EN | Canon da seção 8, registro, nomes, frases cortadas, `${...}` sem valor, texto em EN igual ao PT | concluído · S1 0 · S2 0 · S3 0 |
 | L12 | Varredura visual em 1280×720, 1600×900 e 1920×1080 | Escala inteira da pixel art, fontes, texto estourando balões e menus em PT e EN, HUD, foco por teclado | concluído · S1 0 · S2 0 · S3 0 |
-| L13 | Desempenho | Tempo de quadro (média e p95) nas três lutas 3D e em dois mapas grandes; recursos que demoram | livre |
+| L13 | Desempenho | Tempo de quadro (média e p95) nas três lutas 3D e em dois mapas grandes; recursos que demoram | em andamento · codex-a · 2026-12-13T14:09Z |
 | L14 | Consolidação (só depois de L01 a L13) | Juntar achados duplicados, ordenar, escrever `RELATORIO.md`, propor tarefas | livre |
