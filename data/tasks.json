@@ -202,12 +202,12 @@
   {
     "id": "FF-021",
     "title": "QA da v167: jogabilidade, bugs, narrativa e visual",
-    "status": "review",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-021-qa-v167",
     "note": "QA em lotes, alternado entre codex-a e codex-b no mesmo branch, sempre em sequência. Estado em entregas/qa-v167/ESTADO.md.",
-    "evidence": "5893e19 · PR #23 · entregas/qa-v167/RELATORIO.md · 14 lotes. S1 0, S2 2, S3 1."
+    "evidence": "5893e19 · PR #23 · entregas/qa-v167/RELATORIO.md · 14 lotes. S1 0, S2 2, S3 1. Integrado no PR #23, deploy 49120126083."
   },
   {
     "id": "FF-022",
@@ -245,5 +245,14 @@
     "owner": null,
     "branch": null,
     "note": "L01-02. Esc em Opções e Capítulos retorna ao título com foco no item de origem. Confirmar em PT e EN, sem perder opções ou save."
+  },
+  {
+    "id": "FF-026",
+    "title": "Entregar v168 com FF-023 a FF-025 e preceitos FF-022",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-026-v168",
+    "note": "Reserva conjunta das três correções do QA da v167 e publicação da nova demo."
   }
 ]
