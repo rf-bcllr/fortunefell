@@ -1,5 +1,5 @@
-Última passagem: codex-a · 2026-12-13T14:10Z · SHA bbfbbf7
-Concluídos L01 a L13. Total S1 0 · S2 2 · S3 1. Próximo L14. Em ferramentas execute python base.py l13.py.
+Última passagem: codex-a · 2026-12-13T14:11Z · SHA 5893e19
+Concluídos L01 a L14. Nesta passagem L11 a L14, sem novos defeitos. Total S1 0 · S2 2 · S3 1. Sem lotes interrompidos. Próximo: revisão FF-021 no PR #23. Scripts em ferramentas, instruções nos lotes.
 Servidor: python -m http.server 8766 --directory public/demos/v167 --bind 127.0.0.1
 Em entregas/qa-v167, execute python ferramentas/l01.py com Playwright e /usr/bin/chromium. Para o palácio use python ferramentas/l02.py.
 
@@ -21,4 +21,4 @@ Branch compartilhado codex-a/ff-021-qa-v167. Atualize com git pull --rebase e pu
 | L11 | Varredura de texto com grep, PT e EN | Canon da seção 8, registro, nomes, frases cortadas, `${...}` sem valor, texto em EN igual ao PT | concluído · S1 0 · S2 0 · S3 0 |
 | L12 | Varredura visual em 1280×720, 1600×900 e 1920×1080 | Escala inteira da pixel art, fontes, texto estourando balões e menus em PT e EN, HUD, foco por teclado | concluído · S1 0 · S2 0 · S3 0 |
 | L13 | Desempenho | Tempo de quadro (média e p95) nas três lutas 3D e em dois mapas grandes; recursos que demoram | concluído · S1 0 · S2 0 · S3 0 |
-| L14 | Consolidação (só depois de L01 a L13) | Juntar achados duplicados, ordenar, escrever `RELATORIO.md`, propor tarefas | em andamento · codex-a · 2026-12-13T14:10Z |
+| L14 | Consolidação (só depois de L01 a L13) | Juntar achados duplicados, ordenar, escrever `RELATORIO.md`, propor tarefas | concluído · consolidação |

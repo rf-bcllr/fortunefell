@@ -202,11 +202,12 @@
   {
     "id": "FF-021",
     "title": "QA da v167: jogabilidade, bugs, narrativa e visual",
-    "status": "doing",
+    "status": "review",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-021-qa-v167",
-    "note": "QA em lotes, alternado entre codex-a e codex-b no mesmo branch, sempre em sequência. Estado em entregas/qa-v167/ESTADO.md."
+    "note": "QA em lotes, alternado entre codex-a e codex-b no mesmo branch, sempre em sequência. Estado em entregas/qa-v167/ESTADO.md.",
+    "evidence": "5893e19 · PR #23 · entregas/qa-v167/RELATORIO.md · 14 lotes. S1 0, S2 2, S3 1."
   },
   {
     "id": "FF-022",
@@ -217,5 +218,32 @@
     "branch": "codex-a/ff-022-preceitos",
     "note": "Conferir legendas canônicas PT/EN no canvas e na camada cinematográfica. Retomar FF-021 após a tarefa editorial.",
     "evidence": "a630425 · PR #25 · 12 combinações PT/EN em Chromium, capturas e gerador em entregas/ff-022. Integração na próxima distribuição."
+  },
+  {
+    "id": "FF-023",
+    "title": "Classificar santuários pelo reino no seletor de capítulos",
+    "status": "todo",
+    "priority": "P2",
+    "owner": null,
+    "branch": null,
+    "note": "L01-01. Em PT/EN, Atemporal aparece apenas em Gileád e Desvelada apenas em Iomadh. Os 19 capítulos continuam acessíveis."
+  },
+  {
+    "id": "FF-024",
+    "title": "Uniformizar o pedido de Llewlás no registro de Éhrein",
+    "status": "todo",
+    "priority": "P2",
+    "owner": null,
+    "branch": null,
+    "note": "L08-01. Na Clareira, convite e orientação da caçada mantêm vós. Preservar registro moderno dos demais reinos e a versão EN."
+  },
+  {
+    "id": "FF-025",
+    "title": "Permitir voltar ao título com Esc nos submenus",
+    "status": "todo",
+    "priority": "P3",
+    "owner": null,
+    "branch": null,
+    "note": "L01-02. Esc em Opções e Capítulos retorna ao título com foco no item de origem. Confirmar em PT e EN, sem perder opções ou save."
   }
 ]
