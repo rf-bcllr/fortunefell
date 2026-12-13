@@ -90,3 +90,18 @@ jobs:
                   assert response.read(4) == b'PK\x03\x04'
               print(f'Jogo e ZIP de {latest} acessíveis em {base}')
           PY
+  zip168:
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex-a/ff-026-v168' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f35579eb91f0cdaa84de0e6fe7b6063892f6edac
+      - run: |
+          python3 entregas/ff-026/zip.py fortune-fell-v168.zip
+          echo 'd89695ad82bcc4682f42cadaf028b9a3d71659701452ffbf2c4d5a7fb07d82aa  fortune-fell-v168.zip' | sha256sum -c -
+          gh release upload v168 fortune-fell-v168.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
