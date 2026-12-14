@@ -262,11 +262,11 @@
   {
     "id": "FF-027",
     "title": "Corrigir continuidade da segunda ressonância, rota e Rio Jörmadhra na v169",
-    "status": "doing",
+    "status": "done",
     "priority": "P1",
     "owner": "codex-a",
     "branch": "codex-a/ff-027-v169",
     "note": "QA sem assistência iniciado na v168.",
-    "evidence": ""
+    "evidence": "v169 · testes de regressão em entregas/ff-027. Run sem assistência parcial na v168, registrada separadamente."
   }
 ]

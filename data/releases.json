@@ -140,6 +140,15 @@
     "commit": "f35579eb91f0cdaa84de0e6fe7b6063892f6edac",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v168/fortune-fell-v168.zip",
     "summary": "Santuários nos filtros dos próprios reinos, Esc e foco nos submenus do título, registro de Llewlás e preceitos das duas ressonâncias em PT e EN.",
-    "checks": "Chromium PT/EN em 1280×720, 1600×900 e 1920×1080. Filtros com 19 entradas, retorno pelo mouse e Esc, save, convite e legendas. ZIP de 398 arquivos."
+    "checks": "Chromium PT/EN em 1280×720, 1600×900 e 1920×1080. Filtros com 19 entradas, retorno pelo mouse e Esc, save, convite e legendas. ZIP de 398 arquivos.",
+    "archive_only": true
+  },
+  {
+    "version": "v169",
+    "entry": "demos/v169/myriadd/jogo.html",
+    "commit": "39594127c6d3b88f6e82bcc00ee2071e69c88278",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v169/fortune-fell-v169.zip",
+    "summary": "Rio Jörmadhra, dica da criança de Iomadh, contagem da segunda ressonância e orientação no retorno a Myriadd.",
+    "checks": "PT e EN, duas ordens de ressonância, retorno ao Mirante e conversa antes e depois de Pódhraic. ZIP com 398 arquivos."
   }
 ]
