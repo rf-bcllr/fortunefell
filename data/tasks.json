@@ -268,5 +268,15 @@
     "branch": "codex-a/ff-027-v169",
     "note": "QA sem assistência iniciado na v168.",
     "evidence": "v169 · testes de regressão em entregas/ff-027. Run sem assistência parcial na v168, registrada separadamente."
+  },
+  {
+    "id": "FF-028",
+    "title": "Corrigir dica do pescador após consulta à Bruxa na v170",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-028-v170",
+    "note": "QA sem assistência iniciado na v169.",
+    "evidence": ""
   }
 ]
