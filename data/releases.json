@@ -158,6 +158,15 @@
     "commit": "562d5c6351beb755d321816354aa1f9549143107",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v170/fortune-fell-v170.zip",
     "summary": "O pescador deixa de indicar a cabana após a consulta à Bruxa ou a conclusão dos espantalhos.",
-    "checks": "8 combinações de progresso, repetição da conversa e regressão do Rio Jörmadhra."
+    "checks": "8 combinações de progresso, repetição da conversa e regressão do Rio Jörmadhra.",
+    "archive_only": true
+  },
+  {
+    "version": "v175",
+    "entry": "demos/v175/myriadd/jogo.html",
+    "commit": "2f5a62ec92c7ded1f86389f233b03dd11cc97ff3",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v175/fortune-fell-v175.zip",
+    "summary": "Novo visual do menu de título e das cartas de Capítulos, com imagens de cada capítulo, e avisos de transição no HUD da luta contra Nwyasách.",
+    "checks": "Sintaxe dos scripts alterados, recursos locais e abertura do jogo pelo menu Capítulos."
   }
 ]
