@@ -149,6 +149,15 @@
     "commit": "39594127c6d3b88f6e82bcc00ee2071e69c88278",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v169/fortune-fell-v169.zip",
     "summary": "Rio Jörmadhra, dica da criança de Iomadh, contagem da segunda ressonância e orientação no retorno a Myriadd.",
-    "checks": "PT e EN, duas ordens de ressonância, retorno ao Mirante e conversa antes e depois de Pódhraic. ZIP com 398 arquivos."
+    "checks": "PT e EN, duas ordens de ressonância, retorno ao Mirante e conversa antes e depois de Pódhraic. ZIP com 398 arquivos.",
+    "archive_only": true
+  },
+  {
+    "version": "v170",
+    "entry": "demos/v170/myriadd/jogo.html",
+    "commit": "562d5c6351beb755d321816354aa1f9549143107",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v170/fortune-fell-v170.zip",
+    "summary": "O pescador deixa de indicar a cabana após a consulta à Bruxa ou a conclusão dos espantalhos.",
+    "checks": "8 combinações de progresso, repetição da conversa e regressão do Rio Jörmadhra."
   }
 ]
