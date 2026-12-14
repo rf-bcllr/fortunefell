@@ -258,5 +258,15 @@
     "branch": "codex-a/ff-026-v168",
     "note": "Reserva conjunta das três correções do QA da v167 e publicação da nova demo.",
     "evidence": "v168 · f35579e · PR #27. Chromium, provas em entregas/ff-026 e entregas/ff-022/testar.py."
+  },
+  {
+    "id": "FF-027",
+    "title": "Corrigir continuidade da segunda ressonância, rota e Rio Jörmadhra na v169",
+    "status": "doing",
+    "priority": "P1",
+    "owner": "codex-a",
+    "branch": "codex-a/ff-027-v169",
+    "note": "QA sem assistência iniciado na v168.",
+    "evidence": ""
   }
 ]
