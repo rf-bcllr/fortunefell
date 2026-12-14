@@ -1,0 +1,35 @@
+name: Empacotar v169
+on:
+  push:
+    branches: [codex-a/ff-027-zip]
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a4836808191fd6b655d54412295cd202ae9b34ca
+          sparse-checkout: public/demos/v169
+          persist-credentials: false
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          import sys
+          root=Path("public/demos/v169")
+          files=sorted(p for p in root.rglob('*') if p.is_file())
+          assert len(files)==398
+          with ZipFile("fortune-fell-v169.zip",'w') as out:
+              for file in files:
+                  item=ZipInfo(file.relative_to(root).as_posix())
+                  item.external_attr=0o100644<<16
+                  out.writestr(item,file.read_bytes(),compress_type=ZIP_DEFLATED,compresslevel=6)
+          with ZipFile("fortune-fell-v169.zip") as out:
+              assert out.testzip() is None
+          PY
+          sha256sum fortune-fell-v169.zip
+          gh release upload v169 fortune-fell-v169.zip -R rf-bcllr/fortunefell
+        env:
+          GH_TOKEN: ${{ github.token }}
