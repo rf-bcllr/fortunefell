@@ -167,6 +167,15 @@
     "commit": "2f5a62ec92c7ded1f86389f233b03dd11cc97ff3",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v175/fortune-fell-v175.zip",
     "summary": "Novo visual do menu de título e das cartas de Capítulos, com imagens de cada capítulo, e avisos de transição no HUD da luta contra Nwyasách.",
-    "checks": "Sintaxe dos scripts alterados, recursos locais e abertura do jogo pelo menu Capítulos."
+    "checks": "Sintaxe dos scripts alterados, recursos locais e abertura do jogo pelo menu Capítulos.",
+    "archive_only": true
+  },
+  {
+    "version": "v190",
+    "entry": "demos/v190/myriadd/jogo.html",
+    "commit": "0d90880915366c7bd116fa18eae76cba1381a8e6",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v190/fortune-fell-v190.zip",
+    "summary": "Refinamento visual a partir da v175: sprites de Idhrí, cenários, interiores e retratos redesenhados, com ajustes nas lutas dos três Guardiões.",
+    "checks": "Sintaxe dos scripts, recursos locais e abertura do título, de Myriadd, Gileád, Iomadh e Éhrein pelos capítulos, sem erros no console."
   }
 ]
