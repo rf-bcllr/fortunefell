@@ -297,16 +297,26 @@
     "status": "done",
     "branch": "codex-a/ff-030-manifesto-pincel",
     "note": "Comparar gh, eh, garden e castle no mesmo ponto de câmera e validar carga apenas do mapa e vizinhos pelas portas.",
-    "evidence": "Entrega no PR #34 aberto para claude/hibrido-pincel · b288050 · Chromium: quatro pares idênticos e apenas 10/10/11/10 PNGs em gh/eh/garden/castle. Sem publicação."
+    "evidence": "Entrega no PR #34 aberto para claude/hibrido-pincel · b288050 · Chromium: quatro pares idênticos e apenas 10/10/11/10 PNGs em gh/eh/garden/castle. Sem publicação. Revisão f47690c no #34: 8 quadros em mir e quatro pares idênticos."
   },
   {
     "id": "FF-031",
     "title": "H5 · Captura dos mapas-fonte",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "done",
     "branch": "codex-a/ff-031-captura-mapas",
     "note": "Exportar o mapa inteiro a 2x sem HUD, personagens ou paralaxe. Comparar gh pixel a pixel com o PNG-fonte.",
+    "evidence": "Entrega no PR #36 · 1435315 · Chromium validou 13 downloads 2x e o save. Captura limpa de gh repetível, com 132.937 pixels diferentes da fonte antiga conforme decisão registrada no PR."
+  },
+  {
+    "id": "FF-032",
+    "title": "H6 · Máscara dos mapas",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-032-mascara-mapas",
+    "note": "Gerar guia, máscara e caixas de objetos a 2x. Conferir garden contra a tabela com tolerância de 1 px. VFX sob responsabilidade de Claude.",
     "evidence": null
   }
 ]
