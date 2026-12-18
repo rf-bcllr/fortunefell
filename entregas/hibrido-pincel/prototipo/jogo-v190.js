@@ -1530,6 +1530,7 @@ function drawMyriaddCistern(ctx,camera,index,tick){
 }
 
 function drawMyriaddForeground(ctx,map,cam){
+  if(window.HIB?.map(map.id))return; // o mapa pintado já traz a grama
   if(!G.mapCNative||!['terr','garden'].includes(map.id))return;
   const pieces=myriaddTerrain[map.id];
   if(!pieces?.every(piece=>piece.image.naturalWidth))return;
