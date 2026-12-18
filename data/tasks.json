@@ -284,9 +284,19 @@
     "title": "Escala de Idhrí e refinamento visual a partir da v175",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "blocked",
     "branch": "codex-a/ff-029-v176",
-    "note": "Verificação visual e regressões",
+    "note": "Verificação visual e regressões · Reserva #32 pausada por autorização de Rafa para priorizar FF-030.",
     "evidence": ""
+  },
+  {
+    "id": "FF-030",
+    "title": "H1 · Manifesto do pincel",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "review",
+    "branch": "codex-a/ff-030-manifesto-pincel",
+    "note": "Comparar gh, eh, garden e castle no mesmo ponto de câmera e validar carga apenas do mapa e vizinhos pelas portas.",
+    "evidence": "Reserva #33 · Chromium em entregas/hibrido-pincel/h1 · quatro pares idênticos contra cf64ad0. PNGs de hib por mapa (gh, eh, garden, castle) = 10, 10, 11, 10."
   }
 ]

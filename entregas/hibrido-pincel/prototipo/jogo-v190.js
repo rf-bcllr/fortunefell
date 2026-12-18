@@ -6926,6 +6926,7 @@ function loadMap(id, spawn, wx, wy) {
   syncWitchRequest();
   visitNimbus(id);
   G.map = m;
+  window.HIB?.enter(m);
   G.mapC = _mapCache[id] || (_mapCache[id] = buildMapCanvas(m));
   if (G.mapCNativeOwner !== id) {
     G.mapCNative = masterMapIds.has(id) ? buildMapCanvas(m,2) : null;
@@ -7951,7 +7952,7 @@ const galleries177=(()=>{
     const width=sun?450:428,height=Math.round(H*width/W);
     const left=-Math.round((width-W)*clamp(c.x/Math.max(1,m.w*TS-W),0,1)),top=-Math.round((height-H)*.53);
     const golden=rain?'#91bcff':wood?'#ffad45':sun?'#ffbf56':'#ff977f';
-    const background=build('wall:'+m.id+(window.HIB?.on?':hib':''),width*2,height*2,b=>{
+    const background=build('wall:'+m.id+(window.HIB?.layer(m.id,0)?':hib':''),width*2,height*2,b=>{
       b.scale(width*2/W,height*2/H);b.drawImage(painting,0,0,W,H);
       b.fillStyle=rain?'#060b2538':sun?'#4d172938':'#23112f47';b.fillRect(0,0,W,H);
       b.globalCompositeOperation='screen';
@@ -10568,7 +10569,7 @@ installFinalArt=function(){
   const before=o.draw;
   o.draw=function(x){
    const s=this.solid();if(!s)return;
-   const hibGate=window.HIB?.map(G.map?.id)&&window.HIB.sprite('portao_'+G.map.id);
+   const hibGate=window.HIB?.map(G.map?.id)&&window.HIB.portao();
    if(hibGate){x.save();x.imageSmoothingEnabled=true;const w=hibGate.naturalWidth/2,h=hibGate.naturalHeight/2;x.drawImage(hibGate,Math.round(this.x-G.cam.x-w/2),Math.round(this.y-h-G.cam.y+5),w,h);x.restore();return;}
    const frame=garden||palace?3:this.needs==='auth_iomadh'?0:this.needs.startsWith('auth_ehrein')?2:1;
    const img=Art.cell('authorization_panels',frame,24,96,4);if(!img)return before.call(this,x);
@@ -11511,7 +11512,7 @@ if (typeof installFinalArt === 'function') {
       const spec=typeof ASSET_SPEC!=='undefined'?ASSET_SPEC.royal_myriadd_grand:null;
       const w=spec?.displayWidth||img.width,h=spec?.displayHeight||img.height;
       const px=Math.round(door.x-G.cam.x-w/2),py=Math.round(door.y-G.cam.y-h);
-      const hibF=window.HIB?.map('garden')&&window.HIB.sprite('fachada_myriadd');
+      const hibF=window.HIB?.map(G.map.id)&&window.HIB.fachada();
       if(hibF){x.imageSmoothingEnabled=true;x.drawImage(hibF,px,py,w,h);x.restore();return;}
       const keys=['palace_demo_left_hd','palace_demo_center_hd','palace_demo_right_hd'];
       const panels=keys.map(k=>Art.get(k));
