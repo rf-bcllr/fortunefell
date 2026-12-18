@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "garden_0.png",
+      "corr": 0.9129732847213745,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 1300,
+  "pixels_sem_cobertura": 0
+}
