@@ -1,5 +1,5 @@
 // Protótipo híbrido: fundos em guache (HD) sobre o jogo da v190. Menu de teste por reino e comparação original/pintado.
-if (!new URLSearchParams(location.search).has('captura')) {
+if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has(key))) {
 (() => {
   let enabled = !/[?&]original\b/.test(location.search);
   let manifest = {}, current, images = new Map();

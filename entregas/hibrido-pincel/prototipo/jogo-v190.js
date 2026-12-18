@@ -8368,7 +8368,8 @@ $('dlgP').width = 128; $('dlgP').height = 192;
   const boot=$('boot');
   $('bootFill').style.width='38%';
   try { await SPR_READY; await Art.preload(); } catch (e) { console.error('Erro no carregador de arte:',e); }
-  const captura = new URLSearchParams(location.search).get('captura');
+  const query = new URLSearchParams(location.search);
+  const captura = query.get('mascara') ?? query.get('captura');
   if (captura !== null) {
     $('bootFill').style.width = '100%';
     if (!Object.hasOwn(LEVELS, captura)) {
@@ -8376,6 +8377,29 @@ $('dlgP').width = 128; $('dlgP').height = 192;
       return;
     }
     const canvas = captureMap(captura);
+    if (query.has('mascara')) {
+      G.cam = {x:0, y:0};
+      G.tick = 60; // fora do brilho intermitente dos baús
+      drawWorld(mkc(W,H).getContext("2d")); // instala as peças aplicadas no primeiro desenho
+      for (const e of G.ents) {
+        if (e.type === 'gardenStoneLift') {
+          for (let i=0; i<G.tick; i++) e.update();
+        }
+      }
+      const {exportMasks} = await import('./mascara.mjs');
+      await exportMasks(canvas, G, W, H, (ctx, cam) => {
+        drawMyriaddWater(ctx, G.map, cam);
+        drawMyriaddSpillways(ctx, G.map, cam);
+        drawFountains(ctx, cam);
+        const deco = G.map.deco.filter(d => d.kind === 'fountain_myriadd');
+        if (deco.length) drawSourceScenery(ctx,{...G.map,deco},cam);
+      }, ctx => {
+        for (const d of G.map.deco) {
+          if (d.kind === 'fountain_myriadd' && !Art.get('fountain_myriadd_2x')) stampDeco(ctx,d,G.map.theme,G.map);
+        }
+      });
+      return;
+    }
     canvas.toBlob(blob => {
       if (!blob) {
         $('bootText').textContent = 'Falha ao exportar o mapa.';
