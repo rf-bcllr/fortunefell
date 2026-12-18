@@ -324,9 +324,19 @@
     "title": "H7 · Junção do pincel",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "done",
     "branch": "codex-a/ff-033-junta-pincel",
     "note": "Medir correlação, rejeitar abaixo de 0,75 e usar alfa da pintura. Verificar seis recortes das roseiras sobre verde.",
+    "evidence": "PR #40 · 034a210 · Registro e recusa, ensaio técnico com seis janelas e seis recortes das roseiras sobre verde."
+  },
+  {
+    "id": "FF-034",
+    "title": "H8 · Peças pintadas das entidades",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-034-pecas-entidades",
+    "note": "Instalar as peças separadas dos jardins, conferir três câmeras, extremos da nuvem e estados do baú. Preservar colisões e VFX.",
     "evidence": null
   }
 ]
