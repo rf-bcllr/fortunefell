@@ -344,9 +344,19 @@
     "title": "H9 · Repintura dos jardins de Myriadd",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "done",
     "branch": "codex-a/ff-035-repintura-jardins",
     "note": "Seis recortes do guia H6, junção H7, verificação em Chromium. VFX v190 preservados.",
+    "evidence": "https://github.com/rf-bcllr/fortunefell/pull/45"
+  },
+  {
+    "id": "FF-036",
+    "title": "H10 · Pincel em todos os mapas",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-036-mir",
+    "note": "Um PR por mapa em claude/hibrido-pincel, começando por mir. Acompanhamento em entregas/hibrido-pincel/PROGRESSO.md.",
     "evidence": null
   }
 ]
