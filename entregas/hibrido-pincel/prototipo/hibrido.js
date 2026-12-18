@@ -6,6 +6,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   const ok = i => i && i.complete && i.naturalWidth > 0;
   const layerPath = key => 'hib/' + key + '.png';
 
+  const anchors = new Map();
   function refresh() {
     const next = new Map();
     function load(src) {
@@ -14,8 +15,19 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       if (!images.has(src)) image.src = src;
       next.set(src, image);
     }
-    function preload(entry) {
+    function preload(entry, id) {
       if (!entry) return;
+      for (const name of entry.entidades || []) {
+        const path = 'hib/ent/' + id + '/' + name;
+        load(path + '.png');
+        if (!anchors.has(path)) {
+          anchors.set(path, null);
+          fetch(path + '.json').then(r => r.ok ? r.json() : null).then(data => {
+            const a = data?.ancora;
+            if (Array.isArray(a) && a.length === 2 && a.every(Number.isFinite)) anchors.set(path, a);
+          }).catch(() => anchors.delete(path));
+        }
+      }
       load(entry.mapa);
       load(entry.portao);
       load(entry.fachada);
@@ -24,9 +36,9 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       for (const src of Object.values(entry.sprites || {})) load(src);
     }
     if (enabled && current) {
-      preload(manifest[current.id]);
+      preload(manifest[current.id], current.id);
       for (const e of current.ents || []) {
-        if (e.type === 'door') preload(manifest[e.to]);
+        if (e.type === 'door') preload(manifest[e.to], e.to);
       }
       preload(manifest._comum);
     }
@@ -34,7 +46,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json')
+  fetch('hib/manifesto.json?v=h8')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); });
@@ -46,6 +58,20 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   const HIB = window.HIB = {
     get on() { return enabled; },
     enter(map) { current = map; refresh(); },
+    drawEntity(ctx, e, cam, state = '') {
+      if (!enabled || !manifest[current?.id]?.entidades) return false;
+      const path = 'hib/ent/' + current.id + '/' + e.type + '@' + e.x + ',' + e.y + state;
+      const anchor = anchors.get(path), piece = image(path + '.png');
+      if (!anchor || !piece) return false;
+      const x = e.type === 'gardenTimeCloud' ? e.cx : e.x;
+      const y = e.type === 'gardenStoneLift' ? e.py : e.y;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(piece, x - anchor[0]/2 - cam.x, y - anchor[1]/2 - cam.y,
+                    piece.naturalWidth/2, piece.naturalHeight/2);
+      ctx.restore();
+      return true;
+    },
     // camada intermediária (ruas de fundo): parallax horizontal, presa ao chão na vertical
     drawMid(x, map, c) {
       if (!HIB.on) return; const m = manifest[map.id]?.mid; const img = image(m?.src); if (!img) return;
