@@ -169,3 +169,57 @@ Arte a gerar, em guache, no estilo da fachada (`prototipo/hib/spr/fachada_myriad
 - Nenhum azul nem franja azul acima de 2 px fica visível no jogo. Conferir por varredura de pixels com `b > 200 && r < 40 && g < 40` em prints de câmera a cada 400 px.
 - O chão bate com a colisão, ±2 px, nos mesmos pontos.
 - Não há grama dupla: o `drawMyriaddForeground` já foi desligado com mapa pintado (`jogo-v190.js`, função `drawMyriaddForeground`, primeira linha).
+
+---
+
+# H10: pincel em todos os mapas (a demo é o jogo inteiro de hoje)
+
+Tudo que está pronto no jogo hoje entra na demo. Feche um mapa de cada vez, na ordem em que o jogador os vê. Um mapa só conta como pronto quando passa em todos os aceites abaixo.
+
+## Pipeline por mapa
+
+Sempre o mesmo, com código e arte feitos por você:
+
+1. **Fonte:** captura `?captura=<id>` (H5), se o mapa ainda não tiver PNG-fonte.
+2. **Máscara:** `?mascara=<id>` (H6). O guia em `#0000FF` cobre objetos, água, quedas, tochas e fogo.
+   - Se o mapa tiver azul saturado em alguma peça, troque a chave por outra cor que não aparece naquele mapa e registre no `meta.json`.
+   - Nunca use magenta perto de violeta, nem verde perto de folhagem.
+3. **Arte do mapa:** pedaços de 1536×1024 sobre o guia, no estilo da fachada e de `eh`, seguindo H9.2: mesmas posições, chão na mesma altura e vazios em cor-chave.
+4. **Junção:** `junta_pincel.py` (H7).
+5. **Peças:** as entidades do mapa ganham peças pintadas (H8). As varandas e afins são desenhadas para o ponto exato onde ficam.
+6. **Profundidade (padrão Éhrein):**
+   - **Ruas de fundo:** parallax monocromático em névoa, `mid` no manifesto, onde fizer sentido.
+   - **Primeiro plano:** pintado rico, `near`, nunca silhueta chapada nem faixa repetida com corte visível.
+   - **Prédios-chave:** podem crescer sem serem cortados. Só os castelos de Éhrein e de Gileád aumentam.
+7. **Desligar o pixel duplicado:** toda função de desenho em pixel que repete o que o mapa pintado já traz para de desenhar quando `HIB.map(id)` existe. É o mesmo padrão já usado em `drawGrassLip` e `drawMyriaddForeground`. Nada pode aparecer duas vezes.
+
+## Ordem
+
+1. `mir` (Mirante, abertura)
+2. `out`
+3. `castle`
+4. `garden` (H9)
+5. `terr`
+6. Salas de Myriadd: `vault`, `workshop`, `royal_kitchen`, `royal_bed`, `chancery_room`, `irlyn_room`, `oracle_tower`, `bean_cloud`
+7. Gileád: `gh`, `gc`, `ga`
+8. `gm`
+9. Iomadh: `ih`, `ic`, depois `im`
+10. Éhrein: `eh`, `ec`, depois `em`
+11. `highwoods_river`, `witchclearing`, `witchhut`
+12. Santuários: `gd`, `id`, `ed`
+
+Os mapas já pintados (`eh`, `gh`, `castle`, `garden`) foram juntados com o `junta_mapa.py` antigo, que recortava pela silhueta do pixel art e corrigia cor. Refaça-os por este pipeline quando chegar a vez deles. Antes de refazer, compare: se a arte atual passa em todos os aceites, só refaça o recorte.
+
+## Aceite de cada mapa
+
+Prints em câmera a cada 400 px, do início ao fim do mapa, antes e depois:
+
+- **Recorte:** sobre `#00FF00`, nenhum furo dentro de flores, folhas ou tecidos, e nenhuma borda em degrau de 2 px.
+- **Chave:** nenhum pixel visível com `b > 200 && r < 40 && g < 40`, ou o equivalente da cor-chave do mapa.
+- **Nada duplicado:** cada objeto, grama, nuvem, plataforma ou banner aparece uma vez só.
+- **Água e fogo:** desenhados só pelo código, através do vão do mapa.
+- **Colisão:** chão, plataformas e portas batem com a colisão, ±2 px. Câmera e jogabilidade iguais.
+- **Cores dos reinos:** iguais às do Mirante. Gileád violeta, Éhrein índigo, Iomadh laranja, Fiódhor verde, Nemet amarelo, Morgwang azul, Airgeád vermelho (nunca marrom nem vinho), Myriadd branco.
+- **Registro:** um print por mapa no PR, em `docs/pincel/<id>.png`.
+
+Um PR por mapa, ou por grupo de salas pequenas, para `claude/hibrido-pincel`. Se uma imagem gerada sair errada, gere de novo. Não remende com código.
