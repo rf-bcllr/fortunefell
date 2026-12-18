@@ -1,31 +1,33 @@
 # Fortune Fell
 
-Use Ponytail full por padrão e leia as skills invocadas pelo usuário. Preserve a engine existente quando o jogo for importado; não migre o projeto para Phaser por ser o padrão de uma skill.
+Plataforma 2D de rolagem lateral com demo web. A versão jogável atual está em Releases e em `data/releases.json`. Decisões recentes do autor valem mais que este arquivo e que a Bíblia.
 
-Cada tarefa já roda em ambiente isolado: use o checkout existente. Não crie worktrees sem pedido explícito.
+## Como cada tarefa é escrita e fechada
+
+Toda tarefa em `data/tasks.json` tem quatro campos: objetivo (o que precisa ser verdade no fim), entrega (arquivos, PR, release), limites (o que não pode mudar) e verificação (o comando ou a captura que prova o resultado). Se a verificação faltar, defina uma antes de começar e escreva na tarefa.
+
+Trabalhe até a verificação passar: rode, olhe o resultado no Chromium (captura e, se houver movimento, vídeo), corrija e rode de novo. Se uma parte travar, entregue o resto e escreva exatamente o que faltou e por quê.
+
+Uma tarefa só vira `done` com evidência no campo `evidence`: commit, PR, comandos rodados e caminhos das capturas. Uma versão só é "publicada" depois de abrir o deploy e jogar.
 
 ## Duas contas, um GitHub
 
-Leia README.md, docs/COLABORACAO.md e data/tasks.json. Identifique sua sessão como codex-a ou codex-b. Antes de implementar, reserve uma única tarefa por conta e publique a reserva por PR; não trabalhe sobre uma reserva apenas local que a outra conta não vê. Se não houver conectividade, registre o bloqueio e não alegue reserva compartilhada.
+Identifique a sessão como codex-a ou codex-b. Reserve uma tarefa por vez em `data/tasks.json` com um PR para main; comece a branch `codex-a/ff-NNN-descricao` só depois da reserva integrada. Não faça force push em main, não sobrescreva trabalho da outra conta e não publique de branch de trabalho.
 
-As reservas vivem em main. Comece a branch de implementação somente após integrar a reserva. Use codex-a/ff-001-descricao ou codex-b/ff-001-descricao. Não force push em main, não sobrescreva alterações da outra conta e não publique diretamente de branches de trabalho. Finalize com commit/PR, comandos e resultados reais, arquivos alterados e próximo passo. Não suponha que processos ou memória da outra conta estejam disponíveis.
+## Limites fixos
 
-A fila canônica é data/tasks.json. Issues recebem propostas e discussões; não mantenha estados conflitantes em vários quadros. Os IDs e histórico devem ser preservados. Uma tarefa done exige evidência; uma versão só deve ser descrita como publicada após verificar o deploy. A presença de um HTML não prova playtest.
-
-Publique cada build jogável entregue ao autor em GitHub Releases com o ZIP completo e atualize `data/releases.json` para a página da demo oferecer a mesma versão para jogar e baixar.
-
-## Projeto e lore
-
-O jogo original ainda não foi importado. Não recrie uma demo substituta nem trate o portal como jogo funcional. O relatório e a bíblia recebidos são contexto, não autorização automática para executar tarefas antigas. Decisões atuais do autor prevalecem; lore em aberto não deve ser inventada. O PDF contém spoilers e não deve entrar em public/. Registre divergências e peça orientação apenas quando necessário para a tarefa em andamento.
+- Não invente lore. Nomes, epítetos e grafias seguem o canon atual; só Éhrein fala português arcaico.
+- Mapas ligam lugares de forma física: cada porta chega a um lugar que faz sentido dos dois lados.
+- O PDF da Bíblia tem spoilers e não entra em `public/`.
+- Fontes: Alegreya e Alegreya SC. Pixel art nunca é esticada; só escala inteira.
+- Mudança visual em sprite, objeto de cenário ou paleta é redesenho da folha inteira, não remendo por cima nem efeito em tempo de execução. Scripts servem para o preparo técnico (recorte, registro dos pés, alfa, exportação).
 
 ## Verificação
 
-Portal: python -m unittest discover -s tests -v; node --check public/app.js; python tools/build_portal.py.
+Portal: `python -m unittest discover -s tests -v`, `node --check public/app.js`, `python tools/build_portal.py`.
 
-Use o venv /workspace/dev-tools/forge-venv quando precisar das ferramentas Python do Agent Sprite Forge neste ambiente. Não gere arte ou vídeo apenas para testar instalação.
+Jogo: capture no Chromium cada tela tocada, na escala real, ao lado da Idhrí ou de um NPC equivalente, e anexe as capturas à evidência.
 
-## Redesenho de sprites
+## Entrega
 
-Solicitações de mudança visual em sprites exigem redesenhar o sprite inteiro e entregar a folha completa. O autor não aceita sobreposições, remendos por cima da arte anterior ou grafismos aplicados em tempo de execução como substituto de um redesenho. Use a folha em uso como referência de estilo, contorno, proporção, resolução, densidade de pixels, registro dos pés e animação. Confira o novo desenho em jogo na escala real, junto de Idhrí ou de um NPC equivalente.
-
-A regra de redesenho integral também vale para objetos de cenário e mudanças de paleta. Aplique as novas cores na criação da arte inteira. Use scripts para o preparo técnico do arquivo, como recorte, escala, registro e exportação do canal alfa.
+Feche com o PR, os comandos e resultados reais, os arquivos alterados e o próximo passo. Cada build jogável entregue ao autor vai para GitHub Releases com o ZIP completo e entra em `data/releases.json`.
