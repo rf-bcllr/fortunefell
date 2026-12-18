@@ -27,7 +27,7 @@
       for (const e of current.ents || []) {
         if (e.type === 'door') preload(manifest[e.to]);
       }
-      if (manifest[current.id]) preload(manifest._comum);
+      preload(manifest._comum);
     }
     images = next;
   }
@@ -43,7 +43,7 @@
     return HIB.on && ok(i) ? i : null;
   }
   const HIB = window.HIB = {
-    get on() { return enabled && !!manifest[current?.id]; },
+    get on() { return enabled; },
     enter(map) { current = map; refresh(); },
     // camada intermediária (ruas de fundo): parallax horizontal, presa ao chão na vertical
     drawMid(x, map, c) {

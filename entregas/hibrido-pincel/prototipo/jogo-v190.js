@@ -6349,8 +6349,6 @@ function hibHeroPair(frame, rings) {
 }
 function FA_installCharacters() {
   idhriSprite = function (frame, rings) {
-    const hib = hibHeroPair(frame, rings);
-    if (hib) return hib;
     if (/^idle[2-7]$/.test(frame)) frame = 'idle' + (Number(frame[4]) >= 4 ? 1 : 0);
 
     const motion=movementPair155(frame,rings);
@@ -26225,6 +26223,9 @@ installFinalArt=function(){
   installBeforeSprites159();
   const before=idhriSprite;
   idhriSprite=function(frame,rings){
+    // A folha completa precede a respiração antiga de idle1 e já vem registrada.
+    const hib = hibHeroPair(frame, rings);
+    if (hib) return hib;
     const pair=before.call(this,frame,rings);
     // Preserve facial scale across forward lean and crouch. Units are 2x art pixels.
     const hair=artHairState(rings);
