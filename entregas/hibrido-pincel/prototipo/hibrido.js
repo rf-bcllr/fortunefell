@@ -1,63 +1,98 @@
 // Protótipo híbrido: fundos em guache (HD) sobre o jogo da v190. Menu de teste por reino e comparação original/pintado.
 if (!new URLSearchParams(location.search).has('captura')) {
 (() => {
-  const FILES = ['castle_bg0','ec_bg0','eh_bg0','eh_bg1','eh_bg2','gc_bg0','gh_bg0','gh_bg1','gh_bg2','ic_bg0','ih_bg0','ih_bg1','ih_bg3',
-    'myriadd_cloud_bank','myriadd_cloud_wisps','myriadd_garden_view','myriadd_grounds_view','myriadd_terrace_view'];
-  const OMIT = { ih_bg2: true }; // reprovado pelo Rafa; a camada sai do paralaxe pintado
-  const img = {};
-  for (const f of FILES) { const i = new Image(); i.src = 'hib/' + f + '.png'; img[f] = i; }
+  let enabled = !/[?&]original\b/.test(location.search);
+  let manifest = {}, current, images = new Map();
   const ok = i => i && i.complete && i.naturalWidth > 0;
-  const spr = {}, maps = {};
-  const MIDS = { eh: { src: 'hib/mid/eh.png', par: 0.72, ground: 214 }, gh: { src: 'hib/mid/gh.png', par: 0.72, ground: 212 } };
-  const OVERS = { eh: { src: 'hib/over/castelo_eh.png', x: 1733, y: -59 }, gh: { src: 'hib/over/castelo_gh.png', x: 1896, y: -64 } };
-  for (const k in OVERS) { const i = new Image(); i.src = OVERS[k].src; OVERS[k].img = i; }
-  const NEARS = { gh: { src: 'hib/near/baixa_gh.png', par: 1.15, top: 202 } };
-  for (const k in NEARS) { const i = new Image(); i.src = NEARS[k].src; NEARS[k].img = i; }
-  for (const k in MIDS) { const i = new Image(); i.src = MIDS[k].src; MIDS[k].img = i; }
-  for (const f of ['eh','gh','garden','castle']) { const i = new Image(); i.src = 'hib/mapas/' + f + '.png'; maps[f] = i; }
-  for (const f of ['idhri_idle8_2x','ameias_eh','portao_gh','portao_eh','portao_garden','fachada_myriadd','portao_castle']) { const i = new Image(); i.src = 'hib/spr/' + f + '.png'; spr[f] = i; }
+  const layerPath = key => 'hib/' + key + '.png';
+
+  function refresh() {
+    const next = new Map();
+    function load(src) {
+      if (!src || next.has(src)) return;
+      const image = images.get(src) || new Image();
+      if (!images.has(src)) image.src = src;
+      next.set(src, image);
+    }
+    function preload(entry) {
+      if (!entry) return;
+      load(entry.mapa);
+      load(entry.portao);
+      load(entry.fachada);
+      for (const piece of [entry.mid, entry.over, entry.near]) load(piece?.src);
+      for (const key of entry.camadas || []) load(layerPath(key));
+      for (const src of Object.values(entry.sprites || {})) load(src);
+    }
+    if (enabled && current) {
+      preload(manifest[current.id]);
+      for (const e of current.ents || []) {
+        if (e.type === 'door') preload(manifest[e.to]);
+      }
+      preload(manifest._comum);
+    }
+    images = next;
+  }
+
+  // Uma troca durante o fetch deve usar o último mapa visitado.
+  fetch('hib/manifesto.json')
+    .then(response => response.ok ? response.json() : {})
+    .catch(() => ({}))
+    .then(data => { manifest = data; refresh(); });
+
+  function image(src) {
+    const i = images.get(src);
+    return HIB.on && ok(i) ? i : null;
+  }
   const HIB = window.HIB = {
-    on: !/[?&]original\b/.test(location.search),
+    get on() { return enabled; },
+    enter(map) { current = map; refresh(); },
     // camada intermediária (ruas de fundo): parallax horizontal, presa ao chão na vertical
     drawMid(x, map, c) {
-      if (!HIB.on) return; const m = MIDS[map.id]; if (!m || !ok(m.img)) return;
-      const w = m.img.naturalWidth / 2, h = m.img.naturalHeight / 2;
+      if (!HIB.on) return; const m = manifest[map.id]?.mid; const img = image(m?.src); if (!img) return;
+      const w = img.naturalWidth / 2, h = img.naturalHeight / 2;
       const y = Math.round(m.ground - h - c.y);
       let o = -((c.x * m.par) % w); if (o > 0) o -= w;
       x.save(); x.filter = 'none'; x.imageSmoothingEnabled = true; x.globalAlpha = m.alpha ?? 1;
-      for (let px = o; px < 400; px += w) x.drawImage(m.img, Math.round(px), y, w, h);
+      for (let px = o; px < 400; px += w) x.drawImage(img, Math.round(px), y, w, h);
       x.restore();
     },
     // peça redesenhada por cima do mapa (castelos maiores), em coordenadas de mundo 2x
     drawOver(x, map, c) {
-      if (!HIB.on) return; const o = OVERS[map.id]; if (!o || !ok(o.img)) return;
+      if (!HIB.on) return; const o = manifest[map.id]?.over; const img = image(o?.src); if (!img) return;
       x.save(); x.filter = 'none'; x.imageSmoothingEnabled = true;
-      x.drawImage(o.img, Math.round(o.x / 2 - c.x), Math.round(o.y / 2 - c.y), o.img.naturalWidth / 2, o.img.naturalHeight / 2);
+      x.drawImage(img, Math.round(o.x / 2 - c.x), Math.round(o.y / 2 - c.y), img.naturalWidth / 2, img.naturalHeight / 2);
       x.restore();
     },
     // primeiro plano pintado em faixa contínua (ctx já em escala 2, coordenadas de tela)
     drawNear(ctx, map, cam) {
-      if (!HIB.on) return false; const n = NEARS[map.id]; if (!n || !ok(n.img)) return false;
-      const w = n.img.naturalWidth / 2, h = n.img.naturalHeight / 2;
+      if (!HIB.on) return false; const n = manifest[map.id]?.near; const img = image(n?.src); if (!img) return false;
+      const w = img.naturalWidth / 2, h = img.naturalHeight / 2;
       const y = Math.round(n.top - cam.y), camMax = Math.max(1, map.w * 16 - 400);
       ctx.save(); ctx.imageSmoothingEnabled = true;
       if (w >= 400 + camMax * 0.9) {           // faixa única que cobre o mapa: sem repetição
         const par = Math.min(n.par, (w - 400) / camMax);
-        ctx.drawImage(n.img, -Math.round(Math.min(cam.x, camMax) * par), y, w, h);
+        ctx.drawImage(img, -Math.round(Math.min(cam.x, camMax) * par), y, w, h);
       } else {
         let o = -((cam.x * n.par) % w); if (o > 0) o -= w;
-        for (let x = o; x < 400; x += w) ctx.drawImage(n.img, Math.round(x), y, w, h);
+        for (let x = o; x < 400; x += w) ctx.drawImage(img, Math.round(x), y, w, h);
       }
       ctx.restore(); return true;
     },
-    map(id) { if (!HIB.on) return null; const i = maps[id]; return ok(i) ? i : null; },
-    sprite(key) { return ok(spr[key]) ? spr[key] : null; },
-    get(key) { return HIB.on && ok(img[key]) ? img[key] : null; },
+    map(id) { return image(manifest[id]?.mapa); },
+    sprite(key) {
+      const entry = manifest[current?.id];
+      return image(entry?.sprites?.[key] ?? manifest._comum?.sprites?.[key]);
+    },
+    portao() { return image(manifest[current?.id]?.portao); },
+    fachada() { return image(manifest[current?.id]?.fachada); },
+    get(key) {
+      return manifest[current?.id]?.camadas?.includes(key) ? image(layerPath(key)) : null;
+    },
     layer(mapId, i) {
       if (!HIB.on) return null;
-      const k = mapId + '_bg' + i;
-      if (OMIT[k]) return false;
-      return ok(img[k]) ? img[k] : null;
+      const key = mapId + '_bg' + i;
+      if (manifest[mapId]?.omitir?.includes(key)) return false;
+      return HIB.get(key);
     }
   };
   const B = { audienceDone: 1, hasBow: 1 };
@@ -108,8 +143,8 @@ if (!new URLSearchParams(location.search).has('captura')) {
   }
   const bar = document.createElement('div'); bar.id = 'hibBar';
   bar.innerHTML = `<button id="hibMapas">Mapas (M)</button><button id="hibTroca" aria-pressed="true">Pintado (V)</button>`;
-  function sync() { const t = bar.querySelector('#hibTroca'); t.textContent = (HIB.on ? 'Pintado' : 'Original') + ' (V)'; t.setAttribute('aria-pressed', HIB.on); }
-  function troca() { HIB.on = !HIB.on; sync(); }
+  function sync() { const t = bar.querySelector('#hibTroca'); t.textContent = (enabled ? 'Pintado' : 'Original') + ' (V)'; t.setAttribute('aria-pressed', enabled); }
+  function troca() { enabled = !enabled; refresh(); sync(); }
   addEventListener('DOMContentLoaded', () => {
     document.body.append(menu, bar);
     bar.querySelector('#hibMapas').onclick = () => { menu.hidden = !menu.hidden; };

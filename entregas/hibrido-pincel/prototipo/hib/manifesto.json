@@ -1,0 +1,36 @@
+{
+  "gh": {
+    "mapa": "hib/mapas/gh.png",
+    "mid": {"src": "hib/mid/gh.png", "par": 0.72, "ground": 212},
+    "over": {"src": "hib/over/castelo_gh.png", "x": 1896, "y": -64},
+    "near": {"src": "hib/near/baixa_gh.png", "par": 1.15, "top": 202},
+    "portao": "hib/spr/portao_gh.png",
+    "camadas": ["gh_bg0", "gh_bg1", "gh_bg2"]
+  },
+  "gc": {"camadas": ["gc_bg0"]},
+  "eh": {
+    "mapa": "hib/mapas/eh.png",
+    "mid": {"src": "hib/mid/eh.png", "par": 0.72, "ground": 214},
+    "over": {"src": "hib/over/castelo_eh.png", "x": 1733, "y": -59},
+    "portao": "hib/spr/portao_eh.png",
+    "sprites": {"ameias_eh": "hib/spr/ameias_eh.png"},
+    "camadas": ["eh_bg0", "eh_bg1", "eh_bg2"]
+  },
+  "ec": {"camadas": ["ec_bg0"]},
+  "ih": {"camadas": ["ih_bg0", "ih_bg1", "ih_bg3"], "omitir": ["ih_bg2"]},
+  "ic": {"camadas": ["ic_bg0"]},
+  "garden": {
+    "mapa": "hib/mapas/garden.png",
+    "fachada": "hib/spr/fachada_myriadd.png",
+    "portao": "hib/spr/portao_garden.png",
+    "camadas": ["myriadd_garden_view", "myriadd_cloud_wisps", "myriadd_cloud_bank"]
+  },
+  "castle": {
+    "mapa": "hib/mapas/castle.png",
+    "portao": "hib/spr/portao_castle.png",
+    "camadas": ["castle_bg0"]
+  },
+  "out": {"camadas": ["myriadd_grounds_view", "myriadd_cloud_wisps", "myriadd_cloud_bank"]},
+  "terr": {"camadas": ["myriadd_terrace_view", "myriadd_cloud_wisps"]},
+  "_comum": {"sprites": {"idhri_idle8_2x": "hib/spr/idhri_idle8_2x.png"}}
+}
