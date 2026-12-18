@@ -6419,7 +6419,7 @@ function FA_installCharacters() {
     const old = o.draw;
     o.draw = function (x) {
       const face = type === 'npc' ? (this.dirFace > 0 ? 0 : 1) : (this.tx % 2);
-      const s = npcSprite(this.look, (G.tick + this.tx * 13 >> 5) & 1, this.tx*13+this.ty*29)[face];
+      const s = (window.npcMoveSprite?.(this, face)) || npcSprite(this.look, (G.tick + this.tx * 13 >> 5) & 1, this.tx*13+this.ty*29)[face];
       if (!s) return old.call(this, x);
       const cx = Math.round(this.x - G.cam.x), base = Math.round(this.y - G.cam.y);
       x.globalAlpha = .3; x.fillStyle = '#120b1a';
@@ -27492,4 +27492,43 @@ function drawArenaRain(ctx,camera) {
 }
 
 
+
+// Protótipo híbrido: ciclos de movimento dos NPCs (8 quadros 80x96 de detalhe sobre a célula lógica 40x48).
+// Só enquanto o NPC anda (walkTo); o quadro avança pela distância percorrida, então os pés não deslizam.
+{
+  const MOVE_SHEETS = {
+    army_myriadd_soldier_m: { key: 'soldado_corrida_2x', stride: 6 },
+    petitioner: { key: 'sudito_caminhada_2x', stride: 4 },
+    petitioner2: { key: 'sudita_caminhada_2x', stride: 4 },
+  };
+  const cache = new Map();
+  function movePair(look, frame) {
+    const spec = MOVE_SHEETS[look]; if (!spec) return null;
+    const sheet = window.HIB.sprite(spec.key); if (!sheet) return null;
+    const k = look + ':' + frame;
+    if (!cache.has(k)) {
+      const detail = mkc(80, 96), d = detail.getContext('2d');
+      d.imageSmoothingEnabled = false; d.drawImage(sheet, frame * 80, 0, 80, 96, 0, 0, 80, 96);
+      const logical = mkc(40, 48), l = logical.getContext('2d');
+      l.imageSmoothingEnabled = false; l.drawImage(detail, 0, 0, 40, 48);
+      const pair = FA_pair(logical); attachSpriteDetail(pair, detail); cache.set(k, pair);
+    }
+    return cache.get(k);
+  }
+  // Quadro de movimento para o desenho final dos NPCs (FA_wrapEntity), só enquanto o NPC anda.
+  window.npcMoveSprite = (e, face) => {
+    if (e.walkTo == null || !MOVE_SHEETS[e.look]) return null;
+    const pair = movePair(e.look, Math.floor((e.moveDist || 0) / MOVE_SHEETS[e.look].stride) % 8);
+    return pair ? pair[face] : null;
+  };
+  const npcBeforeMove = ENT.npc;
+  ENT.npc = function (e) {
+    const npc = npcBeforeMove(e);
+    if (!MOVE_SHEETS[npc.look]) return npc;
+    const update = npc.update;
+    npc.moveDist = 0;
+    npc.update = function (...a) { const x0 = this.x; const r = update.apply(this, a); this.moveDist += Math.abs(this.x - x0); return r; };
+    return npc;
+  };
+}
 })();

@@ -223,3 +223,68 @@ Prints em câmera a cada 400 px, do início ao fim do mapa, antes e depois:
 - **Registro:** um print por mapa no PR, em `docs/pincel/<id>.png`.
 
 Um PR por mapa, ou por grupo de salas pequenas, para `claude/hibrido-pincel`. Se uma imagem gerada sair errada, gere de novo. Não remende com código.
+
+---
+
+# Rodada 3 (18/12/2026): Codex termina sozinho
+
+## Regras do Rafa
+
+- **Autonomia.** Rafa mandou seguir sem pedir autorização a cada passo.
+  - Integre você mesmo os seus PRs em `claude/hibrido-pincel` quando o CI e os aceites passarem.
+  - As reservas em `main` seguem o acesso que o Rafa já liberou.
+  - Só pare se um aceite for impossível de cumprir, e diga qual.
+- **Meta para hoje:** Rafa volta da academia e vai jogar a versão nova. Ela precisa estar em `claude/hibrido-pincel`, jogável, com cenários, objetos e props em pincel. Jogador, NPCs e inimigos continuam em pixel art.
+- **VFX fica como na v190.** Água, quedas, chafarizes, tochas, fogo, partículas e brilhos continuam desenhados pelo código atual.
+  - Não pinte esses efeitos no mapa.
+  - Não remova nem altere o código deles.
+  - O mapa pintado só deixa o vão transparente onde eles aparecem.
+  - VFX novo é tarefa do Claude, mais tarde.
+
+## Só estilo, nunca design (regra principal)
+
+O redesenho muda só o traço e o acabamento para guache. A forma, a silhueta, as proporções, as cores, as quantidades e os detalhes de cada coisa continuam os do jogo atual.
+
+- **Referência obrigatória de cada peça:** o asset atual do jogo, recortado do PNG-fonte ou da captura H5. Ele vai como a primeira imagem do pedido de geração, com a instrução "redesenhe ESTE objeto em guache, mesmo desenho".
+- **Exemplo de reprovação: a carruagem de 7 rodas.** O design é `prototipo/terrenos/polimento-prologo/carruagem-sete-rodas.png` e `prototipo/ff177/toy*.png`.
+  - Uma carruagem que não segue esse desenho está reprovada.
+  - Refaça a partir dessas imagens: mesma caixa, mesma cor, as 7 rodas nas mesmas posições.
+- **Aceite de design de cada peça:**
+  - Recorte lado a lado: atual em pixel e nova em pincel, na mesma escala.
+  - A silhueta precisa coincidir em pelo menos 85% (IoU dos alfas, depois do registro).
+  - Mesma paleta de reino e mesma contagem de elementos (rodas, janelas, arcos, estandartes).
+  - O print lado a lado vai no PR.
+- **Mudança de design** só quando o atual estiver errado, e só dentro do cânone.
+  - Fontes: a Bíblia de Game Design v1.4, que está na release `biblia-v1.4` do repositório (`Fortune_Fell_Game_Design_Bible_v1_4.pdf`), e `docs/canone-visual/` com `entregas/canone-visual/`.
+  - Consulte a Bíblia antes de desenhar qualquer coisa de um reino, de um guardião ou de um lugar com nome.
+  - Não invente lore, símbolos nem arquitetura.
+- Grafias canônicas: Mhóira, Idhrí, Myrdhórin, Éhrein, Gileád, Iomadh, Airgeád, Fiódhor, Nemet, Morgwang, Írlyn, Pódhraic, Myriadd, Midhra, Llewlás, Nwyasách.
+
+## H11: ciclos de movimento de NPC (já feito pelo Claude, só manter)
+
+- Arquivos:
+  - `hib/spr/soldado_corrida_2x.png` (o soldado entra correndo na audiência)
+  - `hib/spr/sudito_caminhada_2x.png`
+  - `hib/spr/sudita_caminhada_2x.png`
+- Formato: 8 quadros de 80×96 de detalhe sobre a célula lógica de 40×48, registrados em `_comum.sprites` no manifesto.
+- Código: bloco "ciclos de movimento dos NPCs" no fim de `jogo-v190.js` e o gancho `window.npcMoveSprite` no desenho final de NPC (`FA_wrapEntity`). O quadro avança pela distância percorrida, só enquanto existe `walkTo`.
+- Ao mexer no manifesto ou no `HIB.on`, confira que os três continuam animando em `castle` durante `audience()`.
+- **Regressão do H1, se ainda existir:** o idle de 8 quadros do Idhrí e o `_comum` têm de valer em todos os mapas com o pincel ligado, inclusive nos que ainda não têm entrada no manifesto (ex.: `mir`).
+
+## Ordem até o fim
+
+1. **H8:** peças de entidade de `garden`, com o design atual (carruagem, baús, nuvem, elevador, estátuas, varandas).
+2. **H9:** `garden` repintado.
+3. **H10:** os mapas na ordem do H10.
+   - Prioridade de hoje: `mir`, `out`, `castle`, `garden`, `terr` e as salas de Myriadd jogáveis.
+   - Depois, Gileád, Iomadh, Éhrein, as estradas e os santuários.
+4. **Ao fim de cada mapa:**
+   - Integre o PR.
+   - Atualize `prototipo/jogo.html`, com o cache-bust das versões.
+   - Atualize `entregas/hibrido-pincel/PROGRESSO.md` com uma linha por mapa: pronto ou não, e o link do print.
+5. **Prompts de imagem curtos:**
+   - Primeiro, a referência do jogo atual.
+   - Depois, a referência de estilo: a fachada de Myriadd ou a vila de `eh`.
+   - Depois, "mesmo desenho, mesmo enquadramento, só o estilo guache".
+   - Fundo em cor-chave pura, ausente da peça.
+6. **Imagem errada:** gere de novo. Nunca corrija arte com código.
