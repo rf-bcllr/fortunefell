@@ -1,5 +1,5 @@
 // Protótipo híbrido: fundos em guache (HD) sobre o jogo da v190. Menu de teste por reino e comparação original/pintado.
-if (!new URLSearchParams(location.search).has('captura')) {
+if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has(key))) {
 (() => {
   const FILES = ['castle_bg0','ec_bg0','eh_bg0','eh_bg1','eh_bg2','gc_bg0','gh_bg0','gh_bg1','gh_bg2','ic_bg0','ih_bg0','ih_bg1','ih_bg3',
     'myriadd_cloud_bank','myriadd_cloud_wisps','myriadd_garden_view','myriadd_grounds_view','myriadd_terrace_view'];
