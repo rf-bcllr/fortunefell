@@ -8043,21 +8043,47 @@ function drawWorldBackdrop(x,c) {
   drawArenaMounts(x,c,false);
   drawRealmLight(x);
 }
-function drawWorld(x) {
+function captureMap(id) {
+  resetRun();
+  G.state = 'capture'; // loadMap só grava o checkpoint durante a partida.
+  G.tick = 0;
+  loadMap(id);
+  const w = G.map.w * TS, h = G.map.h * TS;
+  const output = mkc(2*w, 2*h), dest = output.getContext('2d');
+  const tile = mkc(2*W, 2*H), ctx = tile.getContext('2d');
+  ctx.scale(2, 2);
+  ctx.imageSmoothingEnabled = false;
+  for (let y = 0; y < h; y += H) {
+    for (let x = 0; x < w; x += W) {
+      G.cam.x = Math.min(x, Math.max(0, w-W));
+      G.cam.y = Math.min(y, Math.max(0, h-H));
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      drawWorldBase(ctx, true);
+      ctx.restore();
+      const dw = 2*Math.min(W,w-x), dh = 2*Math.min(H,h-y);
+      dest.drawImage(tile, 2*(x-G.cam.x), 2*(y-G.cam.y), dw, dh, 2*x, 2*y, dw, dh);
+    }
+  }
+  return output;
+}
+
+function drawWorld(x) { drawWorldBase(x, false); }
+function drawWorldBase(x, capture) {
   const c = G.cam, sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
   const cam0 = { x: c.x, y: c.y };
   c.x = Math.round(c.x) + sx; c.y = Math.round(c.y) + sy;
   const roomPlate=palaceRoomPlate(G.map.id);
   const cottage=roomPlate&&Art.get(roomPlate);
-  if(!cottage) drawWorldBackdrop(x,c);
+  if(!capture && !cottage) drawWorldBackdrop(x,c);
   x.save();
   x.filter = G.theme?.interior
     ? 'saturate(95%) contrast(102%) brightness(96%)'
     : 'saturate(101%) contrast(103%) brightness(101%)';
-  drawArenaRain(x,c);
+  if (!capture) drawArenaRain(x,c);
   if(!cottage && G.map.drawBehindTerrain)G.map.drawBehindTerrain(x,c);
   if(!cottage) drawIomadhTrees(x,G.map,c);
-  if(!cottage) drawMyriaddWater(x, G.map, c);
+  if(!capture && !cottage) drawMyriaddWater(x, G.map, c);
   if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){
     x.save();
@@ -8073,8 +8099,8 @@ function drawWorld(x) {
   }
   else{
     const world = G.mapCNative || G.mapC, scale = G.mapCNative ? 2 : 1;
-    drawTerraceCloudCurrent(x,G.map,c);
-    drawMyriaddSpillways(x,G.map,c);
+    if (!capture) drawTerraceCloudCurrent(x,G.map,c);
+    if (!capture) drawMyriaddSpillways(x,G.map,c);
     window.HIB?.drawMid?.(x,G.map,c);
     x.save();
     if (G.mapCNative && myriaddSheets[G.map.id]?.every(image=>image.naturalWidth)) {
@@ -8109,6 +8135,15 @@ function drawWorld(x) {
   x.restore();
   if(G.map.id==='castle')drawWallBanners(x,G.map,c);
   if(!window.HIB?.map(G.map.id))understory171(x,G.map,c);
+  if (capture) {
+    // Só elementos fixos. As entidades móveis e os efeitos ficam fora da fonte.
+    for (const e of G.ents) {
+      if (e.type === 'door' || e.type === 'kbanner' || e.type === 'sign') e.draw?.(x);
+    }
+    drawGardenRailings(x,G.map,c);
+    drawMyriaddGardenLip(x,G.map,c);
+    return;
+  }
   drawHighwoodsLeaves(x, G.map, c);
   // Fundo do Guardião e objetos em camadas
   drawArenaFloorLight(x,c);
@@ -8334,6 +8369,28 @@ $('dlgP').width = 128; $('dlgP').height = 192;
   const boot=$('boot');
   $('bootFill').style.width='38%';
   try { await SPR_READY; await Art.preload(); } catch (e) { console.error('Erro no carregador de arte:',e); }
+  const captura = new URLSearchParams(location.search).get('captura');
+  if (captura !== null) {
+    $('bootFill').style.width = '100%';
+    if (!Object.hasOwn(LEVELS, captura)) {
+      $('bootText').textContent = 'Mapa desconhecido: ' + captura;
+      return;
+    }
+    const canvas = captureMap(captura);
+    canvas.toBlob(blob => {
+      if (!blob) {
+        $('bootText').textContent = 'Falha ao exportar o mapa.';
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = captura + '.png';
+      link.textContent = 'Baixar ' + link.download;
+      $('bootText').replaceChildren(link);
+      link.click();
+    }, 'image/png');
+    return;
+  }
   $('bootFill').style.width='100%';
   $('bootText').textContent=TR('As Ilhas da Fortuna','The Fortune Isles');
   openTitle();
