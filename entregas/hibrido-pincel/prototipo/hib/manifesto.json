@@ -71,6 +71,7 @@
     ]
   },
   "garden": {
+    "mapa": "hib/mapas/garden.png?v=h9",
     "entidades": [
       "toyCoach@1240,320",
       "gardenBalcony@1504,224",

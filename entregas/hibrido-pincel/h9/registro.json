@@ -1,0 +1,49 @@
+{
+  "pecas": [
+    {
+      "arquivo": "garden_0.png",
+      "corr": 0.8337388634681702,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "garden_1.png",
+      "corr": 0.8355359435081482,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "garden_2.png",
+      "corr": 0.7901867628097534,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "garden_3.png",
+      "corr": 0.8146319389343262,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "garden_4.png",
+      "corr": 0.8627265691757202,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "garden_5.png",
+      "corr": 0.8624827861785889,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 9377,
+  "pixels_sem_cobertura": 0
+}
