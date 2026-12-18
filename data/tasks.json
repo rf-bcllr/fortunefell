@@ -314,9 +314,19 @@
     "title": "H6 · Máscara dos mapas",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "done",
     "branch": "codex-a/ff-032-mascara-mapas",
     "note": "Gerar guia, máscara e caixas de objetos a 2x. Conferir garden contra a tabela com tolerância de 1 px. VFX sob responsabilidade de Claude.",
+    "evidence": "PR #38 · acb44d9 · Chromium validou 12 caixas de referência, percursos, dilatação e máscara 7040 × 960."
+  },
+  {
+    "id": "FF-033",
+    "title": "H7 · Junção do pincel",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-033-junta-pincel",
+    "note": "Medir correlação, rejeitar abaixo de 0,75 e usar alfa da pintura. Verificar seis recortes das roseiras sobre verde.",
     "evidence": null
   }
 ]
