@@ -68,3 +68,104 @@ Os mapas sem PNG-fonte são: `mir`, `ga`, `gm`, `im`, `em`, `gd`, `id`, `ed`, `w
 Crie um modo de captura (`?captura=<id>`) que renderiza o mapa inteiro a 2x, sem HUD, sem personagens e sem paralaxe, e baixa o PNG. O formato é o mesmo de `jogo/mapas/*.png` usado pelas ferramentas.
 
 **Aceite:** a captura de `gh` bate pixel a pixel com o mapa-fonte atual de `gh`.
+
+---
+
+# Rodada 2 (18/12/2026): mapa pintado limpo, objetos e água separados
+
+Regras novas, valem para todos os mapas a partir daqui:
+
+- **Nada que se move, muda de estado ou sai de cena fica pintado dentro do mapa.** Isso inclui entidades, baús, nuvens, elevadores, o carrinho de 7 rodas, varandas e estátuas. O mapa vem vazio ali, e cada objeto é uma peça pintada separada que a própria entidade desenha.
+- **Água, quedas d'água, tochas e fogo nunca são pintados.** A área fica transparente no mapa, e o código existente (ou VFX futuro) desenha por trás.
+- **Proibido remendar arte com código.** Nada de recolorir, corrigir cor, preencher furo ou apagar por pintura. Se a arte saiu errada, gere de novo. Script só faz preparo técnico: recorte por cor-chave, escala, registro, junção com rampa e canal alfa.
+- **Cor-chave:** `#0000FF` puro, porque nenhum elemento dos jardins usa azul saturado. Não use magenta, que come o violeta de Gileád, nem lilás-claro, que come as rosas brancas e rosas.
+
+Unidades: "mundo" é 1 px de jogo (tile `TS` = 16). Os mapas pintados são 2x, então `garden.png` mede 7040×960 para um mundo de 3520×480.
+
+## H6: modo máscara (`?mascara=<id>`)
+
+Gera, a partir dos dados do próprio jogo, o que deve ficar vazio no mapa pintado. Nada é estimado à mão.
+
+1. **Base:** renderize o mapa estático a 2x como no H5 (sem HUD, sem personagens, sem paralaxe), sobre `#0000FF`.
+2. **Entidades:** para cada entidade dos tipos `gardenTimeCloud`, `toyCoach`, `stash`, `gardenBalcony`, `gardenStoneLift`, `hplat`, `gardenMemorial` e `gate`:
+   - Desenhe `e.draw(ctx)` num canvas offscreen 2x com `G.cam = {x:0, y:0}`.
+   - A caixa opaca (alfa > 8) dilatada 4 px vira `#0000FF` na base.
+   - Para quem se move, pinte a união de todas as posições do ciclo:
+     - `gardenTimeCloud`: `cx = x + sin(age·0.013)·18`, então varra `cx` de `x−18` a `x+18` de 1 em 1.
+     - `gardenStoneLift` / `mplat`: o percurso inteiro.
+     - `toyCoach`: só a posição inicial.
+3. **Água:** chame `drawMyriaddWater`, `drawMyriaddSpillways` e `drawFountains` num canvas offscreen 2x, transparente, com `G.tick` fixo. Todo pixel com alfa > 0, dilatado 2 px, vira `#0000FF`. Inclui as bacias e os jatos dos chafarizes.
+4. **Saídas:**
+   - `hib/guias/<id>_guia.png`: base com tudo isso em azul.
+   - `hib/guias/<id>_mascara.png`: branco onde é vazio, preto no resto.
+   - `hib/guias/<id>_objetos.json`: `[{tipo, x, y, caixa2x:[x0,y0,x1,y1]}]`.
+
+Referência para conferir, medida por mim no jogo em caixas de mundo 1x (alfa > 8, `cx = x`):
+
+| tipo @ x,y | caixa x0,y0 – x1,y1 |
+|---|---|
+| gardenBalcony @1504,224 | 1505,204 – 1598,251 |
+| gardenBalcony @1264,176 | 1266,156 – 1356,202 |
+| gardenBalcony @1140,112 | 1142,92 – 1232,138 |
+| stash @1552,224 | 1532,199 – 1571,224 |
+| stash @1175,112 | 1155,87 – 1194,112 |
+| gardenTimeCloud @1432,201 | 1368,194 – 1495,218 (com vaivém: 1350 – 1513) |
+| gardenStoneLift @1215,112 | 1217,117 – 1260,132 |
+| toyCoach @1240,320 | 1180,282 – 1227,319 |
+| gardenMemorial @872 / 1640 / 2408 / 2992, y 320 | 848,240–895,319 · 1621,241–1658,319 · 2388,300–2427,319 · 2972,243–3011,319 |
+
+**Aceite:** a caixa 2x de cada objeto em `_objetos.json` é exatamente o dobro da tabela, ±1 px. Um rascunho do guia dos jardins já está em `mapas-fonte/garden2/guia_sem_agua.png`: as entidades estão marcadas à mão, e a água das pontes saiu incompleta. Substitua-o pelo guia do modo máscara.
+
+## H7: ferramenta de junção `ferramentas/junta_pincel.py`
+
+Substitui `junta_mapa.py`, que corrigia cor e preenchia furos, coisa agora proibida.
+
+- **Entrada:**
+  - `meta.json` com `W`, `H`, `cw`, `ch` e `xs`. Para os jardins: `W` 7040, `H` 960, `cw` 1440, `ch` 960, `xs` [0, 1120, 2240, 3360, 4480, 5600].
+  - A pasta com `<id>_<i>.png`, cada um gerado a 1536×1024 e reduzido com LANCZOS para `cw`×`ch`.
+- **Registro:**
+  - Desloque cada pedaço por (dx, dy) em [−14, 14] px, de 2 em 2, maximizando a correlação das bordas (gradiente) com o guia na mesma janela, sem contar a área azul.
+  - Correlação abaixo de 0,75: o pedaço é recusado e precisa ser gerado de novo.
+- **Mistura:** rampa linear em 15% de `cw` nas sobreposições.
+- **Alfa:** vem só da pintura, com `d = distância RGB até (0,0,255)` e `a = clamp((d − 60) / 60, 0, 1)`.
+  - Nunca da silhueta do pixel art: isso deu a borda serrilhada e os furos nas rosas.
+  - Sem despill, sem correção de cor e sem preencher buraco.
+- **Saída:** PNG RGBA mais um relatório JSON com corr, dx e dy por pedaço, e a contagem de pixels com `0 < a < 1`.
+
+**Aceite:** sobre fundo verde `#00FF00`, nenhuma rosa ou folha dos jardins mostra verde por dentro (conferir 6 recortes de 400×200 nas roseiras em frente à fachada, x 2600–3700). Borda sem degrau de 2 px.
+
+## H8: peças pintadas das entidades
+
+- **Arquivos:** `hib/ent/<mapa>/<tipo>@<x>,<y>[_<estado>].png`, a 2x, mais `…json` com `{"ancora":[ax,ay]}`. A âncora é o pixel da peça que cai em `(e.x, e.y)` do mundo ×2.
+- **Desenho:** com `HIB.on` e a peça existindo, a entidade desenha `drawImage(peça, e.x − ax/2 − cam.x, e.y − ay/2 − cam.y, w/2, h/2)` com suavização ligada. Sem a peça, desenha o pixel atual.
+- **Estados:** o `stash` usa os estados `fechado` e `aberto`.
+- **Colisão:** `solid()` não muda.
+
+Arte a gerar, em guache, no estilo da fachada (`prototipo/hib/spr/fachada_myriadd.png`):
+
+- **Fundo e escala:** sobre `#0000FF` liso, sem sombra no chão nem brilho no fundo. Cada peça a 2x do tamanho da caixa da tabela do H6, com ±4% de tolerância. A largura da plataforma (o topo pisável) bate com a caixa, para os pés pousarem no lugar certo.
+- **Varandas e jardins suspensos (`gardenBalcony`, 3 peças):** cada uma desenhada para o lugar exato onde fica na fachada. Use `fachada_myriadd.png` como referência.
+  - A fachada vai de `px` a `px + 1152` no mundo, ancorada na porta do castelo (ver gancho em `jogo-v190.js`, perto da linha 11513).
+  - Descubra o que fica atrás de cada varanda (banner, vitral, janela) e desenhe a varanda abraçando ou emoldurando esse elemento: mísulas apoiadas nas pilastras vizinhas, floreiras que contornam o banner, sem cobrir o emblema.
+  - O topo pisável é plano e da largura da caixa. A peça não pode tapar mais que 15% da área de nenhum emblema de banner nem do vitral.
+- **Baús (`stash`):** fechado e aberto, com o mesmo contorno de base e a mesma âncora.
+- **Nuvem do tempo (`gardenTimeCloud`):** nuvem pintada de 256×50 px, com topo plano pisável. Nada de duas bordas ou de faixa dourada no meio parecendo uma segunda nuvem, que é a queixa atual.
+- **Carrinho de 7 rodas (`toyCoach`):** sai de cena durante o jogo. A peça vai a 2x da caixa (96×76 px), e as 7 rodas ficam visíveis e contáveis.
+- **Elevador de pedra (`gardenStoneLift`)** e **estátuas (`gardenMemorial`, 4):** a 2x da caixa.
+
+**Aceite:** com as peças ligadas, nada aparece duas vezes nos jardins. Conferir prints em cam.x 1131, 1251 e 2400, mais a nuvem nos dois extremos do vaivém. O baú abre e troca para `aberto`.
+
+## H9: repintura dos jardins (arte)
+
+1. **Guia:** gere o guia pelo H6 e corte-o em 6 pedaços (`xs` acima, 1440×960 cada), escalados para 1536×1024.
+2. **Geração:** para cada pedaço, gere a 1536×1024 usando como referências o guia, o mapa pintado atual (`prototipo/hib/mapas/garden.png`, mesmo recorte; serve de referência de estilo, não de recorte) e a fachada.
+   - **Pedido:** mesmo enquadramento, cada forma na mesma posição e tamanho do guia, em guache nítido, e tudo que é `#0000FF` no guia continua `#0000FF` liso.
+   - Isso vale para a água das cisternas e chafarizes, as quedas d'água e o lugar de cada objeto.
+   - O chão pisável fica na mesma altura de pixel do guia.
+3. **Junção:** junte com `junta_pincel.py` e instale em `prototipo/hib/mapas/garden.png`.
+4. **Água:** a água atual (`drawMyriaddWater`, `drawMyriaddSpillways`, `drawFountains`) tem de aparecer pelos vãos transparentes do mapa. Se alguma delas for desenhada antes do mapa e ficar escondida, ajuste a ordem de desenho, só para os vãos.
+
+**Aceite:**
+- Nenhum azul nem franja azul acima de 2 px fica visível no jogo. Conferir por varredura de pixels com `b > 200 && r < 40 && g < 40` em prints de câmera a cada 400 px.
+- O chão bate com a colisão, ±2 px, nos mesmos pontos.
+- Não há grama dupla: o `drawMyriaddForeground` já foi desligado com mapa pintado (`jogo-v190.js`, função `drawMyriaddForeground`, primeira linha).
