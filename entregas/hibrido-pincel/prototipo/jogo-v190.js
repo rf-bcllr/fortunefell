@@ -10648,7 +10648,7 @@ installFinalArt=function(){
   const before=o.draw;
   o.draw=function(x){
    const s=this.solid();if(!s)return;
-   const hibGate=window.HIB?.map(G.map?.id)&&window.HIB.portao();
+   const hibGate=window.HIB?.portao();
    if(hibGate){x.save();x.imageSmoothingEnabled=true;const w=hibGate.naturalWidth/2,h=hibGate.naturalHeight/2;x.drawImage(hibGate,Math.round(this.x-G.cam.x-w/2),Math.round(this.y-h-G.cam.y+5),w,h);x.restore();return;}
    const frame=garden||palace?3:this.needs==='auth_iomadh'?0:this.needs.startsWith('auth_ehrein')?2:1;
    const img=Art.cell('authorization_panels',frame,24,96,4);if(!img)return before.call(this,x);
@@ -11591,7 +11591,7 @@ if (typeof installFinalArt === 'function') {
       const spec=typeof ASSET_SPEC!=='undefined'?ASSET_SPEC.royal_myriadd_grand:null;
       const w=spec?.displayWidth||img.width,h=spec?.displayHeight||img.height;
       const px=Math.round(door.x-G.cam.x-w/2),py=Math.round(door.y-G.cam.y-h);
-      const hibF=window.HIB?.map(G.map.id)&&window.HIB.fachada();
+      const hibF=window.HIB?.fachada();
       if(hibF){x.imageSmoothingEnabled=true;x.drawImage(hibF,px,py,w,h);x.restore();return;}
       const keys=['palace_demo_left_hd','palace_demo_center_hd','palace_demo_right_hd'];
       const panels=keys.map(k=>Art.get(k));
@@ -11742,7 +11742,7 @@ installFinalArt=function(){
   ENT.gardenBalcony=e=>Object.assign(e,{
     layer:3,
     solid(){return Art.get('palace_balcony_playable')?{x:this.x,y:this.y,w:this.width,h:5,oneway:true}:null;},
-    draw(x){if(G.map?.id==='garden')drawBalcony(this,x);}
+    draw(x){if(G.map?.id==='garden'&&!window.HIB?.drawEntity(x,this,G.cam))drawBalcony(this,x);}
   });
 };
 
@@ -13413,7 +13413,8 @@ installFinalArt = function() {
 };
 ent(LEVELS.garden,'toyCoach',77,20);
 ENT.toyCoach=e=>Object.assign(e,{layer:0,draw(ctx){
-  const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
+  if(window.HIB?.drawEntity(ctx,this,G.cam))return;
+    const coach=Art.get('toy_coach_prologue')||Art.get('irlyn_toy_coach_2x')||Art.get('inys_carriage_garden');
   if(coach){
     const h=38,w=Math.round(h*coach.width/coach.height);
     ctx.save();
@@ -16193,6 +16194,7 @@ ENT.gardenMemorial = definition => Object.assign(definition,{
   label() { return TR('Examinar ', 'Examine ') + TR(...gardenMonuments[this.index].name); },
   interact() { run(say('idhri',...gardenMonuments[this.index].line)); },
   draw(ctx) {
+    if(window.HIB?.drawEntity(ctx,this,G.cam))return;
     const art=Art.cell('myriadd_memorials',this.index,84,156,4);
     if (art) ctx.drawImage(art,Math.round(this.x-G.cam.x)-24,Math.round(this.y-G.cam.y)-90,48,90);
   },
@@ -17519,7 +17521,8 @@ function drawTreasureChest(ctx,entity,open,mythril=false){
   const x=Math.round(entity.x-G.cam.x-width/2);
   const y=Math.round(entity.y-G.cam.y-height)+(mythril?1:0);
   const detail = !mythril && Art.cell('chest_painted_2x',Number(!!open),80,72,2);
-  ctx.drawImage(detail || sprite,x,y,width,height);
+  if(mythril || !window.HIB?.drawEntity(ctx,entity,G.cam,open?'_aberto':'_fechado'))
+    ctx.drawImage(detail || sprite,x,y,width,height);
   if(!open&&(G.tick>>3)%9===0){
     ctx.fillStyle='#fff';
     ctx.fillRect(x+6+(G.tick>>2)%16,y+6,1,1);
@@ -19704,7 +19707,7 @@ ENT.gardenTimeCloud = e => Object.assign(e,{
     const cloud=Art.get('cloud_platform');
     if(!cloud)return;
     const x=Math.round(this.cx-cloud.width/2-G.cam.x),y=Math.round(this.y-G.cam.y-7);
-    ctx.drawImage(cloud,x,y);
+    if(!window.HIB?.drawEntity(ctx,this,G.cam))ctx.drawImage(cloud,x,y);
     if(this.frozenT>0)frozenAura(ctx,x+cloud.width/2,y+8,15);
   },
 });
@@ -24473,7 +24476,7 @@ function escChoice148() {
       if (!img) return paint.call(this, x);
       const px = Math.round(this.x0 - G.cam.x), py = Math.round(this.py - G.cam.y);
       x.save(); x.imageSmoothingEnabled = false;
-      x.drawImage(img, px + Math.round((this.pw - 48) / 2), py - 1, 48, 17);
+      if(!window.HIB?.drawEntity(x,this,G.cam))x.drawImage(img, px + Math.round((this.pw - 48) / 2), py - 1, 48, 17);
       x.restore();
       if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 4, this.pw / 2 + 2);
     };

@@ -71,7 +71,22 @@
     ]
   },
   "garden": {
-    "mapa": "hib/mapas/garden.png",
+    "entidades": [
+      "toyCoach@1240,320",
+      "gardenBalcony@1504,224",
+      "gardenBalcony@1264,176",
+      "gardenBalcony@1140,112",
+      "gardenStoneLift@1215,112",
+      "gardenTimeCloud@1432,201",
+      "stash@1552,224_fechado",
+      "stash@1552,224_aberto",
+      "stash@1175,112_fechado",
+      "stash@1175,112_aberto",
+      "gardenMemorial@872,320",
+      "gardenMemorial@1640,320",
+      "gardenMemorial@2408,320",
+      "gardenMemorial@2992,320"
+    ],
     "fachada": "hib/spr/fachada_myriadd.png",
     "portao": "hib/spr/portao_garden.png",
     "camadas": [
