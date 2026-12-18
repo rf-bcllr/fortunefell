@@ -294,9 +294,19 @@
     "title": "H1 · Manifesto do pincel",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "done",
     "branch": "codex-a/ff-030-manifesto-pincel",
     "note": "Comparar gh, eh, garden e castle no mesmo ponto de câmera e validar carga apenas do mapa e vizinhos pelas portas.",
+    "evidence": "Entrega no PR #34 aberto para claude/hibrido-pincel · b288050 · Chromium: quatro pares idênticos e apenas 10/10/11/10 PNGs em gh/eh/garden/castle. Sem publicação."
+  },
+  {
+    "id": "FF-031",
+    "title": "H5 · Captura dos mapas-fonte",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-031-captura-mapas",
+    "note": "Exportar o mapa inteiro a 2x sem HUD, personagens ou paralaxe. Comparar gh pixel a pixel com o PNG-fonte.",
     "evidence": null
   }
 ]
