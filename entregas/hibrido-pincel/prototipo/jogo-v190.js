@@ -8154,7 +8154,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  const baked = e => hibOn && ['ih','out','castle','terr','oracle_tower'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
+  const baked = e => hibOn && ['ic','ih','out','castle','terr','oracle_tower'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
@@ -22704,7 +22704,7 @@ function installV119() {
         for(let x=0;x<span;x+=160)put(viaduct180(),x,207,160,67);
     }else if(royalNear185[id]){
       if(!window.HIB?.drawNear(ctx,map,cam))drawRoyal185(put,ctx,map,left,top,ink);
-    }else if(['ic','gc','ec'].includes(id)){
+    }else if(['ic','gc','ec'].includes(id)&&!window.HIB?.drawNear(ctx,map,cam)){
       const wood=id==='ic',piers=[...arcades179[id].filter(x=>x<span-195),span];
       ctx.fillRect(0,-top,W,5);
       for(const [i,x] of piers.entries()){

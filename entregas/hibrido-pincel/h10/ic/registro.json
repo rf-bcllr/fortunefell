@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "ic_0.png",
+      "corr": 0.8043428063392639,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 3083,
+  "pixels_sem_cobertura": 0
+}
