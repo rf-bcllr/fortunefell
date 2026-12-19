@@ -6773,8 +6773,8 @@ function FA_installObjects() {
       x.globalAlpha=1;
     } else if(magical){
       x.globalAlpha=.84;
-      const branch=G.map.id==='im' && window.HIB?.sprite('branch_top');
-      drawPlatformSpan(x,branch||img,px,py,this.pw,branch||realm==='gilead'?2:1);
+      if(!window.HIB?.drawEntity(x,this,G.cam))
+        drawPlatformSpan(x,img,px,py,this.pw,realm==='gilead'?2:1);
       x.globalAlpha=1;
       x.fillStyle='#d8b8ff'; x.globalAlpha=.7;
       for(let i=0;i<Math.max(3,this.pw/12);i++) x.fillRect(px+4+(i*11)%Math.max(8,this.pw-8),py-3-(i&1)*2,1,1);
@@ -8082,7 +8082,7 @@ function drawWorldBase(x, capture) {
     : 'saturate(101%) contrast(103%) brightness(101%)';
   if (!capture) drawArenaRain(x,c);
   if(!cottage && G.map.drawBehindTerrain)G.map.drawBehindTerrain(x,c);
-  if(!cottage) drawIomadhTrees(x,G.map,c);
+  if(!cottage && !(G.map.id==="im" && window.HIB?.map(G.map.id))) drawIomadhTrees(x,G.map,c);
   if(!capture && !cottage) drawMyriaddWater(x, G.map, c);
   if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){
@@ -8114,7 +8114,7 @@ function drawWorldBase(x, capture) {
     }
 
     const hibMap=window.HIB?.map(G.map.id);
-    if(hibMap){x.filter='none';x.imageSmoothingEnabled=true;x.drawImage(hibMap,c.x*2,c.y*2,W*2,H*2,0,0,W,H);}
+    if(hibMap){x.filter='none';x.imageSmoothingEnabled=true;x.drawImage(hibMap,c.x*2,c.y*2+window.HIB.mapInset(G.map.id),W*2,H*2,0,0,W,H);}
     else x.drawImage(world,c.x*scale,c.y*scale,W*scale,H*scale,0,0,W,H);
     if(hibMap)window.HIB.drawOver(x,G.map,c);
     x.restore();

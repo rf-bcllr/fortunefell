@@ -1,18 +1,20 @@
 {
   "im": {
-    "mapa": "hib/mapas/im.png",
+    "margemSuperior2x": 128,
+    "mapa": "hib/mapas/im.png?v=2",
     "near": {
       "src": "hib/near/im.png",
       "par": 1,
       "top": 0
     },
     "sprites": {
-      "branch_top": "hib/spr/branch_top.png",
       "portal_ehrein": "hib/spr/portal_ehrein.png",
       "portal_ehrein_broken": "hib/spr/portal_ehrein_broken.png",
       "shrine_iomadh": "hib/spr/shrine_iomadh.png"
     },
     "entidades": [
+      "hplat@2016,192",
+      "hplat@2064,144",
       "checkpoint@1256,320_aceso",
       "checkpoint@1256,320_apagado",
       "stash@1416,224_aberto",

@@ -47,7 +47,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=im1')
+  fetch('hib/manifesto.json?v=im2')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); });
@@ -120,6 +120,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       ctx.restore();
     },
     map(id) { return image(manifest[id]?.mapa); },
+    mapInset(id) { return manifest[id]?.margemSuperior2x ?? 0; },
     sprite(key) {
       const entry = manifest[current?.id];
       return image(entry?.sprites?.[key] ?? manifest._comum?.sprites?.[key]);

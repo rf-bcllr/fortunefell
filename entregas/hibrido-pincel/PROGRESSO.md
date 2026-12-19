@@ -20,3 +20,4 @@
 | ih | Rua, mercado, Conselho, portão e árvores. Seis câmeras, piso até 0,5 px. | [Cidade de Iomadh](../../docs/pincel/ih.png) |
 | ic | Colunas, mobília e arcadas. Duas câmeras, fogo da v190. | [Conselho de Iomadh](../../docs/pincel/ic.png) |
 | im | Estrada, copa, santuário, degraus e ponte nos dois estados. | [Iomadh](../../docs/pincel/im.png) |
+| im | Revisão de grama, copa completa, raízes e galhos, inclusive Percepção. | [Comparativo](h10/im-guache/pecas.png) |
