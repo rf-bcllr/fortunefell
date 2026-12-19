@@ -8094,11 +8094,8 @@ function drawWorldBase(x, capture) {
     if (tower) drawOracleTowerVista(x, c);
     if(G.map.id==='vault')drawVaultTorches157(x,c,cottage);
     else x.drawImage(roomSilhouette(tower || cottage),-c.x,-c.y,G.map.w*TS,G.map.h*TS);
-    const paintedRoom=window.HIB?.map(G.map.id);
-    if(paintedRoom){
-      x.imageSmoothingEnabled=true;
-      x.drawImage(paintedRoom,-c.x,-c.y,G.map.w*TS,G.map.h*TS);
-    }
+    if(G.map.id==='workshop'&&window.HIB?.map('workshop'))drawDetailedProps(x,G.map,c);
+    window.HIB?.drawRoom(x,G.map,c);
     x.restore();
   }
   else{

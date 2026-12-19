@@ -8,3 +8,4 @@
 | castle | Pronto. Salão, pilares, bancos, vasos, lareira com vão e audiência verificada. | [Salão](../../docs/pincel/castle.png) |
 | terr | Pronto. Ilhas, armazéns nos dois estados, baú, ponte e ponto de salvamento. | [Terraços](../../docs/pincel/terr.png) |
 | vault | Sala e cinco níveis de ouro, lã e ovos. Nicho do arco preservado na v190. | [Cofre Real](../../docs/pincel/vault.png) |
+| workshop | Bancada, ferramentas e fole separados. Fogo original da v190 com zero diferença na amostra central de 44 × 30 px. | [Oficina de Halbert](../../docs/pincel/workshop.png) |

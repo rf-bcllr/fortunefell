@@ -29,6 +29,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         }
       }
       load(entry.mapa);
+      for (const part of entry.moveis || []) load(part.src);
       load(entry.portao);
       load(entry.fachada);
       for (const piece of [entry.mid, entry.over, entry.near]) load(piece?.src);
@@ -46,7 +47,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=vault1')
+  fetch('hib/manifesto.json?v=workshop1')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); });
@@ -103,6 +104,20 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         for (let x = o; x < 400; x += w) ctx.drawImage(img, Math.round(x), y, w, h);
       }
       ctx.restore(); return true;
+    },
+    drawRoom(ctx, map, cam) {
+      const entry = manifest[map.id], base = image(entry?.mapa);
+      if (!base) return;
+      const parts = entry.moveis || [];
+      if (parts.some(p => !image(p.src))) return;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(base, -cam.x, -cam.y, base.width / 2, base.height / 2);
+      for (const p of parts) {
+        const img = image(p.src);
+        ctx.drawImage(img, p.x / 2 - cam.x, p.y / 2 - cam.y, img.width / 2, img.height / 2);
+      }
+      ctx.restore();
     },
     map(id) { return image(manifest[id]?.mapa); },
     sprite(key) {

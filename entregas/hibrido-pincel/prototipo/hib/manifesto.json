@@ -194,5 +194,25 @@
       "bgate@520,208",
       "bgate@840,208"
     ]
+  },
+  "workshop": {
+    "mapa": "hib/mapas/workshop.png",
+    "moveis": [
+      {
+        "src": "hib/moveis/workshop/bancada.png",
+        "x": 568,
+        "y": 336
+      },
+      {
+        "src": "hib/moveis/workshop/ferramentas.png",
+        "x": 573,
+        "y": 294
+      },
+      {
+        "src": "hib/moveis/workshop/fole.png",
+        "x": 577,
+        "y": 210
+      }
+    ]
   }
 }

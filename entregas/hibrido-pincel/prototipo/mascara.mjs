@@ -88,6 +88,13 @@ export async function exportMasks(base,G,W,H,drawWater,fountains) {
     addObject(mask,e,box);
   }
   addWater(mask,ctx,W,H,drawWater,fountains);
+  if (G.map.id === "workshop") {
+    mask.beginPath();
+    mask.arc(394,317,41,Math.PI,2*Math.PI);
+    mask.lineTo(435,351);
+    mask.lineTo(353,351);
+    mask.fill();
+  }
   // O nicho central alterna as duas tochas da v190 ao recolher o arco.
   if (G.map.id === "vault") {
     mask.beginPath();
