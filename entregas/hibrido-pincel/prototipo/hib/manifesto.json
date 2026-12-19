@@ -289,5 +289,30 @@
         "y": 200
       }
     ]
+  },
+  "irlyn_room": {
+    "mapa": "hib/mapas/irlyn_room.png",
+    "moveis": [
+      {
+        "src": "hib/moveis/irlyn_room/cama.png",
+        "x": 400,
+        "y": 262
+      },
+      {
+        "src": "hib/moveis/irlyn_room/escrivaninha.png",
+        "x": 253,
+        "y": 255
+      },
+      {
+        "src": "hib/moveis/irlyn_room/prateleira.png",
+        "x": 253,
+        "y": 207
+      },
+      {
+        "src": "hib/moveis/irlyn_room/guirlanda.png",
+        "x": 541,
+        "y": 211
+      }
+    ]
   }
 }

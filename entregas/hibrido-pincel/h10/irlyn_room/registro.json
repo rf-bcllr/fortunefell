@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "irlyn_room_0.png",
+      "corr": 0.978839099407196,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 0,
+  "pixels_sem_cobertura": 0
+}

@@ -12,3 +12,4 @@
 | royal_kitchen | Fogão, bancada, prateleiras, barril e saco separados. Panela e fogo da v190 sem diferença na amostra de 30 × 24 px. | [Cozinha Real](../../docs/pincel/royal_kitchen.png) |
 | royal_bed | Cama, estante e espada separadas. Ponto de descanso mantido em (309, 160). Piso sem deslocamento. | [Aposentos reais](../../docs/pincel/royal_bed.png) |
 | chancery_room | Mesa, prateleiras, vaso e pombal separados. Duas velas da v190 e pombos preservados. | [Chancelaria](../../docs/pincel/chancery_room.png) |
+| irlyn_room | Cama, escrivaninha, prateleira e guirlanda separadas. Seis amostras de piso sem deslocamento. | [Aposentos de Írlyn](../../docs/pincel/irlyn_room.png) |
