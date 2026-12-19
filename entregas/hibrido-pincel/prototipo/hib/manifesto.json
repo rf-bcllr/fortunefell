@@ -214,5 +214,35 @@
         "y": 210
       }
     ]
+  },
+  "royal_kitchen": {
+    "mapa": "hib/mapas/royal_kitchen.png",
+    "moveis": [
+      {
+        "src": "hib/moveis/royal_kitchen/fogao.png",
+        "x": 570,
+        "y": 180
+      },
+      {
+        "src": "hib/moveis/royal_kitchen/bancada.png",
+        "x": 309,
+        "y": 254
+      },
+      {
+        "src": "hib/moveis/royal_kitchen/prateleiras.png",
+        "x": 251,
+        "y": 182
+      },
+      {
+        "src": "hib/moveis/royal_kitchen/barril.png",
+        "x": 483,
+        "y": 275
+      },
+      {
+        "src": "hib/moveis/royal_kitchen/saco.png",
+        "x": 265,
+        "y": 275
+      }
+    ]
   }
 }

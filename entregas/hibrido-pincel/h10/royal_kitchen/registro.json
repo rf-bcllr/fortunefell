@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "royal_kitchen_0.png",
+      "corr": 0.9758216738700867,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 47,
+  "pixels_sem_cobertura": 0
+}

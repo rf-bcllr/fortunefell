@@ -88,6 +88,13 @@ export async function exportMasks(base,G,W,H,drawWater,fountains) {
     addObject(mask,e,box);
   }
   addWater(mask,ctx,W,H,drawWater,fountains);
+  if (G.map.id === "royal_kitchen") {
+    mask.beginPath();
+    mask.arc(626,252,23,Math.PI,2*Math.PI);
+    mask.lineTo(649,270);
+    mask.lineTo(603,270);
+    mask.fill();
+  }
   if (G.map.id === "workshop") {
     mask.beginPath();
     mask.arc(394,317,41,Math.PI,2*Math.PI);
