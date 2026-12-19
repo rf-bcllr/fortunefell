@@ -22736,6 +22736,15 @@ function installV119() {
         }
         if(dist>80)continue;
         const base=floor+(id==='highwoods_river'?38:40);
+        const painted=window.HIB?.grove?.(id);
+        if(painted){
+          // Bosque em guache: mesma posição e mesma base do bosque escuro, sem tinta nem monte desenhado por código.
+          const [sx,sy,sw,sh]=painted.box,dw=sw/2,dh=sh/2,dx=Math.round(x-left-dw/2),dy=Math.round(base+8-dh-top);
+          ctx.save();ctx.imageSmoothingEnabled=true;
+          if(n%2){ctx.translate(dx+dw,0);ctx.scale(-1,1);ctx.drawImage(painted.img,sx,sy,sw,sh,0,dy,dw,dh);}
+          else ctx.drawImage(painted.img,sx,sy,sw,sh,dx,dy,dw,dh);
+          ctx.restore();continue;
+        }
         put(grove184(id,n%4),x-160,base-288,320,322,n%2);
         for(let dx=-155;dx<=155;dx++){
           const y=base-3+Math.floor(dx*dx/880+Math.pow(Math.max(0,Math.abs(dx)-82),2)*.065+Math.sin(dx*.16+n)*1.4+Math.sin(dx*2.2));

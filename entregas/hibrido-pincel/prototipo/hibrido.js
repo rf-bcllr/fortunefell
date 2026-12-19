@@ -2,7 +2,7 @@
 if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has(key))) {
 (() => {
   let enabled = !/[?&]original\b/.test(location.search);
-  let manifest = {}, current, images = new Map();
+  let manifest = {}, current, images = new Map(); const groveBox = new Map();
   const ok = i => i && i.complete && i.naturalWidth > 0;
   const layerPath = key => 'hib/' + key + '.png';
 
@@ -32,7 +32,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       for (const part of entry.moveis || []) load(part.src);
       load(entry.portao);
       load(entry.fachada);
-      for (const piece of [entry.mid, entry.over, entry.near]) load(piece?.src);
+      for (const piece of [entry.mid, entry.over, entry.near]) load(piece?.src); load(entry.bosque);
       for (const key of entry.camadas || []) load(layerPath(key));
       for (const src of Object.values(entry.sprites || {})) load(src);
     }
@@ -47,7 +47,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=ff036')
+  fetch('hib/manifesto.json?v=ff037b')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); });
@@ -104,6 +104,19 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         for (let x = o; x < 400; x += w) ctx.drawImage(img, Math.round(x), y, w, h);
       }
       ctx.restore(); return true;
+    },
+    // bosque pintado no lugar do bosque escuro da v190: a peça é recortada pelo alfa uma vez e apoiada na mesma base
+    grove(id) {
+      if (!HIB.on) return null; const src = manifest[id]?.bosque; const img = image(src); if (!img) return null;
+      if (!groveBox.has(src)) {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+        let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 24) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        groveBox.set(src, x1 < 0 ? null : [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
+      }
+      const box = groveBox.get(src); return box ? { img, box } : null;
     },
     drawRoom(ctx, map, cam) {
       const entry = manifest[map.id], base = image(entry?.mapa);

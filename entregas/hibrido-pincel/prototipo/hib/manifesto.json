@@ -408,7 +408,8 @@
   "mapa": "hib/mapas/gd.png"
  },
  "id": {
-  "mapa": "hib/mapas/id.png"
+  "mapa": "hib/mapas/id.png",
+  "bosque": "hib/near/id.png"
  },
  "ed": {
   "mapa": "hib/mapas/ed.png"
@@ -417,7 +418,8 @@
   "mapa": "hib/mapas/highwoods_river.png"
  },
  "witchclearing": {
-  "mapa": "hib/mapas/witchclearing.png"
+  "mapa": "hib/mapas/witchclearing.png",
+  "bosque": "hib/near/witchclearing.png"
  },
  "witchhut": {
   "mapa": "hib/mapas/witchhut.png"
