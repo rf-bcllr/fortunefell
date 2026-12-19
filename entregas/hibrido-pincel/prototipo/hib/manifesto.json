@@ -49,7 +49,7 @@
     "mid": {
       "src": "hib/mid/eh.png",
       "par": 0.72,
-      "ground": 214
+      "ground": 202
     },
     "over": {
       "src": "hib/over/castelo_eh.png",

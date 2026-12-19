@@ -16,3 +16,4 @@
 | oracle_tower | Leito, incensário, prateleira e dois cetros com a mesma pintura (94,4% de IoU). Janelas abertas para a vista da v190. | [Torre do Oráculo](../../docs/pincel/oracle_tower.png) |
 | bean_cloud | Plataforma, feijoeiro e harpa em guache. | [Nuvem sobre Éhrein](../../docs/pincel/bean_cloud.png) |
 | gh-escala | Revisão parcial da cidade baixa. Pintura original ampliada em 51%, sem alterar a câmera. | [Escala de Gileád](../../docs/pincel/gh-escala.png) |
+| eh-porto | Revisão do plano intermediário. Porto contínuo nas 1.009 posições da câmera, com docas, tavernas, mercados e navios. | [Porto de Éhrein](../../docs/pincel/eh-porto.png) |
