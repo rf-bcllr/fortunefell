@@ -108,6 +108,19 @@
       "myriadd_grounds_view",
       "myriadd_cloud_wisps",
       "myriadd_cloud_bank"
+    ],
+    "mapa": "hib/mapas/out.png",
+    "near": {
+      "src": "hib/near/out.png",
+      "par": 1,
+      "top": 0
+    },
+    "entidades": [
+      "checkpoint@1176,224_aceso",
+      "checkpoint@1176,224_apagado",
+      "checkpoint@2104,160_aceso",
+      "checkpoint@2104,160_apagado",
+      "mirante@2504,80"
     ]
   },
   "terr": {
