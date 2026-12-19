@@ -1,378 +1,398 @@
 {
-  "im": {
-    "margemSuperior2x": 128,
-    "mapa": "hib/mapas/im.png?v=2",
-    "near": {
-      "src": "hib/near/im.png",
-      "par": 1,
-      "top": 0
-    },
-    "sprites": {
-      "portal_ehrein": "hib/spr/portal_ehrein.png",
-      "portal_ehrein_broken": "hib/spr/portal_ehrein_broken.png",
-      "shrine_iomadh": "hib/spr/shrine_iomadh.png"
-    },
-    "entidades": [
-      "hplat@2016,192",
-      "hplat@2064,144",
-      "checkpoint@1256,320_aceso",
-      "checkpoint@1256,320_apagado",
-      "stash@1416,224_aberto",
-      "stash@1416,224_fechado",
-      "stash@856,176_aberto",
-      "stash@856,176_fechado"
-    ]
+ "im": {
+  "margemSuperior2x": 128,
+  "mapa": "hib/mapas/im.png?v=2",
+  "near": {
+   "src": "hib/near/im.png",
+   "par": 1,
+   "top": 0
   },
-  "bean_cloud": {
-    "mapa": "hib/mapas/bean_cloud.png",
-    "sprites": {
-      "beans150_crown": "hib/spr/beans150_crown.png",
-      "beans150_harp": "hib/spr/beans150_harp.png"
-    }
+  "sprites": {
+   "portal_ehrein": "hib/spr/portal_ehrein.png",
+   "portal_ehrein_broken": "hib/spr/portal_ehrein_broken.png",
+   "shrine_iomadh": "hib/spr/shrine_iomadh.png"
   },
-  "vault": {
-    "mapa": "hib/mapas/vault.png",
-    "sprites": {
-      "beans150_harp": "hib/spr/beans150_harp.png",
-      "vault153_gold": "hib/spr/vault153_gold.png",
-      "vault153_wool": "hib/spr/vault153_wool.png",
-      "vault153_eggs": "hib/spr/vault153_eggs.png"
-    }
-  },
-  "gh": {
-    "mapa": "hib/mapas/gh.png",
-    "mid": {
-      "src": "hib/mid/gh.png",
-      "par": 0.72,
-      "ground": 212
-    },
-    "over": {
-      "src": "hib/over/castelo_gh.png",
-      "x": 1896,
-      "y": -64
-    },
-    "near": {
-      "src": "hib/near/baixa_gh.png",
-      "par": 1.15,
-      "top": 193
-    },
-    "portao": "hib/spr/portao_gh.png",
-    "camadas": [
-      "gh_bg0",
-      "gh_bg1",
-      "gh_bg2"
-    ]
-  },
-  "gc": {
-    "camadas": [
-      "gc_bg0"
-    ]
-  },
-  "eh": {
-    "mapa": "hib/mapas/eh.png",
-    "mid": {
-      "src": "hib/mid/eh.png",
-      "par": 0.72,
-      "ground": 202
-    },
-    "over": {
-      "src": "hib/over/castelo_eh.png",
-      "x": 1733,
-      "y": -59
-    },
-    "portao": "hib/spr/portao_eh.png",
-    "sprites": {
-      "ameias_eh": "hib/spr/ameias_eh.png"
-    },
-    "camadas": [
-      "eh_bg0",
-      "eh_bg1",
-      "eh_bg2"
-    ]
-  },
-  "ec": {
-    "camadas": [
-      "ec_bg0"
-    ]
-  },
-  "ih": {
-    "mapa": "hib/mapas/ih.png?v=2",
-    "entidades": ["gate@1864,208"],
-    "near": {"src":"hib/near/ih.png","par":1,"top":0},
-    "camadas": [
-      "ih_bg0",
-      "ih_bg1",
-      "ih_bg3"
-    ],
-    "omitir": [
-      "ih_bg2"
-    ]
-  },
-  "ic": {
-    "mapa": "hib/mapas/ic.png",
-    "near": {"src":"hib/near/ic.png","par":1,"top":0},
-    "camadas": [
-      "ic_bg0"
-    ]
-  },
-  "garden": {
-    "near": {
-      "src": "hib/near/garden.png",
-      "par": 1,
-      "top": 0
-    },
-    "mapa": "hib/mapas/garden.png?v=h9",
-    "entidades": [
-      "toyCoach@1240,320",
-      "gardenBalcony@1504,224",
-      "gardenBalcony@1264,176",
-      "gardenBalcony@1140,112",
-      "gardenStoneLift@1215,112",
-      "gardenTimeCloud@1432,201",
-      "stash@1552,224_fechado",
-      "stash@1552,224_aberto",
-      "stash@1175,112_fechado",
-      "stash@1175,112_aberto",
-      "gardenMemorial@872,320",
-      "gardenMemorial@1640,320",
-      "gardenMemorial@2408,320",
-      "gardenMemorial@2992,320"
-    ],
-    "fachada": "hib/spr/fachada_myriadd.png",
-    "portao": "hib/spr/portao_garden.png",
-    "camadas": [
-      "myriadd_garden_view",
-      "myriadd_cloud_wisps",
-      "myriadd_cloud_bank"
-    ]
-  },
-  "castle": {
-    "mapa": "hib/mapas/castle.png",
-    "portao": "hib/spr/portao_castle.png",
-    "camadas": [
-      "castle_bg0"
-    ],
-    "near": {
-      "src": "hib/near/castle.png",
-      "par": 1,
-      "top": 0
-    },
-    "entidades": [
-      "palaceFurniture@1351,192",
-      "palaceFurniture@1441,192",
-      "palaceFurniture@161,176",
-      "palaceFurniture@263,192",
-      "palaceFurniture@292,192",
-      "palaceFurniture@360,192",
-      "palaceFurniture@387,192",
-      "palaceFurniture@579,192",
-      "palaceFurniture@650,192"
-    ]
-  },
-  "out": {
-    "camadas": [
-      "myriadd_grounds_view",
-      "myriadd_cloud_wisps",
-      "myriadd_cloud_bank"
-    ],
-    "mapa": "hib/mapas/out.png",
-    "near": {
-      "src": "hib/near/out.png",
-      "par": 1,
-      "top": 0
-    },
-    "entidades": [
-      "checkpoint@1176,224_aceso",
-      "checkpoint@1176,224_apagado",
-      "checkpoint@2104,160_aceso",
-      "checkpoint@2104,160_apagado",
-      "mirante@2504,80"
-    ]
-  },
-  "terr": {
-    "camadas": [
-      "myriadd_terrace_view",
-      "myriadd_cloud_wisps"
-    ],
-    "mapa": "hib/mapas/terr.png",
-    "entidades": [
-      "checkpoint@856,256_aceso",
-      "checkpoint@856,256_apagado",
-      "stash@1240,176_aberto",
-      "stash@1240,176_fechado"
-    ],
-    "sprites": {
-      "terr_stores_repaired_2x": "hib/spr/terr_stores_repaired_2x.png",
-      "terr_stores_damaged_2x": "hib/spr/terr_stores_damaged_2x.png",
-      "terr_bridge": "hib/spr/terr_bridge.png"
-    }
-  },
-  "_comum": {
-    "sprites": {
-      "idhri_idle8_2x": "hib/spr/idhri_idle8_2x.png",
-      "soldado_corrida_2x": "hib/spr/soldado_corrida_2x.png",
-      "sudito_caminhada_2x": "hib/spr/sudito_caminhada_2x.png",
-      "sudita_caminhada_2x": "hib/spr/sudita_caminhada_2x.png"
-    }
-  },
-  "mir": {
-    "mapa": "hib/mapas/mir.png",
-    "near": {
-      "src": "hib/near/mir.png",
-      "par": 1,
-      "top": 207
-    },
-    "entidades": [
-      "bgate@1416,208",
-      "bgate@1736,208",
-      "bgate@200,208",
-      "bgate@2056,208",
-      "bgate@2376,208",
-      "bgate@520,208",
-      "bgate@840,208"
-    ]
-  },
-  "workshop": {
-    "mapa": "hib/mapas/workshop.png",
-    "moveis": [
-      {
-        "src": "hib/moveis/workshop/bancada.png",
-        "x": 568,
-        "y": 336
-      },
-      {
-        "src": "hib/moveis/workshop/ferramentas.png",
-        "x": 573,
-        "y": 294
-      },
-      {
-        "src": "hib/moveis/workshop/fole.png",
-        "x": 577,
-        "y": 210
-      }
-    ]
-  },
-  "royal_kitchen": {
-    "mapa": "hib/mapas/royal_kitchen.png",
-    "moveis": [
-      {
-        "src": "hib/moveis/royal_kitchen/fogao.png",
-        "x": 570,
-        "y": 180
-      },
-      {
-        "src": "hib/moveis/royal_kitchen/bancada.png",
-        "x": 309,
-        "y": 254
-      },
-      {
-        "src": "hib/moveis/royal_kitchen/prateleiras.png",
-        "x": 251,
-        "y": 182
-      },
-      {
-        "src": "hib/moveis/royal_kitchen/barril.png",
-        "x": 483,
-        "y": 275
-      },
-      {
-        "src": "hib/moveis/royal_kitchen/saco.png",
-        "x": 265,
-        "y": 275
-      }
-    ]
-  },
-  "royal_bed": {
-    "mapa": "hib/mapas/royal_bed.png",
-    "moveis": [
-      {
-        "src": "hib/moveis/royal_bed/cama.png",
-        "x": 560,
-        "y": 182
-      },
-      {
-        "src": "hib/moveis/royal_bed/estante.png",
-        "x": 243,
-        "y": 200
-      },
-      {
-        "src": "hib/moveis/royal_bed/espada.png",
-        "x": 345,
-        "y": 214
-      }
-    ]
-  },
-  "chancery_room": {
-    "mapa": "hib/mapas/chancery_room.png",
-    "moveis": [
-      {
-        "src": "hib/moveis/chancery_room/mesa.png",
-        "x": 387,
-        "y": 242
-      },
-      {
-        "src": "hib/moveis/chancery_room/prateleiras.png",
-        "x": 387,
-        "y": 202
-      },
-      {
-        "src": "hib/moveis/chancery_room/vaso.png",
-        "x": 245,
-        "y": 255
-      },
-      {
-        "src": "hib/moveis/chancery_room/pombal.png",
-        "x": 585,
-        "y": 200
-      }
-    ]
-  },
-  "irlyn_room": {
-    "mapa": "hib/mapas/irlyn_room.png",
-    "moveis": [
-      {
-        "src": "hib/moveis/irlyn_room/cama.png",
-        "x": 400,
-        "y": 262
-      },
-      {
-        "src": "hib/moveis/irlyn_room/escrivaninha.png",
-        "x": 253,
-        "y": 255
-      },
-      {
-        "src": "hib/moveis/irlyn_room/prateleira.png",
-        "x": 253,
-        "y": 207
-      },
-      {
-        "src": "hib/moveis/irlyn_room/guirlanda.png",
-        "x": 541,
-        "y": 211
-      }
-    ]
-  },
-  "oracle_tower": {
-    "sprites": {
-      "oracle_scepter_2x": "hib/spr/cetro.png"
-    },
-    "mapa": "hib/mapas/oracle_tower.png",
-    "moveis": [
-      {
-        "src": "hib/moveis/oracle_tower/leito.png",
-        "x": 357,
-        "y": 238
-      },
-      {
-        "src": "hib/moveis/oracle_tower/incensario.png",
-        "x": 305,
-        "y": 254
-      },
-      {
-        "src": "hib/moveis/oracle_tower/prateleira.png",
-        "x": 612,
-        "y": 137
-      }
-    ]
+  "entidades": [
+   "hplat@2016,192",
+   "hplat@2064,144",
+   "checkpoint@1256,320_aceso",
+   "checkpoint@1256,320_apagado",
+   "stash@1416,224_aberto",
+   "stash@1416,224_fechado",
+   "stash@856,176_aberto",
+   "stash@856,176_fechado"
+  ]
+ },
+ "bean_cloud": {
+  "mapa": "hib/mapas/bean_cloud.png",
+  "sprites": {
+   "beans150_crown": "hib/spr/beans150_crown.png",
+   "beans150_harp": "hib/spr/beans150_harp.png"
   }
+ },
+ "vault": {
+  "mapa": "hib/mapas/vault.png",
+  "sprites": {
+   "beans150_harp": "hib/spr/beans150_harp.png",
+   "vault153_gold": "hib/spr/vault153_gold.png",
+   "vault153_wool": "hib/spr/vault153_wool.png",
+   "vault153_eggs": "hib/spr/vault153_eggs.png"
+  }
+ },
+ "gh": {
+  "mapa": "hib/mapas/gh.png",
+  "mid": {
+   "src": "hib/mid/gh.png",
+   "par": 0.72,
+   "ground": 212
+  },
+  "over": {
+   "src": "hib/over/castelo_gh.png",
+   "x": 1896,
+   "y": -64
+  },
+  "near": {
+   "src": "hib/near/baixa_gh.png",
+   "par": 1.15,
+   "top": 193
+  },
+  "portao": "hib/spr/portao_gh.png",
+  "camadas": [
+   "gh_bg0",
+   "gh_bg1",
+   "gh_bg2"
+  ]
+ },
+ "gc": {
+  "camadas": [
+   "gc_bg0"
+  ],
+  "near": {
+   "src": "hib/near/gc.png",
+   "par": 1,
+   "top": 0
+  }
+ },
+ "eh": {
+  "mapa": "hib/mapas/eh.png",
+  "mid": {
+   "src": "hib/mid/eh.png",
+   "par": 0.72,
+   "ground": 202
+  },
+  "over": {
+   "src": "hib/over/castelo_eh.png",
+   "x": 1733,
+   "y": -59
+  },
+  "portao": "hib/spr/portao_eh.png",
+  "sprites": {
+   "ameias_eh": "hib/spr/ameias_eh.png"
+  },
+  "camadas": [
+   "eh_bg0",
+   "eh_bg1",
+   "eh_bg2"
+  ]
+ },
+ "ec": {
+  "camadas": [
+   "ec_bg0"
+  ],
+  "near": {
+   "src": "hib/near/ec.png",
+   "par": 1,
+   "top": 0
+  }
+ },
+ "ih": {
+  "mapa": "hib/mapas/ih.png?v=2",
+  "entidades": [
+   "gate@1864,208"
+  ],
+  "near": {
+   "src": "hib/near/ih.png",
+   "par": 1,
+   "top": 0
+  },
+  "camadas": [
+   "ih_bg0",
+   "ih_bg1",
+   "ih_bg3"
+  ],
+  "omitir": [
+   "ih_bg2"
+  ]
+ },
+ "ic": {
+  "mapa": "hib/mapas/ic.png",
+  "near": {
+   "src": "hib/near/ic.png",
+   "par": 1,
+   "top": 0
+  },
+  "camadas": [
+   "ic_bg0"
+  ]
+ },
+ "garden": {
+  "near": {
+   "src": "hib/near/garden.png",
+   "par": 1,
+   "top": 0
+  },
+  "mapa": "hib/mapas/garden.png?v=h9",
+  "entidades": [
+   "toyCoach@1240,320",
+   "gardenBalcony@1504,224",
+   "gardenBalcony@1264,176",
+   "gardenBalcony@1140,112",
+   "gardenStoneLift@1215,112",
+   "gardenTimeCloud@1432,201",
+   "stash@1552,224_fechado",
+   "stash@1552,224_aberto",
+   "stash@1175,112_fechado",
+   "stash@1175,112_aberto",
+   "gardenMemorial@872,320",
+   "gardenMemorial@1640,320",
+   "gardenMemorial@2408,320",
+   "gardenMemorial@2992,320"
+  ],
+  "fachada": "hib/spr/fachada_myriadd.png",
+  "portao": "hib/spr/portao_garden.png",
+  "camadas": [
+   "myriadd_garden_view",
+   "myriadd_cloud_wisps",
+   "myriadd_cloud_bank"
+  ]
+ },
+ "castle": {
+  "mapa": "hib/mapas/castle.png",
+  "portao": "hib/spr/portao_castle.png",
+  "camadas": [
+   "castle_bg0"
+  ],
+  "near": {
+   "src": "hib/near/castle.png",
+   "par": 1,
+   "top": 0
+  },
+  "entidades": [
+   "palaceFurniture@1351,192",
+   "palaceFurniture@1441,192",
+   "palaceFurniture@161,176",
+   "palaceFurniture@263,192",
+   "palaceFurniture@292,192",
+   "palaceFurniture@360,192",
+   "palaceFurniture@387,192",
+   "palaceFurniture@579,192",
+   "palaceFurniture@650,192"
+  ]
+ },
+ "out": {
+  "camadas": [
+   "myriadd_grounds_view",
+   "myriadd_cloud_wisps",
+   "myriadd_cloud_bank"
+  ],
+  "mapa": "hib/mapas/out.png",
+  "near": {
+   "src": "hib/near/out.png",
+   "par": 1,
+   "top": 0
+  },
+  "entidades": [
+   "checkpoint@1176,224_aceso",
+   "checkpoint@1176,224_apagado",
+   "checkpoint@2104,160_aceso",
+   "checkpoint@2104,160_apagado",
+   "mirante@2504,80"
+  ]
+ },
+ "terr": {
+  "camadas": [
+   "myriadd_terrace_view",
+   "myriadd_cloud_wisps"
+  ],
+  "mapa": "hib/mapas/terr.png",
+  "entidades": [
+   "checkpoint@856,256_aceso",
+   "checkpoint@856,256_apagado",
+   "stash@1240,176_aberto",
+   "stash@1240,176_fechado"
+  ],
+  "sprites": {
+   "terr_stores_repaired_2x": "hib/spr/terr_stores_repaired_2x.png",
+   "terr_stores_damaged_2x": "hib/spr/terr_stores_damaged_2x.png",
+   "terr_bridge": "hib/spr/terr_bridge.png"
+  }
+ },
+ "_comum": {
+  "sprites": {
+   "idhri_idle8_2x": "hib/spr/idhri_idle8_2x.png",
+   "soldado_corrida_2x": "hib/spr/soldado_corrida_2x.png",
+   "sudito_caminhada_2x": "hib/spr/sudito_caminhada_2x.png",
+   "sudita_caminhada_2x": "hib/spr/sudita_caminhada_2x.png"
+  }
+ },
+ "mir": {
+  "mapa": "hib/mapas/mir.png",
+  "near": {
+   "src": "hib/near/mir.png",
+   "par": 1,
+   "top": 207
+  },
+  "entidades": [
+   "bgate@1416,208",
+   "bgate@1736,208",
+   "bgate@200,208",
+   "bgate@2056,208",
+   "bgate@2376,208",
+   "bgate@520,208",
+   "bgate@840,208"
+  ]
+ },
+ "workshop": {
+  "mapa": "hib/mapas/workshop.png",
+  "moveis": [
+   {
+    "src": "hib/moveis/workshop/bancada.png",
+    "x": 568,
+    "y": 336
+   },
+   {
+    "src": "hib/moveis/workshop/ferramentas.png",
+    "x": 573,
+    "y": 294
+   },
+   {
+    "src": "hib/moveis/workshop/fole.png",
+    "x": 577,
+    "y": 210
+   }
+  ]
+ },
+ "royal_kitchen": {
+  "mapa": "hib/mapas/royal_kitchen.png",
+  "moveis": [
+   {
+    "src": "hib/moveis/royal_kitchen/fogao.png",
+    "x": 570,
+    "y": 180
+   },
+   {
+    "src": "hib/moveis/royal_kitchen/bancada.png",
+    "x": 309,
+    "y": 254
+   },
+   {
+    "src": "hib/moveis/royal_kitchen/prateleiras.png",
+    "x": 251,
+    "y": 182
+   },
+   {
+    "src": "hib/moveis/royal_kitchen/barril.png",
+    "x": 483,
+    "y": 275
+   },
+   {
+    "src": "hib/moveis/royal_kitchen/saco.png",
+    "x": 265,
+    "y": 275
+   }
+  ]
+ },
+ "royal_bed": {
+  "mapa": "hib/mapas/royal_bed.png",
+  "moveis": [
+   {
+    "src": "hib/moveis/royal_bed/cama.png",
+    "x": 560,
+    "y": 182
+   },
+   {
+    "src": "hib/moveis/royal_bed/estante.png",
+    "x": 243,
+    "y": 200
+   },
+   {
+    "src": "hib/moveis/royal_bed/espada.png",
+    "x": 345,
+    "y": 214
+   }
+  ]
+ },
+ "chancery_room": {
+  "mapa": "hib/mapas/chancery_room.png",
+  "moveis": [
+   {
+    "src": "hib/moveis/chancery_room/mesa.png",
+    "x": 387,
+    "y": 242
+   },
+   {
+    "src": "hib/moveis/chancery_room/prateleiras.png",
+    "x": 387,
+    "y": 202
+   },
+   {
+    "src": "hib/moveis/chancery_room/vaso.png",
+    "x": 245,
+    "y": 255
+   },
+   {
+    "src": "hib/moveis/chancery_room/pombal.png",
+    "x": 585,
+    "y": 200
+   }
+  ]
+ },
+ "irlyn_room": {
+  "mapa": "hib/mapas/irlyn_room.png",
+  "moveis": [
+   {
+    "src": "hib/moveis/irlyn_room/cama.png",
+    "x": 400,
+    "y": 262
+   },
+   {
+    "src": "hib/moveis/irlyn_room/escrivaninha.png",
+    "x": 253,
+    "y": 255
+   },
+   {
+    "src": "hib/moveis/irlyn_room/prateleira.png",
+    "x": 253,
+    "y": 207
+   },
+   {
+    "src": "hib/moveis/irlyn_room/guirlanda.png",
+    "x": 541,
+    "y": 211
+   }
+  ]
+ },
+ "oracle_tower": {
+  "sprites": {
+   "oracle_scepter_2x": "hib/spr/cetro.png"
+  },
+  "mapa": "hib/mapas/oracle_tower.png",
+  "moveis": [
+   {
+    "src": "hib/moveis/oracle_tower/leito.png",
+    "x": 357,
+    "y": 238
+   },
+   {
+    "src": "hib/moveis/oracle_tower/incensario.png",
+    "x": 305,
+    "y": 254
+   },
+   {
+    "src": "hib/moveis/oracle_tower/prateleira.png",
+    "x": 612,
+    "y": 137
+   }
+  ]
+ }
 }
