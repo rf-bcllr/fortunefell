@@ -1,0 +1,35 @@
+{
+  "pecas": [
+    {
+      "arquivo": "mir_0.png",
+      "corr": 0.9353296160697937,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "mir_1.png",
+      "corr": 0.9390168190002441,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "mir_2.png",
+      "corr": 0.9243491888046265,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "mir_3.png",
+      "corr": 0.9505083560943604,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 8025,
+  "pixels_sem_cobertura": 0
+}
