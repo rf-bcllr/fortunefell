@@ -88,6 +88,13 @@ export async function exportMasks(base,G,W,H,drawWater,fountains) {
     addObject(mask,e,box);
   }
   addWater(mask,ctx,W,H,drawWater,fountains);
+  if (G.map.id === "chancery_room") {
+    for (const e of G.ents.filter(e => e.type === "roomFixtureEffect")) {
+      mask.beginPath();
+      mask.ellipse(2*e.x,2*e.y,6,9,0,0,Math.PI*2);
+      mask.fill();
+    }
+  }
   if (G.map.id === "royal_kitchen") {
     mask.beginPath();
     mask.arc(626,252,23,Math.PI,2*Math.PI);

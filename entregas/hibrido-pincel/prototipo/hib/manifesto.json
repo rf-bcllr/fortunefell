@@ -264,5 +264,30 @@
         "y": 214
       }
     ]
+  },
+  "chancery_room": {
+    "mapa": "hib/mapas/chancery_room.png",
+    "moveis": [
+      {
+        "src": "hib/moveis/chancery_room/mesa.png",
+        "x": 387,
+        "y": 242
+      },
+      {
+        "src": "hib/moveis/chancery_room/prateleiras.png",
+        "x": 387,
+        "y": 202
+      },
+      {
+        "src": "hib/moveis/chancery_room/vaso.png",
+        "x": 245,
+        "y": 255
+      },
+      {
+        "src": "hib/moveis/chancery_room/pombal.png",
+        "x": 585,
+        "y": 200
+      }
+    ]
   }
 }

@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "chancery_room_0.png",
+      "corr": 0.9842654466629028,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 19,
+  "pixels_sem_cobertura": 0
+}
