@@ -8082,7 +8082,7 @@ function drawWorldBase(x, capture) {
     : 'saturate(101%) contrast(103%) brightness(101%)';
   if (!capture) drawArenaRain(x,c);
   if(!cottage && G.map.drawBehindTerrain)G.map.drawBehindTerrain(x,c);
-  if(!cottage && !(G.map.id==="im" && window.HIB?.map(G.map.id))) drawIomadhTrees(x,G.map,c);
+  if(!cottage && !(["im","ih"].includes(G.map.id) && window.HIB?.map(G.map.id))) drawIomadhTrees(x,G.map,c);
   if(!capture && !cottage) drawMyriaddWater(x, G.map, c);
   if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){

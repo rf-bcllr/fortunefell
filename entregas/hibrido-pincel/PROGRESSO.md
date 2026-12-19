@@ -21,3 +21,4 @@
 | ic | Colunas, mobília e arcadas. Duas câmeras, fogo da v190. | [Conselho de Iomadh](../../docs/pincel/ic.png) |
 | im | Estrada, copa, santuário, degraus e ponte nos dois estados. | [Iomadh](../../docs/pincel/im.png) |
 | im | Revisão de grama, copa completa, raízes e galhos, inclusive Percepção. | [Comparativo](h10/im-guache/pecas.png) |
+| ih | Grama em pincel e raízes integradas ao solo. | [Comparativo](h10/ih-guache/pecas.png) |

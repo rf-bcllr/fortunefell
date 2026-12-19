@@ -1,0 +1,35 @@
+{
+  "pecas": [
+    {
+      "arquivo": "ih_0.png",
+      "corr": 0.9276911020278931,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "ih_1.png",
+      "corr": 0.9111289978027344,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "ih_2.png",
+      "corr": 0.9546915292739868,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "ih_3.png",
+      "corr": 0.9341322183609009,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 10885,
+  "pixels_sem_cobertura": 0
+}
