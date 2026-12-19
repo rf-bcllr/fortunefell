@@ -2,7 +2,7 @@
 
 | Mapa | Estado | Captura |
 | --- | --- | --- |
-| garden | H8 e H9 prontas. Primeiro plano da v190 pendente de pintura na H10. | [Jardins](../../docs/pincel/garden.png) |
+| garden | Pronto. Árvores, canteiros, baús e carruagem de sete rodas em guache. | [Jardins](../../docs/pincel/garden.png) |
 | mir | Pronto. Sete portais, ponte de Éhrein interrompida, piso, fachada e parapeito. | [Éhrein no Mirante](../../docs/pincel/mir.png) |
 | out | Pronto. Três portas, mirante, pontos de salvamento e seis peças de primeiro plano. | [Exterior](../../docs/pincel/out.png) |
 | castle | Pronto. Salão, pilares, bancos, vasos, lareira com vão e audiência verificada. | [Salão](../../docs/pincel/castle.png) |

@@ -71,6 +71,11 @@
     ]
   },
   "garden": {
+    "near": {
+      "src": "hib/near/garden.png",
+      "par": 1,
+      "top": 0
+    },
     "mapa": "hib/mapas/garden.png?v=h9",
     "entidades": [
       "toyCoach@1240,320",
