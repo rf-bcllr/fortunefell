@@ -430,8 +430,6 @@
  "witchhut": {
   "mapa": "hib/mapas/witchhut.png"
  },
- "_retratos": [
-  "portrait_army_gilead_soldier_m"
- ],
+ "_retratos": [],
  "_retratosVersao": 1
 }
