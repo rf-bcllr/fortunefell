@@ -19,3 +19,4 @@
 | eh-porto | Revisão do plano intermediário. Porto contínuo nas 1.009 posições da câmera, com docas, tavernas, mercados e navios. | [Porto de Éhrein](../../docs/pincel/eh-porto.png) |
 | ih | Rua, mercado, Conselho, portão e árvores. Seis câmeras, piso até 0,5 px. | [Cidade de Iomadh](../../docs/pincel/ih.png) |
 | ic | Colunas, mobília e arcadas. Duas câmeras, fogo da v190. | [Conselho de Iomadh](../../docs/pincel/ic.png) |
+| im | Estrada, copa, santuário, degraus e ponte nos dois estados. | [Iomadh](../../docs/pincel/im.png) |

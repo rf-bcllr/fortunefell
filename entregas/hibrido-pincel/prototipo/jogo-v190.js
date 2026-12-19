@@ -6773,7 +6773,8 @@ function FA_installObjects() {
       x.globalAlpha=1;
     } else if(magical){
       x.globalAlpha=.84;
-      drawPlatformSpan(x,img,px,py,this.pw,realm==='gilead'?2:1);
+      const branch=G.map.id==='im' && window.HIB?.sprite('branch_top');
+      drawPlatformSpan(x,branch||img,px,py,this.pw,branch||realm==='gilead'?2:1);
       x.globalAlpha=1;
       x.fillStyle='#d8b8ff'; x.globalAlpha=.7;
       for(let i=0;i<Math.max(3,this.pw/12);i++) x.fillRect(px+4+(i*11)%Math.max(8,this.pw-8),py-3-(i&1)*2,1,1);
@@ -8154,7 +8155,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  const baked = e => hibOn && ['ic','ih','out','castle','terr','oracle_tower'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
+  const baked = e => hibOn && (G.map.id==='im' ? e.to!=='id' : ['ic','ih','out','castle','terr','oracle_tower'].includes(G.map.id)) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
@@ -10740,7 +10741,9 @@ kingdomPortal = function (x, o, k, closed, broken) {
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
   x.save(); x.imageSmoothingEnabled = false;
-  if (!window.HIB?.drawEntity(x,o,G.cam)) x.drawImage(img, px - (img.width >> 1), fy);
+  const paintedHead = o.type === "head" && window.HIB?.sprite("portal_" + k + (brokenArt ? "_broken" : ""));
+  if (paintedHead) x.drawImage(paintedHead, px - (img.width >> 1), fy, img.width, img.height);
+  else if (!window.HIB?.drawEntity(x,o,G.cam)) x.drawImage(img, px - (img.width >> 1), fy);
   if (brokenArt) {
     for (let i = 0; i < 6; i++) { const z = (G.tick * .016 + i * .2) % 1; x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[(i % 6) + 1]; x.fillRect(px - R(5) + (i * 7 % R(11)), Y(76) + Math.round(z * 12), 1, 1); }
     x.restore(); return true;
@@ -11993,7 +11996,7 @@ installFinalArt=function(){
   const door=G.map.ents.find(e=>e.type==='door'&&e.to==='id'&&e.label==='d_shrine');
   if(!door)return;
   x.save();x.imageSmoothingEnabled=false;
-  x.drawImage(img,Math.round(door.tx*TS+8-img.width/2-G.cam.x),Math.round(door.ty*TS-img.height-G.cam.y));
+  x.drawImage(window.HIB?.sprite('shrine_iomadh')||img,Math.round(door.tx*TS+8-img.width/2-G.cam.x),Math.round(door.ty*TS-img.height-G.cam.y),img.width,img.height);
   x.restore();
  };
  stampDeco=function(x,d,theme,m){
