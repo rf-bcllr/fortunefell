@@ -399,10 +399,12 @@
   "mapa": "hib/mapas/ga.png"
  },
  "gm": {
-  "mapa": "hib/mapas/gm.png"
+  "mapa": "hib/mapas/gm.png",
+  "bosque": "hib/near/gm.png"
  },
  "em": {
-  "mapa": "hib/mapas/em.png"
+  "mapa": "hib/mapas/em.png",
+  "bosque": "hib/near/em.png"
  },
  "gd": {
   "mapa": "hib/mapas/gd.png"
