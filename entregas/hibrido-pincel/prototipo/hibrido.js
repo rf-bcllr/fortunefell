@@ -47,7 +47,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=ff041')
+  fetch('hib/manifesto.json?v=ff045')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); retratos(); });

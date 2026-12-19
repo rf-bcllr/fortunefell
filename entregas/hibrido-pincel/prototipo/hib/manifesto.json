@@ -2,11 +2,6 @@
  "im": {
   "margemSuperior2x": 128,
   "mapa": "hib/mapas/im.png?v=2",
-  "near": {
-   "src": "hib/near/im.png",
-   "par": 1,
-   "top": 0
-  },
   "sprites": {
    "portal_ehrein": "hib/spr/portal_ehrein.png",
    "portal_ehrein_broken": "hib/spr/portal_ehrein_broken.png",
@@ -51,17 +46,17 @@
    "x": 1896,
    "y": -64
   },
-  "near": {
-   "src": "hib/near/baixa_gh.png",
-   "par": 1.15,
-   "top": 193
-  },
   "portao": "hib/spr/portao_gh.png",
   "camadas": [
    "gh_bg0",
    "gh_bg1",
    "gh_bg2"
-  ]
+  ],
+  "near": {
+   "src": "hib/near/baixa_gh.png",
+   "par": 1.15,
+   "top": 193
+  }
  },
  "gc": {
   "camadas": [
@@ -110,11 +105,6 @@
   "entidades": [
    "gate@1864,208"
   ],
-  "near": {
-   "src": "hib/near/ih.png",
-   "par": 1,
-   "top": 0
-  },
   "camadas": [
    "ih_bg0",
    "ih_bg1",
@@ -126,21 +116,16 @@
  },
  "ic": {
   "mapa": "hib/mapas/ic.png",
+  "camadas": [
+   "ic_bg0"
+  ],
   "near": {
    "src": "hib/near/ic.png",
    "par": 1,
    "top": 0
-  },
-  "camadas": [
-   "ic_bg0"
-  ]
+  }
  },
  "garden": {
-  "near": {
-   "src": "hib/near/garden.png",
-   "par": 1,
-   "top": 0
-  },
   "mapa": "hib/mapas/garden.png?v=h9",
   "entidades": [
    "toyCoach@1240,320",
@@ -172,11 +157,6 @@
   "camadas": [
    "castle_bg0"
   ],
-  "near": {
-   "src": "hib/near/castle.png",
-   "par": 1,
-   "top": 0
-  },
   "entidades": [
    "palaceFurniture@1351,192",
    "palaceFurniture@1441,192",
@@ -187,7 +167,12 @@
    "palaceFurniture@387,192",
    "palaceFurniture@579,192",
    "palaceFurniture@650,192"
-  ]
+  ],
+  "near": {
+   "src": "hib/near/castle.png",
+   "par": 1,
+   "top": 0
+  }
  },
  "out": {
   "camadas": [
@@ -196,11 +181,6 @@
    "myriadd_cloud_bank"
   ],
   "mapa": "hib/mapas/out.png",
-  "near": {
-   "src": "hib/near/out.png",
-   "par": 1,
-   "top": 0
-  },
   "entidades": [
    "checkpoint@1176,224_aceso",
    "checkpoint@1176,224_apagado",
@@ -237,11 +217,6 @@
  },
  "mir": {
   "mapa": "hib/mapas/mir.png",
-  "near": {
-   "src": "hib/near/mir.png",
-   "par": 1,
-   "top": 207
-  },
   "entidades": [
    "bgate@1416,208",
    "bgate@1736,208",
@@ -399,19 +374,16 @@
   "mapa": "hib/mapas/ga.png"
  },
  "gm": {
-  "mapa": "hib/mapas/gm.png",
-  "bosque": "hib/near/gm.png"
+  "mapa": "hib/mapas/gm.png"
  },
  "em": {
-  "mapa": "hib/mapas/em.png",
-  "bosque": "hib/near/em.png"
+  "mapa": "hib/mapas/em.png"
  },
  "gd": {
   "mapa": "hib/mapas/gd.png"
  },
  "id": {
-  "mapa": "hib/mapas/id.png",
-  "bosque": "hib/near/id.png"
+  "mapa": "hib/mapas/id.png"
  },
  "ed": {
   "mapa": "hib/mapas/ed.png"
@@ -424,8 +396,7 @@
   "rodaMoinho": "hib/ent/highwoods_river/roda_moinho.png"
  },
  "witchclearing": {
-  "mapa": "hib/mapas/witchclearing.png",
-  "bosque": "hib/near/witchclearing.png"
+  "mapa": "hib/mapas/witchclearing.png"
  },
  "witchhut": {
   "mapa": "hib/mapas/witchhut.png"
