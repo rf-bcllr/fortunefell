@@ -8094,6 +8094,11 @@ function drawWorldBase(x, capture) {
     if (tower) drawOracleTowerVista(x, c);
     if(G.map.id==='vault')drawVaultTorches157(x,c,cottage);
     else x.drawImage(roomSilhouette(tower || cottage),-c.x,-c.y,G.map.w*TS,G.map.h*TS);
+    const paintedRoom=window.HIB?.map(G.map.id);
+    if(paintedRoom){
+      x.imageSmoothingEnabled=true;
+      x.drawImage(paintedRoom,-c.x,-c.y,G.map.w*TS,G.map.h*TS);
+    }
     x.restore();
   }
   else{
@@ -25740,7 +25745,7 @@ ENT.treasuryDisplay=e=>Object.assign(e,{
     const goose=G.flags.beanStory;
     const eggs=goose?.eggsCollected??Number(!!goose?.eggTaken);
     const onShelf=(key,tier,x,y)=>{
-      const art=Art.get(key);
+      const art=window.HIB?.sprite(key)||Art.get(key);
       if(!art||tier<1)return;
       const cell=art.width/5,height=art.height;
       ctx.drawImage(art,(tier-1)*cell,0,cell,height,

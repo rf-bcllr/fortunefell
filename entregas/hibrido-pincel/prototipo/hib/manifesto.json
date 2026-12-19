@@ -1,4 +1,12 @@
 {
+  "vault": {
+    "mapa": "hib/mapas/vault.png",
+    "sprites": {
+      "vault153_gold": "hib/spr/vault153_gold.png",
+      "vault153_wool": "hib/spr/vault153_wool.png",
+      "vault153_eggs": "hib/spr/vault153_eggs.png"
+    }
+  },
   "gh": {
     "mapa": "hib/mapas/gh.png",
     "mid": {

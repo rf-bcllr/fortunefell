@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "vault_0.png",
+      "corr": 0.9645622968673706,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 227,
+  "pixels_sem_cobertura": 0
+}
