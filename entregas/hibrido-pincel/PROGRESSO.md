@@ -11,3 +11,4 @@
 | workshop | Bancada, ferramentas e fole separados. Fogo original da v190 com zero diferença na amostra central de 44 × 30 px. | [Oficina de Halbert](../../docs/pincel/workshop.png) |
 | royal_kitchen | Fogão, bancada, prateleiras, barril e saco separados. Panela e fogo da v190 sem diferença na amostra de 30 × 24 px. | [Cozinha Real](../../docs/pincel/royal_kitchen.png) |
 | royal_bed | Cama, estante e espada separadas. Ponto de descanso mantido em (309, 160). Piso sem deslocamento. | [Aposentos reais](../../docs/pincel/royal_bed.png) |
+| chancery_room | Mesa, prateleiras, vaso e pombal separados. Duas velas da v190 e pombos preservados. | [Chancelaria](../../docs/pincel/chancery_room.png) |
