@@ -47,10 +47,27 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=ff038')
+  fetch('hib/manifesto.json?v=ff039')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
-    .then(data => { manifest = data; refresh(); });
+    .then(data => { manifest = data; refresh(); retratos(); });
+  // Retratos em pincel: hib/retratos/<chave>.png substitui o retrato pixel (e a variante _up) enquanto o pintado estiver ligado.
+  const painted = new Map();
+  function retratos() {
+    for (const key of manifest._retratos || []) {
+      if (painted.has(key)) continue;
+      const img = new Image(); img.src = 'hib/retratos/' + key + '.png?v=' + (manifest._retratosVersao || 1); painted.set(key, img);
+    }
+    const Art = window.__ff?.Art; if (!Art) { setTimeout(retratos, 200); return; } if (Art._hibRetratos) return; Art._hibRetratos = true;
+    const get = Art.get.bind(Art);
+    Art.get = name => {
+      if (enabled && typeof name === 'string') {
+        const img = painted.get(name.endsWith('_up') ? name.slice(0, -3) : name);
+        if (img?.complete && img.naturalWidth > 0) return img;
+      }
+      return get(name);
+    };
+  }
 
   function image(src) {
     const i = images.get(src);

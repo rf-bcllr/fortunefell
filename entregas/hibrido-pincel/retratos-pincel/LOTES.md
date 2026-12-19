@@ -140,3 +140,8 @@ Regras:
 - portrait_sailor
 - portrait_smith
 - portrait_soldier
+## Âncora de estilo aprovada para os dois lotes
+`ancora-estilo-256.png` (soldado de Gileád): este é o acabamento exato a seguir — mesmo traço, mesma luz, mesma espessura de contorno. Codex e Gemini usam a mesma âncora para os retratos combinarem lado a lado.
+
+## Integração
+O jogo lê `prototipo/hib/retratos/<chave>.png` (256×256 RGBA, fundo transparente) e a lista `_retratos` em `prototipo/hib/manifesto.json`. A variante `_up` usa o mesmo arquivo.
