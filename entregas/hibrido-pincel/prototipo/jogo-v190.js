@@ -8132,7 +8132,7 @@ function drawWorldBase(x, capture) {
   if(!hibOn)drawDetailedProps(x,G.map,c);
   if(!hibOn&&!cottage)drawRegionalFixtures(x,G.map,c);
   x.restore();
-  if(G.map.id==='castle')drawWallBanners(x,G.map,c);
+  if(!hibOn&&G.map.id==='castle')drawWallBanners(x,G.map,c);
   if(!window.HIB?.map(G.map.id))understory171(x,G.map,c);
   if (capture) {
     // Só elementos fixos. As entidades móveis e os efeitos ficam fora da fonte.
@@ -8149,7 +8149,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  const baked = e => hibOn && G.map.id==='out' && ['door','kbanner','sign'].includes(e.type);
+  const baked = e => hibOn && ['out','castle'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
@@ -20631,7 +20631,7 @@ ENT.palaceFurniture=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
     const image=Art.get(this.art);
-    if(image)drawSurveyedProp(ctx,image,this.x,this.y,G.cam);
+    if(image&&!window.HIB?.drawEntity(ctx,this,G.cam))drawSurveyedProp(ctx,image,this.x,this.y,G.cam);
   }
 });
 // Pares de móveis marcam a espera, a lareira e a entrada do jardim.

@@ -101,6 +101,22 @@
     "portao": "hib/spr/portao_castle.png",
     "camadas": [
       "castle_bg0"
+    ],
+    "near": {
+      "src": "hib/near/castle.png",
+      "par": 1,
+      "top": 0
+    },
+    "entidades": [
+      "palaceFurniture@1351,192",
+      "palaceFurniture@1441,192",
+      "palaceFurniture@161,176",
+      "palaceFurniture@263,192",
+      "palaceFurniture@292,192",
+      "palaceFurniture@360,192",
+      "palaceFurniture@387,192",
+      "palaceFurniture@579,192",
+      "palaceFurniture@650,192"
     ]
   },
   "out": {

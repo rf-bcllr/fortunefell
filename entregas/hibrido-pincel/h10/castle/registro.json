@@ -1,0 +1,28 @@
+{
+  "pecas": [
+    {
+      "arquivo": "castle_0.png",
+      "corr": 0.8330985903739929,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "castle_1.png",
+      "corr": 0.8695290088653564,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "castle_2.png",
+      "corr": 0.8694279193878174,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 12106,
+  "pixels_sem_cobertura": 0
+}
