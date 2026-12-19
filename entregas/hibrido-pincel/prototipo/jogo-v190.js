@@ -8154,7 +8154,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  const baked = e => hibOn && ['out','castle','terr','oracle_tower'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
+  const baked = e => hibOn && ['ih','out','castle','terr','oracle_tower'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
@@ -10654,6 +10654,7 @@ installFinalArt=function(){
   const before=o.draw;
   o.draw=function(x){
    const s=this.solid();if(!s)return;
+   if(window.HIB?.drawEntity(x,this,G.cam))return;
    const hibGate=window.HIB?.portao();
    if(hibGate){x.save();x.imageSmoothingEnabled=true;const w=hibGate.naturalWidth/2,h=hibGate.naturalHeight/2;x.drawImage(hibGate,Math.round(this.x-G.cam.x-w/2),Math.round(this.y-h-G.cam.y+5),w,h);x.restore();return;}
    const frame=garden||palace?3:this.needs==='auth_iomadh'?0:this.needs.startsWith('auth_ehrein')?2:1;
