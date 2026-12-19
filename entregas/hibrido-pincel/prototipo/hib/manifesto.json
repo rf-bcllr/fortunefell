@@ -417,7 +417,11 @@
   "mapa": "hib/mapas/ed.png"
  },
  "highwoods_river": {
-  "mapa": "hib/mapas/highwoods_river.png"
+  "mapa": "hib/mapas/highwoods_river.png",
+  "entidades": [
+   "millSack@568,240"
+  ],
+  "rodaMoinho": "hib/ent/highwoods_river/roda_moinho.png"
  },
  "witchclearing": {
   "mapa": "hib/mapas/witchclearing.png",

@@ -13830,11 +13830,13 @@ ENT.moorCompanion = e => Object.assign(e,{
     }
   });
   river.drawBehindTerrain=c=>context(c,()=>{
+    const painted=window.HIB?.map?.('highwoods_river');
     const house=art.moinho;
-    if(house.complete&&house.naturalWidth)c.drawImage(house,21*TS+3,deck-249,292,251);
+    // com o mapa pintado, a casa já vem no mapa; a roda gira e vem como peça própria
+    if(!painted&&house.complete&&house.naturalWidth)c.drawImage(house,21*TS+3,deck-249,292,251);
 
-    const wheel=art.roda;
-    if(wheel.complete&&wheel.naturalWidth){
+    const wheel=painted?window.HIB.peca('rodaMoinho'):art.roda;
+    if(wheel&&wheel.complete&&wheel.naturalWidth){
       c.save();c.translate(axleX,axleY);c.rotate((G.map.millClock||0)*Math.PI/270);
       const outer=radius+4;
       c.drawImage(wheel,-outer,-outer,outer*2,outer*2);c.restore();
@@ -13919,7 +13921,7 @@ ENT.moorCompanion = e => Object.assign(e,{
     },
     arrowAt(a){return pointIn(a,this.box())&&this.release();},
     meleeAt(b){return overlap(b,this.box())&&this.release();},
-    draw(c){if(flag('mill_sack_open'))return;context(c,()=>{const b=this.box();stamp(c,'saco',b.x,b.y);});}
+    draw(c){if(flag('mill_sack_open'))return;if(window.HIB?.drawEntity(c,this,G.cam))return;context(c,()=>{const b=this.box();stamp(c,'saco',b.x,b.y);});}
   });
   ent(river,'riverVeil',88,22);
   ENT.riverVeil=e=>Object.assign(e,{layer:3,draw(c){context(c,()=>{
@@ -16994,7 +16996,8 @@ function drawNearRiverWheel(ctx,cam){
   const diameter=180,radius=diameter/2;
   const centerX=Math.round(12-cam.x),centerY=Math.round(G.map.h*TS-23-cam.y);
   if(centerX+96<0||centerY-96>H||centerY+96<0)return;
-  const wheel=foregroundSilhouette('near_waterwheel');
+  const painted=window.HIB?.peca?.('roda');
+  const wheel=painted||foregroundSilhouette('near_waterwheel');
   if(!wheel)return;
   // Rotate in wheel space so viewport clipping cannot change spoke sampling.
   const tile=drawNearRiverWheel.tile ||= document.createElement('canvas');
@@ -17003,8 +17006,9 @@ function drawNearRiverWheel(ctx,cam){
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,384,384);
   c.setTransform(2,0,0,2,192,192);c.imageSmoothingEnabled=false;
   c.rotate(-G.tick*.014);
-  c.drawImage(wheel,-radius,-radius,diameter,diameter);
-  ctx.drawImage(tile,centerX-96,centerY-96,192,192);
+  if(painted){const full=diameter*360/339;c.imageSmoothingEnabled=true;c.drawImage(wheel,-full/2,-full/2,full,full);}
+  else c.drawImage(wheel,-radius,-radius,diameter,diameter);
+  ctx.save();ctx.imageSmoothingEnabled=!!painted;ctx.drawImage(tile,centerX-96,centerY-96,192,192);ctx.restore();
 }
 
 function drawScaleIntroduction(ctx){
@@ -22684,8 +22688,12 @@ function installV119() {
       if(hibWall){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(hibWall,Math.round(-left),Math.round(184-top),span,140);ctx.restore();}
       else put(wall,0,184,span,140);
     }else if(id==='highwoods_river'){
-      const reeds=Art.get('reeds187');
-      if(reeds)for(const [x,w,flip] of [[302,206,false],[671,168,true],[1060,222,true],[1392,155,false],[1840,190,true]]){
+      const reeds=Art.get('reeds187'),capim=window.HIB?.peca?.('capim');
+      if(capim)for(const [x,w,flip] of [[302,206,false],[671,168,true],[1060,222,true],[1392,155,false],[1840,190,true]]){
+        const h=Math.round(w*capim.height/capim.width);
+        ctx.save();ctx.imageSmoothingEnabled=true;put(capim,x,map.h*TS-h+2,w,h,flip);ctx.restore();
+      }
+      else if(reeds)for(const [x,w,flip] of [[302,206,false],[671,168,true],[1060,222,true],[1392,155,false],[1840,190,true]]){
         const h=Math.round(w*reeds.height/reeds.width);
         put(breeze187("rush",x,reeds),x,map.h*TS-h+2,w,h,flip);
         const tuft=cut179('sedge'+x,56,28,b=>{

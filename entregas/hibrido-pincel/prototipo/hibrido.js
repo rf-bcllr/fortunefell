@@ -32,7 +32,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       for (const part of entry.moveis || []) load(part.src);
       load(entry.portao);
       load(entry.fachada);
-      for (const piece of [entry.mid, entry.over, entry.near]) load(piece?.src); load(entry.bosque);
+      for (const piece of [entry.mid, entry.over, entry.near]) load(piece?.src); load(entry.bosque); load(entry.rodaMoinho);
       for (const key of entry.camadas || []) load(layerPath(key));
       for (const src of Object.values(entry.sprites || {})) load(src);
     }
@@ -47,7 +47,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=ff039')
+  fetch('hib/manifesto.json?v=ff041')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); retratos(); });
@@ -123,6 +123,8 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       ctx.restore(); return true;
     },
     // bosque pintado no lugar do bosque escuro da v190: a peça é recortada pelo alfa uma vez e apoiada na mesma base
+    // peça avulsa do mapa atual (ex.: roda d'água, capim do rio)
+    peca(key) { if (!HIB.on) return null; return image(manifest[current?.id]?.[key]); },
     grove(id) {
       if (!HIB.on) return null; const src = manifest[id]?.bosque; const img = image(src); if (!img) return null;
       if (!groveBox.has(src)) {
