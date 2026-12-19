@@ -1,0 +1,142 @@
+# Retratos em pincel
+
+Objetivo: repintar todos os retratos de diálogo no estilo pincel/guache de `guia-estilo.png` (os 12 retratos aprovados pelo Rafa).
+
+Regras:
+- O DESIGN NÃO MUDA. Mesma personagem, mesmo rosto, cabelo, roupa, acessórios, cores, pose, expressão e enquadramento de `originais/<chave>.png`. Muda só o traço e o acabamento.
+- Estilo único para todos: o de `guia-estilo.png` (contorno escuro suave, pinceladas visíveis, luz quente vinda da esquerda, sem fundo).
+- Saída: `pintados/<chave>.png`, PNG RGBA 256x256, fundo transparente, a figura ocupando o quadro do mesmo jeito que no original.
+- Não recolorir nem remendar com código: retrato errado é repintado.
+- Expressões da mesma personagem (`_listening`, `_reaction`, `_smiling`...) partem do retrato neutro já pintado, para o rosto ficar idêntico.
+
+## Lote Codex (personagens nomeadas e expressões)
+- bobo150_portrait
+- exp_portrait_artificer_listening
+- exp_portrait_artificer_neutral
+- exp_portrait_artificer_reaction
+- exp_portrait_governor_listening
+- exp_portrait_governor_neutral
+- exp_portrait_governor_reaction
+- exp_portrait_governor_smiling
+- exp_portrait_hag_listening
+- exp_portrait_hag_neutral
+- exp_portrait_hag_reaction
+- exp_portrait_inys_listening
+- exp_portrait_inys_neutral
+- exp_portrait_inys_reaction
+- exp_portrait_king_listening
+- exp_portrait_king_neutral
+- exp_portrait_king_reaction
+- exp_portrait_oracle_listening
+- exp_portrait_oracle_neutral
+- exp_portrait_oracle_reaction
+- exp_portrait_queen_listening
+- exp_portrait_queen_neutral
+- exp_portrait_queen_reaction
+- palace_brygdel_alone_portrait
+- palace_brygdel_portrait
+- portrait_archivist
+- portrait_artificer
+- portrait_bridgeKeeper
+- portrait_chronicler
+- portrait_cloud_terrace_revision
+- portrait_commander
+- portrait_counselor
+- portrait_fortune_priest
+- portrait_fortune_priest_conviction
+- portrait_fortune_priest_enigmatic
+- portrait_fortune_priest_smiling
+- portrait_gardener_myriadd
+- portrait_gilead_apprentice
+- portrait_gilead_officer_veteran
+- portrait_governor
+- portrait_heir
+- portrait_idhri_0
+- portrait_idhri_o
+- portrait_idhri_ov
+- portrait_idhri_v
+- portrait_idhri_vo
+- portrait_king
+- portrait_llewlas
+- portrait_llewlas_smiling
+- portrait_lupin
+- portrait_lupin_distressed
+- portrait_lupin_worried
+- portrait_marshal
+- portrait_officer
+- portrait_podhraic
+- portrait_podhraic_shocked
+- portrait_podhraic_wry
+- portrait_priest_iomadh
+- portrait_queen
+- portrait_smidrin
+- portrait_vaultkeeper
+- portrait_vaultkeeper_new
+- royal_counselor_portrait
+## Lote Gemini (exércitos e moradores) — conduzido pelo Claude
+- portrait_apprentice
+- portrait_army_airgead_mage_f
+- portrait_army_airgead_mage_m
+- portrait_army_airgead_soldier_f
+- portrait_army_airgead_soldier_m
+- portrait_army_ehrein_mage_f
+- portrait_army_ehrein_mage_m
+- portrait_army_ehrein_soldier_f
+- portrait_army_ehrein_soldier_m
+- portrait_army_fiodhor_mage_f
+- portrait_army_fiodhor_mage_m
+- portrait_army_fiodhor_soldier_f
+- portrait_army_fiodhor_soldier_m
+- portrait_army_gilead_mage_f
+- portrait_army_gilead_mage_m
+- portrait_army_gilead_soldier_f
+- portrait_army_gilead_soldier_m
+- portrait_army_iomadh_mage_f
+- portrait_army_iomadh_mage_m
+- portrait_army_iomadh_soldier_f
+- portrait_army_iomadh_soldier_m
+- portrait_army_morgwang_mage_f
+- portrait_army_morgwang_mage_m
+- portrait_army_morgwang_soldier_f
+- portrait_army_morgwang_soldier_m
+- portrait_army_myriadd_mage_f
+- portrait_army_myriadd_mage_m
+- portrait_army_myriadd_soldier_f
+- portrait_army_myriadd_soldier_m
+- portrait_army_nemet_mage_f
+- portrait_army_nemet_mage_m
+- portrait_army_nemet_soldier_f
+- portrait_army_nemet_soldier_m
+- portrait_child
+- portrait_childI
+- portrait_child_terrace
+- portrait_citizenG1
+- portrait_citizenG2
+- portrait_cloud_boy
+- portrait_cook
+- portrait_councilA
+- portrait_councilB
+- portrait_councilC
+- portrait_courtierA
+- portrait_courtierB
+- portrait_courtierP
+- portrait_dwellerA
+- portrait_dwellerB
+- portrait_dwellerB_village
+- portrait_explorer
+- portrait_farmer
+- portrait_fisher
+- portrait_gateGuardE
+- portrait_gateGuardG
+- portrait_gateGuardI
+- portrait_gilead_citizenG2
+- portrait_healer
+- portrait_keeper
+- portrait_merchA
+- portrait_merchB
+- portrait_messenger
+- portrait_petitioner
+- portrait_petitioner2
+- portrait_sailor
+- portrait_smith
+- portrait_soldier
