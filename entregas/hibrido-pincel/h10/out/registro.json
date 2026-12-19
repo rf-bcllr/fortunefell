@@ -1,0 +1,42 @@
+{
+  "pecas": [
+    {
+      "arquivo": "out_0.png",
+      "corr": 0.8988118171691895,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "out_1.png",
+      "corr": 0.8221290707588196,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "out_2.png",
+      "corr": 0.8429849147796631,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "out_3.png",
+      "corr": 0.7609115242958069,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "out_4.png",
+      "corr": 0.799921989440918,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 15271,
+  "pixels_sem_cobertura": 0
+}

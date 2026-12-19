@@ -8149,7 +8149,8 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  for (const e of G.ents) if (e.layer === 0 && e.draw) {
+  const baked = e => hibOn && G.map.id==='out' && ['door','kbanner','sign'].includes(e.type);
+  for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
   }
@@ -8188,7 +8189,7 @@ function drawWorldBase(x, capture) {
   }
   if(!cottage)drawRegionalFlames(x,c);
   drawContactShadows(x); drawFountains(x, c);
-  for (const e of G.ents) if (e.layer !== 0 && e.layer < 3 && e.draw) e.draw(x);
+  for (const e of G.ents) if (e.layer !== 0 && e.layer < 3 && e.draw && !baked(e)) e.draw(x);
   if (G.player) { drawPlayer(x, G.player); drawWaterContact(x,G.map,c,G.player); }
   drawGardenRailings(x,G.map,c);
   drawMyriaddGardenLip(x, G.map, c);
@@ -16144,7 +16145,7 @@ update=function(){
         const image = Art.cell('realm_checkpoint',index,40,50,8);
         if (!image) return fallback.call(this,ctx);
         const px=this.x-G.cam.x,py=this.y-G.cam.y;
-        ctx.drawImage(image,Math.round(px-10),Math.round(py-25),20,25);
+        if(!window.HIB?.drawEntity(ctx,this,G.cam,this.on?'_aceso':'_apagado'))ctx.drawImage(image,Math.round(px-10),Math.round(py-25),20,25);
         if(this.on){
           const pulse=.9+.1*Math.sin(G.tick*.1);
           drawLocalBloom(ctx,px,py-10,20,'#d88726',.65*pulse);
@@ -20482,7 +20483,7 @@ installFinalArt=function(){
     tower.draw=function(ctx){
       const image=Art.get('mirante_tower_2x');
       if(!image)return previous.call(this,ctx);
-      drawSurveyedProp(ctx,image,this.x,this.y,G.cam);
+      if(!window.HIB?.drawEntity(ctx,this,G.cam))drawSurveyedProp(ctx,image,this.x,this.y,G.cam);
       if(G.near===this)drawLocalBloom(ctx,this.x-G.cam.x,this.y-G.cam.y-3,13,'#ffd98c',.3);
     };
   });
@@ -22696,7 +22697,7 @@ function installV119() {
       if(!window.HIB?.drawNear(ctx,map,cam))
         for(let x=0;x<span;x+=160)put(viaduct180(),x,207,160,67);
     }else if(royalNear185[id]){
-      drawRoyal185(put,ctx,map,left,top,ink);
+      if(!window.HIB?.drawNear(ctx,map,cam))drawRoyal185(put,ctx,map,left,top,ink);
     }else if(['ic','gc','ec'].includes(id)){
       const wood=id==='ic',piers=[...arcades179[id].filter(x=>x<span-195),span];
       ctx.fillRect(0,-top,W,5);
