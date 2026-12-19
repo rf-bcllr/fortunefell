@@ -8123,7 +8123,7 @@ function drawWorldBase(x, capture) {
     drawMyriaddCypresses(x, G.map, c);}
 
   }
-  if(G.map.id==='mir')drawLookoutRail(x,c);
+  if(G.map.id==='mir'&&!window.HIB?.map('mir'))drawLookoutRail(x,c);
   if(G.map.drawRaisedTerrain)G.map.drawRaisedTerrain(x,c);
   const hibOn=!!window.HIB?.map(G.map.id);
   if(!hibOn)drawRegionalFacade(x,G.map,c);
@@ -10732,7 +10732,8 @@ kingdomPortal = function (x, o, k, closed, broken) {
   if (!img) return genericPortal26(x, o, k, closed, broken);
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
-  x.save(); x.imageSmoothingEnabled = false; x.drawImage(img, px - (img.width >> 1), fy);
+  x.save(); x.imageSmoothingEnabled = false;
+  if (!window.HIB?.drawEntity(x,o,G.cam)) x.drawImage(img, px - (img.width >> 1), fy);
   if (brokenArt) {
     for (let i = 0; i < 6; i++) { const z = (G.tick * .016 + i * .2) % 1; x.globalAlpha = (1 - z) * .7; x.fillStyle = RB26[(i % 6) + 1]; x.fillRect(px - R(5) + (i * 7 % R(11)), Y(76) + Math.round(z * 12), 1, 1); }
     x.restore(); return true;
@@ -20470,6 +20471,7 @@ installFinalArt=function(){
     if(G.map?.id!=='mir'||door.to!=='out')return;
     const previous=door.draw;
     door.draw=function(ctx){
+      if(window.HIB?.map('mir'))return;
       const image=Art.get('mirante_arrival_2x');
       if(image)drawSurveyedProp(ctx,image,this.x,this.y,G.cam);
       else previous.call(this,ctx);
@@ -22691,7 +22693,8 @@ function installV119() {
     }else {
     ctx.fillStyle=ink;
     if(id==='mir'){
-      for(let x=0;x<span;x+=160)put(viaduct180(),x,207,160,67);
+      if(!window.HIB?.drawNear(ctx,map,cam))
+        for(let x=0;x<span;x+=160)put(viaduct180(),x,207,160,67);
     }else if(royalNear185[id]){
       drawRoyal185(put,ctx,map,left,top,ink);
     }else if(['ic','gc','ec'].includes(id)){
