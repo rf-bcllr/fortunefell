@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "royal_bed_0.png",
+      "corr": 0.9696601629257202,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 0,
+  "pixels_sem_cobertura": 0
+}
