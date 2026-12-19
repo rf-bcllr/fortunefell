@@ -30,7 +30,7 @@
     "near": {
       "src": "hib/near/baixa_gh.png",
       "par": 1.15,
-      "top": 202
+      "top": 193
     },
     "portao": "hib/spr/portao_gh.png",
     "camadas": [
