@@ -1,0 +1,28 @@
+{
+  "pecas": [
+    {
+      "arquivo": "terr_0.png",
+      "corr": 0.821365237236023,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "terr_1.png",
+      "corr": 0.8683008551597595,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    },
+    {
+      "arquivo": "terr_2.png",
+      "corr": 0.8309293985366821,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 6021,
+  "pixels_sem_cobertura": 0
+}

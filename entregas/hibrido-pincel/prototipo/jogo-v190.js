@@ -8149,7 +8149,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  const baked = e => hibOn && ['out','castle'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
+  const baked = e => hibOn && ['out','castle','terr'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
@@ -23607,6 +23607,7 @@ function escChoice148() {
       const before = T.drawBehindTerrain, cx = 49.2 * TS + 8, base = 16 * TS + 4;
       T.drawBehindTerrain = function (ctx, c) {
         before?.call(this, ctx, c);
+        if(window.HIB?.map('terr'))return;
         const art = Art.get('myriadd_coreto'); if (!art) return;
         const w = art.width * gazebo.scale, h = art.height * gazebo.scale;
         ctx.drawImage(art, Math.round(cx - c.x - w / 2), Math.round(base - c.y - h), w, h);
@@ -23679,10 +23680,13 @@ function escChoice148() {
     // Desenhado atrás do terreno (depois do fundo), para a base afundar no chão da ilha em vez de
     // parecer pousada por cima dele.
     {
+      const maskingTerrace = new URLSearchParams(location.search).has('mascara');
       const before = T.drawBehindTerrain, cx = (X0 + X1) / 2 * TS + 8, base = 11 * TS + 7;
       T.drawBehindTerrain = function (ctx, c) {
         before?.call(this, ctx, c);
-        const image = Art.get(PROP_STATES_148.terrStores()); if (!image) return;
+        if(maskingTerrace)return; // O armazém muda de estado.
+        const state = PROP_STATES_148.terrStores();
+        const image = window.HIB?.sprite(state) || Art.get(state); if (!image) return;
         const w = image.width / 2, h = image.height / 2;
         ctx.drawImage(image, Math.round(cx - c.x - w / 2), Math.round(base - c.y - h), w, h);
       };
@@ -23694,7 +23698,9 @@ function escChoice148() {
         const img = Art.get('cloud_platform'), wisp = Art.get('cloud_platform_wisp'); if (!img) return;
         const x = 80 * TS - Math.round(G.cam.x), y = 11 * TS - Math.round(G.cam.y);
         if (wisp) ctx.drawImage(wisp, x + img.width - 32, y + 3);
-        ctx.drawImage(img, x, y - 7);
+        const bridge = window.HIB?.sprite('terr_bridge');
+        if(bridge) ctx.drawImage(bridge,x,y-7,img.width,img.height);
+        else ctx.drawImage(img, x, y - 7);
       },
     });
     ent(T, 'cloudBridge148', 80, 11);

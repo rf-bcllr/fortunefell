@@ -148,7 +148,19 @@
     "camadas": [
       "myriadd_terrace_view",
       "myriadd_cloud_wisps"
-    ]
+    ],
+    "mapa": "hib/mapas/terr.png",
+    "entidades": [
+      "checkpoint@856,256_aceso",
+      "checkpoint@856,256_apagado",
+      "stash@1240,176_aberto",
+      "stash@1240,176_fechado"
+    ],
+    "sprites": {
+      "terr_stores_repaired_2x": "hib/spr/terr_stores_repaired_2x.png",
+      "terr_stores_damaged_2x": "hib/spr/terr_stores_damaged_2x.png",
+      "terr_bridge": "hib/spr/terr_bridge.png"
+    }
   },
   "_comum": {
     "sprites": {
