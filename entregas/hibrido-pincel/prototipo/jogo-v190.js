@@ -8091,7 +8091,10 @@ function drawWorldBase(x, capture) {
     x.fillRect(0,0,W,H);
 
     const tower = G.map.id === 'oracle_tower' && Art.get('oracle_tower_windows');
-    if (tower) drawOracleTowerVista(x, c);
+    if (tower) {
+      if(capture&&new URLSearchParams(location.search).has('mascara'))x.clearRect(0,0,W,H);
+      else drawOracleTowerVista(x,c);
+    }
     if(G.map.id==='vault')drawVaultTorches157(x,c,cottage);
     else x.drawImage(roomSilhouette(tower || cottage),-c.x,-c.y,G.map.w*TS,G.map.h*TS);
     if(G.map.id==='workshop'&&window.HIB?.map('workshop'))drawDetailedProps(x,G.map,c);
@@ -8151,7 +8154,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
-  const baked = e => hibOn && ['out','castle','terr'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
+  const baked = e => hibOn && ['out','castle','terr','oracle_tower'].includes(G.map.id) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
@@ -20246,7 +20249,7 @@ function paintResourceOverlay(active,density){
 ENT.oracleScepter=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
-    const art=Art.get('oracle_scepter_2x');
+    const art=window.HIB?.sprite('oracle_scepter_2x')||Art.get('oracle_scepter_2x');
     if(!art)return;
     ctx.drawImage(art,Math.round(this.x-G.cam.x-art.width/4),this.y-G.cam.y,art.width/2,art.height/2);
   }

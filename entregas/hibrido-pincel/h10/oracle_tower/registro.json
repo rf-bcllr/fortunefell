@@ -1,0 +1,14 @@
+{
+  "pecas": [
+    {
+      "arquivo": "oracle_tower_0.png",
+      "corr": 0.9025762677192688,
+      "dx": 0,
+      "dy": 0,
+      "aceito": true
+    }
+  ],
+  "aceito": true,
+  "pixels_alfa_parcial": 978,
+  "pixels_sem_cobertura": 0
+}
