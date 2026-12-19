@@ -24786,7 +24786,7 @@ const beans150 = (() => {
   }
 
   function paintCell(ctx,id,worldX,bottom,frame=0,count=1) {
-    const img = Art.get('beans150_'+id);
+    const img = window.HIB?.sprite('beans150_'+id)||Art.get('beans150_'+id);
     if (!img) return;
     const sourceW = img.width / count;
     const left = Math.round(worldX - G.cam.x - sourceW / 4);

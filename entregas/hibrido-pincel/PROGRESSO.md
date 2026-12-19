@@ -14,3 +14,4 @@
 | chancery_room | Mesa, prateleiras, vaso e pombal separados. Duas velas da v190 e pombos preservados. | [Chancelaria](../../docs/pincel/chancery_room.png) |
 | irlyn_room | Cama, escrivaninha, prateleira e guirlanda separadas. Seis amostras de piso sem deslocamento. | [Aposentos de Írlyn](../../docs/pincel/irlyn_room.png) |
 | oracle_tower | Leito, incensário, prateleira e dois cetros com a mesma pintura (94,4% de IoU). Janelas abertas para a vista da v190. | [Torre do Oráculo](../../docs/pincel/oracle_tower.png) |
+| bean_cloud | Plataforma, feijoeiro e harpa em guache. | [Nuvem sobre Éhrein](../../docs/pincel/bean_cloud.png) |

@@ -1,7 +1,15 @@
 {
+  "bean_cloud": {
+    "mapa": "hib/mapas/bean_cloud.png",
+    "sprites": {
+      "beans150_crown": "hib/spr/beans150_crown.png",
+      "beans150_harp": "hib/spr/beans150_harp.png"
+    }
+  },
   "vault": {
     "mapa": "hib/mapas/vault.png",
     "sprites": {
+      "beans150_harp": "hib/spr/beans150_harp.png",
       "vault153_gold": "hib/spr/vault153_gold.png",
       "vault153_wool": "hib/spr/vault153_wool.png",
       "vault153_eggs": "hib/spr/vault153_eggs.png"
