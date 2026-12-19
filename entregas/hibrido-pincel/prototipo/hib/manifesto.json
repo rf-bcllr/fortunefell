@@ -244,5 +244,25 @@
         "y": 275
       }
     ]
+  },
+  "royal_bed": {
+    "mapa": "hib/mapas/royal_bed.png",
+    "moveis": [
+      {
+        "src": "hib/moveis/royal_bed/cama.png",
+        "x": 560,
+        "y": 182
+      },
+      {
+        "src": "hib/moveis/royal_bed/estante.png",
+        "x": 243,
+        "y": 200
+      },
+      {
+        "src": "hib/moveis/royal_bed/espada.png",
+        "x": 345,
+        "y": 214
+      }
+    ]
   }
 }
