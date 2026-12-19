@@ -394,5 +394,32 @@
     "y": 137
    }
   ]
+ },
+ "ga": {
+  "mapa": "hib/mapas/ga.png"
+ },
+ "gm": {
+  "mapa": "hib/mapas/gm.png"
+ },
+ "em": {
+  "mapa": "hib/mapas/em.png"
+ },
+ "gd": {
+  "mapa": "hib/mapas/gd.png"
+ },
+ "id": {
+  "mapa": "hib/mapas/id.png"
+ },
+ "ed": {
+  "mapa": "hib/mapas/ed.png"
+ },
+ "highwoods_river": {
+  "mapa": "hib/mapas/highwoods_river.png"
+ },
+ "witchclearing": {
+  "mapa": "hib/mapas/witchclearing.png"
+ },
+ "witchhut": {
+  "mapa": "hib/mapas/witchhut.png"
  }
 }
