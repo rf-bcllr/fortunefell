@@ -72,6 +72,9 @@
     ]
   },
   "ih": {
+    "mapa": "hib/mapas/ih.png",
+    "entidades": ["gate@1864,208"],
+    "near": {"src":"hib/near/ih.png","par":1,"top":0},
     "camadas": [
       "ih_bg0",
       "ih_bg1",

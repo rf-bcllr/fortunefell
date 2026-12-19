@@ -17,3 +17,4 @@
 | bean_cloud | Plataforma, feijoeiro e harpa em guache. | [Nuvem sobre Éhrein](../../docs/pincel/bean_cloud.png) |
 | gh-escala | Revisão parcial da cidade baixa. Pintura original ampliada em 51%, sem alterar a câmera. | [Escala de Gileád](../../docs/pincel/gh-escala.png) |
 | eh-porto | Revisão do plano intermediário. Porto contínuo nas 1.009 posições da câmera, com docas, tavernas, mercados e navios. | [Porto de Éhrein](../../docs/pincel/eh-porto.png) |
+| ih | Rua, mercado, Conselho, portão e árvores. Seis câmeras, piso até 0,5 px. | [Cidade de Iomadh](../../docs/pincel/ih.png) |
