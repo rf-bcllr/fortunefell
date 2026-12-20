@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fortune Fell · FF-052</title>
+<style>
+body{margin:24px;background:#171423;color:#eee7df;font:16px system-ui}
+select,button{font:inherit;color:inherit;background:#342d48;padding:.5em;border:1px solid #847498;border-radius:6px}
+main{display:flex;gap:12px;overflow:auto}figure{margin:0}figcaption{padding:16px 0;color:#efd09b}img{display:block;max-width:none}
+</style>
+<h1>Fortune Fell · Comparação em resolução nativa</h1>
+<p>Progresso parcial da FF-052. As duas vistas usam a mesma câmera. Role na horizontal para ver a imagem inteira.</p>
+<button id="prev" aria-label="Mapa anterior">←</button>
+<select aria-label="Mapa" id="map"></select>
+<button id="next" aria-label="Próximo mapa">→</button>
+<output></output>
+<main>
+<figure><figcaption>v193 · 800 × 450</figcaption><img alt="Antes"></figure>
+<figure><figcaption>FF-052 em andamento · 1600 × 900</figcaption><img alt="Depois"></figure>
+</main>
+<script>
+const cameras={
+  "mir": {
+    "x": 949.9330484401122,
+    "y": 0.34348230646022687
+  },
+  "out": {
+    "x": 0,
+    "y": 87.74087118265093
+  },
+  "castle": {
+    "x": 0,
+    "y": 0
+  },
+  "garden": {
+    "x": 0,
+    "y": 151.83622773547486
+  },
+  "terr": {
+    "x": 0,
+    "y": 215.74087118265092
+  },
+  "vault": {
+    "x": 0,
+    "y": 6
+  },
+  "workshop": {
+    "x": 0,
+    "y": 32
+  },
+  "royal_kitchen": {
+    "x": 0,
+    "y": 5
+  },
+  "royal_bed": {
+    "x": 0,
+    "y": 11
+  },
+  "chancery_room": {
+    "x": 0,
+    "y": 14
+  },
+  "irlyn_room": {
+    "x": 0,
+    "y": 15
+  },
+  "oracle_tower": {
+    "x": 0,
+    "y": -10
+  },
+  "bean_cloud": {
+    "x": 0,
+    "y": 7.646053446280036
+  },
+  "ih": {
+    "x": 0,
+    "y": 39.70387336899575
+  },
+  "ic": {
+    "x": 0,
+    "y": 0
+  },
+  "im": {
+    "x": 0,
+    "y": 151.70387336899574
+  },
+  "gh": {
+    "x": 864,
+    "y": 40
+  },
+  "gc": {
+    "x": 0,
+    "y": 0
+  },
+  "ga": {
+    "x": 0,
+    "y": 159
+  },
+  "gm": {
+    "x": 0,
+    "y": 103.61373006597691
+  },
+  "eh": {
+    "x": 768,
+    "y": 40
+  },
+  "ec": {
+    "x": 0,
+    "y": 0
+  },
+  "em": {
+    "x": 0,
+    "y": 103.672558419518
+  },
+  "highwoods_river": {
+    "x": 0,
+    "y": 180.42856081431958
+  },
+  "witchclearing": {
+    "x": 293.9644191960617,
+    "y": 95
+  },
+  "witchhut": {
+    "x": 0,
+    "y": 25
+  },
+  "gd": {
+    "x": 0,
+    "y": 329.6052386469893
+  },
+  "id": {
+    "x": 0,
+    "y": 328.41449136163754
+  },
+  "ed": {
+    "x": 0,
+    "y": 222.26506153284984
+  }
+};
+const menu=document.querySelector('select');
+for(const k of Object.keys(cameras))menu.add(new Option(k,k));
+function show(){
+ const k=menu.value,{x,y}=cameras[k];
+ document.querySelector('output').textContent=' Câmera ('+x.toFixed(2)+', '+y.toFixed(2)+')';
+ document.querySelectorAll('img').forEach((img,i)=>img.src=(i?'depois/':'antes/')+k+'.png');
+}
+menu.onchange=show;
+for(const [id,step] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{
+ menu.selectedIndex=(menu.selectedIndex+step+menu.length)%menu.length;
+ show();
+};
+menu.value='gh';show();
+</script>
+</html>

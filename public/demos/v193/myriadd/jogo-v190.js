@@ -8270,7 +8270,7 @@ function render() {
   const inMap = !!G.map && !G.paint && (G.state === 'play' || G.state === 'paused');
   const fullFrame = !!G.paint?.fullFrame;
   $('stage').classList.toggle('kingdoms-view',fullFrame);
-  const density=G.paint?.density ?? (G.paint?.highResolution?4:inMap?(G.map.id === 'id' && VIEW.s * (window.devicePixelRatio || 1) >= 3 ? 3 : 2):1);
+  const density=4; // FF-052: 400 × 225 unidades, 1600 × 900 pixels físicos.
   if(canvas.width!==W*density||canvas.height!==H*density){canvas.width=W*density;canvas.height=H*density;}
   const x = ctx;
   x.imageSmoothingEnabled = false;
@@ -22506,7 +22506,7 @@ function installV119() {
     });
   }
   // Compose on an isolated plane so the sight mask never erases the world.
-  const veil180=mkc(W*2,H*2);
+  const veil180=mkc(W*4,H*4);
   const furniture180=new WeakMap();
   function paint180(image,color){
     if(!image)return null;
@@ -22756,7 +22756,7 @@ function installV119() {
     const id=map.id;if(roomPlates[id])return;
     const ctx=veil180.getContext('2d'),left=Math.round(cam.x),top=Math.round(cam.y),span=map.w*TS;
     const ink=map.theme==='iomadh'?'#23111d':map.theme==='ehrein'?'#101122':id==='castle'?'#211521':'#171124';
-    ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
+    ctx.setTransform(4,0,0,4,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
     function put(img,x,y,w,h,flip=false){
       x=Math.round(x-left);y=Math.round(y-top);
       if(!img||x>=W||y>=H||x+w<=0||y+h<=0)return;
