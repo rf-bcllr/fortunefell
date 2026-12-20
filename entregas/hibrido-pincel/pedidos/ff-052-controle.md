@@ -1059,10 +1059,10 @@ Caminhos relativos a public/demos/v193/myriadd. O sufixo # indica a chave embuti
 - [ ] `resonance_perc_2` — `ressonancia/v136-perc-2.webp`
 - [ ] `resonance_tempo_1` — `ressonancia/v136-tempo-1.webp`
 - [ ] `resonance_tempo_2` — `ressonancia/v136-tempo-2.webp`
-- [ ] `palace_px_top` — `hib/spr/fachada_topo.png`
-- [ ] `palace_px_left` — `hib/spr/fachada_esq.png`
-- [ ] `palace_px_center` — `hib/spr/fachada_centro.png`
-- [ ] `palace_px_right` — `hib/spr/fachada_dir.png`
+- [x] `palace_px_top` — `hib/spr/fachada_topo.png`
+- [x] `palace_px_left` — `hib/spr/fachada_esq.png`
+- [x] `palace_px_center` — `hib/spr/fachada_centro.png`
+- [x] `palace_px_right` — `hib/spr/fachada_dir.png`
 - [ ] `highwoodsOak` — `terrenos/carvalho-mata.webp`
 - [ ] `highwoodsBough` — `terrenos/galho-mata.webp`
 - [ ] `highwoodsTwig` — `terrenos/galho-curto-mata.webp`
