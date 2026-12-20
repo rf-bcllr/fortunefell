@@ -185,6 +185,15 @@
     "commit": "8d76f7f2f055730f1bbebb11cf274c9f733d0e68",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v191.zip",
     "summary": "Narrativa e ícones atualizados, fachada de Myriadd com vitral e estandartes, porto e ameias de Éhrein e novos planos da capital de Gileád.",
-    "checks": "Jardim, Éhrein e Gileád no Chromium sem erros de console no pacote. ZIP verificado. Sem partida completa."
+    "checks": "Jardim, Éhrein e Gileád no Chromium sem erros de console no pacote. ZIP verificado. Sem partida completa.",
+    "archive_only": true
+  },
+  {
+    "version": "v192",
+    "entry": "demos/v192/myriadd/jogo.html",
+    "commit": "271cf75b10967d68e5d4bad43d4657ecc3872317",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v192.zip",
+    "summary": "Novas fachadas das cortes de Éhrein e Gileád, porto com campanário, ameias, templos e cidade baixa em pixel art.",
+    "checks": "Chromium sem erros no pacote. Entrada nas cortes de Éhrein, Gileád e Iomadh verificada. Blocos 2×2 e alfa binário conferidos nas seis peças. Sem partida completa."
   }
 ]
