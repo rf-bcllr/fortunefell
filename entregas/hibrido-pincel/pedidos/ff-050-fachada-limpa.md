@@ -1,4 +1,4 @@
-# ff-049: limpar o acabamento da fachada (ff-048)
+# ff-050: limpar o acabamento da fachada (ff-048)
 
 A fachada da ff-048 está aprovada no desenho e na resolução. O que falta é o acabamento: a conversão guardou a textura de pincel da pintura, e a pedra, os telhados e os panos dos estandartes estão cheios de pixels soltos e de cores quase iguais lado a lado. Os personagens e o resto da cena usam áreas de cor mais lisas. A fachada tem de ficar com esse mesmo acabamento.
 
@@ -15,4 +15,4 @@ Repinte as quatro fatias da ff-048 (`entregas/v190-selecao/hib/spr/fachada_topo.
 
 ## Entrega
 
-Branch `codex-a/ff-049`, a partir de `main`. Substitua os quatro arquivos nos mesmos caminhos (o código já os carrega). Inclua uma prancha antes | depois de cada fatia, em tamanho de jogo (1 pixel de arte = 1 pixel) e ampliada 3×. Não publique ainda: o Claude confere primeiro.
+Branch `codex-a/ff-050`, a partir de `main`. Substitua os quatro arquivos nos mesmos caminhos (o código já os carrega). Inclua uma prancha antes | depois de cada fatia, em tamanho de jogo (1 pixel de arte = 1 pixel) e ampliada 3×. Não publique ainda: o Claude confere primeiro.
