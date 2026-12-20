@@ -562,7 +562,7 @@ const Art = {
     }
     // Fachada do palácio de Myriadd em pixel art (ff-048): topo + térreo em três fatias, 3× o tamanho no mundo.
     for (const [key,file] of [['palace_px_top','fachada_topo'],['palace_px_left','fachada_esq'],['palace_px_center','fachada_centro'],['palace_px_right','fachada_dir']]) {
-      ART_PNG[key] = 'hib/spr/' + file + '.png?v=ff050';
+      ART_PNG[key] = 'hib/spr/' + file + '.png?v=ff048';
       ASSET_SPEC[key] = {alpha:true,category:'architecture-detail'};
     }
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
