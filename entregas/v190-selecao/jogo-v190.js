@@ -3086,7 +3086,7 @@ function palaceSeconds(category){
 }
 function palaceActiveFood(){return G.flags.palaceHome?.benefits.food?.id || null;}
 function palaceBenefitIcon(id){
-  return 'ui/benefits/'+id+(id==='rest'?'.png':'.svg');
+  return 'ui/benefits/'+id+'.svg';
 }
 function palaceNotice(id,text){
   const host=$('arcanaToasts');
@@ -14362,6 +14362,8 @@ const ARCANA_ICONS = {
 // Coração da vida de Idhrí (desenho próprio, não é do game-icons).
 // Ring avatar by Delapouite, Game-icons.net (CC BY 3.0).
 ARCANA_ICONS.r_collection = "M255.157 123c-68.66 0-137.1 18.922-182.867 55.275.234 14.35 1.818 35.624 9.332 48.23 110.634-60.336 236.436-60.336 347.07 0 7.513-12.606 9.098-33.88 9.332-48.23C392.257 141.922 323.817 123 255.157 123zm199.81 76.057c-.324 2.98-.718 6.02-1.246 9.082-2.226 12.93-6.213 26.458-15.99 35.98-14.436 18.637-40.806 30.462-72.858 38.603C332.392 290.973 293.79 295 255.157 295c-38.632 0-77.235-4.028-109.715-12.277-31.907-8.104-58.17-19.868-72.648-38.36-11.983-11.982-16.234-28.786-17.77-43.857-13.73 27.256-11.503 62.122.672 98.648C69.988 342.03 129.406 389 255.156 389c125.75 0 185.17-46.97 199.462-89.846l.1-.297.12-.287c15.134-36.712 15.61-71.983.13-99.513z";
+// Folded paper by Lorc, Game-icons.net, CC BY 3.0 (leitura da carta sem selo).
+ARCANA_ICONS.folded_paper='M210.28 18.344c-21.362 43.312-84.904 72.3-146.968 101.78L181.22 156.94 54.312 142.5c28.592 58.053 71.69 113.348 120.968 157.75l99.314 29.906L179 323.312c-35.158 32.766-95.2 70.74-161.5 91.782 88.447 40.53 161.28 46.956 280.344 77.25C378.36 453.12 415.57 425.644 470.094 382l-149.25-42.438 147.47 18.938c-49.763-45.25-89.572-102.69-115.47-161.438L227.53 165.125l141.064 13.594c55.096-20.42 85.08-49.28 124.53-102.282-97.707-20.988-177.93-45.69-282.843-58.094z';
 ARCANA_ICONS.r_bed='M55 116h38v129h58v-99h209q67 0 67 71v28h37v178h-43v-48H94v48H55zm129 65v64h198v-30q0-34-37-34z';
 ARCANA_ICONS.r_stairs='M44 375h97v-78h96v-81h93v-80h138v47h-94v82h-94v80h-96v78H44z';
 ARCANA_ICONS.heart = 'M256 452C218 418 64 316 40 208 22 128 74 66 146 66c46 0 82 24 110 62 28-38 64-62 110-62 72 0 124 62 106 142-24 108-178 210-216 244z';
@@ -14677,7 +14679,7 @@ function arcanaIconFor(label, fallback = 'd_star') {
   const rules = [
     [/^despedir|say goodbye|^at[eé] daqui|see you soon|seguir caminho|go on your way/, 'm_exit'],
     [/^rezar|^pray/, 'fortune_wheel'],
-    [/reler a carta|reread the|^ler a carta|read the letter/, 'c_scroll'],
+    [/reler a carta|reread the|^ler a carta|read the letter/, 'folded_paper'],
     [/mostrar a carta|show .* the letter/, 'x_candle'],
     [/voltar ao t[ií]tulo|back to title|sair da oficina|leave the workshop|encerrar|end conversation|^sair\b|^leave\b/, 'm_exit'],
     [/^continuar$|^continue$|^resume$/, 'm_play'], [/novo jogo|new game|jogar novamente|jogar de novo|play again/, 'm_new'], [/cap[ií]tulos|chapters/, 'm_chapters'],
