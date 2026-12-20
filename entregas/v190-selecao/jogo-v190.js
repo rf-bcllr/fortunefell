@@ -21102,7 +21102,7 @@ function installV118() {
     this._acc = 0;
     this._wait = 0;
     this._readyAt = 0;
-    dialogue.classList.remove('service-orbit');
+    dialogue.classList.remove('service-orbit','topic-orbit');
     dialogue.dataset.realm = speakerRealms[who] || FA_themeKingdom(G.map?.theme);
     const wait = openBeforePacing.call(this, who, text, tone === 'normal' ? undefined : tone);
     const anchored = Boolean(presentation?.anchor);
@@ -21914,7 +21914,7 @@ function installV119() {
 
   // Folha de estilo e fontes locais (sem CDN).
   const sheet = document.createElement('link');
-  sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=133';
+  sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=134';
   document.body.appendChild(sheet);
 
   /* ---------- Balões: fala e grito, contorno calculado no tamanho real ---------- */
@@ -22060,6 +22060,9 @@ function installV119() {
   const hubLabel = new MutationObserver(() => hubPaint && hubPaint());
   const showBefore = Dlg.showChoices;
   Dlg.showChoices = function (...args) {
+    if (this.opts.length >= 4 && this.opts.length <= 6 && dialogue.classList.contains('speech') && !dialogue.classList.contains('service-orbit')) {
+      dialogue.classList.add('service-orbit','topic-orbit');
+    }
     const out = showBefore.apply(this, args);
     if (dialogue.classList.contains('service-orbit')) {
       const box = $('dlgChoices'), actions = [...box.querySelectorAll(':scope > .orbit-action')], n = actions.length;
@@ -22067,12 +22070,24 @@ function installV119() {
         const a = (n > 1 ? 200 + 140 * i / (n - 1) : 270) * Math.PI / 180;
         b.style.left = (50 + 41 * Math.cos(a)).toFixed(2) + '%';
         b.style.top = (96 + 82 * Math.sin(a)).toFixed(2) + '%';
-        b.innerHTML = arcanaSvg(this.optionIcons[i] || arcanaIconFor(b.getAttribute('aria-label'),'m_dialogue'));
+        const label = b.getAttribute('aria-label');
+        const topic = dialogue.classList.contains('topic-orbit');
+        const icon = this.optionIcons[i] || arcanaIconFor(label, 'm_dialogue');
+        if (topic && icon === 'm_dialogue') b.textContent = String(i + 1);
+        else b.innerHTML = arcanaSvg(icon);
+        if (topic) {
+          b.classList.toggle('visited', !!this.visited[i]);
+          b.title = label;
+        }
       });
       // placa central: ação em foco (e o nome do pedido, se houver) e a pergunta de quem fala
       let plate = box.querySelector(':scope > .hub-plate');
       if (!plate) { plate = document.createElement('div'); plate.className = 'hub-plate'; plate.setAttribute('aria-hidden', 'true'); plate.innerHTML = '<b></b><small></small><i></i>'; box.appendChild(plate); }
       plate.querySelector('i').textContent = this.full || '';
+      if (dialogue.classList.contains('topic-orbit')) {
+        plate.removeAttribute('aria-hidden');
+        plate.setAttribute('aria-live','polite');
+      }
       const paint = () => {
         const [main, ...tail] = String(box.dataset.label || '').split(': ');
         plate.querySelector('b').textContent = main; plate.querySelector('small').textContent = tail.join(': ');

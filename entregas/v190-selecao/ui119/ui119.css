@@ -542,3 +542,24 @@
   justify-self: center;
 }
 #stage.arcana #menu.pause-root #menuItems .tc-sub { display: none; }
+
+/* Assuntos de conversa */
+#dlg.topic-orbit .orbit-action { font: 600 17px/1 var(--ff-display); }
+#dlg.topic-orbit .orbit-action.visited::after {
+  content: '✓'; position: absolute; right: -4px; bottom: -4px; width: 16px;
+  font: bold 12px/16px sans-serif; color: var(--ff-gold-hi); background: #271a2d; border-radius: 50%;
+}
+#dlg.topic-orbit .hub-plate { bottom: 0; background: #1d1624ee; }
+#dlg.topic-orbit .hub-plate b { font-size: clamp(14px, 1.45vw, 18px); }
+#stage.arcana #dlg.speech.topic-orbit .orbit-action {
+  transform: translate(-50%,-50%) !important;
+  rotate: 0deg !important;
+  border-radius: 50% !important;
+}
+#stage.arcana #dlg.topic-orbit .hub-plate {
+  bottom: 0;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  max-width: 59%;
+}
+#stage.arcana #dlg.topic-orbit .hub-plate b { font: 600 clamp(14px, 1.5vw, 18px)/1.1 var(--ff-body); }
