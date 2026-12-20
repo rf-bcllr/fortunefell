@@ -17,6 +17,6 @@ Há 1.052 conteúdos distintos. Das 17 repetições, quatro estão em grupos res
 
 ## Fachadas
 
-O controle da FF-052 usa a revisão de main 5e1a1cf como base. Em Myriadd a v193 repetia pixels 3×. Foram recuperadas as fontes anteriores à redução da FF-048, reunidas em 2304 × 2200, tratadas com uma paleta comum pelo Codixel e cortadas novamente em 2×. A remontagem foi comparada pixel a pixel. Veja a câmera adicional do portão em [antes](antes/palacio-garden.png) e [depois](depois/palacio-garden.png).
+A referência é a v193 de 5e1a1cf. O topo e cada uma das três fatias inferiores de Myriadd foram gerados individualmente a partir das respectivas peças. As duas cortes também foram regeneradas separadamente. Exportação com recorte do fundo ciano e alfa binário nas dimensões do jogo. Há pequenas variações nos ornamentos e nas juntas de pedra.
 
-As duas cortes usam a composição da referência de estilo FF-052. Cada fachada foi centralizada e espelhada pelo eixo do portão, com paleta própria. Conferência de simetria e alfa no PNG e captura no Chromium em [Éhrein](depois/eh.png) e [Gileád](depois/gh.png). A arte não foi publicada.
+Capturas no Chromium com validate052.cjs e pal52.cjs em 1600 × 900 — [Myriadd](depois/palacio-garden.png), [Éhrein](depois/eh.png) e [Gileád](depois/gh.png).
