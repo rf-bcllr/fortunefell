@@ -13925,7 +13925,7 @@ ENT.moorCompanion = e => Object.assign(e,{
     c.clip();paint(c,83*TS,deck+9,14*TS,3*TS-9,t);c.restore();
   }
   ENT.riverFall=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
-    stamp(c,'gruta',caveX-118,caveFloor-131);
+    if(art.gruta.complete&&art.gruta.naturalWidth)c.drawImage(art.gruta,caveX-118,caveFloor-131,236,137);
     cavePool(c,G.tick>>1,water);
   });}});
   ent(river,'millSack',35,15);
