@@ -5542,7 +5542,7 @@ const Talk = {
   }()),
   queen: () => (function* () {
     if (flag('g_won')) { yield* tail148(1,sayNews('queen','vitoria', 'O anel continua na Roda, como deve ser. Pode seguir.', 'The ring remains in the Wheel, as it should. You may go on.')); return; }
-    if (flag('auth_gilead')) { yield* sayAt148(1,'queen', 'O caminho está aberto. Cuidado lá dentro.', 'The way is open. Be careful in there.'); return; }
+    if (flag('auth_gilead')) { yield* sayAt148(1,'queen', 'O caminho está aberto. As crônicas vão registrar o que fizer lá dentro, para o bem ou para o mal. Faça valer a página.', 'The way is open. The chronicles will record what you do in there, for good or ill. Make the page worth it.'); return; }
     yield* sayAt148(0,'queen', 'Rei de Myriadd. Minhas antecessoras registraram cada visita de seus antecessores. Poucas foram por boas notícias.', 'King of Myriadd. My predecessors recorded every visit from yours. Few brought good news.');
     const toneQ = yield* tail148(0,choose('idhri', 'O que Idhrí diz à rainha?', 'What does Idhrí tell the queen?', [['Sua ponte até Éhrein é uma das últimas. Peço sua permissão.', 'Your bridge to Éhrein is one of the last. I ask your leave.'], ['Éhrein não tem tempo para protocolo. Preciso atravessar.', 'Éhrein has no time for protocol. I must cross.']]));
     setFlag('tone_queen', toneQ + 1);
@@ -5570,7 +5570,7 @@ const Talk = {
   }()),
   governor: () => (function* () {
     if (flag('i_won')) { yield* tail148(1,sayNews('governor','vitoria', 'O conselho registrou sua passagem. Pode usar a ponte. Se der errado, quem responde sou eu.', 'The council has recorded your passage. You may use the bridge. If it goes wrong, I answer for it.')); return; }
-    if (flag('auth_iomadh')) { yield* sayAt148(1,'governor', 'O caminho está aberto. O Conselho espera notícias suas.', 'The way is open. The Council is waiting for news from you.'); return; }
+    if (flag('auth_iomadh')) { yield* sayAt148(1,'governor', 'O caminho está aberto. A mesa votou, e quem responde pelo voto sou eu. Volte com notícias, de preferência boas.', 'The way is open. The table voted, and I answer for the vote. Come back with news, preferably good.'); return; }
     yield* sayAt148(0,'governor', 'Aqui nenhum rei decide sozinho, nem você. A ponte até Éhrein fica além do Santuário, e o Santuário é de todos os povos de Iomadh.', 'No king decides alone here, not even you. The bridge to Éhrein lies beyond the Shrine, and the Shrine belongs to all the peoples of Iomadh.');
     const toneC = yield* tail148(0,choose('idhri', 'O que Idhrí responde?', 'What does Idhrí answer?', [['Então peço ao conselho.', 'Then I ask the council.'], ['Um reino em perigo não pode esperar por votos.', 'A kingdom in danger cannot wait for votes.']]));
     setFlag('tone_council', toneC + 1);
@@ -5607,7 +5607,7 @@ const Talk = {
     yield* sayAt148(0,'king', 'Viestes pela última ponte, rei de Myriadd. A ilha aparta-se. Abro-vos o Santuário sem cerimônia.', 'You came by the last bridge, King of Myriadd. The island drifts away. I open the Shrine to you without ceremony.');
     const toneK = yield* tail148(0,choose('idhri', 'O que Idhrí promete ao rei?', 'What does Idhrí promise the king?', [['Farei o possível pela Roda.', 'I will do all I can for the Wheel.'], ['Prepare seu povo para o pior.', 'Prepare your people for the worst.']]));
     setFlag('tone_king', toneK + 1);
-    if (toneK === 0) yield* sayAt148(1,'king', 'Agradeço-vos. Fazei o que puderdes.', 'I thank you. Do what you can.');
+    if (toneK === 0) yield* sayAt148(1,'king', 'Agradeço-vos. Não sei pesar esperança na balança, mas pesarei a vossa.', 'I thank you. I know not how to weigh hope on the scale, yet I shall weigh yours.');
     else yield* sayAt148(1,'king', 'Já me preparo. Grato vos sou por não me mentirdes.', 'I make ready already. I am grateful you did not lie to me.');
     setFlag('auth_ehrein');
     caption(TR('A passagem para a Charneca se abriu', 'The way to the Moor has opened'), 170);
@@ -5620,10 +5620,10 @@ const VILLAGERS = {
   vaultkeeper: [['Passei vinte anos guardando esse arco. Nunca tinha visto o cofre aberto.', 'I spent twenty years guarding that bow. I had never seen the vault open.'], ['Cuide bem dele, Majestade. Quero esse arco de volta nesta sala.', 'Take good care of it, Your Majesty. I want that bow back in this room.']],
   courtierA: [['A corte só fala da ponte de Éhrein. Uns juram que a sombra era uma Besta Celestial. Ontem o assunto era o preço do algodão-nuvem.', 'The court talks only of the Éhrein bridge. Some swear the shadow was a Celestial Beast. Yesterday it was the price of cloud-cotton.'], ['Meu irmão mora em Nemet. Não recebo carta desde o ataque, e agora a ponte está selada.', 'My brother lives in Nemet. I have had no letter since the attack, and now the bridge is sealed.']],
   courtierB: [['Sua resposta ao súdito já correu o castelo inteiro, Majestade.', 'Your answer to the petitioner has already gone around the castle, Your Majesty.'], ['Na cozinha dizem que a sombra é castigo. Perguntei castigo de quem, e todo mundo voltou a descascar batata.', 'In the kitchen they say the shadow is a punishment. I asked whose, and everyone went back to peeling potatoes.']],
-  cook: [['Coma alguma coisa antes de sair, Majestade. Ninguém salva reino com fome.', 'Eat something before you go, Your Majesty. No one saves a kingdom on an empty stomach.'], ['Com a ponte de Éhrein destruída, os peixes de lá não chegam mais. Vamos ter sopa de legumes todo dia.', 'With Éhrein’s bridge destroyed, their fish no longer reach us. We will have vegetable soup every day.']],
+  cook: [['Coma alguma coisa antes de sair, Majestade. Seu pai também saía sem comer e voltava pedindo sopa. Ninguém salva reino com fome.', 'Eat something before you go, Your Majesty. Your father also left without eating and came back asking for soup. No one saves a kingdom on an empty stomach.'], ['Com a ponte de Éhrein destruída, os peixes de lá não chegam mais. Vamos ter sopa de legumes todo dia.', 'With Éhrein’s bridge destroyed, their fish no longer reach us. We will have vegetable soup every day.']],
   smith: [['Me mandaram não tocar no seu arco. Eu não toquei. Quase.', 'I was told not to touch your bow. I did not. Almost.'], ['As pepitas que você traz vão para a forja. Não me pergunte o que acontece depois.', 'The nuggets you bring go to the forge. Do not ask me what happens next.']],
   bridgeKeeper: [['Cuido destas pontes há quarenta anos. Eu estava na cabeceira quando a de Éhrein caiu: primeiro um frio de doer os dentes, depois uma sombra de asas por cima, e o arco foi se apagando como vela. Não vi a cara do bicho. Nem quero ver.', 'I have tended these bridges for forty years. I was at the bridgehead when Éhrein’s fell: first a cold that made my teeth ache, then a winged shadow overhead, and the arch went out like a candle. I did not see the creature’s face. Nor do I want to.'], ['Cada ponte tem a cor do seu reino. Decorei todas quando era menino, da de Gileád à de Morgwang. Hoje só duas ainda acendem.', 'Each bridge wears the color of its realm. I learned them all as a boy, from Gileád’s to Morgwang’s. Today only two still light.']],
-  farmer: [['Perdemos quase toda a colheita na tempestade. Mas ainda há o que plantar.', 'We lost almost all the harvest in the storm. But there is still something to plant.'], ['Se for lá em cima, cuidado com os javalis. Eles comem tudo.', 'If you go up there, watch out for the boars. They eat everything.']],
+  farmer: [['A tempestade levou o algodão-nuvem uma semana antes da ceifa. O tributo deste ano vai ter de sair do que ainda nem plantamos.', 'The storm took the cloud-cotton a week before the harvest. This year’s tribute will have to come out of what we have not even planted yet.'], ['Se for lá em cima, cuidado com os javalis. Eles comem tudo.', 'If you go up there, watch out for the boars. They eat everything.']],
   child: [['Você é o rei? Achei que fosse mais alto.', 'Are you the king? I thought you would be taller.'], ['Tem um baú lá em cima. Eu vi. Ninguém acredita em mim.', 'There is a chest up there. I saw it. No one believes me.']],
   keeper: [['Cada pedra deste reino tem um nome gravado. Eu sei quase todos.', 'Every stone in this kingdom has a name carved on it. I know almost all of them.'], ['Há nomes no Campo dos Monumentos que ninguém mais sabe ler. Eu tento.', 'There are names in the Field of Monuments no one can read anymore. I try.']],
   apprentice: [['Tem um baú no alto dos Arquivos, em cima da estante mais velha. As escadas de mão não chegam lá.', 'There is a chest high in the Archives, above the oldest shelf. The ladders do not reach it.'], ['Passo o dia copiando crônicas. Algumas não batem umas com as outras.', 'I spend the day copying chronicles. Some of them do not match each other.']],
@@ -5642,7 +5642,7 @@ const VILLAGERS = {
   messenger: [['Fui à borda da ilha e tornei. Quando o chanceler de Myriadd vinha à corte, era eu quem lhe levava as cartas à ponte. Pagava-me sempre mais do que valia o serviço.', 'I went to the island’s edge and back. When the Chancellor of Myriadd came to court, I was the one who carried his letters to the bridge. He always paid me more than the errand was worth.'], ['Sem pontes, não tenho a quem levar recado.', 'Without bridges, I have none to carry word to.']],
   heir: [['Meu pai não dorme há dois dias. Se de algo precisardes, pedi a mim.', 'My father has not slept these two days. Should you need aught, ask it of me.'], ['Ensinaram-me a governar um reino. Ninguém me ensinou o que fazer se ele cair.', 'They taught me to rule a kingdom. No one taught me what to do if it falls.']],
   sailor: [['Desci ao lago ao romper do dia. A água treme, e não há vento.', 'I went down to the lake at break of day. The water trembles, and there is no wind.'], ['Quem veio por aquela ponte teve boa estrela. Range o dia inteiro.', 'Whoever came by that bridge had a fair star. It creaks all the day long.']],
-  gateGuardE: [['Além do portão jaz a Charneca. Os cães andam soltos.', 'Beyond the gate lies the Moor. The hounds run loose.'], ['Só abro por ordem d’el-rei. Falai com ele na Corte.', 'I open only at the king’s order. Speak with him at Court.']],
+  gateGuardE: [['Além do portão jaz a Charneca. Os cães andam soltos, e o príncipe Llúpin chora cada um que a guarda abate.', 'Beyond the gate lies the Moor. The hounds run loose, and Prince Llúpin mourns every one the guard brings down.'], ['Só abro por ordem d’el-rei. Falai com ele na Corte.', 'I open only at the king’s order. Speak with him at Court.']],
 };
 for (const id of Object.keys(VILLAGERS)) Talk[id] = () => (function* () { const L = VILLAGERS[id], i = heard('v_' + id) ? 1 : 0; yield* sayAt148(1,id, L[i][0], L[i][1]); }());
 
@@ -10986,7 +10986,7 @@ installFinalArt = function () {
 Object.assign(GILEAD_LOOK, { gardenerP: 'gardener_myriadd', courtierP: 'courtierP', childP: 'child' });
 const GARDEN_LINES = {
   gardenerP: [['Plantei estes canteiros na semana da coroação, Majestade. Nenhuma flor murchou desde então.', 'I planted these beds the week of the coronation, Your Majesty. Not one flower has wilted since.'], ['Depois do ataque, quase ninguém passeia por aqui. As flores sentem falta de gente.', 'Since the attack, hardly anyone walks here. The flowers miss the company.']],
-  courtierP: [['Vim respirar longe da corte. Lá dentro só se fala da ponte de Éhrein.', 'I came out to breathe, away from the court. Inside, all anyone talks about is the Éhrein bridge.'], ['Dizem que do alto do Mirante dá para ver todos os reinos de uma vez.', 'They say that from atop the Lookout you can see every kingdom at once.']],
+  courtierP: [['Vim respirar longe da corte. Lá dentro há três teorias sobre a sombra e nenhuma sobre o tributo dos terraços.', 'I came out to breathe, away from the court. Inside there are three theories about the shadow and not one about the terraces’ tribute.'], ['Dizem que do alto do Mirante dá para ver todos os reinos de uma vez.', 'They say that from atop the Lookout you can see every kingdom at once.']],
   childP: [['Majestade! Aposto que pulo mais alto que você!', 'Your Majesty! I bet I can jump higher than you!'], ['Minha mãe disse que não posso passar pelo portão leste. Nem quando ele abrir.', 'My mother says I can’t go through the east gate. Not even when it opens.']],
 };
 const installBeforeGardenFolk = installFinalArt;
@@ -12456,24 +12456,25 @@ Talk.inys = () => (function* () {
     return;
   }
   if(!flag('talk_inys'))setFlag('talk_inys');
-  const reactions=unreadReactions('inys');
-  if(G.map.id!=='garden'){
-    if(flag('podhraic_returned')&&!flag('irlyn_chancery_seen')){
-      yield* sayAt148(0,'inys','Pódhraic me mostrou a Chancelaria. Os pombos sabem voltar de qualquer reino. Você devia pedir que levassem notícias suas.',
-        'Pódhraic showed me the Chancellery. The pigeons know the way home from every kingdom. You should have them bring me news of you.');
-      setFlag('irlyn_chancery_seen');saveGame();
-    }
-    if (G.rings.length >= 2) {
-      yield* tail148(0,sayNews('inys','segundo_anel', 'Você voltou! O boneco também ganhou as cores novas do seu cabelo.', 'You are back! The doll has your new hair colors too.'));
-    } else if (G.rings.length === 1) {
-      yield* tail148(0,sayNews('inys','primeiro_anel', 'Seu cabelo mudou na viagem. Fiz uma surpresa para você!', 'Your hair changed on your journey. I made you a surprise!'));
-    } else if (flag('mirante')) {
-      yield* tail148(0,sayNews('inys','mirante', 'Voltou do Mirante? Seu lugar na carruagem continua guardado.', 'Back from the Lookout? Your place in the carriage is still saved.'));
-    } else if(!reactions.length) {
-      yield* sayAt148(0,'inys', 'Você voltou! Eu guardei seu lugar. O de verdade, não o do boneco.', 'You came back! I saved your place. Your real one, not the doll’s.');
-    }
+  /* Um assunto por conversa: a novidade mais nova, depois a roda. As outras novidades ficam para as próximas vezes. */
+  const reaction=unreadReactions('inys')[0];
+  const variant=G.rings.length>=2?'segundo_anel':G.rings.length?'primeiro_anel':flag('mirante')?'mirante':null;
+  const variantNew=variant&&G.flags.dialogue_variant_inys!==variant;
+  const inRoom=G.map.id!=='garden';
+  if(inRoom&&variantNew&&variant==='segundo_anel')
+    yield* tail148(0,sayNews('inys','segundo_anel', 'Você voltou! O boneco também ganhou as cores novas do seu cabelo.', 'You are back! The doll has your new hair colors too.'));
+  else if(inRoom&&variantNew&&variant==='primeiro_anel')
+    yield* tail148(0,sayNews('inys','primeiro_anel', 'Seu cabelo mudou na viagem. Fiz uma surpresa para você!', 'Your hair changed on your journey. I made you a surprise!'));
+  else if(inRoom&&variantNew&&variant==='mirante')
+    yield* tail148(0,sayNews('inys','mirante', 'Voltou do Mirante? Seu lugar na carruagem continua guardado.', 'Back from the Lookout? Your place in the carriage is still saved.'));
+  else if(inRoom&&flag('podhraic_returned')&&!flag('irlyn_chancery_seen')){
+    yield* sayAt148(0,'inys','Pódhraic me mostrou a Chancelaria. Os pombos sabem voltar de qualquer reino. Você devia pedir que levassem notícias suas.',
+      'Pódhraic showed me the Chancellery. The pigeons know the way home from every kingdom. You should have them bring me news of you.');
+    setFlag('irlyn_chancery_seen');saveGame();
   }
-  for(const reaction of reactions)yield* tail148(0,sayNpcReaction('inys',reaction));
+  else if(reaction)yield* tail148(0,sayNpcReaction('inys',reaction));
+  else if(inRoom&&!flag('irlyn_room_met'))
+    yield* sayAt148(0,'inys', 'Você voltou! Eu guardei seu lugar. O de verdade, não o do boneco.', 'You came back! I saved your place. Your real one, not the doll’s.');
   if(!flag('irlyn_room_met')){setFlag('irlyn_room_met');saveGame();}
   const topics=[
     [['O que você acha do Pódhraic?','What do you think of Pódhraic?'],['Ele faz uma voz diferente para cada carta que lê para mim! E nunca tira a máscara, nem para comer bolo. Perguntei se coça. Ele disse que só coça quando alguém mente perto dele.','He does a different voice for every letter he reads me! And he never takes off his mask, not even to eat cake. I asked if it itches. He said it only itches when someone lies near him.']],
@@ -14674,6 +14675,10 @@ function arcanaIconFor(label, fallback = 'd_star') {
   const t = String(label).toLowerCase();
   if (typeof CHANCELLERY_LETTERS !== 'undefined') for (const l of CHANCELLERY_LETTERS) if (t.startsWith(l.title[0].toLowerCase()) || t.startsWith(l.title[1].toLowerCase())) return ARCANA_REALM_ICON[l.kingdom];
   const rules = [
+    [/^despedir|say goodbye|^at[eé] daqui|see you soon|seguir caminho|go on your way/, 'm_exit'],
+    [/^rezar|^pray/, 'fortune_wheel'],
+    [/reler a carta|reread the|^ler a carta|read the letter/, 'c_scroll'],
+    [/mostrar a carta|show .* the letter/, 'x_candle'],
     [/voltar ao t[ií]tulo|back to title|sair da oficina|leave the workshop|encerrar|end conversation|^sair\b|^leave\b/, 'm_exit'],
     [/^continuar$|^continue$|^resume$/, 'm_play'], [/novo jogo|new game|jogar novamente|jogar de novo|play again/, 'm_new'], [/cap[ií]tulos|chapters/, 'm_chapters'],
     [/idioma|language/, 'm_lang'], [/^som|^sound/, /desligado|off/.test(t) ? 'm_sound_off' : 'm_sound_on'], [/tremor|shake/, 'm_shake'], [/assistido|assist/, 'm_assist'],
@@ -16512,7 +16517,7 @@ Talk.podhraic=function* (...args) {
   const palace=['Depois que voltei, passei a acompanhar as cartas na Chancelaria. Para despachar um pedido ou conferir a aprovação nos reinos, podemos olhar juntos a mesa.',
     'Since returning I have kept up with the letters at the Chancellery. We can go over the desk together if you want to answer a request or check our standing.'];
   while(true){
-    const choice=yield* tail148(0,choose('podhraic','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
+    const choice=yield* tail148(0,choose('podhraic','Cartas, intrigas ou geografia, Majestade? Hoje tenho de tudo.','Letters, intrigue or geography, Your Majesty? Today I have it all.',[
       ['Abrir a Chancelaria Real','Open the Royal Chancellery'],
       ['Perguntar sobre os reinos e o palácio','Ask about the kingdoms and the palace'],
       ...(podhraicLetterHeld()?[['Reler a carta sem selo','Reread the unsealed letter'],['Mostrar a carta a Pódhraic','Show Pódhraic the letter']]:[]),
@@ -19679,7 +19684,7 @@ Talk.smidrin = function*(){
     yield* sayAt148(0,'smidrin','Smídrin, guarda de Iomadh. E, se perguntarem, sou um texugo. Há muito boato sobre minhas orelhas.','Smídrin, Iomadh guard. And if anyone asks, I’m a badger. There are far too many rumors about my ears.');
     saveGame();
   }else{
-    const topic = yield* tail148(0,choose('smidrin','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
+    const topic = yield* tail148(0,choose('smidrin','Pois não, Majestade? Fale de frente; de lado eu ouço pior.','Yes, Your Majesty? Speak to my face; I hear worse from the side.',[
       ['Perguntar pelas Matas Altas','Ask about the Highwoods'],
       ['Perguntar sobre a cadeira','Ask about the wheelchair'],
       ['Perguntar se ele é um gato','Ask if he is a cat'],
@@ -25897,13 +25902,13 @@ function paintLlewBridge153(ctx,t,runner){
 const oracleBeforeLlew153=Talk.oracle;
 Talk.oracle=function*(...args){
   const alongside=llewTravelsWithPlayer(G.map.id)&&llewPresentInScene()&&!flag('llew_oracle_comment');
-  const letterHint=flag('podhraic_letter_found')&&!flag('oracle_letter_hint');
-  yield* tail148(alongside||letterHint?0:1,oracleBeforeLlew153.apply(this,args));
-  if(alongside){
+  const letterHint=flag('podhraic_letter_found')&&!flag('oracle_letter_hint')&&!(requestedEhreinAdviser()&&!flag('consulted_oracle'));
+  if(!letterHint)yield* tail148(alongside?0:1,oracleBeforeLlew153.apply(this,args));
+  if(alongside&&!letterHint){
     yield* sayAt148(1,'llewlas','Guardarei vossas palavras. Lá em Éhrein, ficar ou partir já é pergunta que se faz à mesa.','I’ll remember your words. Back in Éhrein, we already ask at the supper table whether to stay or leave.');
     setFlag('llew_oracle_comment');saveGame();
   }
-  if(flag('podhraic_letter_found')&&!flag('oracle_letter_hint')){
+  if(letterHint){
     yield* sayAt148(1,'oracle','As cartas de Éhrein tardam a chegar. Há muito não me chega nenhuma… das que me interessam.','Letters from Éhrein are slow to arrive. It has been long since any reached me… of the ones that interest me.');
     setFlag('oracle_letter_hint');saveGame();
   }
