@@ -8262,6 +8262,25 @@ function drawHud(x) {
   if (G.goldT > 0) { const w = 40, v = G.goldT / GOLD_FRAMES, by = G.frozen ? 44 : 38; x.fillStyle = OUTLINE; x.fillRect(6, by, w + 2, 4); x.fillStyle = G.goldHold > 0 ? RING_COL.tempo[0] : v < .28 && (G.tick >> 2) & 1 ? '#fff1ae' : '#f5cb55'; x.fillRect(7, by + 1, w * v, 2); }
   if (G.frozen && G.frozen.frozenT > 0) { const w = 40, v = G.frozen.frozenT / FREEZE_FRAMES; x.fillStyle = OUTLINE; x.fillRect(6, 38, w + 2, 4); x.fillStyle = RING_COL.tempo[0]; x.fillRect(7, 39, w * v, 2); }
 }
+// Varredura fixa no espaço da tela, antes da mira, HUD e menus.
+let crtPattern;
+function drawSceneCRT(x) {
+  if (!crtPattern) {
+    const tile = document.createElement('canvas');
+    tile.width = 1;
+    tile.height = 4;
+    const pen = tile.getContext('2d');
+    pen.fillStyle = 'rgba(12,6,24,0.065)';
+    pen.fillRect(0, 2, 1, 2);
+    crtPattern = x.createPattern(tile, 'repeat');
+  }
+  x.save();
+  x.resetTransform();
+  x.fillStyle = crtPattern;
+  x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+  x.restore();
+}
+
 function render() {
   window.FFGuardians?.syncHud(G, TR, guardianEngine.actionKey);
   if (sceneMode() !== VIEW.scene) layout();
@@ -8294,11 +8313,13 @@ function render() {
     if(!roomPlates[G.map.id]||!Art.get(roomPlates[G.map.id]))drawNearScenery(x,G.map,G.cam);
 
 
+    drawSceneCRT(x);
     const collapse=arenaStorm?.boss.cavingIn();
     if(!collapse&&G.player&&typeof drawAimOverlay==='function')drawAimOverlay(x,G.player);
     if(!G.bar&&!collapse){x.save();x.translate(VIEW.x,VIEW.y);drawHud(x);x.restore();}
   }
   else { x.fillStyle = '#1c1023'; x.fillRect(0, 0, W, H); }
+  if (G.paint || G.state === 'title' || G.state === 'end') drawSceneCRT(x);
   paintResourceOverlay(inMap,density);
   if (G.overlay && !G.paint) G.overlay(x, G.overlayT || 0);
   // Barras de cinema em toda cutscene, inclusive as que rodam dentro do mapa.
@@ -15907,31 +15928,6 @@ function hazeLayer(img, sky, offsetY, cfg, density=1) {
   };
 }
 
-/* ---------- Filtro CRT opcional (SpriteCook, "CRT shader") ----------
-   Versão leve em CSS, sem WebGL: linhas de varredura, máscara de fósforo RGB e vinheta. Desligado por padrão; liga na pausa. */
-{
-  const css = document.createElement('style');
-  css.textContent = `#stage.crt::after { content:''; position:absolute; inset:0; z-index:8; pointer-events:none;
-    background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) calc(var(--u) * .62), rgba(6,4,12,.32) calc(var(--u) * .62), rgba(6,4,12,.32) var(--u)),
-      repeating-linear-gradient(90deg, rgba(255,60,60,.05) 0 1px, rgba(60,255,90,.05) 1px 2px, rgba(70,90,255,.05) 2px 3px),
-      radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(4,2,10,.42) 100%); mix-blend-mode:multiply; }
-  #stage.crt canvas { filter: saturate(1.08) contrast(1.04); }`;
-  document.head.appendChild(css);
-  const apply = () => document.getElementById('stage')?.classList.toggle('crt', !!(G.opts && G.opts.crt));
-  const installBeforeCrt = installFinalArt;
-  installFinalArt = function () {
-    installBeforeCrt(); apply();
-    const showBefore = Menu.show.bind(Menu);
-    Menu.show = function (title, items, opt) {
-      if (title === TR('Pausa', 'Paused') && Array.isArray(items) && !items.some(i => i.crt)) {
-        const item = { crt: true, label: TR('Filtro CRT: ', 'CRT filter: ') + (G.opts.crt ? TR('ligado', 'on') : TR('desligado', 'off')), icon: 'x_crystal',
-          act: () => { G.opts.crt = !G.opts.crt; try { saveOpts(); } catch (e) {} apply(); item.label = TR('Filtro CRT: ', 'CRT filter: ') + (G.opts.crt ? TR('ligado', 'on') : TR('desligado', 'off')); const sel = Menu.sel; Menu.show(title, items, opt); Menu.sel = sel; Menu.mark(); } };
-        items.splice(Math.max(0, items.length - 1), 0, item);
-      }
-      return showBefore(title, items, opt);
-    };
-  };
-}
 
 /* ---------- Bloom e gradação de cor (inspirado no WorldEnvironment do template HD-2D da Meowa) ----------
    Bloom: só os pixels mais claros (tochas, ouro, cachoeira, arco de luz) são copiados para uma imagem 4× menor,
@@ -22118,8 +22114,8 @@ function installV119() {
   const PAUSE_GROUPS = [
     { id: 'sound', icon: 'm_sound_on', name: ['Som e texto', 'Sound and text'], sub: ['Som, velocidade do texto e idioma', 'Sound, text speed and language'],
       test: it => /^(Som|Sound): |^(Velocidade do texto|Text speed): |Idioma|Language/.test(it.label || '') },
-    { id: 'image', icon: 'x_candle', name: ['Imagem', 'Display'], sub: ['Brilho, filtro CRT e tremor de tela', 'Glow, CRT filter and screen shake'],
-      test: it => it.crt || it.post || /^(Tremor de tela|Screen shake): /.test(it.label || '') },
+    { id: 'image', icon: 'x_candle', name: ['Imagem', 'Display'], sub: ['Brilho e tremor de tela', 'Glow and screen shake'],
+      test: it => it.post || /^(Tremor de tela|Screen shake): /.test(it.label || '') },
     { id: 'access', icon: 'm_assist', name: ['Acessibilidade e controles', 'Accessibility and controls'], sub: ['Modo assistido e teclas', 'Assist mode and keys'],
       test: it => /^(Modo assistido|Assist mode): |^(Controles|Controls)$/.test(it.label || '') },
   ];
@@ -22127,7 +22123,7 @@ function installV119() {
   const showChain = Menu.show;
   Menu.show = function (title, items, opt = {}) {
     if (title !== TR('Pausa', 'Paused') || !Array.isArray(items) || items.grouped) return showChain.call(this, title, items, opt);
-    // deixa as camadas anteriores acrescentarem CRT e brilho antes de agrupar (mesmo quadro, nada é pintado)
+    // deixa as camadas anteriores acrescentarem brilho antes de agrupar (mesmo quadro, nada é pintado)
     showChain.call(this, title, items, opt);
     const cats = PAUSE_GROUPS.map(g => ({ g, list: items.filter(g.test) })).filter(c => c.list.length);
     const used = new Set(cats.flatMap(c => c.list));
@@ -22142,8 +22138,8 @@ function installV119() {
     };
     const showRoot = focus => {
       const root = [...rest, ...cats.map(c => ({ label: TR(...c.g.name), sub: TR(...c.g.sub), icon: c.g.icon, cat: c.g.id, act: () => openCat(c) }))];
-      // crt/post marcados: as camadas anteriores não reinserem esses ajustes na raiz
-      if (last) root.push({ ...last, crt: true, post: true });
+      // post marcado: as camadas anteriores não reinserem esses ajustes na raiz
+      if (last) root.push({ ...last, post: true });
       root.grouped = true;
       const r = showChain.call(Menu, title, root, { ...opt, pauseRoot:true });
       const i = root.findIndex(x => x.cat === focus); if (i >= 0) { Menu.sel = i; Menu.mark(); }
@@ -22753,7 +22749,7 @@ function installV119() {
     }
   }
   drawNearScenery=function(target,map,cam){
-    const id=map.id;if(roomPlates[id])return;
+    const id=map.id;if(roomPlates[id]||id==='eh'||id==='gh')return;
     const ctx=veil180.getContext('2d'),left=Math.round(cam.x),top=Math.round(cam.y),span=map.w*TS;
     const ink=map.theme==='iomadh'?'#23111d':map.theme==='ehrein'?'#101122':id==='castle'?'#211521':'#171124';
     ctx.setTransform(4,0,0,4,0,0);ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=false;
@@ -22764,25 +22760,7 @@ function installV119() {
       ctx.drawImage(paint180(img,ink),0,0,w,h);ctx.restore();
     }
     if(id==='terr'||id==='bean_cloud')return;
-    if(id==='eh'){
-      // Continuous parapet on the near side of the street. Merlons use world coordinates.
-      const wall=cut179('walledTown190',span,140,b=>{
-        b.fillRect(0,32,span,108);
-        for(let x=0;x<span;x+=32){
-          b.save();b.translate(x,32);
-          b.fill(new Path2D('M0 1V-4H2V-13H0V-16H19V-13H17V-4H19V1Z'));
-          b.restore();
-        }
-        for(const x of [0,320,704,1088,span]){
-          b.save();b.translate(x,0);
-          b.fill(new Path2D('M-27 38V24L-31 20V16H-33V12H-31V1H-19V10H-7V1H7V10H19V1H31V12H33V16H31V20L27 24V38Z'));
-          b.restore();
-        }
-      });
-      const hibWall=window.HIB?.sprite('ameias_eh');
-      if(hibWall){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(hibWall,Math.round(-left),Math.round(184-top),span,140);ctx.restore();}
-      else put(wall,0,184,span,140);
-    }else if(id==='highwoods_river'){
+    if(id==='highwoods_river'){
       const reeds=Art.get('reeds187'),capim=window.HIB?.peca?.('capim');
       if(capim)for(const [x,w,flip] of [[302,206,false],[671,168,true],[1060,222,true],[1392,155,false],[1840,190,true]]){
         const h=Math.round(w*capim.height/capim.width);
