@@ -194,6 +194,15 @@
     "commit": "271cf75b10967d68e5d4bad43d4657ecc3872317",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v192.zip",
     "summary": "Novas fachadas das cortes de Éhrein e Gileád, porto com campanário, ameias, templos e cidade baixa em pixel art.",
-    "checks": "Chromium sem erros no pacote. Entrada nas cortes de Éhrein, Gileád e Iomadh verificada. Blocos 2×2 e alfa binário conferidos nas seis peças. Sem partida completa."
+    "checks": "Chromium sem erros no pacote. Entrada nas cortes de Éhrein, Gileád e Iomadh verificada. Blocos 2×2 e alfa binário conferidos nas seis peças. Sem partida completa.",
+    "archive_only": true
+  },
+  {
+    "version": "v193",
+    "entry": "demos/v193/myriadd/jogo.html",
+    "commit": "edb7e01c65918fec8117e47eb564955c925de4f8",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v193.zip",
+    "summary": "Ameias de Éhrein e cidade baixa de Gileád redesenhadas, cortes mais altas com plataformas ampliadas e porto atrás da casa A.",
+    "checks": "Ruas de Éhrein e Gileád verificadas no Chromium em 800 × 450 sem erros de console. Sem partida completa."
   }
 ]
