@@ -1,6 +1,16 @@
 # Proposta de narrativa: v190 nova (19/12/2026)
 
-Rascunho para o Rafa revisar. **Nada disto foi implementado ainda.** Todos os fatos vêm da Bíblia v1.4 (parte pública). A trama do espião é ideia do Rafa. Só falam português arcaico os personagens de Éhrein.
+**Implementado no jogo em 20/12/2026** (`jogo-v190.js?v=sel02`). Onde a seção 3 abaixo fala de pombo no açude, vale a versão nova logo a seguir. Todos os fatos vêm da Bíblia v1.4 (parte pública). A trama do espião é ideia do Rafa. Só falam português arcaico os personagens de Éhrein.
+
+## 0. Trama da carta (versão do Rafa, a que está no jogo)
+
+- O bobo de Éhrein escreve relatórios sobre Pódhraic "a quem vê adiante" (Seyrín, nunca dito) e os manda pelo mensageiro da corte.
+- O mensageiro serve Pódhraic em segredo: entrega a ele as cartas do bobo. Pódhraic leva uma no bolso e a deixa cair ao sair correndo do rio Jormadhra; o guarda de Iomadh a encontra e entrega a Idhrí.
+- Enquanto Idhrí tem a carta, a roda de Pódhraic ganha "Reler a carta sem selo" (quantas vezes quiser) e "Mostrar a carta a Pódhraic". Ao mostrar, ele diz que é uma brincadeira antiga entre bobos, desconversa e fica com a carta. As duas opções somem.
+- Pistas espalhadas, todas indiretas:
+  - Mensageiro: "Quando o chanceler de Myriadd vinha à corte, era eu quem lhe levava as cartas à ponte. Pagava-me sempre mais do que valia o serviço."
+  - Bobo (depois da carta): mandou versos a uma amiga pelo mensageiro e nunca chegaram; "mas o mensageiro anda bem calçado de há pouco".
+  - Oráculo (depois da carta): "Há muito não me chega nenhuma… das que me interessam."
 
 ## 1. Por que as falas de Írlyn somem (bug encontrado)
 

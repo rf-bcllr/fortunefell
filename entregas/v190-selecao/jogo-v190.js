@@ -5278,7 +5278,7 @@ function* miranteScene() {
   yield 50;
   yield* sayAt148(0,'idhri', 'Os reinos. Éhrein... nunca o vi tão longe.', 'The kingdoms. Éhrein... I have never seen it so far away.');
   const r = KNAME;
-  yield* sayAt148(0,'soldier', 'Quem viu fala de uma sombra sobre a ponte, Majestade. Não sabem dizer o que era.', 'Those who saw it speak of a shadow over the bridge, Your Majesty. They cannot say what it was.');
+  yield* sayAt148(0,'soldier', 'Quem viu fala de uma sombra de asas abertas sobre a ponte, maior que qualquer ave. Logo depois o arco apagou. Ninguém sabe dizer o que era.', 'Those who saw it speak of a shadow with open wings over the bridge, bigger than any bird. Right after, the arch went dark. No one can say what it was.');
   yield* sayAt148(0,'courtHerald', `As pontes dos vizinhos seguem de pé: ${r.gilead} e ${r.iomadh}. Por qualquer uma delas se chega a Éhrein.`, `The neighbors’ bridges still stand: ${r.gilead} and ${r.iomadh}. Either of them leads to Éhrein.`);
   yield* sayAt148(0,'courtHerald', 'Gileád guarda as crônicas de todas as pontes; se algo assim já aconteceu, está escrito lá. Iomadh recebe gente de todos os povos, e muitos viram a sombra passar. A escolha é sua, Majestade.', 'Gileád keeps the chronicles of every bridge; if this has happened before, it is written there. Iomadh takes in folk of every people, and many saw the shadow pass. The choice is yours, Your Majesty.');
   yield fadeTo(1, 20);
@@ -5534,7 +5534,7 @@ const Talk = {
     }
     if (G.rings.includes('perc')) yield* tail148(1,sayNews('archivist','perc', 'Tem prateleira aqui que nem eu alcanço. Talvez esse seu anel ajude.', 'There are shelves here even I cannot reach. Maybe that ring of yours can help.'));
     else if (flag('credential_iomadh')) yield* tail148(1,sayNews('archivist','iomadh', 'Iomadh mandou relatos da sombra. Vou guardá-los em outra estante até alguém confirmar.', 'Iomadh sent accounts of the shadow. I will keep them on another shelf until someone confirms them.'));
-    else yield* sayAt148(1,'archivist', 'Aqui só entra o que alguém viveu para contar. Muita coisa nunca chegou a estas prateleiras.', 'Only what someone lived to tell comes in here. Much never reached these shelves.');
+    else yield* sayAt148(1,'archivist', 'Todos que viram a sombra me perguntam pelos Adhara, o povo alado das crônicas. Ninguém vivo viu um. E aqui só entra o que alguém viveu para contar.', 'Everyone who saw the shadow asks me about the Adhara, the winged people of the chronicles. No one alive has seen one. And only what someone lived to tell comes in here.');
   }()),
   officer: () => (function* () {
     if (!heard('officer')) yield* sayAt148(1,'officer', 'Em Gileád o trono é só das rainhas. Sirvo na guarda há vinte anos, como minha mãe serviu antes de mim.', 'In Gileád the throne belongs to queens alone. I have served in the guard for twenty years, as my mother did before me.');
@@ -5594,7 +5594,7 @@ const Talk = {
   }()),
   fisher: () => (function* () {
     if (!heard('fisher')) yield* sayAt148(1,'fisher', 'Quarenta anos hei olhado este mar. Jamais o vi tão longe lá embaixo.', 'Forty years have I watched this sea. Never have I seen it so far below.');
-    else yield* sayAt148(1,'fisher', 'Minha filha quer partir em barco. Para onde, nem eu sei, nem ela.', 'My daughter would leave by boat. Whither, I know not, nor does she.');
+    else yield* sayAt148(1,'fisher', 'Ao cair a ponte, vi passar uma sombra de grandes asas sobre o mar de nuvens. Pareceu-me ave, mas ave nenhuma tapa o sol assim.', 'When the bridge fell, I saw a shadow of great wings pass over the sea of clouds. It seemed a bird to me, yet no bird blots out the sun so.');
   }()),
   marshal: () => (function* () {
     if (!heard('marshal')) yield* sayAt148(1,'marshal', 'As torres fendem-se, Majestade. Mandei despejar a costa, mas despejá-la para onde? Caiu a ponte de Myriadd.', 'The towers crack, Majesty. I bade the coast be emptied, but emptied whither? The bridge to Myriadd has fallen.');
@@ -5618,11 +5618,11 @@ const VILLAGERS = {
   chronicler: [['Escrevo tudo o que acontece nesta sala. Hoje vou precisar de mais tinta.', 'I write down everything that happens in this room. Today I will need more ink.'], ['As pontes estão de pé desde Mhoirín. Em nenhum volume deste arquivo uma delas fecha.', 'The bridges have stood since Mhoirín. In no volume of this archive does one of them close.']],
   commander: [['Dobrei a guarda nas pontes. As seladas não abrem nem para mensageiro, nem para mim.', 'I have doubled the guard on the bridges. The sealed ones open for no messenger, not even for me.'], ['Se vir a sombra, não tente sozinho, Majestade. Eu sei que vai tentar.', 'If you see the shadow, do not face it alone, Your Majesty. I know you will try.']],
   vaultkeeper: [['Passei vinte anos guardando esse arco. Nunca tinha visto o cofre aberto.', 'I spent twenty years guarding that bow. I had never seen the vault open.'], ['Cuide bem dele, Majestade. Quero esse arco de volta nesta sala.', 'Take good care of it, Your Majesty. I want that bow back in this room.']],
-  courtierA: [['A corte só fala da ponte de Éhrein. Ontem o assunto era o preço do algodão-nuvem.', 'The court talks only of the Éhrein bridge. Yesterday it was the price of cloud-cotton.'], ['Meu irmão mora em Nemet. Não recebo carta desde o ataque, e agora a ponte está selada.', 'My brother lives in Nemet. I have had no letter since the attack, and now the bridge is sealed.']],
+  courtierA: [['A corte só fala da ponte de Éhrein. Uns juram que a sombra era uma Besta Celestial. Ontem o assunto era o preço do algodão-nuvem.', 'The court talks only of the Éhrein bridge. Some swear the shadow was a Celestial Beast. Yesterday it was the price of cloud-cotton.'], ['Meu irmão mora em Nemet. Não recebo carta desde o ataque, e agora a ponte está selada.', 'My brother lives in Nemet. I have had no letter since the attack, and now the bridge is sealed.']],
   courtierB: [['Sua resposta ao súdito já correu o castelo inteiro, Majestade.', 'Your answer to the petitioner has already gone around the castle, Your Majesty.'], ['Na cozinha dizem que a sombra é castigo. Perguntei castigo de quem, e todo mundo voltou a descascar batata.', 'In the kitchen they say the shadow is a punishment. I asked whose, and everyone went back to peeling potatoes.']],
   cook: [['Coma alguma coisa antes de sair, Majestade. Ninguém salva reino com fome.', 'Eat something before you go, Your Majesty. No one saves a kingdom on an empty stomach.'], ['Com a ponte de Éhrein destruída, os peixes de lá não chegam mais. Vamos ter sopa de legumes todo dia.', 'With Éhrein’s bridge destroyed, their fish no longer reach us. We will have vegetable soup every day.']],
   smith: [['Me mandaram não tocar no seu arco. Eu não toquei. Quase.', 'I was told not to touch your bow. I did not. Almost.'], ['As pepitas que você traz vão para a forja. Não me pergunte o que acontece depois.', 'The nuggets you bring go to the forge. Do not ask me what happens next.']],
-  bridgeKeeper: [['Cuido destas pontes há quarenta anos. Só Gileád e Iomadh seguem abertas.', 'I have tended these bridges for forty years. Only Gileád and Iomadh remain open.'], ['Cada ponte tem a cor do seu reino. Decorei todas quando era menino, da de Gileád à de Morgwang. Hoje só duas ainda acendem.', 'Each bridge wears the color of its realm. I learned them all as a boy, from Gileád’s to Morgwang’s. Today only two still light.']],
+  bridgeKeeper: [['Cuido destas pontes há quarenta anos. Eu estava na cabeceira quando a de Éhrein caiu: primeiro um frio de doer os dentes, depois uma sombra de asas por cima, e o arco foi se apagando como vela. Não vi a cara do bicho. Nem quero ver.', 'I have tended these bridges for forty years. I was at the bridgehead when Éhrein’s fell: first a cold that made my teeth ache, then a winged shadow overhead, and the arch went out like a candle. I did not see the creature’s face. Nor do I want to.'], ['Cada ponte tem a cor do seu reino. Decorei todas quando era menino, da de Gileád à de Morgwang. Hoje só duas ainda acendem.', 'Each bridge wears the color of its realm. I learned them all as a boy, from Gileád’s to Morgwang’s. Today only two still light.']],
   farmer: [['Perdemos quase toda a colheita na tempestade. Mas ainda há o que plantar.', 'We lost almost all the harvest in the storm. But there is still something to plant.'], ['Se for lá em cima, cuidado com os javalis. Eles comem tudo.', 'If you go up there, watch out for the boars. They eat everything.']],
   child: [['Você é o rei? Achei que fosse mais alto.', 'Are you the king? I thought you would be taller.'], ['Tem um baú lá em cima. Eu vi. Ninguém acredita em mim.', 'There is a chest up there. I saw it. No one believes me.']],
   keeper: [['Cada pedra deste reino tem um nome gravado. Eu sei quase todos.', 'Every stone in this kingdom has a name carved on it. I know almost all of them.'], ['Há nomes no Campo dos Monumentos que ninguém mais sabe ler. Eu tento.', 'There are names in the Field of Monuments no one can read anymore. I try.']],
@@ -5639,7 +5639,7 @@ const VILLAGERS = {
   councilC: [['Conselho bom é o que discute. Este aqui é ótimo.', 'A good council is one that argues. This one is excellent.'], ['Em Airgeád eu seria só mais um ferreiro. Aqui tenho voto.', 'In Airgeád I would be just another smith. Here I have a vote.']],
   gateGuardI: [['Daqui se vai às Matas Altas. O conselho decide quem passa.', 'This way leads to the Highwoods. The council decides who passes.'], ['Fui eleito guarda, acredita? Até isso aqui tem voto.', 'I was elected guard, can you believe it? Even that goes to a vote here.']],
   healer: [['As fendas nas torres já feriram duas almas. Pouco remédio me resta.', 'The cracks in the towers have hurt two souls already. Little medicine is left to me.'], ['Se puderdes, repousai junto aos marcos de pedra. Valem mais que eu.', 'If you can, rest by the stone markers. They are worth more than I.']],
-  messenger: [['Fui à borda da ilha e tornei. As nuvens estavam mais altas que ontem.', 'I went to the island’s edge and back. The clouds stood higher than yesterday.'], ['Sem pontes, não tenho a quem levar recado.', 'Without bridges, I have none to carry word to.']],
+  messenger: [['Fui à borda da ilha e tornei. Quando o chanceler de Myriadd vinha à corte, era eu quem lhe levava as cartas à ponte. Pagava-me sempre mais do que valia o serviço.', 'I went to the island’s edge and back. When the Chancellor of Myriadd came to court, I was the one who carried his letters to the bridge. He always paid me more than the errand was worth.'], ['Sem pontes, não tenho a quem levar recado.', 'Without bridges, I have none to carry word to.']],
   heir: [['Meu pai não dorme há dois dias. Se de algo precisardes, pedi a mim.', 'My father has not slept these two days. Should you need aught, ask it of me.'], ['Ensinaram-me a governar um reino. Ninguém me ensinou o que fazer se ele cair.', 'They taught me to rule a kingdom. No one taught me what to do if it falls.']],
   sailor: [['Desci ao lago ao romper do dia. A água treme, e não há vento.', 'I went down to the lake at break of day. The water trembles, and there is no wind.'], ['Quem veio por aquela ponte teve boa estrela. Range o dia inteiro.', 'Whoever came by that bridge had a fair star. It creaks all the day long.']],
   gateGuardE: [['Além do portão jaz a Charneca. Os cães andam soltos.', 'Beyond the gate lies the Moor. The hounds run loose.'], ['Só abro por ordem d’el-rei. Falai com ele na Corte.', 'I open only at the king’s order. Speak with him at Court.']],
@@ -12446,11 +12446,9 @@ function* inysCarriageScene() {
 }
 openIrlynCarriage=inysCarriageScene;
 Talk.inys = () => (function* () {
-  if(G.map.id==='garden'){
-    if(flag('irlyn_garden_scene')){
-      yield* sayAt148(1,'inys','Quando você partir, vou levar a carruagem pro meu quarto.','When you leave, I’ll take the carriage to my room.');
-      return;
-    }
+  /* Írlyn comenta cada decisão de Idhrí (Bíblia: "Írlyn comenta cada decisão durante a demo").
+     O invólucro geral nunca tocava estas reações para ela; agora ela mesma as toca e abre uma roda de assuntos. */
+  if(G.map.id==='garden'&&!flag('irlyn_garden_scene')){
     if(inysTalkBeforeCarriage)yield* tail148(0,inysTalkBeforeCarriage());
     yield* tail148(1,inysCarriageScene());
     setFlag('irlyn_garden_scene');
@@ -12458,26 +12456,44 @@ Talk.inys = () => (function* () {
     return;
   }
   if(!flag('talk_inys'))setFlag('talk_inys');
-  if(flag('podhraic_returned')&&!flag('irlyn_chancery_seen')){
-    yield* sayAt148(0,'inys','Pódhraic me mostrou a Chancelaria. Os pombos sabem voltar de qualquer reino. Você devia pedir que levassem notícias suas.',
-      'Pódhraic showed me the Chancellery. The pigeons know the way home from every kingdom. You should have them bring me news of you.');
-    setFlag('irlyn_chancery_seen');saveGame();
+  const reactions=unreadReactions('inys');
+  if(G.map.id!=='garden'){
+    if(flag('podhraic_returned')&&!flag('irlyn_chancery_seen')){
+      yield* sayAt148(0,'inys','Pódhraic me mostrou a Chancelaria. Os pombos sabem voltar de qualquer reino. Você devia pedir que levassem notícias suas.',
+        'Pódhraic showed me the Chancellery. The pigeons know the way home from every kingdom. You should have them bring me news of you.');
+      setFlag('irlyn_chancery_seen');saveGame();
+    }
+    if (G.rings.length >= 2) {
+      yield* tail148(0,sayNews('inys','segundo_anel', 'Você voltou! O boneco também ganhou as cores novas do seu cabelo.', 'You are back! The doll has your new hair colors too.'));
+    } else if (G.rings.length === 1) {
+      yield* tail148(0,sayNews('inys','primeiro_anel', 'Seu cabelo mudou na viagem. Fiz uma surpresa para você!', 'Your hair changed on your journey. I made you a surprise!'));
+    } else if (flag('mirante')) {
+      yield* tail148(0,sayNews('inys','mirante', 'Voltou do Mirante? Seu lugar na carruagem continua guardado.', 'Back from the Lookout? Your place in the carriage is still saved.'));
+    } else if(!reactions.length) {
+      yield* sayAt148(0,'inys', 'Você voltou! Eu guardei seu lugar. O de verdade, não o do boneco.', 'You came back! I saved your place. Your real one, not the doll’s.');
+    }
   }
-  if (G.rings.length >= 2) {
-    yield* tail148(0,sayNews('inys','segundo_anel', 'Você voltou! O boneco também ganhou as cores novas do seu cabelo.', 'You are back! The doll has your new hair colors too.'));
-  } else if (G.rings.length === 1) {
-    yield* tail148(0,sayNews('inys','primeiro_anel', 'Seu cabelo mudou na viagem. Fiz uma surpresa para você!', 'Your hair changed on your journey. I made you a surprise!'));
-  } else if (flag('mirante')) {
-    yield* tail148(0,sayNews('inys','mirante', 'Voltou do Mirante? Seu lugar na carruagem continua guardado.', 'Back from the Lookout? Your place in the carriage is still saved.'));
-  } else {
-    yield* sayAt148(0,'inys', 'Você voltou! Eu guardei seu lugar. O de verdade, não o do boneco.', 'You came back! I saved your place. Your real one, not the doll’s.');
-  }
+  for(const reaction of reactions)yield* tail148(0,sayNpcReaction('inys',reaction));
   if(!flag('irlyn_room_met')){setFlag('irlyn_room_met');saveGame();}
-  const answer = yield* tail148(0,choose('idhri', 'O que Idhrí quer fazer?', 'What does Idhrí want to do?', [
-    ['Ver o boneco na carruagem.', 'Look at the doll in the carriage.'],
-    ['Até daqui a pouco, Írlyn.', 'See you soon, Írlyn.'],
-  ]));
-  if (answer === 0) yield* tail148(1,inysCarriageScene());
+  const topics=[
+    [['O que você acha do Pódhraic?','What do you think of Pódhraic?'],['Ele faz uma voz diferente para cada carta que lê para mim! E nunca tira a máscara, nem para comer bolo. Perguntei se coça. Ele disse que só coça quando alguém mente perto dele.','He does a different voice for every letter he reads me! And he never takes off his mask, not even to eat cake. I asked if it itches. He said it only itches when someone lies near him.']],
+    [['Você tem medo da sombra?','Are you afraid of the shadow?'],['Um pouquinho. Dizem que era um pássaro grande demais. Eu desenhei ele, quer ver? Desenhei sem cara, porque ninguém sabe a cara dele.','A little. They say it was a bird that was too big. I drew it, want to see? I drew it without a face, because nobody knows its face.']],
+    [['Você lembra do vovô Dwythrí?','Do you remember Grandpa Dwythrí?'],['Todo mundo diz que o vovô cansou de ser rei e foi morar longe, onde ninguém pede nada para ele. Eu acho que ele devia mandar carta. Nem que fosse só uma.','Everyone says Grandpa got tired of being king and went to live far away, where nobody asks him for anything. I think he should send a letter. Even just one.']],
+  ];
+  while(true){
+    const seen=G.flags.dialogueTopics?.inys||{};
+    const labels=[['Ver o boneco na carruagem','Look at the doll in the carriage'],...topics.map(([label])=>label),['Despedir-se','Say goodbye']];
+    yield Dlg.choice('idhri',TR('O que Idhrí quer fazer?','What does Idhrí want to do?'),labels.map(label=>TR(...label)),
+      {visited:[false,...topics.map(([label])=>!!seen[label[0]]),false]});
+    const pick=Dlg.result;
+    if(pick===0){yield* tail148(1,inysCarriageScene());return;}
+    const topic=topics[pick-1];
+    if(!topic)return;
+    G.flags.dialogueTopics??={};
+    (G.flags.dialogueTopics.inys??={})[topic[0][0]]=true;
+    saveGame();
+    yield* sayEnd('inys',...topic[1]);
+  }
 }());
 
 }
@@ -16223,6 +16239,10 @@ const courtReactions = {
     ['river','Você ajudou a consertar uma passagem no rio de Iomadh? Vou fazer uma ponte de gravetos para o boneco atravessar.','You helped mend a crossing on the river in Iomadh? I’ll make a bridge of twigs for the doll to cross.'],
     ['archives','O Pódhraic disse que você ajudou a salvar livros em Gileád. Será que guardam histórias de quando você era pequeno?','Pódhraic said you helped save books in Gileád. Do you think they keep stories from when you were little?'],
     ['moor_hounds','O Pódhraic disse que já dá para passar pelas charnecas com mais segurança. Se um cachorro for bonzinho, pode trazer para brincar comigo?','Pódhraic said it’s safer to cross the moors now. If a dog is friendly, could you bring it to play with me?'],
+    ['interrupted_audience','Um carneiro de ouro comendo nuvem lá nos Terraços! Se ele for bonzinho, pode morar no meu quarto? Eu divido o travesseiro.','A golden ram eating clouds up on the Terraces! If he’s friendly, can he live in my room? I’ll share my pillow.'],
+    ['terrace_stores','Os armazéns ganharam telhado novo. Agora o algodão-nuvem não molha mais. Algodão molhado parece sopa.','The warehouses got new roofs. Now the cloud-cotton won’t get wet anymore. Wet cotton looks like soup.'],
+    ['last_crossing','Você mandou lanternas para a ponte de Éhrein? Assim ninguém se perde no escuro. Eu tenho medo do escuro. Só um pouco.','You sent lanterns to the Éhrein bridge? That way nobody gets lost in the dark. I’m scared of the dark. Just a little.'],
+    ['nemet_coronation','O rei de Nemet tem nove anos? Quase a minha idade! Coitado. Vai ter que ouvir súdito o dia inteiro e nem pode sair para brincar.','The king of Nemet is nine? Almost my age! Poor thing. He’ll have to listen to petitioners all day and can’t even go out to play.'],
   ],
   governor: [
     ['plants','A exploradora voltou pelas Matas Altas e encontrou a trilha aberta. Os moradores que precisam passar por ali vão se lembrar disso.','The explorer returned through the Highwoods and found the trail open. The people who use it will remember that.'],
@@ -16451,15 +16471,41 @@ installFinalArt = function () {
 };
 
 const chancellorRealmNotes={
-  gilead:['As rainhas de Gileád mandam copiar e guardar as crônicas do reino. A corte pode autorizar passagem ao Campo dos Monumentos; a cabeça da ponte para Éhrein fica além do Santuário.','Gileád’s queens have the kingdom’s chronicles copied and kept. The court can grant passage to the Field of Monuments; the bridge to Éhrein begins beyond the Shrine.'],
-  iomadh:['Em Iomadh, a governante é eleita. Mesmo com o apoio dela, um pedido que afeta todos os povos precisa passar pela mesa do conselho. Passei por lá antes de encontrá-lo no rio.','Iomadh elects its governor. Even with her support, a request that affects all its peoples goes before the council. I passed through there before meeting you at the river.'],
-  ehrein:['Quando a ponte de Myriadd caiu, Lúgham perdeu a rota mais direta para nos pedir auxílio. Gileád e Iomadh têm passagem para lá; convém conferir no Mirante qual delas ainda resiste.','When the Myriadd bridge fell, Lúgham lost his most direct route to ask us for help. Gileád and Iomadh have crossings there; check from the Lookout which still stands.'],
-  airgead:['Halberd veio de Airgeád. Se quiser saber da qualidade das ferramentas de lá, basta perguntar a ele ou ouvir o mercador em Iomadh.','Halberd came from Airgeád. Ask him about the quality of its tools, or listen to the merchant in Iomadh.'],
-  nemet:['A mercadora de Iomadh ainda vende ervas de Nemet colhidas antes do ataque. Com o selo na ponte, até esses pequenos carregamentos fazem falta.','The merchant in Iomadh still sells herbs gathered in Nemet before the attack. With the bridge sealed, even those small shipments are missed.'],
-  fiodhor:['Há famílias vindas de Fiódhor que vivem em Iomadh há gerações. Se quiser saber como foi a travessia para quem a fez, é melhor falar com elas do que comigo.','Some families from Fiódhor have lived in Iomadh for generations. If you want to know what the crossing was like for those who made it, ask them.'],
-  morgwang:['A ponte de Morgwang continua sob o selo da guarda. Em Iomadh conheci moradores que lembram de lá pela água. Pergunte a eles o que a gente de Myriadd não enxerga nos nossos mapas.','Morgwang’s bridge is still sealed by the guard. In Iomadh I met residents who remember it for its water. Ask them about what we in Myriadd cannot see on our maps.'],
+  gilead:['O trono de Gileád passa de mãe para filha; os homens servem na guarda, nos arquivos e no exército, nunca na coroa. Niobhán, a atual, é chamada de Esfinge, e com razão: em anos de cartas, nunca li nela uma palavra a mais. Ouve a Oráculo como quem ouve a si mesma. Dizem que a Oráculo anterior deixou a corte e foi viver nas charnecas de Éhrein. Gileád não escreveu uma linha sobre isso, o que, em Gileád, já é uma confissão.',
+    'Gileád’s throne passes from mother to daughter; men serve in the guard, the archives and the army, never the crown. Niobhán, the present queen, is called the Sphinx, and rightly: in years of letters I have never read one word too many from her. She listens to the Oracle as one listens to oneself. They say the previous Oracle left court to live on the moors of Éhrein. Gileád has not written a single line about it, which, in Gileád, is already a confession.'],
+  iomadh:['Iomadh não gosta que a chamem de reino. É de todos os povos: governantes eleitos e uma mesa onde Fiadhra, Dvernara, Dwynara e Aelvara votam com o mesmo peso. A\u2019Maídhe lidera; ouve mais do que fala, e quando fala, o conselho já concordou. Fui às últimas eleições como observador. Voltei com três cartas e uma dor de cabeça.',
+    'Iomadh dislikes being called a kingdom. It belongs to every people: elected rulers and a table where Fiadhra, Dvernara, Dwynara and Aelvara vote with equal weight. A\u2019Maídhe leads; she listens more than she speaks, and when she speaks, the council has already agreed. I went to the last elections as an observer. I came back with three letters and a headache.'],
+  ehrein:['O Reino das Glórias Esquecidas: fortalezas grandes demais para quem ainda as habita, chuva o ano inteiro e uma corte que fala como no tempo de Mhoirín. Lúgham é justo, e por isso lento: pesa tudo naquela balança que herdou. Llewlás, o Leão Azul, é caçador e querido do povo; Llúpin vive nos livros. É a única corte que ainda mantém um bobo. Tenho… afeição pela tradição.',
+    'The Kingdom of Forgotten Glories: fortresses too large for those who still live in them, rain all year and a court that speaks as in Mhoirín’s day. Lúgham is just, and therefore slow: he weighs everything on that scale he inherited. Llewlás, the Blue Lion, is a hunter and beloved of the people; Llúpin lives in his books. It is the only court that still keeps a fool. I have… a fondness for the tradition.'],
+  airgead:['Airgeád é dos Dvernara: forja, vapor e orgulho. O rei Halberk governa as forjas com pontualidade de relógio. São eles que constroem os Guardiões dos Santuários, mas a Mística que os anima vem dos Aelvara, e as duas cortes discutem há séculos de quem é o mérito. Halberd veio de lá. Não fala da família. Eu não pergunto.',
+    'Airgeád belongs to the Dvernara: forge, steam and pride. King Halberk runs the forges with clockwork punctuality. They build the Shrine Guardians, but the Mística that animates them comes from the Aelvara, and the two courts have argued for centuries over whose credit it is. Halberd came from there. He does not speak of his family. I do not ask.'],
+  nemet:['Nemet já foi verde. Os Aelvara gastaram a Mística como quem gasta água em ano de seca, e o deserto veio cobrar. Hoje vivem numa cidade-torre de Mythril, contando cada gota. O rei, Be\u2019Nadyr, tem nove anos e gosta mais da Mística do que ela dele. Quem governa de fato é a rainha-mãe, Be\u2019Nadhwen, devota fervorosa da Fé.',
+    'Nemet was green once. The Aelvara spent the Mística as one spends water in a dry year, and the desert came to collect. Today they live in a Mythril tower-city, counting every drop. The king, Be\u2019Nadyr, is nine and likes the Mística more than it likes him. The one who truly governs is the queen mother, Be\u2019Nadhwen, a fervent devotee of the Faith.'],
+  fiodhor:['Fiódhor é dos Fiadhra, e a realeza deles vem dos animais mágicos. Lembram com orgulho de Aineangach, o Cervo Branco, que os libertou quando outros povos, Mhóira inclusive, os tratavam como servos. Por isso, Majestade, o seu sobrenome lá não abre portas. Os híbridos pedem reconhecimento; um deles, que chamam de Unicórnio, diz descender do próprio Cervo. O sumo-sacerdote Teachtál não acha graça nenhuma.',
+    'Fiódhor belongs to the Fiadhra, and their royalty comes from the magical beasts. They proudly remember Aineangach, the White Stag, who freed them when other peoples, Mhóira included, treated them as servants. That is why, Your Majesty, your family name opens no doors there. The hybrids ask for recognition; one of them, whom they call the Unicorn, claims descent from the Stag himself. The high priest Teachtál is not amused.'],
+  morgwang:['Os Morghara vivem em cidades submersas no mar da própria ilha e quase não recebem visitas. A rainha Naffanúa responde às cartas com meses de atraso, e sempre com elegância. A ponte está selada, mas com Morgwang quase não se nota a diferença.',
+    'The Morghara live in cities sunk in their own island’s sea and almost never receive visitors. Queen Naffanúa answers letters months late, and always with elegance. The bridge is sealed, but with Morgwang one hardly notices the difference.'],
 };
 const previousChancellorTalk=Talk.podhraic;
+/* Carta sem selo: Idhrí pode relê-la falando com Pódhraic até decidir mostrá-la a ele.
+   Ao ser confrontado, Pódhraic dá uma desculpa e fica com a carta. */
+const podhraicLetterHeld=()=>flag('podhraic_letter_found')&&!flag('podhraic_letter_confronted');
+function* confrontPodhraicLetter(){
+  yield* sayAt148(0,'idhri','O guarda de Iomadh me entregou isto. Disse que caiu do seu bolso perto do rio.','The Iomadh guard handed me this. He said it fell from your pocket near the river.');
+  yield* sayAt148(0,'podhraic','Ah. Então foi ali que ela fugiu de mim.','Ah. So that is where it ran off from me.');
+  yield* sayAt148(0,'podhraic','Uma brincadeira antiga, Majestade. Na corte de Lúgham, eu e um velho colega de ofício trocávamos versos maldosos um sobre o outro. Ele ainda escreve como se eu fosse o vilão de uma peça.','An old joke, Your Majesty. At Lúgham’s court, an old colleague of my trade and I used to trade spiteful verses about each other. He still writes as if I were the villain of a play.');
+  yield* sayAt148(0,'podhraic','A mecha, a máscara, a outra metade que conta as pessoas na sala… Exagera tudo. É o ofício dele.','The streak, the mask, the other half that counts the people in the room… He exaggerates everything. It is his trade.');
+  const ask=yield* tail148(0,choose('idhri','O que Idhrí pergunta?','What does Idhrí ask?',[
+    ['A carta não era para você. Como ficou com ela?','The letter was not for you. How did you come to have it?'],
+    ['Quem é “quem vê adiante”?','Who is “the one who sees ahead”?'],
+  ]));
+  if(ask===0)yield* sayAt148(0,'podhraic','Cartas de Éhrein viajam devagar e por muitas mãos, Majestade. Algumas mãos sabem a quem uma carta interessa mais.','Letters from Éhrein travel slowly and through many hands, Your Majesty. Some hands know whom a letter interests most.');
+  else yield* sayAt148(0,'podhraic','Alguém com tempo de sobra para profecias. Eu, como vê, tenho cartas de sobra.','Someone with time to spare for prophecies. I, as you see, have letters to spare.');
+  yield* sayAt148(0,'podhraic','Permita-me. Não convém que isto fique largado pelo palácio; a corte lê tudo o que encontra.','Allow me. It would not do to leave this lying around the palace; the court reads everything it finds.');
+  setFlag('podhraic_letter_confronted');saveGame();
+  caption(TR('Pódhraic ficou com a carta','Pódhraic kept the letter'),150);
+  yield* sayAt148(1,'idhri','Ele não respondeu a quem a carta era endereçada.','He never said who the letter was addressed to.');
+}
 Talk.podhraic=function* (...args) {
   if(!flag('podhraic_returned')){yield* tail148(1,previousChancellorTalk(...args));return;}
   const topics=keys=>keys.map(key=>[[KNAME[key],KNAME[key]],chancellorRealmNotes[key]]);
@@ -16469,8 +16515,12 @@ Talk.podhraic=function* (...args) {
     const choice=yield* tail148(0,choose('podhraic','Em que posso ajudar, Majestade?','How may I help, Your Majesty?',[
       ['Abrir a Chancelaria Real','Open the Royal Chancellery'],
       ['Perguntar sobre os reinos e o palácio','Ask about the kingdoms and the palace'],
+      ...(podhraicLetterHeld()?[['Reler a carta sem selo','Reread the unsealed letter'],['Mostrar a carta a Pódhraic','Show Pódhraic the letter']]:[]),
       ['Despedir-se','Say goodbye'],
     ]));
+    const held=podhraicLetterHeld();
+    if(held&&choice===2){yield* tail148(0,window.__ffLetter.read());continue;}
+    if(held&&choice===3){yield* tail148(1,confrontPodhraicLetter());return;}
     if(choice===0)yield* tail148(0,previousChancellorTalk(...args));
     else if(choice===1){
       const back=['Voltar aos assuntos','Back to topics'];
@@ -16478,11 +16528,15 @@ Talk.podhraic=function* (...args) {
         const section=yield* tail148(0,choose('idhri','Sobre o que perguntar?','What should I ask about?',[
           ['Gileád, Iomadh e Éhrein','Gileád, Iomadh and Éhrein'],
           ['Airgeád, Nemet, Fiódhor e Morgwang','Airgeád, Nemet, Fiódhor and Morgwang'],
-          ['Sobre o palácio','About the palace'],['Voltar à conversa','Back to conversation'],
+          ['Sobre o palácio','About the palace'],['Sobre a máscara','About the mask'],['Voltar à conversa','Back to conversation'],
         ]));
         if(section===0)yield* tail148(0,askDialogueTopics('podhraic',topics(['gilead','iomadh','ehrein']),back));
         else if(section===1)yield* tail148(0,askDialogueTopics('podhraic',topics(['airgead','nemet','fiodhor','morgwang']),back));
         else if(section===2)yield* sayAt148(0,'podhraic',...palace);
+        else if(section===3){
+          yield* sayAt148(0,'podhraic','Esta? Presente antigo. Já me perguntaram se durmo com ela. Respondo que durmo pouco.','This? An old gift. People have asked whether I sleep in it. I tell them I sleep little.');
+          yield* sayAt148(0,'podhraic','A mecha branca? Vaidade, Majestade. Todo chanceler precisa de um detalhe que distraia o interlocutor.','The white streak? Vanity, Your Majesty. Every chancellor needs a detail to distract whoever he is speaking with.');
+        }
         else break;
       }
     }else return;
@@ -23510,10 +23564,10 @@ function escChoice148() {
      O texto só insinua: não nomeia quem escreveu nem a quem a máscara serve. */
   const PODHRAIC_LETTER = {
     title: ['Carta sem selo', 'Unsealed letter'],
-    from: ['Remetente sem nome', 'Unnamed sender'],
-    to: ['Ao Chanceler de Myriadd', 'To the Chancellor of Myriadd'],
-    text: ['Continue a usar a máscara nas audiências. O que ela vê não se perde, e quem a deu ao senhor acompanha cada palavra dita diante do trono. Não se aflija com a mecha branca que surgiu em seus cabelos depois da primeira vez. É apenas o sinal de que a terra o reconheceu. Ninguém na corte há de perguntar por ela. Queime esta carta.',
-      'Keep wearing the mask at the audiences. What it sees is never lost, and the one who gave it to you follows every word spoken before the throne. Do not be troubled by the white streak that appeared in your hair after the first time. It is only the sign that the earth has recognised you. No one at court will ask about it. Burn this letter.'],
+    from: ['Sem nome. No lugar da assinatura, um guizo desenhado a tinta', 'No name. In place of a signature, a bell drawn in ink'],
+    to: ['A quem vê adiante', 'To the one who sees ahead'],
+    text: ['Tornou o chanceler de Myriadd à corte d’el-rei Lúgham, e com ele a máscara. Não a tirou à mesa, nem quando o vinho correu, nem quando lhe fiz a velha graça do tempo em que ambos vivíamos de graças. Riu, mas riu só com a metade que se vê; a outra metade olhava a sala como quem conta as pessoas. A mecha branca está mais larga que na visita passada. Perguntei-lhe se era a idade; respondeu que era o tempo. Mas o tempo não embranquece uma mecha só. Tornarei a escrever quando ele tornar. Queimai esta, como as outras.',
+      'The Chancellor of Myriadd returned to King Lúgham’s court, and the mask with him. He did not take it off at table, not when the wine flowed, not when I played him the old jest from the days when we both lived by jests. He laughed, but only with the half that shows; the other half watched the hall like one counting heads. The white streak is wider than at his last visit. I asked whether it was age; he said it was time. But time does not whiten a single lock. I shall write again when he returns. Burn this one, as the others.'],
   };
   function podhraicLetterPage() {
     const L = PODHRAIC_LETTER;
@@ -23531,9 +23585,7 @@ function escChoice148() {
   Talk.riverEscortGuard = function* () {
     if (!flag('podhraic_returned') || flag('podhraic_letter_found')) {
       if (flag('podhraic_letter_found')) {
-        const again = yield* tail148(0,choose('riverEscortGuard', 'Precisa de algo, Majestade?', 'Do you need anything, Your Majesty?',
-          [['Reler a carta de Pódhraic', 'Read Pódhraic’s letter again'], ['Despedir-se', 'Say goodbye']]));
-        if (again === 0) yield* tail148(1,readPodhraicLetter());
+        yield* sayAt148(1,'riverEscortGuard', 'A carta ficou em boas mãos, Majestade. Não comentei com ninguém.', 'The letter is in good hands, Your Majesty. I have told no one.');
         return;
       }
       return yield* tail148(1,escortBefore148.apply(this, arguments));
@@ -23542,8 +23594,8 @@ function escChoice148() {
       'Your Majesty! Pódhraic left in such a hurry that he dropped this by the trail. It has no seal. I thought it best to hand it to you rather than send it after him.');
     setFlag('podhraic_letter_found'); saveGame();
     yield* tail148(0,readPodhraicLetter());
-    yield* sayAt148(1,'idhri', 'A mecha branca de Pódhraic... Quem escreveria isso a ele? Vou guardar esta carta comigo por enquanto.',
-      'Pódhraic’s white streak... Who would write this to him? I’ll keep this letter with me for now.');
+    yield* sayAt148(1,'idhri', 'Não é para Pódhraic. É sobre ele. Quem escreveu o conhece de muito antes da Chancelaria. Então por que estava no bolso dele?',
+      'It is not for Pódhraic. It is about him. Whoever wrote it has known him since long before the Chancellery. So why was it in his pocket?');
   };
   const newsBefore148 = hasDialogueNews;
   hasDialogueNews = function (id, map) {
@@ -23551,6 +23603,7 @@ function escChoice148() {
     return newsBefore148.apply(this, arguments);
   };
   v148.podhraicLetter = PODHRAIC_LETTER;
+  window.__ffLetter = { read: readPodhraicLetter };
 
   /* Artes novas da v148 (geradas e reduzidas sem ampliar). Cada uma tem a versão 2× de detalhe,
      desenhada à metade do tamanho, como as demais artes "master" do jogo. */
@@ -25344,10 +25397,20 @@ const beans150 = (() => {
   NAMES[id]=['Bobo da corte','Court fool'];
   ent(LEVELS.ec,'npc',(145-8)/TS,12,{id,look:id,face:1});
   Talk[id]=function*(){
-    yield* sayAt148(0,id,'Pódhraic? Ora, foi bobo do rei Midhra. Fizeram-se amigos, e el-rei fê-lo chanceler. Hoje é chanceler de Myriadd.',
-      'Pódhraic? Why, he was King Midhra’s fool. They became friends, and the king made him chancellor. Today he is Chancellor of Myriadd.');
-    yield* sayAt148(1,id,'Quanto ao meu ofício… só em Éhrein ainda se guardam os bobos da corte.',
-      'As for my trade… only Éhrein still keeps court fools.');
+    if(!flag('bobo_met')){
+      yield* sayAt148(0,id,'Pódhraic? Ora, foi bobo do rei Midhra. Fizeram-se amigos, e el-rei fê-lo chanceler. Hoje é chanceler de Myriadd.',
+        'Pódhraic? Why, he was King Midhra’s fool. They became friends, and the king made him chancellor. Today he is Chancellor of Myriadd.');
+      yield* sayAt148(0,id,'Quanto ao meu ofício… só em Éhrein ainda se guardam os bobos da corte.',
+        'As for my trade… only Éhrein still keeps court fools.');
+      setFlag('bobo_met');saveGame();
+    }
+    const topics=[
+      [['Sobre máscaras','About masks'],['Também eu uso máscara, Majestade, mas a minha ri. A dele… a dele olha.','I too wear a mask, Majesty, but mine laughs. His… his watches.']],
+      [['As visitas de Pódhraic','Pódhraic’s visits'],['Vinha sempre por ocasião das audiências d’el-rei, e partia antes do fim delas. Um chanceler tem muito que ver, e pouco que ficar.','He always came for the king’s audiences, and left before they ended. A chancellor has much to see, and little cause to stay.']],
+    ];
+    if(flag('podhraic_letter_found'))topics.push(
+      [['Cartas que se perdem','Letters that go astray'],['Mandei versos a uma amiga por nosso mensageiro, antes de caírem as pontes. Nunca chegaram. Eram maus versos… mas o mensageiro anda bem calçado de há pouco.','I sent verses to a friend by our messenger, before the bridges fell. They never arrived. Poor verses they were… yet the messenger has been well shod of late.']]);
+    yield* tail148(1,askDialogueTopics(id,topics,['Despedir-se','Say goodbye']));
   };
 
   const original=ENT.npc;
@@ -25461,11 +25524,11 @@ function ending151(end,leave) {
 {
   const invitation={
     id:'nemet_coronation',kingdom:'nemet',requires:'podhraic_returned',kind:'invitation',
-    title:["Coroação de Be'Nadhyr","The Coronation of Be'Nadhyr"],
+    title:["Coroação de Be'Nadyr","The Coronation of Be'Nadyr"],
     sender:['Corte Real de Nemet','Royal Court of Nemet'],
     text:[
-      "À Sua Majestade Idhrí, rei de Myriadd. A Corte Real de Nemet tem a honra de convidá-lo à coroação de Be'Nadhyr. Pedimos que faça chegar sua resposta por meio da Chancelaria.",
-      "To His Majesty Idhrí, King of Myriadd. The Royal Court of Nemet has the honour of inviting you to the coronation of Be'Nadhyr. We ask that you send your reply through the Chancellery.",
+      "À Sua Majestade Idhrí, rei de Myriadd. A Corte Real de Nemet tem a honra de convidá-lo à coroação de Be'Nadyr. Pedimos que faça chegar sua resposta por meio da Chancelaria.",
+      "To His Majesty Idhrí, King of Myriadd. The Royal Court of Nemet has the honour of inviting you to the coronation of Be'Nadyr. We ask that you send your reply through the Chancellery.",
     ],
   };
   const echoIndex=CHANCELLERY_LETTERS.findIndex(letter=>letter.id==='echo_record');
@@ -25834,10 +25897,15 @@ function paintLlewBridge153(ctx,t,runner){
 const oracleBeforeLlew153=Talk.oracle;
 Talk.oracle=function*(...args){
   const alongside=llewTravelsWithPlayer(G.map.id)&&llewPresentInScene()&&!flag('llew_oracle_comment');
-  yield* tail148(alongside?0:1,oracleBeforeLlew153.apply(this,args));
+  const letterHint=flag('podhraic_letter_found')&&!flag('oracle_letter_hint');
+  yield* tail148(alongside||letterHint?0:1,oracleBeforeLlew153.apply(this,args));
   if(alongside){
     yield* sayAt148(1,'llewlas','Guardarei vossas palavras. Lá em Éhrein, ficar ou partir já é pergunta que se faz à mesa.','I’ll remember your words. Back in Éhrein, we already ask at the supper table whether to stay or leave.');
     setFlag('llew_oracle_comment');saveGame();
+  }
+  if(flag('podhraic_letter_found')&&!flag('oracle_letter_hint')){
+    yield* sayAt148(1,'oracle','As cartas de Éhrein tardam a chegar. Há muito não me chega nenhuma… das que me interessam.','Letters from Éhrein are slow to arrive. It has been long since any reached me… of the ones that interest me.');
+    setFlag('oracle_letter_hint');saveGame();
   }
 };
 
