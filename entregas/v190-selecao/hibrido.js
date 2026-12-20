@@ -1,7 +1,7 @@
-// Protótipo híbrido: fundos em guache (HD) sobre o jogo da v190. Menu de teste por reino e comparação original/pintado.
+// v190 nova: carrega as animações novas (soldado correndo, súditos andando) por cima do jogo da v190.
 if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has(key))) {
 (() => {
-  let enabled = !/[?&]original\b/.test(location.search);
+  let enabled = true;
   let manifest = {}, current, images = new Map(); const groveBox = new Map();
   const ok = i => i && i.complete && i.naturalWidth > 0;
   const layerPath = key => 'hib/' + key + '.png';
@@ -203,32 +203,6 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   #hibBar button{font:inherit;font-size:15px;color:#f3e3c3;background:#1d1429e6;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
   #hibBar button[aria-pressed=true]{background:#6b4a22}`;
   document.head.appendChild(css);
-  const menu = document.createElement('div'); menu.id = 'hibMenu';
-  menu.innerHTML = `<div class="box" role="dialog" aria-label="Mapas de teste"><h1>Fortune Fell · v190 + seleção</h1>
-    <p>A v190 com as peças aprovadas. Escolha um mapa. <b>M</b> abre este menu; <b>V</b> liga e desliga as peças novas para comparar com a v190 pura.</p>
-    <div class="reinos"></div></div>`;
-  const grid = menu.querySelector('.reinos');
-  for (const [nome, flags, rings, mapas] of REINOS) {
-    const col = document.createElement('div'); col.innerHTML = `<h2>${nome}</h2>`;
-    for (const [id, rot, spawn] of mapas) {
-      const b = document.createElement('button'); b.textContent = rot;
-      b.onclick = () => go(flags, rings, id, spawn); col.appendChild(b);
-    }
-    grid.appendChild(col);
-  }
-  const bar = document.createElement('div'); bar.id = 'hibBar';
-  bar.innerHTML = `<button id="hibMapas">Mapas (M)</button><button id="hibTroca" aria-pressed="true">Pintado (V)</button>`;
-  function sync() { const t = bar.querySelector('#hibTroca'); t.textContent = (enabled ? 'Peças novas' : 'v190 pura') + ' (V)'; t.setAttribute('aria-pressed', enabled); }
-  function troca() { enabled = !enabled; refresh(); sync(); }
-  addEventListener('DOMContentLoaded', () => {
-    document.body.append(menu, bar);
-    bar.querySelector('#hibMapas').onclick = () => { menu.hidden = !menu.hidden; };
-    bar.querySelector('#hibTroca').onclick = troca; sync();
-  });
-  addEventListener('keydown', e => {
-    if (e.key === 'm' || e.key === 'M') { menu.hidden = !menu.hidden; e.stopPropagation(); }
-    else if (e.key === 'v' || e.key === 'V') { troca(); e.stopPropagation(); }
-    else if (e.key === 'Escape' && !menu.hidden) { menu.hidden = true; e.stopPropagation(); }
-  }, true);
+  // v190 nova: as animações novas são as únicas; sem menu de teste nem troca.
 })();
 }
