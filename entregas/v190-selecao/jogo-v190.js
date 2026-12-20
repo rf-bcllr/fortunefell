@@ -14681,7 +14681,6 @@ function arcanaIconFor(label, fallback = 'd_star') {
     [/^despedir|say goodbye|^at[eé] daqui|see you soon|seguir caminho|go on your way/, 'm_exit'],
     [/^rezar|^pray/, 'fortune_wheel'],
     [/reler a carta|reread the|^ler a carta|read the letter/, 'folded_paper'],
-    [/mostrar a carta|show .* the letter/, 'x_candle'],
     [/voltar ao t[ií]tulo|back to title|sair da oficina|leave the workshop|encerrar|end conversation|^sair\b|^leave\b/, 'm_exit'],
     [/^continuar$|^continue$|^resume$/, 'm_play'], [/novo jogo|new game|jogar novamente|jogar de novo|play again/, 'm_new'], [/cap[ií]tulos|chapters/, 'm_chapters'],
     [/idioma|language/, 'm_lang'], [/^som|^sound/, /desligado|off/.test(t) ? 'm_sound_off' : 'm_sound_on'], [/tremor|shake/, 'm_shake'], [/assistido|assist/, 'm_assist'],
@@ -16523,12 +16522,10 @@ Talk.podhraic=function* (...args) {
     const choice=yield* tail148(0,choose('podhraic','Cartas, intrigas ou geografia, Majestade? Hoje tenho de tudo.','Letters, intrigue or geography, Your Majesty? Today I have it all.',[
       ['Abrir a Chancelaria Real','Open the Royal Chancellery'],
       ['Perguntar sobre os reinos e o palácio','Ask about the kingdoms and the palace'],
-      ...(podhraicLetterHeld()?[['Reler a carta sem selo','Reread the unsealed letter'],['Mostrar a carta a Pódhraic','Show Pódhraic the letter']]:[]),
+      ...(podhraicLetterHeld()?[['Reler a carta sem selo','Reread the unsealed letter']]:[]),
       ['Despedir-se','Say goodbye'],
     ]));
-    const held=podhraicLetterHeld();
-    if(held&&choice===2){yield* tail148(0,window.__ffLetter.read());continue;}
-    if(held&&choice===3){yield* tail148(1,confrontPodhraicLetter());return;}
+    if(podhraicLetterHeld()&&choice===2){yield* tail148(0,window.__ffLetter.read());continue;}
     if(choice===0)yield* tail148(0,previousChancellorTalk(...args));
     else if(choice===1){
       const back=['Voltar aos assuntos','Back to topics'];
@@ -16536,7 +16533,9 @@ Talk.podhraic=function* (...args) {
         const section=yield* tail148(0,choose('idhri','Sobre o que perguntar?','What should I ask about?',[
           ['Gileád, Iomadh e Éhrein','Gileád, Iomadh and Éhrein'],
           ['Airgeád, Nemet, Fiódhor e Morgwang','Airgeád, Nemet, Fiódhor and Morgwang'],
-          ['Sobre o palácio','About the palace'],['Sobre a máscara','About the mask'],['Voltar à conversa','Back to conversation'],
+          ['Sobre o palácio','About the palace'],['Sobre a máscara','About the mask'],
+          ...(podhraicLetterHeld()?[['Sobre a carta sem selo','About the unsealed letter']]:[]),
+          ['Voltar à conversa','Back to conversation'],
         ]));
         if(section===0)yield* tail148(0,askDialogueTopics('podhraic',topics(['gilead','iomadh','ehrein']),back));
         else if(section===1)yield* tail148(0,askDialogueTopics('podhraic',topics(['airgead','nemet','fiodhor','morgwang']),back));
@@ -16545,6 +16544,7 @@ Talk.podhraic=function* (...args) {
           yield* sayAt148(0,'podhraic','Esta? Presente antigo. Já me perguntaram se durmo com ela. Respondo que durmo pouco.','This? An old gift. People have asked whether I sleep in it. I tell them I sleep little.');
           yield* sayAt148(0,'podhraic','A mecha branca? Vaidade, Majestade. Todo chanceler precisa de um detalhe que distraia o interlocutor.','The white streak? Vanity, Your Majesty. Every chancellor needs a detail to distract whoever he is speaking with.');
         }
+        else if(section===4&&podhraicLetterHeld()){yield* tail148(1,confrontPodhraicLetter());return;}
         else break;
       }
     }else return;
