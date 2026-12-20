@@ -560,6 +560,11 @@ const Art = {
     for (const power of ['perc','tempo']) {
       for (const count of [1,2]) ART_PNG[`resonance_${power}_${count}`] = `ressonancia/v136-${power}-${count}.webp`;
     }
+    // Fachada do palácio de Myriadd em pixel art (ff-048): topo + térreo em três fatias, 3× o tamanho no mundo.
+    for (const [key,file] of [['palace_px_top','fachada_topo'],['palace_px_left','fachada_esq'],['palace_px_center','fachada_centro'],['palace_px_right','fachada_dir']]) {
+      ART_PNG[key] = 'hib/spr/' + file + '.png';
+      ASSET_SPEC[key] = {alpha:true,category:'architecture-detail'};
+    }
     ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
@@ -11602,9 +11607,17 @@ if (typeof installFinalArt === 'function') {
       const spec=typeof ASSET_SPEC!=='undefined'?ASSET_SPEC.royal_myriadd_grand:null;
       const w=spec?.displayWidth||img.width,h=spec?.displayHeight||img.height;
       const px=Math.round(door.x-G.cam.x-w/2),py=Math.round(door.y-G.cam.y-h);
-      const hibF=window.HIB?.fachada();
-      if(hibF){x.imageSmoothingEnabled=true;x.drawImage(hibF,px,py,w,h);x.restore();return;}
       const keys=['palace_demo_left_hd','palace_demo_center_hd','palace_demo_right_hd'];
+      const pxTop=Art.get('palace_px_top'),pxPanels=['palace_px_left','palace_px_center','palace_px_right'].map(k=>Art.get(k));
+      if(pxTop&&pxPanels.every(Boolean)){
+        // ff-048: mesmas fatias e posições do palácio anterior, redesenhadas em pixel art.
+        x.drawImage(pxTop,px,py,w,651);
+        for(let i=0;i<3;i++){
+          const s=ASSET_SPEC[keys[i]];
+          x.drawImage(pxPanels[i],px+s.offsetX,py+s.offsetY,s.displayWidth,s.displayHeight);
+        }
+        x.restore();return;
+      }
       const panels=keys.map(k=>Art.get(k));
       if(panels.every(Boolean)){
         // All demo-visible facade lies below worldY-129; draw genuinely detailed modules there.
