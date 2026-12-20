@@ -5350,11 +5350,6 @@ function* resonanceScene(k, boss) {
   G.camFocus = { x: boss.kind==='i'&&boss.homeX!=null ? boss.homeX : boss.x, y: boss.y - 80 };
   yield 50;
   yield* sayAt148(0,'idhri', 'O anel continua no centro da Roda. Não vou retirá-lo. Basta ressoar.', 'The ring stays at the center of the Wheel. I will not take it. Resonance is enough.');
-  if (G.rings.length === 1) {
-    yield* sayAt148(0,'idhri', 'Duas ressonâncias. Faltam cinco para o arco erguer uma ponte.', 'Two resonances. Five more before the bow can raise a bridge.');
-  } else {
-    yield* sayAt148(0,'idhri', 'Uma ressonância. Faltam seis para o arco erguer uma ponte.', 'One resonance. Six more before the bow can raise a bridge.');
-  }
   setFlag(k + '_won');
   G.rings.push(ring); G.res = ring;
   if (!G.route.first) G.route.first = kn;
@@ -5373,6 +5368,11 @@ function* resonanceScene(k, boss) {
   G.camFocus = null;
   yield fadeTo(0, 18);
   Snd.music(G.map.music);
+  if (G.rings.length >= 2) {
+    yield* sayAt148(0,'idhri', 'Duas ressonâncias. Faltam cinco para o arco erguer uma ponte.', 'Two resonances. Five more before the bow can raise a bridge.');
+  } else {
+    yield* sayAt148(0,'idhri', 'Uma ressonância. Faltam seis para o arco erguer uma ponte.', 'One resonance. Six more before the bow can raise a bridge.');
+  }
   yield* sayAt148(1,'idhri', 'A saída é por cima. Com este poder, os mecanismos do alto devem responder.', 'The way out is above. With this power, the mechanisms up there should respond.');
 }
 function brokenBridge() {
