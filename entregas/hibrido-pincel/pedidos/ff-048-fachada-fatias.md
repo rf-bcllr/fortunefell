@@ -15,7 +15,7 @@ Cortes da fachada aprovada (`entregas/hibrido-pincel/prototipo/hib/spr/fachada_m
 
 Regras:
 - Cada entrega é **a mesma imagem da sua fatia**, no mesmo enquadramento: cada torre, janela, estandarte, símbolo e cada medalhão do vitral no mesmo lugar e na mesma ordem. Nada acrescentado, nada tirado, nada trocado.
-- O vitral tem oito medalhões em volta da estrela central: olho, castelo, onda, ampulheta, garras, folha, bigorna, estrela. Confira um por um contra a referência.
+- O vitral tem a estrela no centro e sete medalhões em volta: olho no alto; castelo e onda; ampulheta e garras; folha e bigorna embaixo. Confira um por um contra a referência.
 - Os estandartes, da esquerda para a direita: ampulheta (roxo), castelo (azul-escuro), olho (laranja), estrela (branco, central), garras (verde), folha (amarelo), onda (azul), bigorna (vermelho).
 - Só muda o acabamento: de pintura para pixel art no estilo do palácio atual do jogo (pasta `ff-048-fatias/estilo-pixel-do-jogo/`: mesmas fatias, desenho antigo, sem vitral).
 - Pixel art em 3× exato: cada pixel de arte é um bloco de 3 × 3, sem suavização.
