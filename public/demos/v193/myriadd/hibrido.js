@@ -29,7 +29,6 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         }
       }
       load(entry.mapa);
-      load(entry.mid?.boat);
       for (const part of entry.moveis || []) load(part.src);
       load(entry.portao);
       load(entry.fachada);
@@ -92,25 +91,13 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       return true;
     },
     // camada intermediária (ruas de fundo): parallax horizontal, presa ao chão na vertical
-    drawMid(x, map, c, tick = 0) {
+    drawMid(x, map, c) {
       if (!HIB.on) return; const m = manifest[map.id]?.mid; const img = image(m?.src); if (!img) return;
       const w = img.naturalWidth / 2, h = img.naturalHeight / 2;
       const y = Math.round(m.ground - h - c.y);
       let o = -((c.x * m.par) % w); if (o > 0) o -= w;
       x.save(); x.filter = 'none'; x.imageSmoothingEnabled = false; x.globalAlpha = m.alpha ?? 1;
-      // Codixel: 6 × 4 quadros. Substitui o trecho do navio sem duplicar o mastro.
-      const boat = tick && m.boat && image(m.boat);
-      const frame = Math.floor(tick / 9) % 24;
-      for (let px = o; px < 400; px += w) {
-        const left = Math.round(px);
-        if (!boat || left + 290 <= 0 || left + 120 >= 400) {
-          x.drawImage(img, left, y, w, h);
-          continue;
-        }
-        x.drawImage(img, 0, 0, 240, 304, left, y, 120, h);
-        x.drawImage(boat, frame % 6 * 340, Math.floor(frame / 6) * 304, 340, 304, left + 120, y, 170, h);
-        x.drawImage(img, 580, 0, img.naturalWidth - 580, 304, left + 290, y, w - 290, h);
-      }
+      for (let px = o; px < 400; px += w) x.drawImage(img, Math.round(px), y, w, h);
       x.restore();
     },
     // peça redesenhada por cima do mapa (castelos maiores), em coordenadas de mundo 2x
