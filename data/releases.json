@@ -203,6 +203,15 @@
     "commit": "edb7e01c65918fec8117e47eb564955c925de4f8",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v193.zip",
     "summary": "Ameias de Éhrein e cidade baixa de Gileád redesenhadas, cortes mais altas com plataformas ampliadas e porto atrás da casa A.",
-    "checks": "Ruas de Éhrein e Gileád verificadas no Chromium em 800 × 450 sem erros de console. Sem partida completa."
+    "checks": "Ruas de Éhrein e Gileád verificadas no Chromium em 800 × 450 sem erros de console. Sem partida completa.",
+    "archive_only": true
+  },
+  {
+    "version": "v194",
+    "entry": "demos/v194/myriadd/jogo.html",
+    "commit": "2716ffef3ca5198a9066f2fbd0fa789a8ade74d3",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v194.zip",
+    "summary": "Silhuetas de primeiro plano em pixel art com vegetação animada; Vila de Éhrein, Capital de Gileád e Arquivo Real sem primeiro plano; Érculla e a gansa liberadas no momento certo; moedas do Rei Oco coletáveis; nuvem acima de Éhrein só com céu.",
+    "checks": "Chromium sem erros de console nem arquivos faltando. Troca de silhuetas em 17 mapas. Érculla antes e depois do arco, dica de mira, gansa antes e depois da harpa, objetivo da gansa, moedas do Rei Oco (coleta e saída da clareira) e fundo da nuvem testados. Sem partida completa."
   }
 ]
