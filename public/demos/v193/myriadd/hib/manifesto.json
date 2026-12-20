@@ -18,7 +18,8 @@
   "mid": {
    "src": "hib/mid/eh.png",
    "par": 0.72,
-   "ground": 202
+   "ground": 202,
+   "boat": "hib/mid/barco_eh.png"
   }
  }
 }

@@ -8090,7 +8090,7 @@ function drawWorldBase(x, capture) {
   if(!cottage && !(["im","ih"].includes(G.map.id) && window.HIB?.map(G.map.id))) drawIomadhTrees(x,G.map,c);
   if(!capture && !cottage) drawMyriaddWater(x, G.map, c);
   // O porto e os templos ficam atrás das casas da rua.
-  if(!cottage) window.HIB?.drawMid?.(x,G.map,c);
+  if(!cottage) window.HIB?.drawMid?.(x,G.map,c,capture || quietWeather.matches ? 0 : G.tick);
   if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){
     x.save();
