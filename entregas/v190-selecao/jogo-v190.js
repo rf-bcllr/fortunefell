@@ -8089,6 +8089,8 @@ function drawWorldBase(x, capture) {
   if(!cottage && G.map.drawBehindTerrain)G.map.drawBehindTerrain(x,c);
   if(!cottage && !(["im","ih"].includes(G.map.id) && window.HIB?.map(G.map.id))) drawIomadhTrees(x,G.map,c);
   if(!capture && !cottage) drawMyriaddWater(x, G.map, c);
+  // O porto e os templos ficam atrás das casas da rua.
+  if(!cottage) window.HIB?.drawMid?.(x,G.map,c);
   if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){
     x.save();
@@ -8111,7 +8113,6 @@ function drawWorldBase(x, capture) {
     const world = G.mapCNative || G.mapC, scale = G.mapCNative ? 2 : 1;
     if (!capture) drawTerraceCloudCurrent(x,G.map,c);
     if (!capture) drawMyriaddSpillways(x,G.map,c);
-    window.HIB?.drawMid?.(x,G.map,c);
     x.save();
     if (G.mapCNative && myriaddSheets[G.map.id]?.every(image=>image.naturalWidth)) {
       x.filter='none';
