@@ -1,0 +1,44 @@
+#stage.arcana #menu.onTitle #menuItems{isolation:isolate;position:relative}
+#stage.arcana #menu.onTitle #menuItems button.tarot .tc-name{font-size:calc(var(--u)*8.1)!important;letter-spacing:.036em!important;text-shadow:0 1px 2px #0c0819,0 0 5px #100a26!important}
+#stage.arcana #menu.onTitle #menuItems button.tarot.on{
+ background:linear-gradient(90deg,transparent,#271634ee 29%,#321e42fa 50%,#271634ee 71%,transparent)!important;
+ border-image:linear-gradient(90deg,transparent,#f2bf7199,transparent) 1!important;border-block:1px solid transparent!important;
+}
+#stage.arcana #menu.onTitle #menuItems button.tarot.on .tc-name{color:#ffe3a1!important}
+#stage.arcana #menu#menu[data-palace-page="chapter-selector"]:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+ width:90%;gap:calc(var(--u)*3);height:89%;max-height:89%;
+}
+#stage.arcana #menu[data-palace-page="chapter-selector"] :is(#menuTitle,.chapter-filters,.chapter-footer){grid-column:1/-1}
+#stage.arcana #menu[data-palace-page="chapter-selector"] #menuItems{grid-column:1;grid-row:3}
+.chapter-view{
+ grid-area:3/2;margin:auto calc(var(--u)*2);min-width:0;color:#fff0c9;text-align:center;
+ font:600 calc(var(--u)*7)/1.13 var(--ff-display);font-variant:small-caps;
+}
+.chapter-view img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;outline:1px solid #e4bb75;outline-offset:2px;box-shadow:0 5px 16px #070619}
+.chapter-view figcaption{padding-top:calc(var(--u)*5);text-wrap:balance}
+.chapter-view small{color:#f2c77a;display:block;letter-spacing:.14em;margin-bottom:calc(var(--u)*2)}
+#stage.arcana #menu[data-palace-page="chapter-selector"] .chapter-footer .tarot{width:100%}
+@media(max-width:760px),(max-height:430px){
+ #stage.arcana #menu#menu[data-palace-page="chapter-selector"]:not([hidden]){grid-template-columns:1fr}
+ .chapter-view{display:none}
+}
+#stage.arcana #arcanaSide p .requestRow172{display:grid;grid-template-columns:1fr auto;gap:.5em;align-items:baseline;font-size:.94em;text-wrap:pretty}
+.requestRow172 b{color:#fbd184;font-size:.9em;font-variant-numeric:tabular-nums}
+.requestRow172+.requestRow172{margin-top:.25em}
+#stage.arcana#stage #menu#menu.pause #menuItems:has(.requestBack172)>.tarot:not(.requestBack172) .tc-sub{font-size:clamp(10px,calc(var(--u)*5.85),22px);line-height:1.1;color:#f9da9e;opacity:1}
+#stage.arcana#stage #menu#menu.pause #menuItems>.requestBack172{position:sticky;bottom:0;z-index:2}
+#stage.arcana#stage #menu#menu.pause #menuItems:has(.requestBack172){scroll-padding-bottom:calc(var(--u)*22)}
+@media(max-width:760px),(max-height:430px){
+ #stage.arcana#stage #menu#menu.pause #menuItems:has(.requestBack172)>.tarot .tc-name{font-size:11px;line-height:1.1}
+}
+#stage.arcana:has(#zone:not([hidden])) #obj .sideq,
+#stage.arcana:has(#zone:not([hidden])) #caption.notice172 {visibility:hidden}
+#stage.arcana #caption.notice172 {
+ top:calc(var(--u)*31);left:auto;right:calc(var(--u)*8);width:calc(var(--u)*130);padding:calc(var(--u)*4);
+ background:linear-gradient(130deg,#2c1e36f5,#130f27ed);border:1px solid #c79b61;
+ box-shadow:inset 0 0 0 2px #120e20,0 2px 6px #100d1d44;text-shadow:none;text-wrap:balance
+}
+#stage.arcana #caption.notice172 #capMain {font-size:calc(var(--u)*7.25);line-height:1.15}
+#stage.arcana #caption.notice172 #capSub {font-size:calc(var(--u)*6.5);line-height:1.14;margin-top:calc(var(--u)*1.2);color:#fff1d9}
+#stage.arcana #caption.notice172 #capSub:empty {display:none}
