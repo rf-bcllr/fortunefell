@@ -289,7 +289,7 @@ function room(id, w, h, theme, music) {
   m.spawns.bridge = [4, 13];
   r.put('door', 2, { to: 'BRIDGE_BACK', label: 'd_backBridge', kind: 'bridge' }).put('kbanner', 5, { k: 'ehrein' }).put('fig', 8, { look: 'sailor' }).dec('boat', 7).flat(10);
   r.put('npc', 5, { id: 'fisher', look: 'fisher', face: -1 }).dec('netrack', 1).dec('barrels', 7).dec('house2', 9).flat(12);
-  r.put('fig', 2, { look: 'healer' }).put('fig', 6, { look: 'messenger' }).dec('lamp', 4).dec('crates', 8).flat(12);
+  r.put('fig', 2, { look: 'healer' }).put('fig', 6, { look: 'messenger' }).dec('lamp', 4).dec('crates', 6.75).flat(12);
   r.up(1).flat(2);
   m.spawns.court = [r.x + 4, r.floor];
   r.put('kbanner', -1, { k: 'ehrein' }).put('kbanner', 9, { k: 'ehrein' }).dec('keep', 4).put('door', 4, { to: 'ec', spawn: 'door', label: 'd_ec', kind: 'arch' }).flat(12);
