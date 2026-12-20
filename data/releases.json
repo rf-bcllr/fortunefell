@@ -183,7 +183,7 @@
     "version": "v191",
     "entry": "demos/v191/myriadd/jogo.html",
     "commit": "8d76f7f2f055730f1bbebb11cf274c9f733d0e68",
-    "archive_url": "https://github.com/rf-bcllr/fortunefell/releases/download/v191/fortune-fell-v191.zip",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v191.zip",
     "summary": "Narrativa e ícones atualizados, fachada de Myriadd com vitral e estandartes, porto e ameias de Éhrein e novos planos da capital de Gileád.",
     "checks": "Jardim, Éhrein e Gileád no Chromium sem erros de console no pacote. ZIP verificado. Sem partida completa."
   }
