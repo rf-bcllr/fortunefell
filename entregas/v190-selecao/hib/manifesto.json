@@ -6,5 +6,27 @@
    "sudita_caminhada_2x": "hib/spr/sudita_caminhada_2x.png"
   }
  },
- "_retratos": []
+ "_retratos": [],
+ "gh": {
+  "mid": {
+   "src": "hib/mid/gh.png",
+   "par": 0.72,
+   "ground": 212
+  },
+  "near": {
+   "src": "hib/near/baixa_gh.png",
+   "par": 1.15,
+   "top": 193
+  }
+ },
+ "eh": {
+  "mid": {
+   "src": "hib/mid/eh.png",
+   "par": 0.72,
+   "ground": 202
+  },
+  "sprites": {
+   "ameias_eh": "hib/spr/ameias_eh.png"
+  }
+ }
 }

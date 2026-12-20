@@ -96,7 +96,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       const w = img.naturalWidth / 2, h = img.naturalHeight / 2;
       const y = Math.round(m.ground - h - c.y);
       let o = -((c.x * m.par) % w); if (o > 0) o -= w;
-      x.save(); x.filter = 'none'; x.imageSmoothingEnabled = true; x.globalAlpha = m.alpha ?? 1;
+      x.save(); x.filter = 'none'; x.imageSmoothingEnabled = false; x.globalAlpha = m.alpha ?? 1;
       for (let px = o; px < 400; px += w) x.drawImage(img, Math.round(px), y, w, h);
       x.restore();
     },
@@ -112,7 +112,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
       if (!HIB.on) return false; const n = manifest[map.id]?.near; const img = image(n?.src); if (!img) return false;
       const w = img.naturalWidth / 2, h = img.naturalHeight / 2;
       const y = Math.round(n.top - cam.y), camMax = Math.max(1, map.w * 16 - 400);
-      ctx.save(); ctx.imageSmoothingEnabled = true;
+      ctx.save(); ctx.imageSmoothingEnabled = false;
       if (w >= 400 + camMax * 0.9) {           // faixa única que cobre o mapa: sem repetição
         const par = Math.min(n.par, (w - 400) / camMax);
         ctx.drawImage(img, -Math.round(Math.min(cam.x, camMax) * par), y, w, h);
