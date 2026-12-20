@@ -12531,19 +12531,16 @@ Talk.inys = () => (function* () {
     [['Você tem medo da sombra?','Are you afraid of the shadow?'],['Um pouquinho. Dizem que era um pássaro grande demais. Eu desenhei ele, quer ver? Desenhei sem cara, porque ninguém sabe a cara dele.','A little. They say it was a bird that was too big. I drew it, want to see? I drew it without a face, because nobody knows its face.']],
     [['Você lembra do vovô Dwythrí?','Do you remember Grandpa Dwythrí?'],['Todo mundo diz que o vovô cansou de ser rei e foi morar longe, onde ninguém pede nada para ele. Eu acho que ele devia mandar carta. Nem que fosse só uma.','Everyone says Grandpa got tired of being king and went to live far away, where nobody asks him for anything. I think he should send a letter. Even just one.']],
   ];
+  // Roda: ver o boneco, conversar (as perguntas) e despedir-se, como Érculla, Brygdel e Pódhraic.
   while(true){
-    const seen=G.flags.dialogueTopics?.inys||{};
-    const labels=[['Ver o boneco na carruagem','Look at the doll in the carriage'],...topics.map(([label])=>label),['Despedir-se','Say goodbye']];
-    yield Dlg.choice('idhri',TR('O que Idhrí quer fazer?','What does Idhrí want to do?'),labels.map(label=>TR(...label)),
-      {visited:[false,...topics.map(([label])=>!!seen[label[0]]),false]});
-    const pick=Dlg.result;
-    if(pick===0){yield* tail148(1,inysCarriageScene());return;}
-    const topic=topics[pick-1];
-    if(!topic)return;
-    G.flags.dialogueTopics??={};
-    (G.flags.dialogueTopics.inys??={})[topic[0][0]]=true;
-    saveGame();
-    yield* sayEnd('inys',...topic[1]);
+    const option=yield* tail148(0,chooseService('idhri','O que Idhrí quer fazer?','What does Idhrí want to do?',[
+      ['Ver o boneco na carruagem','Look at the doll in the carriage'],
+      ['Conversar','Talk'],
+      ['Despedir-se','Say goodbye'],
+    ]));
+    if(option===0){yield* tail148(1,inysCarriageScene());return;}
+    if(option===1)yield* tail148(0,askDialogueTopics('inys',topics));
+    else return;
   }
 }());
 
@@ -18007,7 +18004,7 @@ ENT.fountainCoins=o=>Object.assign(o,{
       if (previous) yield* tail148(1,previous());
       return;
     }
-    const option=yield* tail148(0,choose('idhri','O Arauto da Fortuna','The Fortune Teller',[
+    const option=yield* tail148(0,chooseService('idhri','O Arauto da Fortuna','The Fortune Teller',[
       ['Conversar sobre a Fortuna','Talk about Fortune'],
       ['Fazer uma pergunta','Ask a question'],['Despedir-se','Say goodbye']
     ]));
