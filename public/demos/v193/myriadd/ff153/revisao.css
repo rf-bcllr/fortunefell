@@ -1,0 +1,63 @@
+#vault-epilogue-152 > .vault-film-153 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+#arcanaHud .wet-153 {
+  color: #d3f5fd;
+  border-color: #8ab8ce80;
+}
+
+#arcanaHud .wet-153 > img {
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+}
+
+#arcanaHud .cloud-suspended-153 > :is(img, time) {
+  opacity: .58;
+}
+
+#stage.arcana #arcanaHud .palace-buffs > [data-category] {
+  position: relative;
+  pointer-events: auto;
+}
+
+#stage.arcana #arcanaHud .palace-buffs .status-pause-mark-153 {
+  display: none;
+}
+
+#stage.arcana #arcanaHud .palace-buffs .status-paused-153 .status-pause-mark-153 {
+  display: block;
+  width: .42em;
+  height: .64em;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border-inline: 2px solid #eac99b;
+}
+
+#stage.arcana #arcanaHud .palace-buffs .status-tip-153 {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 12;
+  width: min(250px, 44vw);
+  padding: .65em .78em;
+  border: 1px solid #aa8961;
+  border-radius: 6px;
+  background: #201729;
+  color: #faf0db;
+  font: 400 14px/1.3 system-ui, sans-serif;
+  white-space: normal;
+  box-shadow: 0 4px 12px #0e081bb0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#stage.arcana #arcanaHud .palace-buffs [data-category]:is(:hover,:focus-visible) > .status-tip-153 {
+  visibility: visible;
+}
