@@ -84,3 +84,45 @@
 #stage.arcana #folio nav button[aria-current=true]::before{content:"◆";font-size:.63em;vertical-align:middle;margin-right:.6em}
 #stage.arcana #dlg.service-orbit #dlgChoices .orbit-action[hidden]{display:none!important}
 #folio article p{white-space:pre-line}
+/* Verbete aberto: a figura ocupa a coluna da imagem da página de receita. */
+#stage.arcana .folio-leaf .folio-figure{
+  width:100%;aspect-ratio:148/210;display:flex;align-items:center;justify-content:center;
+}
+#stage.arcana .folio-leaf .folio-figure :is(.folio-card,.folio-dish){width:100%;height:100%;object-fit:contain}
+#stage.arcana .folio-leaf .folio-figure .folio-sprite{image-rendering:pixelated}
+#stage.arcana .folio-leaf .folio-figure svg{width:70%;fill:var(--goldhi)}
+#stage.arcana #menu .cookbook-thumb.folio-sprite{image-rendering:pixelated}
+/* Códice no menu de pausa: abas de verdade, itens do mesmo tamanho e verbete no painel da direita. */
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs{
+  display:flex;gap:calc(var(--u)*2);margin:0 0 calc(var(--u)*3);border-bottom:1px solid #ab815099;
+}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs button{
+  flex:1;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;
+  padding:calc(var(--u)*2.4) calc(var(--u)*3);font:600 calc(var(--u)*7)/1 var(--title);color:var(--cream);opacity:.62;
+}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs button:hover{opacity:.9}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs button[aria-selected="true"]{
+  color:var(--goldhi);opacity:1;border-bottom-color:var(--goldhi);
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems{max-height:calc(var(--u)*150);overflow:auto}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems > *{
+  height:calc(var(--u)*19)!important;min-height:0!important;box-sizing:border-box;
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .tc-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .cookbook-thumb{
+  width:calc(var(--u)*15);height:calc(var(--u)*15);object-fit:contain;image-rendering:pixelated;
+}
+#stage.arcana #arcanaSide .folio-side{display:grid;gap:calc(var(--u)*1.5)}
+#stage.arcana #arcanaSide .folio-side .folio-figure{
+  height:calc(var(--u)*70);display:flex;align-items:center;justify-content:center;margin-bottom:calc(var(--u)*2);
+}
+#stage.arcana #arcanaSide .folio-side .folio-figure :is(.folio-card,.folio-dish){height:100%;width:auto;max-width:100%;object-fit:contain}
+#stage.arcana #arcanaSide .folio-side .folio-figure .folio-sprite{image-rendering:pixelated}
+#stage.arcana #arcanaSide .folio-side .folio-figure svg{height:60%;width:auto;fill:var(--goldhi)}
+#stage.arcana #arcanaSide .folio-side small{font:600 calc(var(--u)*5.2)/1.1 var(--title);letter-spacing:.06em;color:var(--goldhi);opacity:.85}
+#stage.arcana #arcanaSide .folio-side h4{margin:0;font:600 calc(var(--u)*8)/1.1 var(--title);color:var(--goldhi)}
+#stage.arcana #arcanaSide .folio-side p{margin:0;text-wrap:pretty}
+#stage.arcana #arcanaSide .folio-side .folio-note{font-style:italic;opacity:.85}
+/* A linha do subtítulo vira a das abas; a lista fica na linha de sempre. */
+#stage.arcana #menu[data-palace-page="folio"] #menuSub{display:none!important}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs{grid-row:2}

@@ -7145,11 +7145,11 @@ function openChapters() {
 }
 const discoveries=[];
 const guardians={g:'Caryaxis',i:'Jörmadhra',e:'Nwyasách'};
-const regionBooks={gh:'Gileád',ih:'Iomadh',eh:'Éhrein',gc:'Niobhán',ec:'Lúgham',gd:'Anel do Tempo',id:'Anel da Percepção',ed:'Anel da Gravidade',out:'Myriadd',im:'Iomadh',witchclearing:'Bruxa das Charnecas',oracle_tower:'Seyrín',bean_cloud:'Myriadd'};
+const regionBooks={gh:'Gileád',ih:'Iomadh',eh:'Éhrein',gc:'Niobhán',ec:'Lúgham',gd:'Anel do Tempo',id:'Anel da Percepção',ed:'Anel da Gravidade',out:'Myriadd',im:'Iomadh',witchclearing:'Bruxa das Charnecas',oracle_tower:'Oráculo de Gileád',bean_cloud:'Myriadd'};
 const cleanWords=s=>' '+String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
 const bookIndex=new Map(fortunePages.map(row=>[row[1],row]));
 const topics=fortunePages.map(row=>{
-  const aliases={'Pódhraic':['chanceler','chancellor'],'Pontes e Rodas':['ponte de arco-íris','rainbow bridge','pontes','bridges'],'Írlyn':['Irlyn'],'Sombra das Pontes':['sombra alada','winged shadow'],'Bruxa das Charnecas':['velha bruxa','old witch']};
+  const aliases={'Pódhraic':['chanceler','chancellor'],'Pontes e Rodas':['ponte de arco-íris','rainbow bridge','pontes','bridges'],'Írlyn':['Irlyn'],'Sombra das Pontes':['sombra alada','winged shadow'],'Bruxa das Charnecas':['velha bruxa','old witch'],'Oráculo de Gileád':['oraculo','oracle']};
   return [row,[row[1],row[2],...aliases[row[1]]||[]].map(cleanWords)];
 });
 function logDiscovery(row,beast=false,line=null){
@@ -7199,85 +7199,216 @@ function tickDiscoveries(){
 }
 
 let folio = null;
-function openFolio() {
-  if (folio) return;
-  const el = document.createElement('section');
-  el.id='folio'; el.className='ui'; el.setAttribute('role','dialog');
-  el.setAttribute('aria-modal','true');
+// Ilustração dos verbetes com o que o jogo já tem: a carta de retrato do diálogo para
+// personagens, o próprio sprite animado para criaturas e a imagem do livro para receitas.
+var folioCard = null;
+const FOLIO_LIVERY = {myriadd:'#946629',gilead:'#794492',iomadh:'#a24b27',ehrein:'#444b88'};
+const FOLIO_PEOPLE = {
+  'Idhrí':['idhri','myriadd'],'Írlyn':['inys','myriadd'],'Pódhraic':['podhraic','myriadd'],'Halberd':['artificer','myriadd'],
+  'Érculla':['vaultkeeper','myriadd'],'Brygdel':['brygdel','myriadd'],'Arauto da Fortuna':['fortune_priest','myriadd'],
+  'Niobhán':['queen','gilead'],'A’Maídhe':['governor','iomadh'],'Lúgham':['king','ehrein'],'Llewlás':['llewlas','ehrein'],
+  'Llúpin':['lupin','ehrein'],'Bruxa das Charnecas':['hag','ehrein'],
+  'Oráculo de Gileád':['oracle','gilead'],
+};
+// Folhas desenhadas pelo jogo: [arte, largura, altura, colunas, quadros, ticks por quadro, densidade], com os
+// quadros e o ritmo que o próprio jogo usa (60 ticks por segundo).
+const FOLIO_SHEETS = {
+  'Nimbus':()=>['palace_nimbus',44,34,3,[0,1],24],
+  'Nuvelho de Ouro':()=>['golden_nuvelho_a_2x',114,100,4,[0,1,2,3],8],
+  // O Rei Oco aparece parado, no quadro que o jogo usa quando ele não anda nem ataca.
+  'Rei Oco':()=>Art.get('hollow_king_master_3x')?['hollow_king_master_3x',810,570,4,[0],60,3]:['ff120_hollow_king',540,380,4,[0],60],
+  'Cria da tempestade':()=>['stormspawn_2x',80,80,12,stormIdleFrames153,4],
+  // Pastando: cabeça baixa, mastiga, ergue, mastiga (GRAZE_148). A gansa pisca uma vez a cada quatro segundos.
+  'Nuvelho':()=>['nuvelho_graze_2x',88,70,4,[3,1,2,1],[84,16,26,16]],
+  'Gansa dos ovos de ouro':()=>['beans150_gooseIdle',56,48,2,[0,1,0],[172,16,52]],
+};
+// Criaturas que não se enfrentam: entram no Bestiário com o que o jogo já conta delas.
+const FOLIO_FAUNA = [
+  [null,'Nuvelho','Nuvelho','Pasta nos terraços com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã parece nuvem. Quando venta forte, sai flutuando.',
+    'It grazes on the terraces on the cloud-cotton leaves left over from the harvest. That is why its fleece looks like clouds. When the wind blows hard, it floats away.'],
+  [null,'Gansa dos ovos de ouro','Golden-egg goose','Vivia na nuvem acima de Éhrein, protegida pelo Rei Oco de quem vinha atrás do ouro. Quando ouve a canção da harpa, põe um ovo de ouro.',
+    'She lived in the cloud above Éhrein, protected by the Hollow King from those who came for the gold. When she hears the harp’s song, she lays a golden egg.'],
+].map(row=>Object.assign(row,{fauna:true}));
+const folioMotionCache = new Map();
+// Desenha a criatura com o desenho dela no jogo, quadro a quadro, durante um ciclo do relógio do jogo.
+function folioDrawnFrames(kind){
+  if(folioMotionCache.has(kind))return folioMotionCache.get(kind);
+  const o=ENT.enemy({type:'enemy',kind,x:0,y:0,tx:3,ty:3});
+  o.seen=()=>true;o.dir=1;
+  const w=120,h=96,cells=[],ticks=[],cam={x:G.cam.x,y:G.cam.y},tick=G.tick;let last=null;
+  try{
+    for(let t=0;t<32;t++){
+      G.tick=t;G.cam.x=-w/2;G.cam.y=-(h-4);
+      const c=mkc(w*2,h*2),x=c.getContext('2d');x.imageSmoothingEnabled=false;x.setTransform(2,0,0,2,0,0);
+      o.draw(x);
+      const d=x.getImageData(0,0,c.width,c.height).data;let sum=0;for(let k=3;k<d.length;k+=16)sum=(sum*31+d[k]+d[k-1]*7)|0;
+      if(sum===last){ticks[ticks.length-1]++;continue;}
+      last=sum;cells.push(c);ticks.push(1);
+    }
+  }finally{G.cam.x=cam.x;G.cam.y=cam.y;G.tick=tick;}
+  const out={cells,ticks};folioMotionCache.set(kind,out);return out;
+}
+let folioMotion = 0;
+// Quadros da figura de um verbete de criatura: os mesmos que o jogo mostra, já recortados.
+function folioCells(tab,entry){
+  const [key,pt]=entry;
+  let cells=[], ticks=[], density=2;
+  const sheet=FOLIO_SHEETS[pt]?.();
+  const source=sheet&&(window.HIB?.sprite?.(sheet[0])||Art.get(sheet[0]));
+  if(source){
+    const [,w,h,cols,list,rate]=sheet;
+    cells=list.map(i=>{const c=mkc(w,h),x=c.getContext('2d');x.imageSmoothingEnabled=false;
+      x.drawImage(source,(i%cols)*w,Math.floor(i/cols)*h,w,h,0,0,w,h);return c;});
+    ticks=Array.isArray(rate)?rate:list.map(()=>rate);
+    density=sheet[6]||2;
+  }else if(tab&&key&&ENEMY_DEF[key]){
+    ({cells,ticks}=folioDrawnFrames(key));
+  }
+  if(!cells.length||cells.some(c=>!c))return null;
+  // Recorte pela área desenhada somada de todos os quadros: o corpo não pula de um quadro para o outro.
+  let x0=1e9,y0=1e9,x1=0,y1=0;
+  for(const f of cells){const b=opaqueBounds(f);if(!b.w)continue;x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h);}
+  if(x1<=x0)return null;
+  return {cells,ticks,density,x:x0,y:y0,w:x1-x0,h:y1-y0};
+}
+// Figura do verbete: retrato do diálogo, prato do livro de receitas ou criatura animada.
+function folioFigure(host,tab,entry,thumb=false){
+  if(!thumb)cancelAnimationFrame(folioMotion);
+  const pt=entry[1], still=thumb||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const person=!tab&&FOLIO_PEOPLE[pt];
+  if(person){
+    const c=document.createElement('canvas');
+    if(thumb){
+      const img=person[0]==='idhri'?heroPortrait(G.rings):portrait(person[0],G.rings);
+      if(!img?.width)return false;
+      c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);c.className='cookbook-thumb';
+    }else{
+      if(!folioCard)return false;
+      c.className='folio-card';folioCard(person[0],c,FOLIO_LIVERY[person[1]]);
+      if(!c.width)return false;
+    }
+    host.append(c);return true;
+  }
+  if(entry.recipe){
+    const img=new Image();img.alt='';img.className=thumb?'cookbook-thumb':'folio-dish';
+    img.src='palacio/'+entry.recipe+'.webp'+(entry.recipe==='clay'?'?b=2':'');
+    host.append(img);return true;
+  }
+  const art=folioCells(tab,entry); if(!art)return false;
+  const c=document.createElement('canvas');c.className=thumb?'cookbook-thumb folio-sprite':'folio-sprite';
+  c.width=art.w;c.height=art.h;host.append(c);
+  const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+  if(!thumb){
+    // Uma escala de mundo para todas as criaturas: o tamanho relativo é o do jogo e cada pixel
+    // da arte vira um número inteiro de pixels da tela. Só o que não cabe no quadro é reduzido.
+    const box=host.getBoundingClientRect(),dpr=devicePixelRatio||1;
+    const world=Math.max(2,Math.round(box.height*dpr/36));
+    const step=Math.max(1,Math.round(world/(art.density||2)));
+    const fit=Math.min(box.width/c.width,box.height/c.height);
+    const scale=Math.min(step/dpr,fit);
+    c.style.width=Math.round(c.width*scale)+'px';c.style.height=Math.round(c.height*scale)+'px';
+  }
+  const total=art.ticks.reduce((a,b)=>a+b,0);let shown=-1;
+  const paint=now=>{
+    let t=still?0:Math.floor(now/(1000/60))%total,i=0;
+    while(t>=art.ticks[i]){t-=art.ticks[i];i++;}
+    if(i!==shown){ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(art.cells[i],art.x,art.y,c.width,c.height,0,0,c.width,c.height);shown=i;}
+    if(!still&&c.isConnected)folioMotion=requestAnimationFrame(paint);
+  };
+  paint(performance.now());
+  return true;
+}
+// Códice e Bestiário no menu de pausa: abas no topo, lista de verbetes do mesmo tamanho
+// e o verbete selecionado no painel da direita, no lugar de objetivo e pedidos.
+function openFolio(back=()=>Menu.close(),onClose=null) {
   const names=[TR('Códice','Codex'),TR('Bestiário','Bestiary')];
-  el.setAttribute('aria-label',names.join(' · '));
-  el.innerHTML='<header><button></button><button></button><button></button></header><nav></nav><article aria-live="polite"><div class="seal"></div><small></small><h2></h2><p></p><footer></footer></article>';
-  const [codex,bestiary,back]=el.querySelectorAll('button'), nav=el.querySelector('nav'), page=el.querySelector('article');
+  const title=TR('Códice e Bestiário','Codex & Bestiary');
   const log=G.flags.fieldGuide||{};
+  // A identidade do Oráculo é secreta: o verbete antigo passa a ter o título do cargo.
+  if(log['Seyrín']&&!log['Oráculo de Gileád'])log['Oráculo de Gileád']=log['Seyrín'];
   const recipes=Object.entries(PALACE_RECIPES).filter(([id])=>id==='cloud'||G.flags.palaceHome?.learned?.[id])
-    .map(([,r])=>['cooking_pot',...r.name,...r.description]);
+    .map(([id,r])=>Object.assign(['cooking_pot',...r.name,...r.description],{recipe:id}));
   const known=new Set(['Myriadd','Idhrí',...Object.keys(log)]);
   for(const k in guardians)if(G.flags[k+'_won'])known.add(guardians[k]);
   if(G.flags.hollow_king_defeated)known.add('Rei Oco');
   if(G.flags.goldenNuvelho)known.add('Nuvelho de Ouro');
-  const lists=[fortunePages.filter(r=>known.has(r[1])).concat(recipes),fortuneCreatures.filter(r=>known.has(r[1]))];
-  const tabs=[codex,bestiary], index=[0,0];
-  const menu=$('menu'), oldFocus=document.activeElement;
-  let tab=0;
-  function show(n){
-    const items=lists[tab];
-    if(!items.length){
-      page.querySelector('.seal').innerHTML=arcanaSvg('d_star');
-      page.querySelector('small').textContent=names[tab];
-      page.querySelector('h2').textContent=TR('À espera da primeira vitória','Awaiting your first victory');
-      page.querySelector('p').textContent=TR('Derrote um inimigo para registrar sua ficha aqui.','Defeat an enemy to record its entry here.');
-      page.querySelector('footer').textContent='';return;
-    }
-    index[tab]=(n+items.length)%items.length;
-    const current=index[tab], [key,pt,en,body,english,icon]=items[current];
-    Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));
-    nav.children[current].scrollIntoView({block:'nearest'});
-    page.querySelector('small').textContent=names[tab]+'  ·  '+String(current+1).padStart(2,'0')+' / '+items.length;
-    page.querySelector('h2').textContent=TR(pt,en);
-    const note=log[pt]?.note;
-    page.querySelector('p').textContent=TR(body,english)+(note?'\n\n'+nameOf(note.who)+' — “'+note.text+'”':'');
-    const seal=page.querySelector('.seal'), foot=page.querySelector('footer');
-    seal.replaceChildren();
-    const sealFile={Myriadd:'myriadd',Iomadh:'iomadh','Gileád':'gilead','Éhrein':'ehrein'}[pt];
-    if(sealFile){
-      const stamp=new Image();stamp.alt='';stamp.src='ui/selo-'+sealFile+'@2x.png';seal.append(stamp);
-    }else if(tab&&(!icon||key==='stormspawn')){
-      const art=key==='stormspawn'?Art.cell('stormspawn_2x',0,80,80,12):enemySprite(key)[0].n[0];
-      const src=spriteDetail.get(art)||art;
-      const c=document.createElement('canvas');
-      if(src){c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);seal.append(c)}
-      else seal.innerHTML=arcanaSvg(icon);
-    }else seal.innerHTML=arcanaSvg(icon||key);
-    foot.textContent=tab?(key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits'):(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian'))):TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
-    page.scrollTop=0;
+  known.add('Nuvelho');
+  if(G.flags.beanStory?.metGoose)known.add('Gansa dos ovos de ouro');
+  const lists=[fortunePages.filter(r=>known.has(r[1])).concat(recipes),fortuneCreatures.concat(FOLIO_FAUNA).filter(r=>known.has(r[1]))];
+  const kind=(tab,entry,[key,pt]=entry)=>tab&&entry.fauna?TR('Criatura pacífica','Peaceful creature'):tab?(key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits')
+    :(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian')))
+    :entry.recipe?TR('Receita de ','Recipe from ')+PALACE_RECIPES[entry.recipe].origin:TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
+  const sealFile=pt=>({Myriadd:'myriadd',Iomadh:'iomadh','Gileád':'gilead','Éhrein':'ehrein'})[pt];
+  let tab=0, shown=null, watch=0;
+  function side(entry){
+    const panel=$('arcanaSide');
+    if(!panel)return;
+    if(!entry){panel.hidden=true;shown=null;return;}
+    if(shown===entry&&!panel.hidden)return;
+    shown=entry;
+    const [key,pt,en,body,english,icon]=entry,note=log[pt]?.note;
+    panel.innerHTML='<div class="side-card folio-side"><div class="folio-figure"></div><small>'+arcanaEsc(kind(tab,entry))+'</small><h4>'+
+      arcanaEsc(TR(pt,en))+'</h4><p>'+arcanaEsc(TR(body,english))+'</p>'+(note?'<p class="folio-note">'+arcanaEsc(nameOf(note.who)+' — “'+note.text+'”')+'</p>':'')+'</div>';
+    panel.hidden=false;
+    const host=panel.querySelector('.folio-figure'),file=sealFile(pt);
+    if(file){const img=new Image();img.alt='';img.className='folio-dish';img.src='ui/selo-'+file+'@2x.png';host.append(img);}
+    else if(!folioFigure(host,tab,entry))host.innerHTML=arcanaSvg(icon||key||'d_star');
   }
-  function select(n){
-    tab=n;
-    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
-    nav.replaceChildren();
-    lists[tab].forEach((entry,i)=>{
-      const b=document.createElement('button');
-      b.textContent=TR(entry[1],entry[2]);b.onclick=()=>show(i);nav.append(b);
+  function tabBar(){
+    const bar=document.createElement('div');bar.className='folio-tabs';bar.setAttribute('role','tablist');
+    names.forEach((label,i)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('role','tab');
+      b.setAttribute('aria-selected',String(i===tab));b.tabIndex=-1;
+      b.onclick=ev=>{ev.stopPropagation();if(i!==tab)index(i);};
+      bar.append(b);
     });
-    show(index[tab]);
+    const menu=$('menu');menu.querySelector('.folio-tabs')?.remove();menu.insertBefore(bar,$('menuItems'));
   }
-  function close(){
-    el.remove();menu.inert=false;$('stage').classList.remove('reading');
-    folio=null;I.flush();oldFocus?.focus?.({preventScroll:true});
+  function index(next,selected=0){
+    tab=next;shown=null;
+    const list=lists[tab];
+    const items=list.map((entry)=>({label:TR(entry[1],entry[2]),icon:entry[5]||entry[0]||'d_star',act:()=>{}}));
+    if(!list.length)items.push({label:TR('À espera da primeira vitória','Awaiting your first victory'),icon:'d_star',disabled:true});
+    items.push({label:TR('Voltar','Back'),act:()=>{stop();back();}});
+    Menu.show(title,items,{palacePage:'folio',sub:list.length+TR(' verbetes',' entries'),onClose:()=>{stop();onClose?.();}});
+    tabBar();
+    const cards=$('menuItems').children;
+    list.forEach((entry,i)=>{
+      const art=cards[i]?.querySelector('.tc-art');if(!art)return;
+      const file=sealFile(entry[1]);
+      if(file){const img=new Image();img.alt='';img.className='cookbook-thumb';img.src='ui/selo-'+file+'@2x.png';art.replaceWith(img);return;}
+      const slot=document.createElement('span');
+      if(folioFigure(slot,tab,entry,true))art.replaceWith(slot.firstChild);
+    });
+    Menu.sel=Math.min(items.length-1,selected);Menu.mark();
+    menuButtons159()[Menu.sel]?.scrollIntoView({block:'nearest'});
+    side(list[Menu.sel]||list[0]||null);
+    start();
   }
-  tabs.forEach((b,i)=>{b.textContent=names[i];b.onclick=()=>select(i)});
-  back.textContent=TR('Voltar','Back');back.onclick=close;
-  el.addEventListener('wheel',ev=>ev.stopPropagation());
-  el.addEventListener('pointerdown',ev=>ev.stopPropagation());
-  $('stage').append(el);menu.inert=true;$('stage').classList.add('reading');
-  select(0);codex.focus({preventScroll:true});
-  folio=()=>{
-    if(I.pressed('pause'))close();
-    else if(I.pressed('left')||I.pressed('right'))select(1-tab);
-    else if(I.pressed('up'))show(index[tab]-1);
-    else if(I.pressed('down'))show(index[tab]+1);
-    else if(I.pressed('jump')||I.pressed('interact'))show(index[tab]+1);
-  };
+  // Acompanha a seleção da lista (teclado, mouse ou controle) e troca de aba com ← e →.
+  function keys(ev){
+    if(!Menu.active||$('menu').dataset.palacePage!=='folio')return;
+    if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'||ev.key==='q'||ev.key==='e'){
+      ev.preventDefault();ev.stopPropagation();index(1-tab);
+    }
+  }
+  function start(){
+    cancelAnimationFrame(watch);
+    const loop=()=>{
+      if(!Menu.active||$('menu').dataset.palacePage!=='folio'){stop();return;}
+      const entry=lists[tab][Menu.sel];
+      if(entry)side(entry);
+      watch=requestAnimationFrame(loop);
+    };
+    watch=requestAnimationFrame(loop);
+    window.addEventListener('keydown',keys,true);
+  }
+  function stop(){
+    cancelAnimationFrame(watch);cancelAnimationFrame(folioMotion);
+    window.removeEventListener('keydown',keys,true);
+    $('menu').querySelector('.folio-tabs')?.remove();
+  }
+  index(0);
 }
 
 // Oclusão ambiente aproximada em espaço de mapa. O fundo recebe névoa antes das fachadas.
@@ -7348,7 +7479,7 @@ function openPause() {
   G.state='paused';
   const items = () => [
     { label: TR('Continuar', 'Resume'), act: () => { Menu.close(); } },
-    { label: TR('Códice e Bestiário','Codex & Bestiary'), icon:'m_chapters', act: openFolio },
+    { label: TR('Códice e Bestiário','Codex & Bestiary'), icon:'m_chapters', act: () => openFolio(openPauseMenu, resumePlay) },
     { label: TR('Pedidos', 'Requests'), sub: String(Object.values(G.quests).filter(q => q.state === 'active').length), act: () => {
       const list = Object.keys(QUESTS).filter(id => ['active','done'].includes(G.quests[id]?.state)).sort((a,b)=>Number(G.quests[a].state==='done')-Number(G.quests[b].state==='done'));
       Menu.show(TR('Pedidos', 'Requests'), [
@@ -7618,7 +7749,7 @@ function palaceCookbook() {
     Menu.show(bookTitle, items, {palacePage:'recipes', sub:palaceBalance() + ' · ' + palaceFoodStatus()});
     recipes.forEach(([id], i) => {
       const image = document.createElement('img');
-      image.src = 'palacio/' + id + '.webp';
+      image.src = 'palacio/' + id + '.webp' + (id === 'clay' ? '?b=2' : '');
       image.alt = '';
       image.className = 'cookbook-thumb';
       $('menuItems').children[i].querySelector('.tc-art').replaceWith(image);
@@ -7628,7 +7759,7 @@ function palaceCookbook() {
     const r = PALACE_RECIPES[id], price = palaceRecipePrice(id), minutes = palaceSeconds('food') / 60, active = palaceActiveFood();
     const notice = !active ? palaceFoodStatus() : active === id ? TR('Renova o benefício ativo', 'Refreshes the active benefit')
       : TR('Substitui ', 'Replaces ') + TR(...PALACE_BENEFITS[active].name);
-    const article = '<article class="recipe-leaf"><img src="palacio/' + id + '.webp" alt=""><div>' +
+    const article = '<article class="recipe-leaf"><img src="palacio/' + id + '.webp' + (id === 'clay' ? '?b=2' : '') + '" alt=""><div>' +
       '<small>' + r.origin + '</small><p>' + arcanaEsc(TR(...r.description)) + '</p>' +
       '<h3>' + arcanaEsc(TR(...PALACE_BENEFITS[id].name)) + ' · ' + minutes + ' min</h3><p>' +
       arcanaEsc(r.effect()) + '</p></div></article>';
@@ -22304,10 +22435,10 @@ function installV119() {
   cardBorder.addEventListener('load',()=>{
     if(Dlg.active&&dialogue.classList.contains('speech')) drawCard(Dlg.who);
   });
-  function drawCard(who) {
+  function drawCard(who,target=null,livery=null) {
     if(!who)return;
-    const canvas=$('dlgP');
-    const image=Dlg.speechPresentation?.portrait ?? (who==='idhri'?heroPortrait(G.rings):portrait(who,G.rings));
+    const canvas=target||$('dlgP');
+    const image=(target?null:Dlg.speechPresentation?.portrait) ?? (who==='idhri'?heroPortrait(G.rings):portrait(who,G.rings));
     if(!image?.width)return;
     if(canvas.width!==CW*SS||canvas.height!==CH*SS){canvas.width=CW*SS;canvas.height=CH*SS;}
     canvas.style.aspectRatio=`${CW} / ${CH}`;
@@ -22316,7 +22447,7 @@ function installV119() {
     ctx.clearRect(0,0,CW,CH);
     ctx.save();ctx.beginPath();ctx.rect(win.x,win.y,win.w,win.h);ctx.clip();
     const ink=ctx.createRadialGradient(CW*.5,CH*.40,10,CW*.5,CH*.55,110);
-    ink.addColorStop(0,getComputedStyle(dialogue).getPropertyValue('--livery').trim()||'#4a3550');
+    ink.addColorStop(0,livery||getComputedStyle(dialogue).getPropertyValue('--livery').trim()||'#4a3550');
     ink.addColorStop(1,'#1d1626');
     ctx.fillStyle=ink;ctx.fillRect(win.x,win.y,win.w,win.h);
     ctx.strokeStyle='#f2d69a38';ctx.lineWidth=1;
@@ -22327,7 +22458,7 @@ function installV119() {
     const bounds=FA_bounds(image);
     const unit=PORTRAIT_UNIT_148*(PORTRAIT_SCALE_148[who]||1);
     let scale=unit*128/Math.max(image.width,image.height);
-    const epilogueBust=who==='inys'&&Dlg.speechPresentation?.portrait===image;
+    const epilogueBust=!target&&who==='inys'&&Dlg.speechPresentation?.portrait===image;
     if(!epilogueBust)scale=Math.max(1,Math.round(scale*SS))/SS;
     const cx=(PORTRAIT_CENTER_148[who]??(bounds.x+bounds.w/2));
     const left=Math.round((CW/2-cx*scale)*SS)/SS;
@@ -22348,6 +22479,7 @@ function installV119() {
     ctx.setTransform(1,0,0,1,0,0);
     v119.cards++;
   }
+  folioCard = drawCard;
   let cardFrameRequest = 0;
   const openBeforeCard = Dlg.open;
   Dlg.open = function (who, text, tone, ...rest) {
@@ -23323,7 +23455,7 @@ for (const [key,file,width,height] of [
   ['ff120_ehrein_scales','ehrein_scales.png',1728,160],
   ['ff120_hollow_king','rei-oco.png',2160,1520],
   ['ff120_pigeonhouse','pigeonhouse.png',119,132],
-  ['served_clay','served_clay.webp',800,450],
+  ['served_clay','served_clay.webp?b=2',800,450],
   ['served_cloud','served_cloud.webp',800,450],
   ['served_fish','served_fish.webp',800,450],
   ['served_stew','served_stew.webp',800,450],

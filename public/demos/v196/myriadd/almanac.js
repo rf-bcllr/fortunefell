@@ -43,7 +43,7 @@ addLeaves('folded_paper',[
 ['Nimbus','Quando não está no ombro de Idhrí, procure Nimbus no jardim ou nas camas dos irmãos.','When Nimbus leaves Idhrí’s shoulder, look in the garden or on the siblings’ beds.'],
 ['Dwythrí','Avô de Idhrí e Írlyn. Muitos acreditam que o antigo rei abdicou antes de desaparecer.','Grandfather of Idhrí and Írlyn. Many believe the old king abdicated before disappearing.'],
 ['Niobhán','Chamada de Esfinge por sua erudição, governa Gileád, onde a coroa passa pela linhagem materna.','Called the Sphinx for her learning, she rules Gileád, where the crown follows the maternal line.'],
-['Seyrín','O Oráculo de Gileád traz consigo uma ampulheta. Suas visões são reverenciadas na ilha.','The Oracle of Gileád carries an hourglass. Her visions are revered across the island.'],
+['Oráculo de Gileád','O Oráculo de Gileád traz consigo uma ampulheta. Suas visões são reverenciadas na ilha.','The Oracle of Gileád carries an hourglass. Her visions are revered across the island.','Oracle of Gileád'],
 ['A’Maídhe','Escolhida por eleição, esta Fiadhra preside o Conselho de Iomadh.','Elected to office, this Fiadhra presides over the Council of Iomadh.'],
 ['Lúgham','Rei cauteloso de Éhrein, pai de Llewlás e Llúpin.','The cautious king of Éhrein and father of Llewlás and Llúpin.'],
 ['Llewlás','A herdeira de Éhrein é uma caçadora conhecida como Leão Azul.','The heir to Éhrein is a hunter known as the Blue Lion.'],
