@@ -3800,11 +3800,81 @@ function damageOpacity(p) {
   if (quietWeather.matches) return .7;
   return (G.tick >> 2) % 2 ? .55 : 1;
 }
+// Physical poses remain the v195 ones. Select the visual cell only at paint time.
+// Both sheets are registered to the centre of the floor, 144 × 140 at 2x.
+const motionPairs057=new Map();
+function breath057(ally){
+  if(quietWeather.matches)return 0;
+  const time=(G.tick+(ally?89:0)), beat=time%(ally?168:144);
+  if(beat<12 && Math.floor(time/(ally?168:144))%2===1)return 12+Math.floor(beat/3);
+  return Math.floor(beat/(ally?14:12));
+}
+function wet057(entity){
+  return (entity.treading?68:62)+Math.floor((entity.swimStroke||0)*2/7)%6;
+}
+function playerCell057(p,pose){
+  if(p.grip){
+    const g=p.grip;
+    if(g.climb)return 81+Math.min(3,Math.floor(g.climb/3));
+    if(g.age<4)return 74+Math.min(2,g.age);
+    return 77+Math.floor(g.age/6)%4;
+  }
+  if(p.swimming)return wet057(p);
+  if(pose==='hurt')return 48+Math.floor(G.tick/6)%4;
+  if(pose==='dash')return 58+Math.min(3,Math.floor((12-p.dashLeft)/3));
+  if(pose.startsWith('melee'))return 52+Math.floor((16-p.melee)*6/16);
+  if(pose==='jump'||pose==='fall')return (pose==='jump'?40:44)+Math.min(3,Math.floor(Math.abs(p.vy)*.8));
+  if(pose.startsWith('run')||pose.startsWith('sprint'))return (pose[0]==='s'?28:16)+Math.floor(p.anim*3)%12;
+  return breath057(false);
+}
+function paintedHero057(p,pose){
+  const name=artHairState(G.rings);
+  if(!name)return null;
+  const index=playerCell057(p,pose);
+  const key=name+':'+index;
+  if(motionPairs057.has(key))return motionPairs057.get(key);
+  const cell=Art.cell('motion_'+name,index,144,140,12);
+  if(!cell)return null;
+  const width=p.grip?96:144,detail=mkc(width,140);
+  detail.getContext('2d').drawImage(cell,(width-144)/2,0);
+  const logical=mkc(width/2,70),ctx=logical.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(detail,0,0,width/2,70);
+  const pair=FA_pair(logical);
+  attachSpriteDetail(pair,detail);
+  motionPairs057.set(key,pair);
+  return pair;
+}
+function allyCell057(e){
+  if(e.hp159===0)return 80+(quietWeather.matches?0:Math.floor((G.tick-e.fell159)/12)%6);
+  if(e.swimming)return wet057(e);
+  if(e.throwing)return 74+Math.min(5,Math.floor((e.throwing-1)/4));
+  if(e.thrust)return 52+Math.min(5,Math.floor((13-e.thrust)*6/13));
+  if(e.stun)return 48+Math.floor(G.tick/6)%4;
+  if(e.followDash>0)return 58+Math.floor(G.tick/3)%4;
+  if(e.pose===1||e.pose===2)return (e.pose===1?40:44)+Math.min(3,Math.floor(Math.abs(e.vy)*.8));
+  if(e.motion!=null)return (e.running?28:16)+Math.floor((e.stride||0)*6)%12;
+  return breath057(true);
+}
+function paintAlly057(ctx,e){
+  const sheet=Art.get('motion_llewlas');
+  if(!sheet)return false;
+  const i=allyCell057(e);
+  const dir=e.throwing?e.throwFace:e.thrust?e.thrustFace:e.face;
+  ctx.save();
+  ctx.translate(Math.round(e.x-G.cam.x),Math.round(e.y-G.cam.y));
+  ctx.scale(dir||1,1);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(sheet,i%12*144,Math.floor(i/12)*140,144,140,-36,-70+(e.swimming&&e.hp159!==0?14:0),72,70);
+  ctx.restore();
+  return true;
+}
 function drawPlayer(x,p) {
   drawTread171(x,p);
   if(drawIronGrip(x,p))return;
   const frame = playerFrame(p);
-  const s = idhriSprite(frame, G.rings), f = p.face > 0 ? 0 : 1, px = Math.round(p.x - G.cam.x), py = Math.round(p.y - G.cam.y);
+  const animated=paintedHero057(p,frame);
+  const s = animated||idhriSprite(frame, G.rings), f = p.face > 0 ? 0 : 1, px = Math.round(p.x - G.cam.x), py = Math.round(p.y - G.cam.y);
   const timeStop=window.FFGuardians?.drawTimeStop;
   if(p.guardianTimeTail){
     const {x:tx,y:ty,t}=p.guardianTimeTail;
@@ -3813,7 +3883,7 @@ function drawPlayer(x,p) {
   const clock=p.guardianStasis>0 && timeStop?.(x,px,py-23,p.guardianStasis,p.guardianStasisMax,0,p.stasisPulse);
   x.save();
   x.globalAlpha *= damageOpacity(p);
-  const lift=frame.startsWith('sprint')?sprintLift172(+frame[6]):
+  const lift=animated?0:frame.startsWith('sprint')?sprintLift172(+frame[6]):
     !quietWeather.matches&&!p.climb148&&(frame==='run1'||frame==='run3')?1:0;
   const img=s[f], left=px-Math.floor(img.width/2), top=py-img.height+(p.swimming?15:0)-lift;
   if(p.guardianStasis>0){
@@ -7472,7 +7542,7 @@ function drawIronGrip(ctx,p) {
   if(!g)return false;
   const rising=g.climb>0;
   const frame=rising?'gripPull':g.age<4?'gripReach':'gripHang';
-  const pair=idhriSprite(frame,G.rings);
+  const pair=paintedHero057(p,frame)||idhriSprite(frame,G.rings);
   const pose=pair[g.direction>0?0:1];
   const x=Math.round(p.x-G.cam.x);
   ctx.save();
@@ -13893,6 +13963,7 @@ ENT.moorCompanion = e => Object.assign(e,{
     else {this.pose=0;if(reachable)this.face=p.x>=this.x?1:-1;}
   },
   draw(c){
+    if(paintAlly057(c,this))return;
     const motion=Art.get('llewMotion155');
     const dash=this.followDash>0&&!this.stun&&!this.thrust&&!this.throwing;
     const sprint=this.onGround&&this.running&&this.motion!=null&&!this.thrust&&!this.throwing;
@@ -22062,6 +22133,10 @@ Art.preload = function () {
     ART_PNG[id] = 'palacio/'+file;
     ASSET_SPEC[id] = {width,height,alpha:category!=='background',category};
   }
+  for(const name of ['idhri_0','idhri_v','idhri_o','idhri_ov','llewlas']){
+    ART_PNG['motion_'+name]='motion/'+name+'.png';
+    ASSET_SPEC['motion_'+name]={width:1728,height:1120,alpha:true,category:'sprite',required:true};
+  }
   return preloadBeforePalaceKitchen.call(this);
 };
 
@@ -26892,6 +26967,7 @@ ENT.moorCompanion=definition=>{
     },
     draw(ctx){
       if(this.hp159===0){
+        if(paintAlly057(ctx,this)){drawLlewHealth159(ctx,this);return;}
         const atlas=Art.get('llewRecover159');
         if(!atlas)return;
         const t=Math.floor((G.tick-this.fell159)/18)%4;
