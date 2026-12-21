@@ -126,3 +126,10 @@
 /* A linha do subtítulo vira a das abas; a lista fica na linha de sempre. */
 #stage.arcana #menu[data-palace-page="folio"] #menuSub{display:none!important}
 #stage.arcana #menu[data-palace-page="folio"] .folio-tabs{grid-row:2}
+/* Guardiões: captura retangular do jogo ocupando a faixa da figura, sem as tarjas pretas. */
+#stage.arcana #arcanaSide .folio-side .folio-figure.folio-wide{overflow:hidden;border:1px solid #ab815099}
+#stage.arcana #arcanaSide .folio-side .folio-figure.folio-wide{height:auto;aspect-ratio:8/5}
+#stage.arcana #arcanaSide .folio-side .folio-figure .folio-shot{width:100%;height:100%;object-fit:cover;object-position:50% 50%;image-rendering:auto}
+/* Voltar sempre à vista no rodapé da lista, nas duas abas. */
+#stage.arcana #menu[data-palace-page="folio"] #menuItems > :last-child{position:sticky;bottom:0;z-index:2;box-shadow:0 calc(var(--u)*-3) calc(var(--u)*4) #1b1320}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems{padding-bottom:0!important;scroll-padding-bottom:calc(var(--u)*22)}

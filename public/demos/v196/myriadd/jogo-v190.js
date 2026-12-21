@@ -7222,12 +7222,15 @@ const FOLIO_SHEETS = {
   'Nuvelho':()=>['nuvelho_graze_2x',88,70,4,[3,1,2,1],[84,16,26,16]],
   'Gansa dos ovos de ouro':()=>['beans150_gooseIdle',56,48,2,[0,1,0],[172,16,52]],
 };
+// Guardiões: a mesma captura do jogo que ilustra o capítulo de cada um na tela de capítulos.
+// O recorte (topo, direita, base, esquerda, em pixels da captura 800×450) enquadra só o guardião.
+const FOLIO_SHOTS = {'Caryaxis':['chapter-views/14.webp','70px 115px 80px 205px'],'Jörmadhra':['chapter-views/15.webp','40px 15px 110px 305px'],'Nwyasách':['chapter-views/16.webp','35px 5px 115px 315px']};
 // Criaturas que não se enfrentam: entram no Bestiário com o que o jogo já conta delas.
 const FOLIO_FAUNA = [
-  [null,'Nuvelho','Nuvelho','Pasta nos terraços com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã parece nuvem. Quando venta forte, sai flutuando.',
-    'It grazes on the terraces on the cloud-cotton leaves left over from the harvest. That is why its fleece looks like clouds. When the wind blows hard, it floats away.'],
-  [null,'Gansa dos ovos de ouro','Golden-egg goose','Vivia na nuvem acima de Éhrein, protegida pelo Rei Oco de quem vinha atrás do ouro. Quando ouve a canção da harpa, põe um ovo de ouro.',
-    'She lived in the cloud above Éhrein, protected by the Hollow King from those who came for the gold. When she hears the harp’s song, she lays a golden egg.'],
+  [null,'Nuvelho','Nuvelho','Pasta nos terraços de Myriadd com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã parece nuvem. Quando venta forte, sai flutuando, e alguém precisa ir buscá-lo.',
+    'It grazes on Myriadd’s terraces on the cloud-cotton leaves left over from the harvest. That is why its fleece looks like clouds. When the wind blows hard it floats away, and someone has to go and fetch it.'],
+  [null,'Gansa dos ovos de ouro','Golden-egg goose','Vivia na nuvem acima de Éhrein, sob a guarda do Rei Oco, longe de quem vinha atrás do ouro. Quando ouve a canção da harpa, põe um ovo de ouro. Quem deixou uma armadura de guarda para uma gansa?',
+    'She lived in the cloud above Éhrein, guarded by the Hollow King from those who came for the gold. When she hears the harp’s song, she lays a golden egg. Who left a suit of armour to guard a goose?'],
 ].map(row=>Object.assign(row,{fauna:true}));
 const folioMotionCache = new Map();
 // Desenha a criatura com o desenho dela no jogo, quadro a quadro, durante um ciclo do relógio do jogo.
@@ -7293,6 +7296,10 @@ function folioFigure(host,tab,entry,thumb=false){
     const img=new Image();img.alt='';img.className=thumb?'cookbook-thumb':'folio-dish';
     img.src='palacio/'+entry.recipe+'.webp'+(entry.recipe==='clay'?'?b=2':'');
     host.append(img);return true;
+  }
+  if(!thumb&&FOLIO_SHOTS[pt]){
+    const img=new Image();img.alt='';img.className='folio-shot';img.src=FOLIO_SHOTS[pt][0];img.style.objectViewBox='inset('+FOLIO_SHOTS[pt][1]+')';
+    host.classList.add('folio-wide');host.append(img);return true;
   }
   const art=folioCells(tab,entry); if(!art)return false;
   const c=document.createElement('canvas');c.className=thumb?'cookbook-thumb folio-sprite':'folio-sprite';

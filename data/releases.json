@@ -227,7 +227,7 @@
     "entry": "demos/v196/myriadd/jogo.html",
     "commit": "1dc1328e40e491d5d8d12f4fb9f1e095f7fcae4d",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196.zip",
-    "summary": "Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; biscoitos de argila lavanda novos na cena e no livro de receitas.",
+    "summary": "Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; verbetes reescritos conforme a Bíblia v1.4; guardiões com captura do jogo e Voltar sempre à vista; biscoitos de argila lavanda novos na cena e no livro de receitas.",
     "checks": "Chromium em 360 ticks de repouso e 34 comparações de poses nas duas direções. Sem partida completa."
   }
 ]
