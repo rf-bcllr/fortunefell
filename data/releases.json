@@ -221,5 +221,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v195.zip",
     "summary": "Códice e Bestiário com descobertas, diálogos por assunto, cartas de interação, sombras de contato e iluminação em camadas.",
     "checks": "Chromium em 29 mapas, 16 interações de cinco NPCs, notificações e persistência após recarregar. ZIP verificado. Sem partida completa."
+  },
+  {
+    "version": "v196",
+    "entry": "demos/v196/myriadd/jogo.html",
+    "commit": "00c6d9c4ce6a67fb7548753a08a4e92b557aea9a",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196.zip",
+    "summary": "Idhrí e Llewlás respiram e piscam em repouso. As demais animações continuam iguais às da v195.",
+    "checks": "Chromium em 360 ticks de repouso e 34 comparações de poses nas duas direções. Sem partida completa."
   }
 ]
