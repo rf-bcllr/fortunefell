@@ -49,7 +49,7 @@ const harmony187={"title": [[50, 62], [57, 69], [53, 62], [53, 69], [55, 67], [5
 function accompany(v,k){
   const score=harmony187[k],a=v.audio;
   if(!score||a.paused||!Number.isFinite(a.duration)||!a.duration)return;
-  const step=Math.floor(a.currentTime*64/a.duration);
+  const step=Math.min(63,Math.max(0,Math.floor(a.currentTime*64/a.duration)));
   if(step===v.beat)return;
   if(step<v.beat)v.verse=(v.verse+1)%4;
   v.beat=step;
