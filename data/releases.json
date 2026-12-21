@@ -213,5 +213,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v194.zip",
     "summary": "Silhuetas de primeiro plano em pixel art com vegetação animada; Vila de Éhrein, Capital de Gileád e Arquivo Real sem primeiro plano; fachada do castelo de Éhrein em pedra cinza; Vila Murada rente ao chão; Érculla e a gansa liberadas no momento certo; Írlyn e o Arauto da Fortuna na roda de diálogo; moedas do Rei Oco coletáveis; nuvem acima de Éhrein só com céu.",
     "checks": "Chromium sem erros de console nem arquivos faltando. Troca de silhuetas em 17 mapas. Érculla antes e depois do arco, dica de mira, gansa antes e depois da harpa, objetivo da gansa, moedas do Rei Oco (coleta e saída da clareira) e fundo da nuvem testados. Sem partida completa."
+  },
+  {
+    "version": "v195",
+    "entry": "demos/v195/myriadd/jogo.html",
+    "commit": "334916ebc96017fa54d5360cf42941164ed266c0",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v195.zip",
+    "summary": "Códice e Bestiário com descobertas, diálogos por assunto, cartas de interação, sombras de contato e iluminação em camadas.",
+    "checks": "Chromium em 29 mapas, 16 interações de cinco NPCs, notificações e persistência após recarregar. ZIP verificado. Sem partida completa."
   }
 ]
