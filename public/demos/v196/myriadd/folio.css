@@ -1,0 +1,86 @@
+/* A mão de cartas se move dentro do balão já posicionado pela câmera. */
+#stage.arcana #dlg.speech.service-orbit:has(#dlgChoices:not([hidden])) {
+  width:min(91vw,clamp(315px,calc(var(--u)*151),555px));
+}
+#stage.arcana #dlg.speech.service-orbit #dlgChoices:not([hidden]){
+  display:flex;align-items:flex-end;justify-content:center;gap:1.2%;
+  padding:14px 0 0;flex-wrap:wrap;aspect-ratio:auto;background:none;filter:none;
+  height:auto;overflow:visible;max-width:none;box-sizing:border-box;
+}
+#stage #dlg.service-orbit #dlgChoices button[hidden]{display:none!important}
+#stage #dlg.service-orbit #dlgChoices .orbit-action {
+  --gilt:#cc995a;
+  position:relative;inset:auto;transform:none;translate:none;scale:1;
+  width:28%;height:clamp(79px,19vh,146px);padding:6px 5px;display:grid;
+  grid-template-rows:48% 52%;align-items:center;justify-items:center;
+  background:linear-gradient(140deg,#4a3559,#241a34 53%,#2f1e39);
+  border:2px solid var(--gilt);border-radius:5px;color:#ffe5ae;
+  box-shadow:inset 0 0 0 2px #19101f,inset 0 0 0 3px #bb8b5a77,0 4px 0 #150d20,0 6px 10px #12081980;
+  opacity:1;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action::before{
+  inset:2px auto auto 3px;translate:none;width:6px;height:6px;background:var(--gilt);clip-path:polygon(0 0,100% 0,0 100%);
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action small{
+  position:absolute;top:6%;right:8%;font:600 clamp(9px,1.8vh,14px) var(--ff-display);color:var(--gilt)
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action svg{height:79%;width:62%;fill:currentColor;stroke:none}
+#stage #dlg.service-orbit #dlgChoices .orbit-action span{
+  font:600 clamp(11px,2.25vh,18px)/1.02 var(--ff-body);text-align:center;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-wrap:balance;
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action.on{
+  --gilt:#ffdf8c;transform:translateY(-11%);color:#fff5d7;z-index:2;
+  background:radial-gradient(ellipse at 50% 0,#695073,#372243 72%);
+  box-shadow:0 0 0 2px #442842,inset 0 0 0 2px #231329,inset 0 0 0 3px #e6bd74,0 4px 0 #25142b,0 0 16px #ffc45f99;
+}
+#stage #dlg.service-orbit #dlgChoices .hub-plate{
+  order:3;position:relative;inset:auto;translate:none;margin-top:8px;box-sizing:border-box;
+  width:max-content;max-width:99%;background:#1c122bea;padding:5px 12px;
+}
+#stage #dlg.service-orbit .hub-plate :is(b,i,small){font-size:clamp(12px,2.6vh,21px);line-height:1.05}
+#stage #dlg.service-orbit .deal-step{position:absolute;top:24%;left:-2%;background:#24172f;color:#ffda86;border:1px solid;border-radius:50%;font-size:24px;width:28px;height:32px;padding:0;cursor:pointer}
+#stage #dlg.service-orbit .deal-step:last-child{left:auto;right:-2%}
+#stage.reading :is(#menu,#arcanaSide){visibility:hidden}
+#stage #folio {
+  position:absolute;inset:6% 8%;z-index:990;pointer-events:auto;
+  display:grid;grid-template-columns:36% 64%;grid-template-rows:auto minmax(0,1fr);
+  color:#ffebc5;background:radial-gradient(ellipse at top left,#4c3150,#21162e 60%);
+  border:2px solid #c79156;border-radius:6px;box-shadow:0 0 0 3px #1a0f23,inset 0 0 0 3px #2c1a2c,inset 0 0 0 4px #916641,0 16px 50px #0d0616bb;
+  font:500 clamp(14px,calc(var(--u)*7),27px)/1.3 var(--ff-body);padding:1.5%;box-sizing:border-box;
+}
+#folio header{grid-column:1/-1;display:flex;align-items:center;border-bottom:1px solid #ab8150;padding-bottom:.35em;gap:.3em}
+#stage #folio button{font:600 1em/1.15 var(--ff-body);color:#f1d9b7;background:none;border:0;cursor:pointer;padding:.46em .75em;text-align:left}
+#stage #folio header button{font:700 1.15em/1 var(--ff-display)}
+#stage #folio header button:last-child{margin-left:auto;font-size:.9em}
+#stage #folio button:hover,#stage #folio button:focus-visible{color:white;outline:1px solid #f3cc85;outline-offset:-2px}
+#stage #folio button:is([aria-pressed=true],[aria-current=true]){background:linear-gradient(90deg,#ffdf98,#e8b978);color:#352036;box-shadow:inset 0 0 0 2px #9b633f}
+#folio nav,#folio article{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#bd8e58 #261729;scrollbar-width:thin}
+#folio nav{padding:.5em .4em .5em 0}
+#folio nav button{display:block;width:100%}
+#folio article{align-content:center;text-align:center;padding:.7em 7%;background:linear-gradient(100deg,#d2a46e,#f6deb1 8%,#ffecc9 55%,#edcc95);color:#391d31;text-shadow:none}
+#folio h2{font:700 1.7em/1 var(--ff-display);margin:.2em 0 .45em}
+#folio article p{font:500 1.12em/1.33 var(--ff-body);margin:0;text-wrap:pretty}
+#folio article small,#folio footer{font:700 .84em/1.2 var(--ff-display);color:#764329;letter-spacing:.06em}
+#folio footer{margin:1em auto 0;padding-top:.5em;border-top:1px solid #99643780}
+#folio .seal{height:clamp(39px,13vh,130px);margin:0 auto .35em;display:grid;place-items:center}
+#folio .seal :is(canvas,svg){width:100%;height:100%;max-height:clamp(39px,13vh,130px);object-fit:contain;image-rendering:pixelated;fill:#61354a}
+@media(max-height:450px),(max-width:680px){
+  #stage #folio{inset:3%;font-size:clamp(12px,2.3vw,15px)}
+  #folio article{padding:.6em 4%}
+  #folio h2{font-size:1.42em}
+}
+@media(prefers-reduced-motion:reduce){#stage #dlg.service-orbit #dlgChoices .orbit-action{transition:none}}
+#stage.arcana #dlg.service-orbit #dlgChoices .orbit-action svg.gi{rotate:0deg!important;fill-rule:evenodd}
+#stage.arcana #folio .seal svg.gi,#stage.arcana #folio .seal img{
+  width:auto;height:100%;aspect-ratio:1;object-fit:contain;fill:currentColor;
+  color:#66354a;fill-rule:evenodd;max-height:clamp(39px,13vh,130px);
+}
+#stage.arcana #folio article {
+  background:linear-gradient(90deg,#69312133,transparent 9%),url('ui/papel@2x.png') center/100% 100% no-repeat,#f4d7a7;
+  padding-block:1.2em;
+}
+#stage.arcana #folio footer::before {content:"✦";display:block;line-height:1;color:#926031;margin-bottom:.3em}
+#stage.arcana #folio nav button[aria-current=true]::before{content:"◆";font-size:.63em;vertical-align:middle;margin-right:.6em}
+#stage.arcana #dlg.service-orbit #dlgChoices .orbit-action[hidden]{display:none!important}
+#folio article p{white-space:pre-line}
