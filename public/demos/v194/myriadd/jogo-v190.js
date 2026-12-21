@@ -2991,7 +2991,7 @@ const Dlg = {
       return;
     }
     if (this.pendingChoice) { this.showChoices(); return; }
-    if (adv) { journalDialogue(this.who,this.full); this.close(); I.pressedSet = {}; }
+    if (adv) { this.close(); I.pressedSet = {}; }
   },
 };
 function* say(who, pt, en, tone) { yield Dlg.open(who, TR(pt, en), tone); }
@@ -5361,7 +5361,6 @@ function* guardianDefeat(boss) {
   boss.impacts.length=0;
 }
 function* resonanceScene(k, boss) {
-  recordVictory(guardians[k]);
   const ring = k === 'g' ? 'tempo' : 'perc', kn = k === 'g' ? 'gilead' : 'iomadh';
   Snd.music(null);
   if(boss.drawDefeat) yield* guardianDefeat(boss);
@@ -5429,7 +5428,6 @@ function* cutBridge(e) {
 }
 function* finaleScene(boss) {
   Snd.music(null);
-  recordVictory(guardians.e);
   setFlag('e_won');
   if(boss.drawDefeat) yield* guardianDefeat(boss);
   else {
@@ -5634,15 +5632,6 @@ const Talk = {
   }()),
 };
 /* ---------- MORADORES (PROPOSTA): duas falas, a segunda aparece ao voltar ---------- */
-// Only ambient conversations rotate. Quests, reactions and services retain their own flow.
-function* villageTopic(id,lines){
-  const cursor=G.flags.villageTopics??={};
-  const n=cursor[id]??(flag('talk_v_'+id)?1:0);
-  yield* sayAt148(1,id,...lines[n%lines.length]);
-  cursor[id]=n+1;
-  setFlag('talk_v_'+id);
-  saveGame();
-}
 const VILLAGERS = {
   chronicler: [['Escrevo tudo o que acontece nesta sala. Hoje vou precisar de mais tinta.', 'I write down everything that happens in this room. Today I will need more ink.'], ['As pontes estão de pé desde Mhoirín. Em nenhum volume deste arquivo uma delas fecha.', 'The bridges have stood since Mhoirín. In no volume of this archive does one of them close.']],
   commander: [['Dobrei a guarda nas pontes. As seladas não abrem nem para mensageiro, nem para mim.', 'I have doubled the guard on the bridges. The sealed ones open for no messenger, not even for me.'], ['Se vir a sombra, não tente sozinho, Majestade. Eu sei que vai tentar.', 'If you see the shadow, do not face it alone, Your Majesty. I know you will try.']],
@@ -5673,7 +5662,7 @@ const VILLAGERS = {
   sailor: [['Desci ao lago ao romper do dia. A água treme, e não há vento.', 'I went down to the lake at break of day. The water trembles, and there is no wind.'], ['Quem veio por aquela ponte teve boa estrela. Range o dia inteiro.', 'Whoever came by that bridge had a fair star. It creaks all the day long.']],
   gateGuardE: [['Além do portão jaz a Charneca. Os cães andam soltos, e o príncipe Llúpin chora cada um que a guarda abate.', 'Beyond the gate lies the Moor. The hounds run loose, and Prince Llúpin mourns every one the guard brings down.'], ['Só abro por ordem d’el-rei. Falai com ele na Corte.', 'I open only at the king’s order. Speak with him at Court.']],
 };
-for (const id of Object.keys(VILLAGERS)) Talk[id] = () => villageTopic(id,VILLAGERS[id]);
+for (const id of Object.keys(VILLAGERS)) Talk[id] = () => (function* () { const L = VILLAGERS[id], i = heard('v_' + id) ? 1 : 0; yield* sayAt148(1,id, L[i][0], L[i][1]); }());
 
 /* ---------- SIDEQUESTS (PROPOSTA): pedidos simples nos Hubs ---------- */
 const cottonTitle172 = ['A Origem do Algodão-Nuvem', 'The Origin of Cloud-Cotton'];
@@ -5730,7 +5719,6 @@ function questProgress(id) {
   if (st.n >= q.need) Snd.fx('check');
 }
 function questBreak(kind, how = 'gold') {
-  logDiscovery(fortuneCreatures.find(row=>row[0]===kind),true);
   for (const id in QUESTS) {
     const q = QUESTS[id]; if (q.kind !== kind) continue;
     if (q.by === 'melee' && how !== 'melee') { if (G.quests[id] && G.quests[id].state === 'active') caption(TR('Ouro estraga o couro. Derrube no golpe.', 'Gold ruins the hide. Take them down with strikes.'), 110); continue; }
@@ -7009,20 +6997,6 @@ function loadMap(id, spawn, wx, wy) {
   G.cam.x = roomView?.x ?? clamp(x - W / 2, 0, m.w * TS - W);
   G.cam.y = roomView?.y ?? clamp(y - H * .66, m.outdoor ? -96 : 0, Math.max(0, m.h * TS - H));
   if (m.music) Snd.music(m.music);
-  if(G.state==='play'){
-    const log=G.flags.fieldGuide??={};
-    log.Myriadd??={};log.Idhrí??={};
-    // Os Arquivos permitem pesquisar figuras e anéis das ilhas fora da demo.
-    if(id==='ga'&&!log.archive){
-      log.archive={};
-      const collection=['Airgeád','Nemet','Fiódhor','Morgwang','Dwynara','Dvernara','Aelvara','Morghara','Adhara','Fiadhra','Be’Nadyr','Be’Nadhwen','Aineangach','Adarach','Teachtál','Halberk','Naffanúa','Anel da Matéria','Anel da Energia','Anel do Espaço','Anel da Dimensionalidade'];
-      const fresh=collection.filter(title=>!log[title]);
-      for(const title of fresh)log[title]={};
-      if(fresh.length)discoveries.push({row:[null,fresh.length+' registros dos Arquivos',fresh.length+' Archive records']});
-    }
-    const place=fortunePlaces[id]?.[0];
-    for(const title of [regionBooks[id],place])if(title)logDiscovery(bookIndex.get(title));
-  }
   if (!G.cp || wx === undefined) { G.cp = { map: id, x, y }; if (G.state === 'play') saveGame(); }
   if (wx === undefined && ZONES[id]) showZone(TR(ZONES[id][0], ZONES[id][1]));
 }
@@ -7042,7 +7016,6 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /*
 function loadOpts() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY + '-opts') || 'null'); if (o) { Object.assign(G.opts, o.opts || {}); if (o.lang) G.lang = o.lang; } } catch (e) { /* sem preferências */ } document.documentElement.lang = G.lang === 'en' ? 'en' : 'pt-BR'; }
 function saveOpts() { syncScreen178(); document.documentElement.lang = G.lang === 'en' ? 'en' : 'pt-BR'; try { localStorage.setItem(SAVE_KEY + '-opts', JSON.stringify({ opts: G.opts, lang: G.lang })); } catch (e) { /* sem efeito */ } }
 function resetRun() {
-  discoveries.length=0;$('arcanaToasts')?.querySelector('.discovery')?.remove();
   clearResourceEffects();
   G.prologue = false; $('stage').classList.remove('prologue');
   _capT = 0; $('caption').hidden = true;
@@ -7118,199 +7091,6 @@ function startGuardianChapter(flags, rings, map) {
 function openChapters() {
   Menu.show(TR('Capítulos', 'Chapters'), [...CHAPTERS.map(c => ({ label: TR(c.n[0], c.n[1]), act: () => { Menu.close(); c.go(); } })), { label: TR('Voltar', 'Back'), act: openTitle }], { sub: TR('Atalhos para avaliar cada trecho.', 'Shortcuts to review each section.') });
 }
-const discoveries=[];
-const guardians={g:'Caryaxis',i:'Jörmadhra',e:'Nwyasách'};
-const regionBooks={gh:'Gileád',ih:'Iomadh',eh:'Éhrein',gc:'Niobhán',ec:'Lúgham',gd:'Anel do Tempo',id:'Anel da Percepção',ed:'Anel da Gravidade',out:'Myriadd',im:'Iomadh',witchclearing:'Bruxa das Charnecas',oracle_tower:'Seyrín',bean_cloud:'Myriadd'};
-const cleanWords=s=>' '+String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
-const bookIndex=new Map(fortunePages.map(row=>[row[1],row]));
-const topics=fortunePages.map(row=>{
-  const aliases={'Pódhraic':['chanceler','chancellor'],'Pontes e Rodas':['ponte de arco-íris','rainbow bridge','pontes','bridges'],'Írlyn':['Irlyn'],'Sombra das Pontes':['sombra alada','winged shadow'],'Bruxa das Charnecas':['velha bruxa','old witch']};
-  return [row,[row[1],row[2],...aliases[row[1]]||[]].map(cleanWords)];
-});
-function logDiscovery(row,beast=false,line=null){
-  if(!row||!G.flags)return;
-  const log=G.flags.fieldGuide??={}, title=row[1], previous=log[title];
-  if(previous && (!line||previous.note||previous.first===line.id))return;
-  if(previous)previous.note=line;
-  else log[title]={first:line?.id};
-  discoveries.push({row,beast,updated:!!previous});
-  // Preserve the checkpoint, including its location and inventory.
-  const sv=loadSave();
-  if(G.cp&&sv?.flags){sv.flags.fieldGuide=log;try{localStorage.setItem(SAVE_KEY,JSON.stringify(sv))}catch{}}
-}
-function journalDialogue(who,text){
-  if(!who||who==='idhri'||!text||G.skip)return;
-  const speaker=nameOf(who), words=cleanWords(text);
-  if(!speaker)return;
-  const person=topics.find(([,keys])=>keys.includes(cleanWords(speaker)));
-  if(person)logDiscovery(person[0]);
-  for(const [row,keys] of topics){
-    if(row===person?.[0]||!keys.some(key=>words.includes(key)))continue;
-    const line=words.length>=35&&text.length<=330&&!text.trim().endsWith('?')?
-      {id:words,who,text,lang:G.lang}:null;
-    logDiscovery(row,false,line);
-  }
-}
-function recordVictory(title){
-  logDiscovery(fortuneCreatures.find(row=>row[1]===title),true);
-}
-function tickDiscoveries(){
-  const host=$('arcanaToasts');
-  if(!host)return;
-  const busy=G.state!=='play'||Dlg.active||G.paint||G.lock||G.fade>.1||Menu.active;
-  const active=host.querySelector('.discovery');
-  if(active){
-    if(busy){active.remove();if(performance.now()-active.started<950)discoveries.unshift(active.eventData)}
-    return;
-  }
-  if(busy||!discoveries.length||host.childElementCount>=2)return;
-  const data=discoveries.shift(),{row,beast,updated}=data;
-  const label=!row[0]&&!beast?TR('Adicionados ao Códice','Added to Codex'):beast?TR('Adicionado ao Bestiário','Added to Bestiary'):updated?TR('Códice atualizado','Codex updated'):TR('Adicionado ao Códice','Added to Codex');
-  const c=document.createElement('div');
-  c.className='atoast discovery';c.started=performance.now();c.eventData=data;c.style.setProperty('--kc',beast?'#e19478':'#cfab72');
-  c.innerHTML=arcanaEmblem(beast?'d_star':'m_chapters')+'<span><b>'+arcanaEsc(TR(row[1],row[2]))+'</b><small>'+label+'</small></span>';
-  host.append(c);requestAnimationFrame(()=>c.classList.add('in'));Snd.fx('check');
-  setTimeout(()=>{c.classList.add('out');setTimeout(()=>c.remove(),300)},3400);
-}
-
-let folio = null;
-function openFolio() {
-  if (folio) return;
-  const el = document.createElement('section');
-  el.id='folio'; el.className='ui'; el.setAttribute('role','dialog');
-  el.setAttribute('aria-modal','true');
-  const names=[TR('Códice','Codex'),TR('Bestiário','Bestiary')];
-  el.setAttribute('aria-label',names.join(' · '));
-  el.innerHTML='<header><button></button><button></button><button></button></header><nav></nav><article aria-live="polite"><div class="seal"></div><small></small><h2></h2><p></p><footer></footer></article>';
-  const [codex,bestiary,back]=el.querySelectorAll('button'), nav=el.querySelector('nav'), page=el.querySelector('article');
-  const log=G.flags.fieldGuide||{};
-  const recipes=Object.entries(PALACE_RECIPES).filter(([id])=>id==='cloud'||G.flags.palaceHome?.learned?.[id])
-    .map(([,r])=>['cooking_pot',...r.name,...r.description]);
-  const known=new Set(['Myriadd','Idhrí',...Object.keys(log)]);
-  for(const k in guardians)if(G.flags[k+'_won'])known.add(guardians[k]);
-  if(G.flags.hollow_king_defeated)known.add('Rei Oco');
-  if(G.flags.goldenNuvelho)known.add('Nuvelho de Ouro');
-  const lists=[fortunePages.filter(r=>known.has(r[1])).concat(recipes),fortuneCreatures.filter(r=>known.has(r[1]))];
-  const tabs=[codex,bestiary], index=[0,0];
-  const menu=$('menu'), oldFocus=document.activeElement;
-  let tab=0;
-  function show(n){
-    const items=lists[tab];
-    if(!items.length){
-      page.querySelector('.seal').innerHTML=arcanaSvg('d_star');
-      page.querySelector('small').textContent=names[tab];
-      page.querySelector('h2').textContent=TR('À espera da primeira vitória','Awaiting your first victory');
-      page.querySelector('p').textContent=TR('Derrote um inimigo para registrar sua ficha aqui.','Defeat an enemy to record its entry here.');
-      page.querySelector('footer').textContent='';return;
-    }
-    index[tab]=(n+items.length)%items.length;
-    const current=index[tab], [key,pt,en,body,english,icon]=items[current];
-    Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===current)));
-    nav.children[current].scrollIntoView({block:'nearest'});
-    page.querySelector('small').textContent=names[tab]+'  ·  '+String(current+1).padStart(2,'0')+' / '+items.length;
-    page.querySelector('h2').textContent=TR(pt,en);
-    const note=log[pt]?.note;
-    page.querySelector('p').textContent=TR(body,english)+(note?'\n\n'+nameOf(note.who)+' — “'+note.text+'”':'');
-    const seal=page.querySelector('.seal'), foot=page.querySelector('footer');
-    seal.replaceChildren();
-    const sealFile={Myriadd:'myriadd',Iomadh:'iomadh','Gileád':'gilead','Éhrein':'ehrein'}[pt];
-    if(sealFile){
-      const stamp=new Image();stamp.alt='';stamp.src='ui/selo-'+sealFile+'@2x.png';seal.append(stamp);
-    }else if(tab&&(!icon||key==='stormspawn')){
-      const art=key==='stormspawn'?Art.cell('stormspawn_2x',0,80,80,12):enemySprite(key)[0].n[0];
-      const src=spriteDetail.get(art)||art;
-      const c=document.createElement('canvas');
-      if(src){c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);seal.append(c)}
-      else seal.innerHTML=arcanaSvg(icon);
-    }else seal.innerHTML=arcanaSvg(icon||key);
-    foot.textContent=tab?(key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits'):(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian'))):TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
-    page.scrollTop=0;
-  }
-  function select(n){
-    tab=n;
-    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
-    nav.replaceChildren();
-    lists[tab].forEach((entry,i)=>{
-      const b=document.createElement('button');
-      b.textContent=TR(entry[1],entry[2]);b.onclick=()=>show(i);nav.append(b);
-    });
-    show(index[tab]);
-  }
-  function close(){
-    el.remove();menu.inert=false;$('stage').classList.remove('reading');
-    folio=null;I.flush();oldFocus?.focus?.({preventScroll:true});
-  }
-  tabs.forEach((b,i)=>{b.textContent=names[i];b.onclick=()=>select(i)});
-  back.textContent=TR('Voltar','Back');back.onclick=close;
-  el.addEventListener('wheel',ev=>ev.stopPropagation());
-  el.addEventListener('pointerdown',ev=>ev.stopPropagation());
-  $('stage').append(el);menu.inert=true;$('stage').classList.add('reading');
-  select(0);codex.focus({preventScroll:true});
-  folio=()=>{
-    if(I.pressed('pause'))close();
-    else if(I.pressed('left')||I.pressed('right'))select(1-tab);
-    else if(I.pressed('up'))show(index[tab]-1);
-    else if(I.pressed('down'))show(index[tab]+1);
-    else if(I.pressed('jump')||I.pressed('interact'))show(index[tab]+1);
-  };
-}
-
-// Oclusão ambiente aproximada em espaço de mapa. O fundo recebe névoa antes das fachadas.
-function atmosphericDepth(ctx){
-  ctx.save();
-  ctx.filter='none';
-  ctx.fillStyle=G.map.theme==='iomadh'?'#ffcb8d':G.theme?.interior?'#59405c':'#b1b4ed';
-  ctx.globalAlpha=G.theme?.interior ? .055 : .105;
-  ctx.fillRect(0,0,W,H);ctx.restore();
-}
-function ambientContacts(ctx,cam){
-  const map=G.map;
-  ctx.save();ctx.filter='none';
-  const x0=Math.max(0,Math.floor(cam.x/TS)),y0=Math.max(1,Math.floor(cam.y/TS));
-  const solid=(x,y)=>x>=0&&x<map.w&&y>=0&&y<map.h&&map.t[y*map.w+x]===T_SOLID;
-  // Cantos côncavos, sem riscar juntas entre blocos vizinhos.
-  for(let j=y0;j<map.h&&j*TS<=cam.y+H+10;j++){
-    for(let i=x0;i<map.w&&i*TS<cam.x+W;i++){
-      if(!solid(i,j)||solid(i,j-1))continue;
-      for(const side of [-1,1]){
-        if(!solid(i+side,j-1))continue;
-        const u=(i+(side>0?1:0))*TS-cam.x,v=j*TS-cam.y;
-        const shade=ctx.createRadialGradient(u,v,0,u,v,14);
-        shade.addColorStop(0,'rgba(23,10,42,.42)');shade.addColorStop(1,'rgba(23,10,42,0)');
-        ctx.fillStyle=shade;ctx.fillRect(u-14,v-14,28,28);
-      }
-    }
-  }
-  for(const e of G.ents){
-    if(!['door','chest','npc','fig','sign'].includes(e.type)||e.dead)continue;
-    const u=Math.round(e.x-cam.x),v=Math.round(e.y-cam.y);
-    if(u< -30||u>W+30||v< -8||v>H+10)continue;
-    ctx.save();ctx.translate(u,v);ctx.scale(e.type==='door'?25:13,4);
-    const s=ctx.createRadialGradient(0,0,0,0,0,1);
-    s.addColorStop(0,'rgba(20,7,34,.37)');s.addColorStop(1,'rgba(20,7,34,0)');
-    ctx.fillStyle=s;ctx.fillRect(-1,-1,2,2);ctx.restore();
-  }
-  ctx.restore();
-}
-function layerLight(ctx,cam){
-  ctx.save();ctx.filter='none';
-  const indoors=G.theme?.interior||roomPlates[G.map.id];
-  const wash=ctx.createLinearGradient(0,0,W*.18,H);
-  wash.addColorStop(0,indoors?'#ffd59810':'#fff2bd1c');
-  wash.addColorStop(.49,'#ffdddd00');
-  wash.addColorStop(1,indoors?'#160d2a2e':'#20123d1c');
-  ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
-  ctx.globalCompositeOperation='screen';
-  for(const l of G.lights||[]){
-    const u=l.x-cam.x,v=l.y-cam.y,r=Math.min(94,l.r*1.55);
-    if(!r||u< -r||v< -r||u>W+r||v>H+r)continue;
-    const g=ctx.createRadialGradient(u,v,0,u,v,r);
-    g.addColorStop(0,l.color);g.addColorStop(1,'transparent');
-    ctx.globalAlpha=Math.min(.18,l.power*.32);ctx.fillStyle=g;ctx.fillRect(u-r,v-r,r*2,r*2);
-  }
-  ctx.restore();
-}
-
 function openPause() {
   if(G.state!=='play'||(G.paint&&Dlg.active))return;
   beans150.cancelHarp();
@@ -7323,7 +7103,6 @@ function openPause() {
   G.state='paused';
   const items = () => [
     { label: TR('Continuar', 'Resume'), act: () => { Menu.close(); } },
-    { label: TR('Códice e Bestiário','Codex & Bestiary'), icon:'m_chapters', act: openFolio },
     { label: TR('Pedidos', 'Requests'), sub: String(Object.values(G.quests).filter(q => q.state === 'active').length), act: () => {
       const list = Object.keys(QUESTS).filter(id => ['active','done'].includes(G.quests[id]?.state)).sort((a,b)=>Number(G.quests[a].state==='done')-Number(G.quests[b].state==='done'));
       Menu.show(TR('Pedidos', 'Requests'), [
@@ -7637,7 +7416,6 @@ function* palaceKitchen() {
   const delivered = Object.entries(PALACE_RECIPES).filter(([id]) => home.found[id] && !home.learned[id]);
   for (const [id, recipe] of delivered) {
     home.learned[id] = true;
-    logDiscovery(['cooking_pot',...PALACE_RECIPES[id].name,...PALACE_RECIPES[id].description]);
     saveGame();
     yield* sayEnd('brygdel', ...recipe.lesson);
   }
@@ -7748,8 +7526,6 @@ const HOSTILE = new Set(['enemy', 'shot', 'stone', 'pend']);
 function update() {
   G.tick++;
   pollPad();
-  tickDiscoveries();
-  if(folio){folio();I.flush();return;}
   if (I.pressed('pause') && G.skippable) { G.skip = true; G.skippable = false; $('skip').hidden = true; if (Dlg.active) Dlg.close(); I.pressedSet.pause = false; }
   if (I.pressed('pause') && (beans150.cancelHarp() || (!Menu.active && escChoice148()))) I.pressedSet.pause = false;
   if (I.pressed('pause') && !WMAP.active) {
@@ -8330,7 +8106,6 @@ function drawWorldBase(x, capture) {
   if(!capture && !cottage) drawMyriaddWater(x, G.map, c);
   // O porto e os templos ficam atrás das casas da rua.
   if(!cottage) window.HIB?.drawMid?.(x,G.map,c,capture || quietWeather.matches ? 0 : G.tick);
-  if(!capture&&!cottage&&postOn())atmosphericDepth(x);
   if(!cottage) drawSourceScenery(x,G.map,c);
   if(cottage){
     x.save();
@@ -8440,7 +8215,6 @@ function drawWorldBase(x, capture) {
     }
   }
   if(!cottage)drawRegionalFlames(x,c);
-  if(postOn()){ambientContacts(x,c);layerLight(x,c);}
   drawContactShadows(x); drawFountains(x, c);
   for (const e of G.ents) if (e.layer !== 0 && e.layer < 3 && e.draw && !baked(e)) e.draw(x);
   if (G.player) { drawPlayer(x, G.player); drawWaterContact(x,G.map,c,G.player); }
@@ -11261,7 +11035,7 @@ const installBeforeGardenFolk = installFinalArt;
 installFinalArt = function () {
   installBeforeGardenFolk();
   Object.assign(NAMES, { gardenerP: ['Jardineira do palácio', 'Palace Gardener'], courtierP: ['Cortesão no jardim', 'Courtier in the Garden'], childP: ['Criança do palácio', 'Palace Child'] });
-  for (const id of Object.keys(GARDEN_LINES)) Talk[id] = () => villageTopic(id,GARDEN_LINES[id]);
+  for (const id of Object.keys(GARDEN_LINES)) Talk[id] = () => (function* () { const L = GARDEN_LINES[id], i = heard('v_' + id) ? 1 : 0; yield* sayAt148(1,id, L[i][0], L[i][1]); }());
 };
 
 /* ---------- Varredura de estranhezas nos mapas ---------- */
@@ -14282,7 +14056,7 @@ setT(LEVELS.em,42,10,54,10,T_ONEWAY);
     worldKingBurst(entity,method,reward);
     const data=chanceryData();data.approval.ehrein=Math.min(100,data.approval.ehrein+CONTRACT.approval);
     const log=qState(QUEST);if(log.state!=='declined'){log.state='done';log.n=1;}
-    entity.dead=true;recordVictory('Rei Oco');setFlag('hollow_king_defeated'); beans150.recordFall(entity);
+    entity.dead=true;setFlag('hollow_king_defeated'); beans150.recordFall(entity);
     if(G.map?.id==='witchclearing')Snd.music(G.map.music);
     if(method==='gold')setFlag('firstShatter');
     Snd.fx('shatter');
@@ -15765,11 +15539,7 @@ for (const [id, line] of Object.entries(ARCANA_PODHRAIC_RUMORS)) {
   const base = Talk[id]; if (!base) continue;
   Talk[id] = () => (function* () {
     if (id === 'childI' && !flag('rumor_childI')) {
-      if (!flag('podhraic_returned')&&!flag('childI_river_hint')) {
-        yield* sayAt148(1,id,...line);
-        setFlag('childI_river_hint');saveGame();
-        return;
-      }
+      if (!flag('podhraic_returned')) yield* sayAt148(0,id,line[0],line[1]);
       yield* sayAt148(1,id, 'Eu já subi no telhado da ponte do Rio Jörmadhra! Pulei da roda d’água pro telhado do moinho e de lá pra ponte. Não conta pra minha mãe, tá?', 'I’ve been on the roof of the bridge over the Jörmadhra River! I jumped from the waterwheel onto the mill roof, then over to the bridge. Don’t tell Mum, all right?');
       setFlag('rumor_childI');
       saveGame();
@@ -16641,9 +16411,6 @@ function metNpc(id) {
     id==='oracle'&&flag('consulted_oracle') || id==='hag'&&flag('consulted_hag');
 }
 function hasDialogueNews(id,map=G.map?.id){
-  if(id==='childI'&&!flag('rumor_childI'))return true;
-  const topicCount=G.flags.villageTopics?.[id];
-  if(topicCount && topicCount<(VILLAGERS[id]||GARDEN_LINES[id])?.length)return true;
   if(villageDecisionLine(id,map))return true;
   if(id==='inys'&&map==='irlyn_room'&&firstRouteDeparted()&&(!flag('irlyn_room_met')||flag('podhraic_returned')&&!flag('irlyn_chancery_seen')))return true;
   if(id==='llewlas'){
@@ -21454,12 +21221,6 @@ function installV118() {
     if (!card) return;
     if (dialogue.classList.contains('service-orbit')) {
       choices.dataset.label=card.getAttribute('aria-label');
-      const buttons=Array.from(choices.querySelectorAll('.orbit-action'));
-      const start=Math.max(0,Math.min(this.sel-1,buttons.length-3));
-      buttons.forEach((b,i)=>{
-        b.hidden=i<start||i>=start+3;
-        b.setAttribute('aria-pressed',String(i===this.sel));
-      });
       return;
     }
     const top = card.getBoundingClientRect().top - choices.getBoundingClientRect().top + choices.scrollTop;
@@ -21523,7 +21284,7 @@ function installV118() {
         if(finalMark && pageEnd===this.full.length)dialogue.classList.add('topic-end');
         measureSpeech();
         positionSpeech();
-      }else {journalDialogue(this.who,this.full);this.close();}
+      }else this.close();
       I.pressedSet = {};
     }
   };
@@ -22338,17 +22099,13 @@ function installV119() {
     const out = showBefore.apply(this, args);
     if (dialogue.classList.contains('service-orbit')) {
       const box = $('dlgChoices'), actions = [...box.querySelectorAll(':scope > .orbit-action')], n = actions.length;
-      actions.forEach((b,i)=>{
-        const label=b.getAttribute('aria-label');
-        const key=this.optionIcons[i] || (/boneco|doll|carruagem|carriage/i.test(label)?'r_toy':
-          /pergunta|question/i.test(label)?'c_scroll':arcanaIconFor(label,'m_dialogue'));
-        b.innerHTML=arcanaSvg(key)+'<small></small><span></span>';
-        b.querySelector('small').textContent=String(i+1).padStart(2,'0');
-        b.querySelector('span').textContent=label.split(': ')[0];
+      actions.forEach((b, i) => {
+        const a = (n > 1 ? 200 + 140 * i / (n - 1) : 270) * Math.PI / 180;
+        b.style.left = (50 + 41 * Math.cos(a)).toFixed(2) + '%';
+        b.style.top = (96 + 82 * Math.sin(a)).toFixed(2) + '%';
+        b.innerHTML = arcanaSvg(this.optionIcons[i] || arcanaIconFor(b.getAttribute('aria-label'),'m_dialogue'));
       });
-      this.mark();
-      // A legenda exibe por inteiro a escolha em foco.
-
+      // placa central: ação em foco (e o nome do pedido, se houver) e a pergunta de quem fala
       let plate = box.querySelector(':scope > .hub-plate');
       if (!plate) { plate = document.createElement('div'); plate.className = 'hub-plate'; plate.setAttribute('aria-hidden', 'true'); plate.innerHTML = '<b></b><small></small><i></i>'; box.appendChild(plate); }
       plate.querySelector('i').textContent = this.full || '';
@@ -22358,13 +22115,6 @@ function installV119() {
       };
       paint();
       hubLabel.disconnect(); hubLabel.observe(box, { attributes: true, attributeFilter: ['data-label'] }); hubPaint = paint;
-      if(n>3)for(const step of [-1,1]){
-        const arrow=document.createElement('button');
-        arrow.type='button';arrow.className='deal-step';arrow.textContent=step<0?'‹':'›';
-        arrow.setAttribute('aria-label',step<0?TR('Anterior','Previous'):TR('Próxima','Next'));
-        arrow.onclick=ev=>{ev.stopPropagation();this.sel=(this.sel+n+step)%n;this.mark()};
-        box.append(arrow);
-      }
       v119.hubs++;
     }
     return out;
@@ -24004,14 +23754,15 @@ function escChoice148() {
     const crop = T.deco.find(d => d.kind === 'crop' && d.x === 47 && d.y === 16);
     if (crop) crop.x = 45.6;
   }
-  // Os nuvelhos ganham uma interação própria.
+  // A camponesa e o menino comentam os bichos depois da fala de sempre.
   for (const [id, pt, en] of [
     ['farmer', 'Os nuvelhos ficam com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã deles parece nuvem.',
       'The nuvelhos get the cloud-cotton leaves left over from the harvest. That is why their fleece looks like clouds.'],
     ['child', 'Quer fazer carinho nos nuvelhos? Quando venta forte eles saem flutuando, e a gente tem que ir buscar.',
       'Want to pet the nuvelhos? When the wind blows hard they float away, and we have to go fetch them.'],
   ]) {
-    VILLAGERS[id].splice(1,0,[pt,en]);
+    const base = Talk[id]; if (!base) continue;
+    Talk[id] = function (...args) { return (function* () { yield* tail148(0,base(...args)); yield* sayAt148(1,id, pt, en); }()); };
   }
   // Frente: nuvelhos saltam do mar de nuvens como peixes (ver o embrulho de FFTerraceClouds abaixo).
   {
@@ -24369,7 +24120,6 @@ function escChoice148() {
       saveGame();
     }
     function* defeat(nv) {
-      recordVictory('Nuvelho de Ouro');
       Snd.fx('shatter'); shake(4);
       puffFx(nv.x, nv.y - 24, 18, [...GOLDC, '#fff4f8'], 1.6, 26, .05);
       yield 110;
@@ -25712,15 +25462,12 @@ const beans150 = (() => {
   NAMES[id]=['Bobo da corte','Court fool'];
   ent(LEVELS.ec,'npc',(145-8)/TS,12,{id,look:id,face:1});
   Talk[id]=function*(){
-    if(!flag('bobo_met')&&!flag('bobo_chancellor')){
-      yield* sayAt148(1,id,'Pódhraic? Ora, foi bobo do rei Midhra. Fizeram-se amigos, e el-rei fê-lo chanceler. Hoje é chanceler de Myriadd.',
-        'Pódhraic? Why, he was King Midhra’s fool. They became friends, and the king made him chancellor. Today he is Chancellor of Myriadd.');
-      setFlag('bobo_chancellor');saveGame();return;
-    }
     if(!flag('bobo_met')){
-      yield* sayAt148(1,id,'Quanto ao meu ofício… só em Éhrein ainda se guardam os bobos da corte.',
+      yield* sayAt148(0,id,'Pódhraic? Ora, foi bobo do rei Midhra. Fizeram-se amigos, e el-rei fê-lo chanceler. Hoje é chanceler de Myriadd.',
+        'Pódhraic? Why, he was King Midhra’s fool. They became friends, and the king made him chancellor. Today he is Chancellor of Myriadd.');
+      yield* sayAt148(0,id,'Quanto ao meu ofício… só em Éhrein ainda se guardam os bobos da corte.',
         'As for my trade… only Éhrein still keeps court fools.');
-      setFlag('bobo_met');saveGame();return;
+      setFlag('bobo_met');saveGame();
     }
     const topics=[
       [['Sobre máscaras','About masks'],['Também eu uso máscara, Majestade, mas a minha ri. A dele… a dele olha.','I too wear a mask, Majesty, but mine laughs. His… his watches.']],
