@@ -7346,6 +7346,8 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
     :(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian')))
     :entry.recipe?TR('Receita de ','Recipe from ')+PALACE_RECIPES[entry.recipe].origin:TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
   const sealFile=pt=>({Myriadd:'myriadd',Iomadh:'iomadh','Gileád':'gilead','Éhrein':'ehrein'})[pt];
+  // Na lista, cada guardião leva o selo do reino que protege: ampulheta, olho e torre.
+  const guardSeal=pt=>({Caryaxis:'gilead','Jörmadhra':'iomadh','Nwyasách':'ehrein'})[pt];
   let tab=0, shown=null, watch=0;
   function side(entry){
     const panel=$('arcanaSide');
@@ -7382,7 +7384,7 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
     const cards=$('menuItems').children;
     list.forEach((entry,i)=>{
       const art=cards[i]?.querySelector('.tc-art');if(!art)return;
-      const file=sealFile(entry[1]);
+      const file=sealFile(entry[1])||guardSeal(entry[1]);
       if(file){const img=new Image();img.alt='';img.className='cookbook-thumb';img.src='ui/selo-'+file+'@2x.png';art.replaceWith(img);return;}
       const slot=document.createElement('span');
       if(folioFigure(slot,tab,entry,true))art.replaceWith(slot.firstChild);
