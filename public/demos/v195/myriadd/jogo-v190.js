@@ -3889,7 +3889,7 @@ function drawPlayer(x,p) {
   if(p.guardianStasis>0){
     const tint=tempoTint(spriteDetail.get(img)||img);
     x.drawImage(tint,left,top,img.width,img.height);
-    if(!clock) frozenAura(x,px,py-img.height*.48,Math.max(img.width,img.height)*.47);
+    if(!clock) frozenAura(x,px,py-(animated?20:img.height*.48),(animated?48:Math.max(img.width,img.height))*.47);
   }else paintSprite(x,img,left,top);
   x.restore();
   drawElectricActor(x,p,img,left,top,img.width,img.height);
@@ -5977,7 +5977,7 @@ function drawArchipelagoLayer(x, t, pos0, c, drift, cut) {
 }
 function paintBridgeRunner(x, t) {
   const frame = 'run' + (Math.floor(t / 6) % 4);
-  const sprite = idhriSprite(frame, G.rings)[0];
+  const sprite = (paintedHero057({anim:(t%24)/6},frame)||idhriSprite(frame,G.rings))[0];
   const center = Math.round(W / 2 + lerp(-12, 12, clamp(t / 148, 0, 1)));
   paintLlewBridge153(x,t,center);
   paintSprite(x, sprite, center - Math.floor(sprite.width / 2), 140 - sprite.height);
@@ -19392,7 +19392,8 @@ function drawMyriaddCanalSurface(ctx, x, y, width, tick, depth = 21, structure, 
       const px = Math.round(player.x - camera.x);
       const py = Math.round(player.y - camera.y);
       if (px + 32 >= left && px - 32 < right && py - 52 < bottom && py > top) {
-        const sprite = idhriSprite(playerFrame(player), G.rings)[player.face > 0 ? 0 : 1];
+        const pose = playerFrame(player);
+        const sprite = (paintedHero057(player,pose)||idhriSprite(pose,G.rings))[player.face > 0 ? 0 : 1];
         sample.save();
         sample.setTransform(scale, 0, 0, scale, 0, -top * scale);
         sample.globalAlpha *= damageOpacity(player);
@@ -26282,9 +26283,11 @@ function llewStandingX153(player,dir){
 }
 function paintLlewBridge153(ctx,t,runner){
   if(!G.map || !llewTravelsWithPlayer(G.map.id) || !llewPresentInScene()) return;
+  const x=runner-46-Math.round(Math.sin(t*.043)*3);
+  const stride=Art.cell('motion_llewlas',16+Math.floor(t/3.5)%12,144,140,12);
+  if(stride){ctx.drawImage(stride,x-36,70,72,70);return}
   const sheet=Art.get('llewlas_detail_2x');if(!sheet)return;
   const cell=1+Math.floor(t/7)%6;
-  const x=runner-46-Math.round(Math.sin(t*.043)*3);
   ctx.drawImage(sheet,cell*136,0,136,104,x-34,88,68,52);
 }
 const oracleBeforeLlew153=Talk.oracle;
