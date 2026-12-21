@@ -1,1 +1,0 @@
-Object.assign(window.FF_R7_ART,{"inys_scene_idhri_0": "ff185/inys_scene_idhri_0.webp", "inys_scene_idhri_v": "ff185/inys_scene_idhri_v.webp", "inys_scene_idhri_o": "ff185/inys_scene_idhri_o.webp", "inys_scene_idhri_vo": "ff185/inys_scene_idhri_vo.webp", "inys_scene_idhri_ov": "ff185/inys_scene_idhri_ov.webp"});
