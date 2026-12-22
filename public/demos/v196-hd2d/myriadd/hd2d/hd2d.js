@@ -261,7 +261,7 @@ function start() {
     lights(m,cx,cy,mood); if(G.player)U.uHeroX.value.set(G.player.x,G.player.y);
 
     gl.setRenderTarget(shadowRT); gl.clear(); gl.render(shadowScene,sun);
-    lin(mood.fog,1); gl.setClearColor(col,1); gl.setRenderTarget(targets.main); gl.clear(); gl.render(scene,cam);
+    lin(view.room?'#120c18':mood.fog,1); gl.setClearColor(col,1); gl.setRenderTarget(targets.main); gl.clear(); gl.render(scene,cam);
 
     const w=W*S,h=H*S, U1=P.half.uniforms;
     U1.tC.value=targets.main.texture; U1.tD.value=targets.main.depthTexture; U1.uPx.value.set(1/w,1/h); U1.uNF.value.set(near,farZ); U1.uFocus.value.set(...mood.focus);

@@ -8540,6 +8540,7 @@ function drawWorldPlanes(plane) {
       const x=plane('room');
       if(id==='vault')drawVaultTorches157(x,c,room);
       else x.drawImage(roomSilhouette(tower||room),-c.x,-c.y,G.map.w*TS,G.map.h*TS);
+      drawDetailedProps(x,G.map,c);
     }else{
       const sky=plane('sky');
       const painted=drawMyriaddPanorama(sky,G.map,c);
