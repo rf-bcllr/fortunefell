@@ -4,7 +4,7 @@
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
 import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=40';
-import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=16';
+import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=17';
 import {createArena} from './arena.js?v=3';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
 import * as adro from './piso.js?v=5';
@@ -177,7 +177,7 @@ function start() {
         const raw=[]; for (let y=y0;y<=y1;y+=2) raw.push(rim(x,s,Math.min(y+.5,y1-1)));
         const cut=raw.map((v,n)=>{const q=raw.slice(Math.max(0,n-2),n+3).filter(k=>k!=null).sort((a,b)=>a-b);return v==null?null:q[q.length>>1];});
         const soft=cut.map((v,n)=>{const q=cut.slice(Math.max(0,n-4),n+5).filter(k=>k!=null);return v==null?null:q.reduce((a,b)=>a+b,0)/q.length-s*2.5;}); // um pouco para dentro: nasce atrás da frente, sem fresta
-        for (let n=0;n+1<cut.length;n++) { const a=soft[n], b=soft[n+1], ya=y0+n*2, yb=ya+2; if (natural&&a==null&&n>3||isles&&(a!=null&&cut[n+1]!=null&&Math.abs(cut[n+1]-cut[n])>5||a!=null&&n>3&&![-1,0,1,2].some(d=>alpha(a-s*d,ya+1)>150))) break; if (a==null||b==null) continue; // abaixo da ilha só há pedras soltas: não viram parede
+        for (let n=0;n+1<cut.length;n+=2) { const e=Math.min(n+2,cut.length-1), a=soft[n], b=soft[e]??soft[n+1], ya=y0+n*2, yb=y0+(soft[e]==null?n+1:e)*2; if (natural&&a==null&&n>3||isles&&(a!=null&&cut[n+1]!=null&&Math.abs(cut[n+1]-cut[n])>5||a!=null&&n>3&&![-1,0,1,2].some(d=>alpha(a-s*d,ya+1)>150))) break; if (a==null||b==null) continue; // abaixo da ilha só há pedras soltas: não viram parede
           bank(x,s,false,a,b,ya,yb,[a,y0,y1,2],[b,y0,y1,2]); }
       }
     }

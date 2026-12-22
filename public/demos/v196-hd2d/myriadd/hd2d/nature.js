@@ -36,7 +36,7 @@ export const shore=(gx,z,thin)=>{ const D=thin?28:DEEP, t=Math.max(0,Math.min(D,
   return R*(1-Math.sqrt(Math.max(0,1-q*q)))+amp*(wave(t/9,gx*.13)*.65+wave(t/3.7,gx*.29+5)*.35); };
 /** Recuo da beirada vertical de um barranco na altura y (dy = distância do topo): quina arredondada e face ondulada. */
 export const ragged=(gx,y,dy)=>{ const q=Math.max(0,1-dy/6); return 4*(1-Math.sqrt(1-q*q))+Math.min(1,dy/7)*(wave(y/10,gx*.17)*2.6+wave(y/3.6,gx*.23)*1.4); };
-export const STEPS=thin=>thin?[0,4,8,12,15.5,18.5,21,23.5,25.5,27,27.7,28]:[0,4,8,12,16,20,24,28,32,36,40,43.5,46.5,49.5,52,54.5,56.5,58,58.7,59];
+export const STEPS=thin=>thin?[0,6,12,18,22,25,27,28]:[0,6,13,20,27,34,41,47,52,56,58.2,59];
 /** Faixas [z, esquerda, direita] de um chão com beiradas orgânicas; ga/gb são as quinas livres (ou null, quando há parede ao lado). */
 export const slab=(L,R,ga,gb,thin,zf=FRONT,zb=thin?-15:FRONT-DEEP)=>{ const mid=(L+R)/2, zs=[zf,...STEPS(thin).map(t=>FRONT-t).filter(z=>z<zf&&z>zb),zb];
   return zs.map(z=>[z, ga==null?L:Math.min(mid,L+shore(ga,z,thin)), gb==null?R:Math.max(mid,R-shore(gb,z,thin))]); };
