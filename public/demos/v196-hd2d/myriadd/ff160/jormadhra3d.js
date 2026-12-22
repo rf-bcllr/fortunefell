@@ -1,4 +1,4 @@
-import { createPixelStage } from './codixel-stage.js?v=178';
+import { createPixelStage } from './codixel-stage.js?v=179';
 
 const MASKS = ['dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara'];
 const BODY_WIDTH = 196;

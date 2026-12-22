@@ -1535,7 +1535,7 @@ function drawMyriaddCistern(ctx,camera,index,tick){
 }
 
 function drawMyriaddForeground(ctx,map,cam){
-  if(window.HIB?.map(map.id))return; // o mapa pintado já traz a grama
+  if(hd2dSink||window.HIB?.map(map.id))return; // o mapa pintado já traz a grama; em HD-2D ela é volume
   if(!G.mapCNative||!['terr','garden'].includes(map.id))return;
   const pieces=myriaddTerrain[map.id];
   if(!pieces?.every(piece=>piece.image.naturalWidth))return;
@@ -8587,7 +8587,7 @@ function drawWorldPlanes(plane) {
     drawHighwoodsLeaves(x,G.map,c);
     drawArenaFloorLight(low,c);drawArenaStormLightning(low,c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
     if(!room){
-      if(!(G.mapCNative&&regionalGroundArt(G.map))&&((id!=='castle'&&id!=='mir')||!Art.get('palace_ashlar_2x'))&&(!G.mapCNative||!myriaddSheets[id]?.every(i=>i.naturalWidth)))
+      if(!G.map.outdoor&&!(G.mapCNative&&regionalGroundArt(G.map))&&((id!=='castle'&&id!=='mir')||!Art.get('palace_ashlar_2x'))&&(!G.mapCNative||!myriaddSheets[id]?.every(i=>i.naturalWidth)))
         drawTerrainEtching(x,G.map,c,terrainSurfaces.get(G.map),G.mapC,'ground');
       drawPalacePaving(x,G.map,c);
     }
@@ -8599,7 +8599,7 @@ function drawWorldPlanes(plane) {
     drawContactShadows(x);drawFountains(low,c);
     for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)e.draw(x);
     if(G.player){drawPlayer(x,G.player);drawWaterContact(x,G.map,c,G.player);}
-    drawGardenRailings(x,G.map,c);drawMyriaddGardenLip(x,G.map,c);
+    drawGardenRailings(x,G.map,c);if(!G.map.outdoor)drawMyriaddGardenLip(x,G.map,c);
     const front=plane('front');
     for(const e of G.ents)if(e.layer>=3&&e.draw)e.draw(x);
     drawMyriaddForeground(front,G.map,c);
@@ -16633,7 +16633,11 @@ function drawBloom() {
       if (title === TR('Pausa', 'Paused') && Array.isArray(items) && !items.some(i => i.post) && G.map) {
         const label = () => TR('Brilho e cor: ', 'Glow and colour: ') + (G.opts.post !== false ? TR('ligado', 'on') : TR('desligado', 'off'));
         const item = { post: true, label: label(), icon: 'x_candle', act: () => { G.opts.post = G.opts.post === false; try { saveOpts(); } catch (e) {} item.label = label(); const sel = Menu.sel; Menu.show(title, items, opt); Menu.sel = sel; Menu.mark(); } };
-        items.splice(Math.max(0, items.length - 1), 0, item);
+        if (window.FFHD2D) { // relevo em três dimensões, ou a tela chapada de antes
+          const text = () => TR('Cenário em relevo: ', 'Scenery in depth: ') + (G.opts.hd2d !== false ? TR('ligado', 'on') : TR('desligado', 'off'));
+          const depth = { depth: true, label: text(), icon: item.icon, act: () => { G.opts.hd2d = G.opts.hd2d === false; try { saveOpts(); } catch (e) {} depth.label = text(); const sel = Menu.sel; Menu.show(title, items, opt); Menu.sel = sel; Menu.mark(); } };
+          items.splice(Math.max(0, items.length - 1), 0, item, depth);
+        } else items.splice(Math.max(0, items.length - 1), 0, item);
       }
       return showBefore(title, items, opt);
     };
@@ -22786,8 +22790,8 @@ function installV119() {
   const PAUSE_GROUPS = [
     { id: 'sound', icon: 'm_sound_on', name: ['Som e texto', 'Sound and text'], sub: ['Som, velocidade do texto e idioma', 'Sound, text speed and language'],
       test: it => /^(Som|Sound): |^(Velocidade do texto|Text speed): |Idioma|Language/.test(it.label || '') },
-    { id: 'image', icon: 'x_candle', name: ['Imagem', 'Display'], sub: ['Brilho e tremor de tela', 'Glow and screen shake'],
-      test: it => it.post || /^(Tremor de tela|Screen shake): /.test(it.label || '') },
+    { id: 'image', icon: 'x_candle', name: ['Imagem', 'Display'], sub: ['Relevo, brilho e tremor de tela', 'Depth, glow and screen shake'],
+      test: it => it.post || it.depth || /^(Tremor de tela|Screen shake): /.test(it.label || '') },
     { id: 'access', icon: 'm_assist', name: ['Acessibilidade e controles', 'Accessibility and controls'], sub: ['Modo assistido e teclas', 'Assist mode and keys'],
       test: it => /^(Modo assistido|Assist mode): |^(Controles|Controls)$/.test(it.label || '') },
   ];
@@ -23547,7 +23551,7 @@ function installV119() {
   const airBefore119 = drawRealmAir;
   drawRealmAir = function (x, ...rest) {
     const r = airBefore119.call(this, x, ...rest);
-    if (G.map && RAY_MAPS.has(G.map.id) && !quietWeather.matches && !v119.raysOff) {
+    if (G.map && RAY_MAPS.has(G.map.id) && !hd2dSink && !quietWeather.matches && !v119.raysOff) {
       rayLayer ||= buildRays();
       const shift = ((Math.round(G.cam.x * .06) % RAY_SPAN) + RAY_SPAN) % RAY_SPAN;
       x.save(); x.imageSmoothingEnabled = false; x.globalCompositeOperation = 'screen';

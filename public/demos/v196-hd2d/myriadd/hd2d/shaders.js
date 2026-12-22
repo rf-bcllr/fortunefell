@@ -45,7 +45,7 @@ void main(){
     vec4 m=vec4(0.); for(int i=0;i<6;i++){vec4 k=art(vec2(vE.y+mod(wx-vE.y+float(i)*23.,span),vE.x+3.+float(i)*.7)); m+=k*step(.6,k.a);} m/=max(m.a,.01);
     t.rgb=mix(m.rgb,clamp(t.rgb/max(t.a,.01),m.rgb*.62,m.rgb*1.16+.015),.7); t.a=1.;
     ao=mix(1.,.62,smoothstep(26.,60.,vUv.y));
-  }else{ float d=vUv.x, x=vE.x-sign(vN.x)*(1.5+mod(floor(d*2.)/2.,13.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); float yy=floor(vUv.y*2.)/2.+.25; for(int i=1;i<3;i++){ if(t.a>.6)break; t=art(vec2(x-sign(vN.x)*float(i)*4.,yy)); } if(art(vec2(vE.x-sign(vN.x)*5.,yy)).a<.6)discard; if(t.a<.6)discard; ao=mix(.92,.5,d/60.); }
+  }else{ float d=vUv.x, dd=floor(d*2.)/2., x=vE.x-sign(vN.x)*(5.+abs(mod(dd+22.,44.)-22.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); float yy=floor(vUv.y*2.)/2.+.25; for(int i=1;i<5;i++){ if(t.a>.6)break; t=art(vec2(x-sign(vN.x)*float(i)*4.,yy)); } if(t.a<.6)t=art(vec2(vE.x-sign(vN.x)*2.,yy)); if(t.a<.6)discard; ao=mix(.92,.5,d/60.); }
   if(t.a<.2)discard;
   vec3 c=toLin(t.rgb/t.a), l=lightAt(vP,vN,.1,sh); if(vE.w<1.5)l*=.86; c*=l*ao;
   if(uGloss>0.&&vE.w<1.5){ // piso polido: reflexo dos personagens
@@ -114,29 +114,36 @@ void main(){ vec4 b=texture2D(tB,vUv); vec3 c=mix(texture2D(tC,vUv).rgb,b.rgb,sm
  c=pow(max(c,0.),vec3(1./2.2)); float Lm=dot(c,vec3(.3,.59,.11)); c*=mix(1.,(Lm*Lm*(3.-2.*Lm))/max(Lm,.001),uContrast);
  float n=fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)/170.; gl_FragColor=vec4(c,1.); }`;
 
+// Manchas largas de sol e sombra de copa que passam devagar pela relva; o mesmo valor serve ao chão e aos tufos.
+const DAPPLE = `float n1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4373.7);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(n1(i),n1(i+vec2(1,0)),f.x),mix(n1(i+vec2(0,1)),n1(i+vec2(1,1)),f.x),f.y);}
+float dapple(vec3 p){ float a=vn(vec2(p.x*.013+uTime*.02,p.z*.03+3.)), b=vn(vec2(p.x*.05-uTime*.03,p.z*.085)); return mix(.46,1.26,smoothstep(.3,.66,a*.62+b*.38)); }`;
 // Natureza (hd2d/nature.js): LAWN = chão de relva, CARD = tufos e flores em 6 quadros, LOOSE = folhas soltas, CAST = sombra dos tufos.
 export const GRASS_V = `uniform vec2 uHeroX,uWake,uSheet; uniform float uWind; uniform vec4 uView; varying vec2 vUv; varying vec3 vP,vL; varying float vD;
 #if defined(CARD)||defined(LOOSE)
 attribute vec4 kind;
 #endif
 #ifdef CARD
-attribute vec3 at;
+attribute vec3 at,box;
 #endif
 ${LIGHTING}
+${DAPPLE}
 void main(){ vec3 p=position; vD=1.; vL=vec3(1.); vUv=uv;
 #ifdef CARD
- float t=clamp(p.y/18.,0.,1.), beat=floor(uTime*9.-at.x*.055+at.z*.12+kind.y*4.), rest=26./uWind;
- float k=mod(beat,rest), f=k<12.?mod(k,6.):0.; // duas ondas por rajada, depois o tufo descansa
+ if(abs(at.x-uView.x-uView.z*.5)>uView.z*.5+46.||abs(-at.y-uView.y-uView.w*.5)>uView.w*.5+50.){ gl_Position=vec4(3.,3.,3.,1.); return; } // fora da tela não paga luz nem sombra
+ p.x=(uv.x*2.-1.)*box.x; p.y=mix(box.y,box.z,uv.y); vec2 cell=vec2(p.x/24.+.5,(p.y+1.)/20.);
+ float t=clamp(p.y/18.,0.,1.), beat=floor(uTime*9.-at.x*.055+at.z*.12+kind.y*4.), rest=floor(26./uWind);
+ float k=floor(mod(beat,rest)+.01), f=k<12.?mod(k,6.):0.; // duas ondas por rajada, depois o tufo descansa
  vec2 wk=vec2(at.x-uWake.x,at.y+uHeroX.y); float stir=uWake.y*exp(-wk.x*wk.x/420.)*step(abs(wk.y),12.); if(stir>.25)f=mod(floor(uTime*12.+kind.y*6.),6.);
 #ifdef CAST
  f=0.;
 #endif
- vUv=vec2((f+(kind.z<0.?1.-uv.x:uv.x))/6.,1.-(kind.x+1.-uv.y)/12.);
+ vUv=vec2((f+(kind.z<0.?1.-cell.x:cell.x))/6.,1.-(kind.x+1.-cell.y)/14.);
  float d=at.x-uHeroX.x, near=max(0.,1.-abs(d)/15.)*step(abs(wk.y),12.)*step(abs(at.z),20.);
  float gust=sin(uTime*.8*uWind-at.x*.012)*.5+.5; p.x+=floor(((d<0.?-1.:1.)*near*7.+gust*gust*uWind*1.1+stir*sin(uTime*9.+at.x)*1.2)*t*t*2.+.5)*.5; p.y*=1.-near*.22;
  p+=at; vD=kind.w*mix(1.,.84,clamp(-at.z/46.,0.,1.)); float sh;
 #ifndef CAST
- vL=lightAt(at+vec3(0.,5.,1.),normalize(vec3(0.,.72,.69)),.4,sh);
+ vL=lightAt(at+vec3(0.,5.,1.),normalize(vec3(0.,.72,.69)),.4,sh); vL*=mix(.5,1.,sh)*dapple(at)*mix(.8,1.18,t);
 #endif
 #endif
 #ifdef LOOSE
@@ -147,14 +154,28 @@ void main(){ vec3 p=position; vD=1.; vL=vec3(1.); vUv=uv;
 #endif
  vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 export const GRASS_F = `uniform sampler2D uMap; uniform vec2 uSheet; varying vec2 vUv; varying vec3 vP,vL; varying float vD;
+#ifdef LAWN
+uniform sampler2D uDeco,uActors; uniform vec2 uMapSize; uniform vec4 uView; uniform float uWet;
+#endif
 ${LIGHTING}
+${DAPPLE}
 void main(){ vec2 px=vUv*uSheet, f=fract(px-.5), w=clamp(fwidth(px),.001,1.), b=clamp((f-.5)/w+.5,0.,1.); vec4 t=texture2D(uMap,(floor(px-.5)+b+.5)/uSheet);
 #ifdef CAST
  if(t.a<.5)discard; gl_FragColor=vec4(1.);
 #else
+#ifdef PATH
+ if(t.a<.5)discard;
+#endif
  if(t.a<.02)discard; vec3 c=pow(t.rgb/t.a,vec3(2.2))*vD, l=vL;
 #ifdef LAWN
- float sh; l=lightAt(vP,vec3(0.,1.,0.),.1,sh); l*=mix(1.,.62,smoothstep(-24.,-46.,vP.z));
+ float sh; l=lightAt(vP,vec3(0.,1.,0.),.1,sh); l*=mix(.42,1.,sh)*dapple(vP)*mix(1.,.55,smoothstep(-26.,-46.,vP.z));
+ // contato: o pé dos personagens e a base das construções escurecem a relva em volta
+ if(vP.z>-16.){ float foot=0.; for(int i=-1;i<=1;i++){ vec2 a=vec2((vP.x+float(i)*3.5-uView.x)/uView.z,1.-(-vP.y-2.-uView.y)/uView.w); if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.)foot+=texture2D(uActors,a).a; } l*=1.-.72*foot*.333*exp(-vP.z*vP.z/48.); }
+ if(vP.z<-11.){ float wall=0.; for(int i=-1;i<=1;i++)wall+=texture2D(uDeco,vec2((vP.x+float(i)*5.)/uMapSize.x,1.-(-vP.y-3.)/uMapSize.y)).a; l*=1.-.66*wall*.333*smoothstep(-11.,-24.,vP.z); }
+ for(int i=0;i<MAXL;i++){ if(i>=uLN)break; vec3 v=uLP[i].xyz-vP; v.y*=.55; float a=max(0.,1.-length(v)/(uLP[i].w*.8)); l+=uLC[i]*a*a*1.5; } // poça de luz das janelas e lanternas
+#endif
+#ifdef PATH
+ if(uWet>0.){ vec2 s=vec2((vP.x-uView.x)/uView.z,1.-(-vP.y-uView.y-(8.-vP.z)*1.35)/uView.w); vec4 r=texture2D(uActors,s); c=mix(c,pow(r.rgb/max(r.a,.01),vec3(2.2)),r.a*uWet*smoothstep(.1,.45,dot(c,vec3(1.)))*smoothstep(-22.,-2.,vP.z)); } // pedra molhada devolve um pouco dos personagens
 #endif
  gl_FragColor=vec4(fogged(c*l,vP,1.)*t.a,t.a);
 #endif

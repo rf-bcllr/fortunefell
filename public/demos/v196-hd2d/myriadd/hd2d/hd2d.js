@@ -3,11 +3,12 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=28';
-import {meadow, trim, plant} from './nature.js?v=3';
-import {createArena} from './arena.js?v=1';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=32';
+import {meadow, trim, plant} from './nature.js?v=13';
+import {createArena} from './arena.js?v=2';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
-import {moodFor} from './moods.js?v=21';
+import * as adro from './piso.js?v=4';
+import {moodFor} from './moods.js?v=23';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
@@ -70,6 +71,9 @@ function start() {
         g.setIndex([0,2,1,1,2,3]);
         p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = {aura:15.5, guardian:18, actors:20, front:30}[name] ?? z; // personagens nunca somem atrás do bloco
         scene.add(p.mesh);
+        if (name==='back'||name==='street') { // raios e brilhos translúcidos não contam como objeto próximo para o foco
+          mat.depthWrite = false; p.solid = new T.Mesh(g, surface(tex,{lit:0,cut:.6})); p.solid.material.colorWrite = false; p.solid.frustumCulled = false; p.solid.renderOrder = z+.5; scene.add(p.solid);
+        }
         if (sharp && TRUE_SIZE.has(name)) { // o que está preso na parede maciça aparece sobre ela, como no desenho original
           const o = surface(tex,{lit,defines:{SHARP:1,OVER:1},soft:1}); o.uniforms.uTexel.value.set(1/c.width,1/c.height); o.uniforms.uSolid={value:null}; o.uniforms.uSize={value:new T.Vector2(1,1)};
           p.over = new T.Mesh(g.clone(),o); p.over.frustumCulled=false; p.over.renderOrder = name==='deco'?14:15; scene.add(p.over);
@@ -78,11 +82,28 @@ function start() {
       }
     }
     if (!p.used) {
-      p.used = true;
+      p.used = true; p.fresh = refresh(p,name); if (!p.fresh) { idle.setTransform(2,0,0,2,0,0); idle.globalAlpha = 1; }
+    }
+    if (!p.fresh) return idle;
+    if (!p.clean) {
+      p.clean = true;
       p.ctx.setTransform(1,0,0,1,0,0); p.ctx.globalAlpha = 1; p.ctx.globalCompositeOperation = 'source-over'; p.ctx.filter = 'none';
       p.ctx.clearRect(0,0,p.c.width,p.c.height); p.ctx.setTransform(2,0,0,2,p.pad*2,p.pad*2); p.ctx.imageSmoothingEnabled = false;
     }
     return p.ctx;
+  }
+  // O fundo distante não precisa ser refeito a cada quadro: parado, a cada 4; andando, em quadros alternados.
+  const idle = Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d');
+  const PACE = {sky:[4,2,0], far:[4,2,1], mid:[4,2,1], street:[4,2,0]};
+  let paintNo = 0;
+  function refresh(p,name) {
+    const r = PACE[name], c = G.cam, k = p.at; let due = true;
+    if (r && k && k.m===G.map && !(G.shake>0) && api.pace!==false) {
+      const dx=Math.abs(Math.round(c.x)-k.x), dy=Math.abs(Math.round(c.y)-k.y), far=dx>12||dy>12;
+      due = far || k.n===paintNo || paintNo-k.n >= (dx||dy ? r[1] : r[0]) || (!dx&&!dy&&(paintNo+r[2])%r[0]===0);
+    }
+    if (due && r) p.at = {m:G.map, x:Math.round(c.x), y:Math.round(c.y), n:paintNo};
+    return due;
   }
   function texture(c) {
     const t = new T.CanvasTexture(c);
@@ -109,17 +130,22 @@ function start() {
     const alpha = (x,y) => x<0||y<0||x>=pw||y>=ph ? 0 : px[((y*2|0)*parts.terrain.width+(x*2|0))*4+3];
     const at = (i,j) => i<0||i>=m.w||j>=m.h ? T_SOLID : j<0 ? 0 : m.t[j*m.w+i];
     const real = (i,j) => at(i,j)===T_SOLID && (i<0||i>=m.w||j>=m.h||alpha(i*TS+8,j*TS+9)>100);
-    let fTex=tTex; const tops=[], thins=[], pos=[], uv=[], nor=[], edge=[], idx=[];
-    const face = (v, u, n, e) => { const b=pos.length/3; v.forEach((p,k)=>{pos.push(...p);uv.push(...u[k]);nor.push(...n);edge.push(...e);}); idx.push(b,b+1,b+2,b,b+2,b+3); };
+    let fTex=tTex, puffs=null, decoTex=dTex; const tops=[], thins=[], pos=[], uv=[], nor=[], edge=[], idx=[];
+    const face = (v, u, n, e) => { const b=pos.length/3; v.forEach((p,k)=>{pos.push(...p);uv.push(...u[k]);nor.push(...n);edge.push(...(Array.isArray(e[0])?e[k]:e));}); idx.push(b,b+1,b+2,b,b+2,b+3); };
     // borda visível da arte: primeira linha opaca perto do topo do bloco (relva e lajes variam)
     const lip = (x,y) => { for (let d=-5; d<7; d++) if (alpha(x,y+d)>150) return y+Math.max(0,d); return y; };
+    // contorno real da arte junto à quina do bloco: ilhas e degraus são curvos, e o volume acompanha a curva
+    const rim = (gx,s,y) => { for (let d=-3; d<=30; d+=.5) if (alpha(gx-s*d,y)>150) return gx-s*d; return null; };
+    const cloud = (i,j) => m.deco.some(d=>d.kind==='cloudplat'&&Math.abs(d.y-j)<2&&d.x>=i-7&&d.x<=i+7); // nuvem é macia: fica como foi desenhada
     for (let j=0;j<m.h;j++) {
       for (let i=0;i<m.w;i++) {
-        const thin = at(i,j)===T_ONEWAY;
+        const thin = at(i,j)===T_ONEWAY; if (thin&&cloud(i,j)) continue;
         if (!(real(i,j) && !real(i,j-1)) && !(thin && alpha(i*TS+8,j*TS+3)>100)) continue;
         const i0=i; while (i+1<m.w && at(i+1,j)===at(i0,j) && (thin ? alpha((i+1)*TS+8,j*TS+3)>100 : real(i+1,j)&&!real(i+1,j-1))) i++;
-        const x0=i0*TS, x1=(i+1)*TS, y=lip((x0+x1)/2,j*TS), zb=thin?-15:BACK, zf=FRONT; (thin?thins:tops).push([x0,x1,y]);
-        face([[x0,-y,zf],[x1,-y,zf],[x1,-y,zb],[x0,-y,zb]], [[x0,0],[x1,0],[x1,zf-zb],[x0,zf-zb]], [0,1,0], [y,x0,x1,1]);
+        const x0=i0*TS, x1=(i+1)*TS, y=lip((x0+x1)/2,j*TS), zb=thin?-15:BACK, zf=FRONT; // pontas: por baixo da parede vizinha, ou até o contorno da beirada livre
+        const end = (gx,s,n) => thin?0 : real(n,j) ? 24 : s*((rim(gx,s,y+4)??gx)-gx), L=x0-end(x0,-1,i0-1), R=x1+end(x1,1,i+1);
+        (thin?thins:tops).push([x0,x1,y,x0-L,R-x1]);
+        face([[L,-y,zf],[R,-y,zf],[R,-y,zb],[L,-y,zb]], [[L,0],[R,0],[R,zf-zb],[L,zf-zb]], [0,1,0], [y,x0,x1,1]);
       }
     }
     for (let i=0;i<=m.w;i++) for (let j=0;j<m.h;j++) { // laterais
@@ -129,14 +155,26 @@ function start() {
         const j0=j; let k=j; while (k+1<m.h&&real(ii,k+1)&&!real(oi,k+1)) k++;
         if (j0>0&&real(ii,j0-1)&&!real(oi,j0-1)) continue;
         const x=i*TS, y0=j0*TS, y1=(k+1)*TS;
-        face([[x,-y0,FRONT],[x,-y0,BACK],[x,-y1,BACK],[x,-y1,FRONT]], [[0,y0],[FRONT-BACK,y0],[FRONT-BACK,y1],[0,y1]], [s,0,0], [x,y0,y1,2]);
+        const raw=[]; for (let y=y0;y<=y1;y+=2) raw.push(rim(x,s,Math.min(y+.5,y1-1)));
+        const cut=raw.map((v,n)=>{const q=raw.slice(Math.max(0,n-2),n+3).filter(k=>k!=null).sort((a,b)=>a-b);return v==null?null:q[q.length>>1];});
+        const soft=cut.map((v,n)=>{const q=cut.slice(Math.max(0,n-4),n+5).filter(k=>k!=null);return v==null?null:q.reduce((a,b)=>a+b,0)/q.length-s*2.5;}); // um pouco para dentro: nasce atrás da frente, sem fresta
+        for (let n=0;n+1<cut.length;n++) { const a=soft[n], b=soft[n+1], ya=y0+n*2, yb=ya+2; if (a==null||b==null) continue;
+          face([[a,-ya,FRONT],[a,-ya,BACK],[b,-yb,BACK],[b,-yb,FRONT]], [[0,ya],[FRONT-BACK,ya],[FRONT-BACK,yb],[0,yb]], [s,0,0], [[a,y0,y1,2],[a,y0,y1,2],[b,y0,y1,2],[b,y0,y1,2]]); }
       }
     }
     // relva: só cresce onde a borda pintada do terreno já é vegetal (hd2d/nature.js)
-    const natural=m.outdoor&&!['mir','terr'].includes(m.id)||m.id==='witchclearing', realm=E.kingdom(m.theme), fields=natural?meadow(realm,tops,thins,px,parts.terrain.width):[];
+    const natural=m.outdoor&&m.id!=='mir'||m.id==='witchclearing', realm=E.kingdom(m.theme), grown=natural?meadow(realm,tops,thins,px,parts.terrain.width,['out','terr'].includes(m.id)):[], fields=m.id==='garden'?adro.corta(grown):grown;
     if(fields.length){ // o contorno escuro da borda pertence à vista chapada; com topo real ele viraria um tracejado no meio do chão
       const front=document.createElement('canvas'); front.width=parts.terrain.width; front.height=parts.terrain.height;
-      const fx=front.getContext('2d',{willReadFrequently:true}); fx.drawImage(parts.terrain,0,0); trim(fx,fields,front.width,front.height);
+      const fx=front.getContext('2d',{willReadFrequently:true}); fx.drawImage(parts.terrain,0,0); trim(fx,fields,front.width,front.height,(x,y)=>real(Math.floor(x/TS),Math.floor(y/TS)),realm!=='myriadd',realm==='myriadd');
+      if (m.id==='garden') adro.limpa(fx,parts.terrain);
+      if (m.id==='terr') { // nuvens e o que está sobre elas: um só plano, junto de Idhrí
+        const decoCopy=document.createElement('canvas'); decoCopy.width=front.width; decoCopy.height=front.height; const dx=decoCopy.getContext('2d'); dx.drawImage(parts.deco,0,0);
+        const cc=document.createElement('canvas'); cc.width=front.width; cc.height=front.height; const c2=cc.getContext('2d');
+        for (const d of m.deco) if (d.kind==='cloudplat') { const X=(d.x*TS-10)*2, w=(8*TS+20)*2, Y=d.y*TS*2;
+          c2.drawImage(parts.deco,X,Y-140,w,164,X,Y-140,w,164); dx.clearRect(X,Y-140,w,164); c2.drawImage(parts.terrain,X,Y-32,w,110,X,Y-32,w,110); fx.clearRect(X,Y-32,w,110); }
+        puffs=texture(cc); decoTex=texture(decoCopy); for (const t of [puffs,decoTex]) t.magFilter=t.minFilter=T.LinearFilter;
+      }
       fTex=texture(front); fTex.magFilter=fTex.minFilter=T.LinearFilter;
     }
     const block = new T.BufferGeometry();
@@ -150,9 +188,16 @@ function start() {
     const box = surface(tTex,{vs:PLANE_V,defines:{BLOCK:1},blend:false}); box.uniforms.uSize = {value:new T.Vector2(pw,ph)};
     const group = new T.Group(), dark = new T.Group();
     const blocks = new T.Mesh(block,box); blocks.frustumCulled=false; blocks.renderOrder=-60; group.add(blocks);
-    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1}}), deco = sheet(dTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); group.add(face0,deco);
-    const turf=plant({map:m,realm,fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
+    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1}}), deco = sheet(decoTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); group.add(face0,deco); if (puffs) group.add(sheet(puffs,-.5,{soft:1,defines:{SHARP:1}}));
+    const turf=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
     let rugTex = null;
+    if (m.id==='garden') { // medalhão da estrela à porta do palácio
+      rugTex = texture(adro.piso(parts.terrain)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
+      const g = new T.BufferGeometry(), yy=-adro.Y+.35; g.setAttribute('position',new T.Float32BufferAttribute([adro.X0+8,yy,BACK, adro.X1-10,yy,BACK, adro.X0+8,yy,FRONT, adro.X1-10,yy,FRONT],3));
+      const u0=8/(adro.X1-adro.X0), u1=1-10/(adro.X1-adro.X0); g.setAttribute('uv',new T.Float32BufferAttribute([u0,1,u1,1,u0,0,u1,0],2)); g.setIndex([0,2,1,1,2,3]);
+      const mat = surface(rugTex,{defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(.5/(adro.X1-adro.X0),1/adro.ROWS);
+      const floor = new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-54; group.add(floor);
+    }
     if (m.id==='castle') { // passadeira real, à frente da mobília, por onde Idhrí caminha
       const [x0,x1,y] = tops.filter(t=>t[2]>m.h*TS*.5).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0] || [0,0,0];
       const n = Math.floor((x1-x0-48)*2/RUG_MODULE);
@@ -166,9 +211,9 @@ function start() {
       }
     }
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
-    const d2 = new T.Mesh(deco.geometry,caster(dTex)); d2.frustumCulled=false;
+    const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark);
-    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -239,14 +284,14 @@ function start() {
   }
   function paint(x) {
     const t0 = performance.now(), m = G.map;
-    for (const p of Object.values(planes)) p.used = false;
+    paintNo++; for (const p of Object.values(planes)) p.used = p.clean = false;
     arena.begin(m); const view = E.planes(plane); if (!view) return false; arena.frame(view.x,view.y,q.scale);
     resize(q.scale); ensureGround(m, view.room);
     const {x:cx, y:cy} = view, mood = moodFor(m, G, E.kingdom);
     for (const [name,p] of Object.entries(planes)) {
-      if (p.mesh) { p.mesh.visible = p.used; if (p.over) p.over.visible = p.used; if (p.shadow) p.shadow.visible = p.used; }
+      if (p.mesh) { p.mesh.visible = p.used; if (p.over) p.over.visible = p.used; if (p.solid) p.solid.visible = p.used; if (p.shadow) p.shadow.visible = p.used; }
       if (!p.used) continue;
-      p.tex.needsUpdate = true; if (p.mesh) layPlane(p,name,cx,cy);
+      if (p.fresh) p.tex.needsUpdate = true; if (p.mesh) layPlane(p,name,cx,cy);
     }
     // lente deslocada
     const k = near/DIST; cam.position.set(cx+W/2,-(cy+EYE),DIST);

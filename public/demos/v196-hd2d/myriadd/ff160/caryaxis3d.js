@@ -1,4 +1,4 @@
-import {createPixelStage} from './codixel-stage.js?v=178';
+import {createPixelStage} from './codixel-stage.js?v=179';
 
 const STATUES = ['past', 'past-front', 'present', 'present-side', 'future', 'future-front'];
 const BROKEN_ROWS = ['past', 'present', 'present-side', 'future', 'crown', 'glass-empty', 'past-front', 'future-front'];

@@ -41,6 +41,7 @@ function wrap(b) {
       beforeBody=false;
       const arena=window.FFHD2D?.arena;
       if(arena?.owns(this)){R.relief(arena);return arena.body(this,R.canvas,dx+78.5-(W-1)/2-.5,dy+ART_H-(H-BASE),W,H);}
+      R.color();
       return drawImage.call(this,R.canvas,dx+78.5-(W-1)/2-.5,dy+ART_H-(H-BASE),W,H);
     }
     return drawImage.apply(this,arguments);
@@ -489,12 +490,13 @@ async function build() {
         gl_FragColor = vec4(n.xy * .5 + .5, clamp((z + 64.) / 128., 0., 1.), 1.);
       }`,
   })));
-  let reliefStale = true;
+  let reliefStale = true, colorStale = true;
+  R.color = () => { if (!colorStale) return; gl.setRenderTarget(null); gl.render(post, postCam); colorStale = false; };
   R.relief = arena => {
     if (!reliefStale) return;
     gl.setRenderTarget(null);
     gl.render(reliefScene, postCam); arena.upload(gl.domElement, 'relief');
-    gl.render(post, postCam); arena.upload(gl.domElement, 'color');
+    colorStale = true; R.color(); arena.upload(gl.domElement, 'color');
     reliefStale = false;
   };
   const ms = { gl: 0, total:0, calls:0, triangles:0 };
@@ -502,8 +504,9 @@ async function build() {
     const t0 = performance.now();
     gl.info.reset();
     gl.setRenderTarget(rt);gl.render(scene,cam);
-    gl.setRenderTarget(null);gl.render(post,postCam);
-    reliefStale = true;
+    gl.setRenderTarget(null);
+    reliefStale = true; colorStale = true;
+    if (!window.FFHD2D?.arena?.live) R.color(); // na arena HD-2D a cor é desenhada uma vez só, em R.relief
     ms.gl = performance.now() - t0;
     ms.calls=gl.info.render.calls;ms.triangles=gl.info.render.triangles;
   }

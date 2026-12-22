@@ -256,16 +256,16 @@ export async function createPixelStage({width, height, baseline, art, accents = 
   let lastFrame, reliefFrame, disposed = false;
   function paint(ctx, x, y, frameKey) {
     if (disposed || context.isContextLost()) return false;
+    const arena = window.FFHD2D?.arena, owned = arena?.owns(ctx);
     if (frameKey === undefined || frameKey !== lastFrame) {
       gl.setRenderTarget(target);
       gl.render(scene, camera);
       gl.setRenderTarget(null);
-      gl.render(post, postCamera);
+      if (!owned) gl.render(post, postCamera); // na arena HD-2D a cor é desenhada uma vez só, logo abaixo
       lastFrame = frameKey;
       reliefFrame = undefined;
     }
-    const arena = window.FFHD2D?.arena;
-    if (arena?.owns(ctx)) {
+    if (owned) {
       if (reliefFrame === undefined || reliefFrame !== frameKey) {
         gl.render(relief, postCamera);
         arena.upload(canvas, 'relief');

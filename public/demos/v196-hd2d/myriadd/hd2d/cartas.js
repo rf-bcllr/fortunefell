@@ -14,7 +14,7 @@
 
   // Rosto de quem fala (ou de Idhrí) embaixo da mão? Então ela sobe para o alto da tela.
   function place() {
-    const height = stage.clientHeight, hand = dlg.offsetHeight / height * GROUND + 8;
+    const height = stage.clientHeight, hand = (dlg.offsetHeight + banner.offsetHeight) / height * GROUND + 10;
     const faces = [G.player, G.ents.find(e => e.id === Dlg.who)].filter(Boolean)
       .map(e => e.y - G.cam.y - FACE).filter(y => y > 0 && y < GROUND);
     dlg.classList.toggle('mao-alta', !G.paint && faces.some(y => y > GROUND - hand));
@@ -51,6 +51,17 @@
     place();
     return out;
   };
+
+  // Mouse parado onde a mão surge não escolhe carta; só o movimento real muda a seleção.
+  let mx = -1, my = -1;
+  const moved = e => e.clientX !== mx || e.clientY !== my;
+  addEventListener('pointermove', e => {
+    if (!moved(e)) return;
+    mx = e.clientX; my = e.clientY;
+    const i = Dlg.choices ? [...box.children].indexOf(e.target.closest?.('.carta')) : -1;
+    if (i >= 0 && i !== Dlg.sel) { Dlg.sel = i; Dlg.mark(); }
+  }, true);
+  box.addEventListener('pointerenter', e => { if (!moved(e)) e.stopPropagation(); }, true);
 
   const open = Dlg.open, close = Dlg.close;
   Dlg.open = function (...args) { dlg.classList.remove('mao', 'mao-alta'); return open.apply(this, args); };
