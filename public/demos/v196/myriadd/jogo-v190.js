@@ -7199,7 +7199,8 @@ function journalDialogue(who,text){
   for(const [row,keys] of topics){
     if(row[1]==='Be’Nadyr')continue;
     if(row===person?.[0]||!keys.some(key=>words.includes(key)))continue;
-    const line=speaker&&words.length>=35&&text.length<=330&&!text.trim().endsWith('?')?
+    // A citação automática pode revelar o uso do anel, inclusive em saves antigos.
+    const line=row[0]!=='p_ring'&&speaker&&words.length>=35&&text.length<=330&&!text.trim().endsWith('?')?
       {id:words,who,text,lang:G.lang}:null;
     logDiscovery(row,false,line);
   }
@@ -7391,7 +7392,7 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
       card.querySelector('.folio-new')?.remove();
       persistGuide(log);
     },1200);
-    const [key,pt,en,body,english,icon]=entry,note=log[pt]?.note;
+    const [key,pt,en,body,english,icon]=entry,note=key==='p_ring'?null:log[pt]?.note;
     panel.innerHTML='<div class="side-card folio-side"><div class="folio-figure"></div><small>'+arcanaEsc(kind(tab,entry))+'</small><h4>'+
       arcanaEsc(TR(pt,en))+'</h4><p>'+arcanaEsc(TR(body,english))+'</p>'+(note?'<p class="folio-note">'+arcanaEsc(nameOf(note.who)+' — “'+note.text+'”')+'</p>':'')+'</div>';
     panel.hidden=false;
