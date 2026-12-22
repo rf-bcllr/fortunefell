@@ -39,6 +39,8 @@ function wrap(b) {
   function drawArt(img,dx,dy){
     if(img&&ART.test(img.dataset?.guardianSrc||img.src||'')&&arguments.length===5){
       beforeBody=false;
+      const arena=window.FFHD2D?.arena;
+      if(arena?.owns(this)){R.relief(arena);return arena.body(this,R.canvas,dx+78.5-(W-1)/2-.5,dy+ART_H-(H-BASE),W,H);}
       return drawImage.call(this,R.canvas,dx+78.5-(W-1)/2-.5,dy+ART_H-(H-BASE),W,H);
     }
     return drawImage.apply(this,arguments);
@@ -470,12 +472,38 @@ async function build() {
         gl_FragColor = c;
       }`,
   })));
+  // Relevo para a luz da cena HD-2D: normal (xy) e profundidade do mesmo quadro.
+  const reliefScene = new T.Scene();
+  reliefScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+    uniforms: { depth: { value: rt.depthTexture }, near: { value: cam.near }, far: { value: cam.far }, dist: { value: dist } },
+    depthTest: false, depthWrite: false,
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `
+      precision highp float; uniform sampler2D depth; uniform float near, far, dist;
+      float zAt(ivec2 p){ float z = texelFetch(depth, clamp(p, ivec2(0), ivec2(${W*2-1}, ${H*2-1})), 0).r * 2. - 1.; return dist - 2. * near * far / (far + near - z * (far - near)); }
+      float slope(float a, float c, float b){ float l = c - a, r = b - c; return abs(l) < abs(r) ? l : r; }
+      void main(){
+        ivec2 p = ivec2(gl_FragCoord.xy); float z = zAt(p);
+        float dx = slope(zAt(p - ivec2(2,0)), z, zAt(p + ivec2(2,0))), dy = slope(zAt(p - ivec2(0,2)), z, zAt(p + ivec2(0,2)));
+        vec3 n = normalize(vec3(-clamp(vec2(dx, dy), -2.5, 2.5), 1.));
+        gl_FragColor = vec4(n.xy * .5 + .5, clamp((z + 64.) / 128., 0., 1.), 1.);
+      }`,
+  })));
+  let reliefStale = true;
+  R.relief = arena => {
+    if (!reliefStale) return;
+    gl.setRenderTarget(null);
+    gl.render(reliefScene, postCam); arena.upload(gl.domElement, 'relief');
+    gl.render(post, postCam); arena.upload(gl.domElement, 'color');
+    reliefStale = false;
+  };
   const ms = { gl: 0, total:0, calls:0, triangles:0 };
   function render() {
     const t0 = performance.now();
     gl.info.reset();
     gl.setRenderTarget(rt);gl.render(scene,cam);
     gl.setRenderTarget(null);gl.render(post,postCam);
+    reliefStale = true;
     ms.gl = performance.now() - t0;
     ms.calls=gl.info.render.calls;ms.triangles=gl.info.render.triangles;
   }

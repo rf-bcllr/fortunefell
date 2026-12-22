@@ -184,6 +184,24 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     fragmentShader: pixelShader
   }));
   post.add(quad);
+  // Relevo para a luz da cena HD-2D: normal (xy) e profundidade, lidas do mesmo quadro já renderizado.
+  const relief = new T.Scene();
+  const reliefQuad = new T.Mesh(quad.geometry, new T.ShaderMaterial({
+    uniforms: {depth: {value: target.depthTexture}, size: {value: new T.Vector2(pixelsW, pixelsH)}},
+    depthTest: false, depthWrite: false,
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `
+      uniform sampler2D depth; uniform ivec2 size;
+      float zAt(ivec2 p) { return 160. - texelFetch(depth, clamp(p, ivec2(0), size - 1), 0).r * 280.; }
+      float slope(float a, float c, float b) { float l = c - a, r = b - c; return abs(l) < abs(r) ? l : r; }
+      void main() {
+        ivec2 p = ivec2(gl_FragCoord.xy); float z = zAt(p);
+        float dx = slope(zAt(p - ivec2(2,0)), z, zAt(p + ivec2(2,0))), dy = slope(zAt(p - ivec2(0,2)), z, zAt(p + ivec2(0,2)));
+        vec3 n = normalize(vec3(-clamp(vec2(dx, dy), -2.5, 2.5), 1.));
+        gl_FragColor = vec4(n.xy * .5 + .5, clamp((z + 64.) / 128., 0., 1.), 1.);
+      }`
+  }));
+  relief.add(reliefQuad);
 
   const textures = new Map();
   function texture(name, frame) {
@@ -235,7 +253,7 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     return new T.Mesh(geometry, material);
   }
 
-  let lastFrame, disposed = false;
+  let lastFrame, reliefFrame, disposed = false;
   function paint(ctx, x, y, frameKey) {
     if (disposed || context.isContextLost()) return false;
     if (frameKey === undefined || frameKey !== lastFrame) {
@@ -244,6 +262,18 @@ export async function createPixelStage({width, height, baseline, art, accents = 
       gl.setRenderTarget(null);
       gl.render(post, postCamera);
       lastFrame = frameKey;
+      reliefFrame = undefined;
+    }
+    const arena = window.FFHD2D?.arena;
+    if (arena?.owns(ctx)) {
+      if (reliefFrame === undefined || reliefFrame !== frameKey) {
+        gl.render(relief, postCamera);
+        arena.upload(canvas, 'relief');
+        gl.render(post, postCamera);
+        arena.upload(canvas, 'color');
+        reliefFrame = frameKey;
+      }
+      return arena.body(ctx, canvas, Math.round(x - width / 2), Math.round(y - height + baseline), width, height);
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -264,6 +294,7 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     target.dispose();
     quad.geometry.dispose();
     quad.material.dispose();
+    reliefQuad.material.dispose();
     gl.dispose();
   }
 

@@ -1,0 +1,120 @@
+/* Mão de cartas (diálogo) e acabamento do HUD. Camada única: remover este arquivo e cartas.js devolve a interface anterior. */
+#stage {
+  --mt-noite:#12142a; --mt-noite2:#232043; --mt-filete:#c79a5c; --mt-ouro:#f3d595; --mt-papel:#fff0d3; --mt-tinta:#33233a;
+  --mt-solta:cubic-bezier(.2,.75,.25,1);
+}
+
+/* ---------- Mão de cartas ---------- */
+#stage#stage#stage#stage #dlg.mao {
+  left:50% !important; top:auto !important; right:auto; bottom:calc(var(--u)*4) !important;
+  translate:-50% 0; width:max-content !important; min-width:0 !important; max-width:calc(100% - var(--u)*10) !important; min-height:0;
+  display:flex; align-items:flex-end; gap:calc(var(--u)*3); padding:0; margin:0;
+  background:none; border:0; box-shadow:none; overflow:visible; text-align:left;
+}
+#stage#stage#stage#stage #dlg.mao.mao-alta { top:calc(var(--u)*5) !important; bottom:auto !important; }
+#stage#stage#stage#stage #dlg.mao::before, #stage#stage#stage#stage #dlg.mao::after { content:none; }
+/* Penumbra curta sob a mão: separa as cartas do primeiro plano desfocado, sem caixa. */
+#stage #dlg.mao .mao-pergunta::before {
+  content:''; position:absolute; z-index:-1; inset:calc(var(--u)*-8) calc(var(--u)*-34) calc(var(--u)*-50);
+  background:radial-gradient(closest-side,#0b0a1ac9 30%,#0b0a1a80 66%,transparent); pointer-events:none;
+}
+#stage#stage#stage #dlg.mao :is(.speech-heading,.speech-paper) { position:absolute; width:1px; height:1px; min-height:0; padding:0; margin:0; border:0; overflow:hidden; clip-path:inset(50%); }
+#stage#stage #dlg.mao:not(.speech) :is(#dlgName,#dlgText) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#dlg:not(.mao) .mao-pergunta { display:none; }
+#stage#stage#stage #dlg.mao #dlgBody { display:block; flex:0 1 auto; min-width:0; margin:0; padding:0; }
+
+.mao-pergunta {
+  position:relative; isolation:isolate; display:flex; justify-content:center; align-items:baseline; gap:.7em; width:fit-content; max-width:calc(var(--u)*300);
+  margin:0 auto calc(var(--u)*6); padding:calc(var(--u)*1.2) calc(var(--u)*8);
+  color:var(--mt-papel); font:italic 500 clamp(14px,calc(var(--u)*6),28px)/1.15 var(--ff-body); text-wrap:balance;
+  text-shadow:0 1px 2px #090714,0 0 6px #090714;
+}
+.mao-pergunta b { flex:none; color:var(--mt-ouro); font:700 1em/1.15 var(--ff-display); letter-spacing:.03em; }
+.mao-pergunta b:empty { display:none; }
+.mao-pergunta::after {
+  content:''; position:absolute; inset:auto 0 0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--mt-filete) 25% 75%,transparent);
+}
+
+/* Retrato: a carta de quem fala, na mesma altura da mão. */
+#stage#stage#stage#stage #dlg.mao .speech-tarot {
+  position:relative; inset:auto; display:block; order:0; flex:none; align-self:flex-end; translate:none; margin:0 calc(var(--u)*1) 0 0;
+  width:calc(var(--u)*30); height:auto;
+}
+#stage#stage#stage #dlg.mao #dlgP { position:static; display:block; width:100%; height:auto; }
+
+#stage#stage#stage#stage #dlg.mao #dlgChoices {
+  display:flex; justify-content:center; align-items:stretch; gap:calc(var(--u)*1.6);
+  max-height:none; margin:0; padding:0; overflow:visible; background:none; aspect-ratio:auto;
+}
+#stage#stage#stage#stage#stage .carta.carta {
+  position:relative; flex:0 1 max(calc(var(--u)*34),88px); width:max(calc(var(--u)*34),88px); min-width:0; min-height:calc(var(--u)*43); box-sizing:border-box;
+  display:grid; grid-template:auto 1fr / minmax(0,1fr); justify-items:center; align-items:center; gap:0;
+  margin:0; padding:calc(var(--u)*4.4) calc(var(--u)*2.6) calc(var(--u)*2.6); text-align:center;
+  color:var(--mt-papel); background:linear-gradient(155deg,var(--mt-noite2),var(--mt-noite) 62%);
+  border:0; border-radius:calc(var(--u)*1.4); outline:0; opacity:1; filter:none;
+  box-shadow:inset 0 0 0 max(1px,calc(var(--u)*.4)) var(--mt-filete),0 0 0 1px #0b0817,0 calc(var(--u)*1) 0 #0b0817,0 calc(var(--u)*2) calc(var(--u)*4) #080614a8;
+  rotate:calc(var(--leque,0)*2.6deg) !important;
+  translate:0 calc(var(--leque,0)*var(--leque,0)*var(--u)*4) !important;
+  transform:none; transform-origin:50% 120%;
+  transition:translate .16s var(--mt-solta),rotate .16s var(--mt-solta),box-shadow .16s ease,color .12s ease;
+}
+/* Filete interno com cantos recolhidos */
+#stage#stage#stage#stage#stage .carta.carta::before {
+  content:''; position:absolute; inset:calc(var(--u)*1.1); width:auto; height:auto; translate:none; rotate:none; clip-path:none; opacity:.55; border-radius:0; box-shadow:none;
+  background:none; border:1px solid var(--mt-filete); pointer-events:none;
+  --k:calc(var(--u)*1.7);
+  mask:radial-gradient(circle at 0 0,transparent var(--k),#000 calc(var(--k) + .5px)) 0 0/51% 51% no-repeat,radial-gradient(circle at 100% 0,transparent var(--k),#000 calc(var(--k) + .5px)) 100% 0/51% 51% no-repeat,
+    radial-gradient(circle at 0 100%,transparent var(--k),#000 calc(var(--k) + .5px)) 0 100%/51% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent var(--k),#000 calc(var(--k) + .5px)) 100% 100%/51% 51% no-repeat;
+}
+#stage#stage#stage#stage#stage .carta.carta::after { content:none; }
+#stage#stage#stage#stage#stage .carta.carta > * { grid-column:1; min-width:0; }
+/* Atalho numérico no lugar do numeral do arcano */
+#stage#stage#stage#stage#stage .carta.carta .reply-key {
+  position:absolute; top:0; left:50%; translate:-50% -45%; display:grid; place-items:center; margin:0; padding:0;
+  width:max(17px,calc(var(--u)*6.4)); height:max(17px,calc(var(--u)*6.4)); border:1px solid var(--mt-filete); border-radius:50%;
+  background:var(--mt-noite); color:var(--mt-ouro); box-shadow:0 0 0 1px #0b0817;
+  font:700 max(11px,calc(var(--u)*4.1))/1 var(--ff-body); font-variant-numeric:lining-nums; opacity:1;
+}
+#stage#stage#stage#stage#stage .carta.carta .tc-art {
+  position:relative; grid-row:1; display:grid; place-items:center; width:calc(var(--u)*17); height:calc(var(--u)*15); margin:0; padding:0;
+  color:var(--mt-ouro); background:none; border:0; box-shadow:none; text-shadow:none; font-size:calc(var(--u)*10);
+}
+#stage#stage#stage#stage#stage .carta.carta .tc-art::before {
+  content:''; position:absolute; inset:calc(var(--u)*-1); width:auto; height:auto; translate:none; rotate:none; border:0; box-shadow:none; opacity:.2;
+  background:repeating-conic-gradient(from -7.5deg,var(--mt-ouro) 0 4deg,transparent 4deg 15deg); clip-path:none;
+  mask:radial-gradient(closest-side,transparent 58%,#000 60% 78%,transparent);
+}
+#stage#stage#stage#stage#stage .carta.carta .tc-art::after { content:none; }
+#stage#stage#stage#stage#stage .carta.carta .tc-art .gi { position:relative; width:calc(var(--u)*9.5); height:calc(var(--u)*9.5); filter:none; }
+#stage#stage#stage#stage#stage .carta.carta .tc-num { display:none; }
+#stage#stage#stage#stage#stage .carta.carta .tc-art + span { grid-row:2; display:block; width:100%; }
+#stage#stage#stage#stage#stage .carta.carta .tc-name {
+  display:block; color:inherit; text-shadow:none; letter-spacing:0; font:600 max(11px,calc(var(--u)*4.7))/1.1 var(--ff-body);
+  text-align:center; text-wrap:balance; overflow-wrap:anywhere; hyphens:auto;
+}
+.carta-sub { display:block; margin-top:.25em; color:var(--mt-ouro); font:500 max(10px,calc(var(--u)*4.1))/1.1 var(--ff-body); text-wrap:balance; }
+#stage#stage#stage#stage#stage .carta.carta.visited:not(.on) { color:#b9aec4; }
+#stage#stage#stage#stage#stage .carta.carta.visited:not(.on) .tc-art { opacity:.5; }
+/* Em foco: a carta vira a face de pergaminho e sai da mão */
+#stage#stage#stage#stage#stage .carta.carta:is(.on,:focus-visible) {
+  z-index:3; color:var(--mt-tinta); background:linear-gradient(160deg,#fff3d5,#ebd0a0 78%,#dcb986);
+  rotate:0deg !important; translate:0 calc(var(--u)*-3.6) !important;
+  box-shadow:inset 0 0 0 max(1px,calc(var(--u)*.4)) #8d6437,0 0 0 max(1px,calc(var(--u)*.5)) var(--mt-ouro),0 0 0 calc(var(--u)*.9) #0b0817,0 calc(var(--u)*3) calc(var(--u)*5) #080614b8,0 0 calc(var(--u)*7) #ffcf7a66;
+}
+#stage#stage#stage#stage#stage .carta.carta.on::before { border-color:#8d6437; opacity:.8; }
+#stage#stage#stage#stage#stage .carta.carta.on :is(.tc-art,.carta-sub) { color:#7a4b22; opacity:1; }
+#stage#stage#stage#stage#stage .carta.carta.on .tc-name { color:var(--mt-tinta); }
+#stage#stage#stage#stage#stage .carta.carta.on .reply-key { background:var(--mt-ouro); color:#2a1a30; border-color:#8d6437; }
+
+#stage#stage#stage#stage#stage .carta.carta.deal { animation:mao-carta .26s var(--mt-solta) both; animation-delay:calc(min(var(--i,0),7)*32ms); }
+#stage#stage#stage#stage #dlg.mao .speech-tarot, #stage #dlg.mao .mao-pergunta { animation:mao-surge .2s ease-out both; }
+#stage#stage#stage#stage#stage .arcana-ghost.carta { animation:mao-jogada .34s ease-out both; }
+@keyframes mao-carta { from { opacity:0; transform:translateY(calc(var(--u)*11)) rotate(3deg); } }
+@keyframes mao-surge { from { opacity:0; } }
+@keyframes mao-jogada { 35% { opacity:1; } to { opacity:0; transform:translateY(calc(var(--u)*-13)) scale(1.04); } }
+
+@media (max-width:799px),(max-height:449px) {
+  #stage#stage#stage#stage #dlg.mao .speech-tarot { display:none; }
+  #stage#stage#stage#stage #dlg.mao { max-width:calc(100% - 12px) !important; }
+}

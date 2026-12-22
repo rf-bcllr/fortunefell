@@ -22,6 +22,10 @@ export const SURFACE_V = `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv
 export const PLANE_V = `attribute vec4 edge; varying vec4 vE; varying vec3 vN; ` + SURFACE_V.replace('vUv=uv;','vUv=uv; vE=edge; vN=normal;');
 export const LIT_F = `
 uniform sampler2D uMap; uniform vec2 uTexel; uniform float uLit,uFogAmt,uCut,uSoft; varying vec2 vUv; varying vec3 vP;
+#ifdef OVER
+uniform sampler2D uSolid; uniform vec2 uSize;
+float solid(float up){ return texture2D(uSolid,vec2(vP.x/uSize.x,1.+(vP.y+up)/uSize.y)).a; }
+#endif
 ${LIGHTING}
 #ifdef BLOCK
 uniform vec2 uSize; uniform sampler2D uActors; uniform vec4 uView; uniform float uGloss; varying vec4 vE; varying vec3 vN;
@@ -41,9 +45,9 @@ void main(){
     vec4 m=vec4(0.); for(int i=0;i<6;i++){vec4 k=art(vec2(vE.y+mod(wx-vE.y+float(i)*23.,span),vE.x+3.+float(i)*.7)); m+=k*step(.6,k.a);} m/=max(m.a,.01);
     t.rgb=mix(m.rgb,clamp(t.rgb/max(t.a,.01),m.rgb*.62,m.rgb*1.16+.015),.7); t.a=1.;
     ao=mix(1.,.62,smoothstep(26.,60.,vUv.y));
-  }else{ float d=vUv.x, x=vE.x-sign(vN.x)*(1.5+mod(floor(d*2.)/2.,13.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); ao=mix(.92,.5,d/60.); }
+  }else{ float d=vUv.x, x=vE.x-sign(vN.x)*(1.5+mod(floor(d*2.)/2.,13.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); float yy=floor(vUv.y*2.)/2.+.25; for(int i=1;i<4;i++){ if(t.a>.6)break; t=art(vec2(x-sign(vN.x)*float(i)*9.,yy)); } if(t.a<.6)discard; ao=mix(.92,.5,d/60.); }
   if(t.a<.2)discard;
-  vec3 c=toLin(t.rgb/t.a), l=lightAt(vP,vN,.1,sh); c*=l*ao;
+  vec3 c=toLin(t.rgb/t.a), l=lightAt(vP,vN,.1,sh); if(vE.w<1.5)l*=.86; c*=l*ao;
   if(uGloss>0.&&vE.w<1.5){ // piso polido: reflexo dos personagens
     vec2 s=vec2((vP.x-uView.x)/uView.z,(vE.x-uView.y-(8.+(-vP.z))*1.35)/uView.w); s.x+=sin(vP.x*.7+vUv.y)*.0006;
     vec4 r=texture2D(uActors,vec2(s.x,1.-s.y)); c=mix(c,toLin(r.rgb/max(r.a,.01)),r.a*uGloss*smoothstep(34.,0.,-vP.z)); }
@@ -56,6 +60,9 @@ void main(){
   vec2 uv=vUv;
 #endif
   vec4 t=texture2D(uMap,uv); if(t.a<uCut)discard;
+#ifdef OVER
+  if(min(solid(0.),min(solid(6.),solid(11.)))<.6)discard;
+#endif
   vec3 c=toLin(t.rgb/t.a), n=vec3(0.,0.,1.);
   if(uSoft>.5){ // volume: a silhueta e o próprio sombreado do sprite inclinam a normal
     vec2 e=uTexel*3.; float L=texture2D(uMap,vUv-vec2(e.x,0.)).a,R=texture2D(uMap,vUv+vec2(e.x,0.)).a,D=texture2D(uMap,vUv-vec2(0.,e.y)).a,Uu=texture2D(uMap,vUv+vec2(0.,e.y)).a;
@@ -94,15 +101,52 @@ vec3 film(vec3 x){ return (x*(1.+x*.16))/(1.+x*.42); }
 void main(){ vec4 b=texture2D(tB,vUv); vec3 c=mix(texture2D(tC,vUv).rgb,b.rgb,smoothstep(.03,.22,b.a));
  c+=(texture2D(tG1,vUv).rgb*.45+texture2D(tG2,vUv).rgb*.75)*uBloom; c+=texture2D(tR,vUv).rgb*uRayCol*uRays;
  vec2 q=(vUv-.5)*vec2(1.05,1.); float v=1.-uVig*smoothstep(.22,.78,length(q)); c*=v*uExposure;
- float L0=dot(c,vec3(.3,.59,.11)); c=mix(film(c),c*(film(vec3(L0)).r/max(L0,.001)),.55); c=min(c,1.); c=c*uGain+uLift*(1.-c)*.5; float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,uSat);
+ float L0=max(c.r,max(c.g,c.b)), L1=L0<.8?L0:.8+.2*(1.-exp(-(L0-.8)*2.6)); c*=L1/max(L0,.001); c=c*uGain+uLift*(1.-c)*.5; float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,uSat);
  c=pow(max(c,0.),vec3(1./2.2)); float Lm=dot(c,vec3(.3,.59,.11)); c*=mix(1.,(Lm*Lm*(3.-2.*Lm))/max(Lm,.001),uContrast);
  float n=fract(sin(dot(gl_FragCoord.xy+uTime,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)/170.; gl_FragColor=vec4(c,1.); }`;
 
-// Relva: lâminas em fileiras com profundidade, tingidas por amostras da borda pintada do próprio terreno.
-export const GRASS_V = `attribute vec4 seed; attribute vec3 tip; uniform float uTime; uniform vec2 uHeroX; varying vec3 vP; varying vec4 vS; varying float vH; varying vec3 vN;
-void main(){ vec3 p=position; float w=sin(uTime*1.5+p.x*.045+p.z*.03)*.75+sin(uTime*3.1+p.x*.13)*.3; float d=p.x-uHeroX.x; float push=exp(-d*d/150.)*step(abs(p.y+uHeroX.y),14.)*sign(d+.01)*3.2;
- p.x+=floor((w+push)*tip.x*2.+.5)*.5; vP=p; vS=seed; vH=tip.x; vN=vec3(0.,.8,.6); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
-export const GRASS_F = `uniform sampler2D uMap; uniform vec2 uSize; varying vec3 vP; varying vec4 vS; varying float vH; varying vec3 vN;
+// Natureza (hd2d/nature.js): LAWN = chão de relva, CARD = tufos e flores em 6 quadros, LOOSE = folhas soltas, CAST = sombra dos tufos.
+export const GRASS_V = `uniform vec2 uHeroX,uWake,uSheet; uniform float uWind; uniform vec4 uView; varying vec2 vUv; varying vec3 vP,vL; varying float vD;
+#if defined(CARD)||defined(LOOSE)
+attribute vec4 kind;
+#endif
+#ifdef CARD
+attribute vec3 at;
+#endif
 ${LIGHTING}
-void main(){ vec4 t=texture2D(uMap,vec2(vS.x/uSize.x,1.-vS.y/uSize.y)); if(t.a<.5)discard; float sh; vec3 c=pow(t.rgb/t.a,vec3(2.2)); vec3 l=lightAt(vP,normalize(vN),.4,sh);
- c*=l*mix(.5,1.12,vH)*mix(1.,.8,clamp(-vP.z/46.,0.,1.)); gl_FragColor=vec4(fogged(c,vP,1.),1.); }`;
+void main(){ vec3 p=position; vD=1.; vL=vec3(1.); vUv=uv;
+#ifdef CARD
+ float t=clamp(p.y/18.,0.,1.), beat=floor(uTime*9.-at.x*.055+at.z*.12+kind.y*4.), rest=26./uWind;
+ float k=mod(beat,rest), f=k<12.?mod(k,6.):0.; // duas ondas por rajada, depois o tufo descansa
+ vec2 wk=vec2(at.x-uWake.x,at.y+uHeroX.y); float stir=uWake.y*exp(-wk.x*wk.x/420.)*step(abs(wk.y),12.); if(stir>.25)f=mod(floor(uTime*12.+kind.y*6.),6.);
+#ifdef CAST
+ f=0.;
+#endif
+ vUv=vec2((f+(kind.z<0.?1.-uv.x:uv.x))/6.,1.-(kind.x+1.-uv.y)/12.);
+ float d=at.x-uHeroX.x, near=max(0.,1.-abs(d)/15.)*step(abs(wk.y),12.)*step(abs(at.z),20.);
+ float gust=sin(uTime*.8*uWind-at.x*.012)*.5+.5; p.x+=floor(((d<0.?-1.:1.)*near*7.+gust*gust*uWind*1.1+stir*sin(uTime*9.+at.x)*1.2)*t*t*2.+.5)*.5; p.y*=1.-near*.22;
+ p+=at; vD=kind.w*mix(1.,.84,clamp(-at.z/46.,0.,1.)); float sh;
+#ifndef CAST
+ vL=lightAt(at+vec3(0.,5.,1.),normalize(vec3(0.,.72,.69)),.4,sh);
+#endif
+#endif
+#ifdef LOOSE
+ float z=mix(-70.,30.,kind.z), sp=mix(.6,1.3,kind.w), T=uTime*sp, w=uView.z+90., hh=uView.w+40.;
+ vec2 c=vec2(kind.x*w+T*16.*uWind+sin(T*1.3+kind.y*20.)*9.,kind.y*hh+T*11.+sin(T*2.1+kind.x*9.)*3.);
+ c.x=uView.x-45.+mod(c.x-uView.x,w); c.y=uView.y-20.+mod(c.y-uView.y,hh); c=floor(c*2.)/2.;
+ vUv=vec2((mod(floor(uTime*8.*sp+kind.y*4.),4.)+uv.x)/4.,uv.y); p+=vec3(c.x,-c.y,z); float sh; vL=lightAt(vec3(c.x,-c.y,z),vec3(0.,.6,.8),.6,sh);
+#endif
+ vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+export const GRASS_F = `uniform sampler2D uMap; uniform vec2 uSheet; varying vec2 vUv; varying vec3 vP,vL; varying float vD;
+${LIGHTING}
+void main(){ vec2 px=vUv*uSheet, f=fract(px-.5), w=clamp(fwidth(px),.001,1.), b=clamp((f-.5)/w+.5,0.,1.); vec4 t=texture2D(uMap,(floor(px-.5)+b+.5)/uSheet);
+#ifdef CAST
+ if(t.a<.5)discard; gl_FragColor=vec4(1.);
+#else
+ if(t.a<.02)discard; vec3 c=pow(t.rgb/t.a,vec3(2.2))*vD, l=vL;
+#ifdef LAWN
+ float sh; l=lightAt(vP,vec3(0.,1.,0.),.1,sh); l*=mix(1.,.62,smoothstep(-24.,-46.,vP.z));
+#endif
+ gl_FragColor=vec4(fogged(c*l,vP,1.)*t.a,t.a);
+#endif
+}`;

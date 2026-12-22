@@ -1585,13 +1585,14 @@ function drawMyriaddForeground(ctx,map,cam){
     if(fixture.kind==='chandelier'&&chandelierPositions.has(fixture.x))fixture.x=chandelierPositions.get(fixture.x);
   }
 }
+const HD2D_STAND=new Set(['pond_bridge','cloudplat']); // decoração em que se pisa: fica com o terreno
 let hd2dPart=null; // 'deco' | 'terrain': partes separadas para o renderizador HD-2D
 function buildMapCanvas(m, density=1) {
   const T=THEMES[m.theme], c=mkc(m.w*TS*density,m.h*TS*density), scene=c.getContext('2d');
   scene.setTransform(density,0,0,density,0,0);
   scene.imageSmoothingEnabled=false;
   if (density===2) masterContext(scene);
-  if(hd2dPart!=='terrain')for(const d of m.deco)if(!FRONT_DECO.has(d.kind))stampDeco(scene,d,m.theme,m);
+  for(const d of m.deco)if(!FRONT_DECO.has(d.kind)&&(!hd2dPart||(hd2dPart==='terrain')===HD2D_STAND.has(d.kind)))stampDeco(scene,d,m.theme,m);
   if(hd2dPart==='deco'){for(const d of m.deco)if(FRONT_DECO.has(d.kind)&&!(m.id==='terr'&&d.kind==='cloudplat'))stampDeco(scene,d,m.theme,m);return c;}
   const base=terrainLayer(m), surface=mkc(m.w*TS,m.h*TS);
   const x=surface.getContext('2d',{willReadFrequently:true});
@@ -8526,6 +8527,10 @@ function captureMap(id) {
    Segue a ordem de drawWorldBase. Cada plano vai para uma tela própria e o módulo
    hd2d/ os dispõe em profundidade no three.js. Sem gradação, brilho ou vinheta aqui:
    luz, névoa, foco e cor são do renderizador. */
+// Passa pela cadeia completa de drawWorld: o que o jogo acrescenta depois do mundo continua aparecendo.
+let hd2dSink=null, hd2dView=null;
+function hd2dRun(plane){ hd2dSink=plane; hd2dView=null; try{drawWorld(plane('front'));}finally{hd2dSink=null;} return hd2dView; }
+const HD2D_BEHIND=new Set(['door','kbanner','royalStairDoor','palaceFurniture']); // só estes recuam; pontes e portões ficam no plano do jogador
 function drawWorldPlanes(plane) {
   const c=G.cam, cam0={x:c.x,y:c.y}, id=G.map.id;
   const shake=G.shake>0?G.shake:0;
@@ -8562,7 +8567,9 @@ function drawWorldPlanes(plane) {
         window.HIB.drawMid(street,G.map,c,quietWeather.matches?0:G.tick);street.restore();
       }
       const back=plane('back');
-      drawArenaBay(back,c);drawArenaMounts(back,c,false);drawArenaRain(back,c);
+      drawArenaBay(back,c);drawArenaMounts(back,c,false);
+      drawRealmLight(id==='highwoods_river'?plane('mid'):id==='ga'?plane('actors'):back); // inclui o palácio do jardim, a torre dos Arquivos e o santuário de Iomadh
+      drawArenaRain(back,c);
       if(G.map.drawBehindTerrain)G.map.drawBehindTerrain(back,c);
       drawIomadhTrees(back,G.map,c);drawMyriaddWater(back,G.map,c);
       const deco=plane('deco');
@@ -8579,17 +8586,22 @@ function drawWorldPlanes(plane) {
     const low=plane('low'), x=plane('actors');
     drawHighwoodsLeaves(x,G.map,c);
     drawArenaFloorLight(low,c);drawArenaStormLightning(low,c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
-    const guardian=e=>e.type==='boss';
-    for(const e of G.ents)if(e.layer===0&&e.draw){const p=guardian(e)?x:low;if(e.defeatAge!=null&&e.drawDefeat)e.drawDefeat(p);else e.draw(p);}
-    drawArenaMounts(low,c,true);drawShrineDecks(low,G.map,c);
+    if(!room){
+      if(!(G.mapCNative&&regionalGroundArt(G.map))&&((id!=='castle'&&id!=='mir')||!Art.get('palace_ashlar_2x'))&&(!G.mapCNative||!myriaddSheets[id]?.every(i=>i.naturalWidth)))
+        drawTerrainEtching(x,G.map,c,terrainSurfaces.get(G.map),G.mapC,'ground');
+      drawPalacePaving(x,G.map,c);
+    }
+    for(const e of G.ents)if(e.layer===0&&e.draw){const p=HD2D_BEHIND.has(e.type)?low:e.type==='boss'&&['gd','id','ed'].includes(id)?plane('guardian'):x;if(e.defeatAge!=null&&e.drawDefeat)e.drawDefeat(p);else e.draw(p);}
+    drawArenaMounts(x,c,true);drawShrineDecks(x,G.map,c); // plataformas em que se pisa: plano do jogador
+   
     if(G.reveals.length)drawRevealPlanes(x,c);
     if(!room)drawRegionalFlames(low,c);
-    drawFountains(low,c);
+    drawContactShadows(x);drawFountains(low,c);
     for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)e.draw(x);
     if(G.player){drawPlayer(x,G.player);drawWaterContact(x,G.map,c,G.player);}
     drawGardenRailings(x,G.map,c);drawMyriaddGardenLip(x,G.map,c);
     const front=plane('front');
-    for(const e of G.ents)if(e.layer>=3&&e.draw)e.draw(front);
+    for(const e of G.ents)if(e.layer>=3&&e.draw)e.draw(x);
     drawMyriaddForeground(front,G.map,c);
     if(id==='terr')window.FFTerraceClouds?.(front,c,W,H,quietWeather.matches?0:G.tick-G.tick%3);
     for(const f of G.fx){front.fillStyle=f.col;front.fillRect(Math.round(f.x-c.x),Math.round(f.y-c.y),f.s||1,f.s||1);}
@@ -8601,7 +8613,12 @@ function drawWorldPlanes(plane) {
         if(['castle','gc','ic','mir'].includes(id))galleries177.sparks(front,G.tick,.73,c.x);
         else{drawMotes(front,G.map.theme,c);sparkleMotes(front,c);}
       }
+      drawRealmAir(front);
       drawNearScenery(plane('near'),G.map,c);
+    }else if(G.map.roomFloor&&!quietWeather.matches){
+      const floor=G.map.roomFloor*TS, depth=id==='workshop'||id==='oracle_tower'?101:79;
+      front.save();front.beginPath();front.rect(48-c.x,floor-depth-c.y,304,depth-5);front.clip();front.globalAlpha=.36;
+      galleries177.sparks(front,G.tick,1.65,c.x);front.restore();
     }
     return {x:c.x,y:c.y,room:!!room};
   } finally {c.x=cam0.x;c.y=cam0.y;}
@@ -8633,6 +8650,10 @@ function drawRevealPlanes(x,c){
 }
 const hd2dParts=new Map();
 function hd2dMapParts(m){ // terreno e cenário do mapa em 2×, montados uma vez por mapa visitado
+  if(m.hd2dSplit){ // laje quebrada na luta da Nwyasách
+    if(!m.hd2dParts){const base=hd2dMapParts(m.hd2dBase);m.hd2dParts={deco:base.deco,terrain:m.hd2dSplit(base.terrain)};}
+    return m.hd2dParts;
+  }
   if(hd2dParts.has(m.id))return hd2dParts.get(m.id);
   const parts={};
   try{for(const part of ['deco','terrain']){hd2dPart=part;parts[part]=buildMapCanvas(m,2);}}
@@ -8641,9 +8662,9 @@ function hd2dMapParts(m){ // terreno e cenário do mapa em 2×, montados uma vez
   hd2dParts.set(m.id,parts);
   return parts;
 }
-window.FFHD2DEngine={W,H,TS,G,T_SOLID,T_ONEWAY,planes:drawWorldPlanes,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
+window.FFHD2DEngine={W,H,TS,G,T_SOLID,T_ONEWAY,planes:hd2dRun,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
 
-function drawWorld(x) { drawWorldBase(x, false); }
+function drawWorld(x) { if(hd2dSink)hd2dView=drawWorldPlanes(hd2dSink); else drawWorldBase(x, false); }
 function drawWorldBase(x, capture) {
   const c = G.cam, sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
   const cam0 = { x: c.x, y: c.y };
@@ -12982,7 +13003,7 @@ const beforeWitchHouseCanvas = buildMapCanvas;
 buildMapCanvas = function (map,density=1) {
   const canvas = beforeWitchHouseCanvas(map,density);
   const x = canvas.getContext('2d');
-  if (map.id === 'witchclearing') {
+  if (map.id === 'witchclearing' && hd2dPart !== 'terrain') {
     const hut = Art.get('witch_hut_closed'), heather = Art.get('witch_hut_heather');
     const wood = Art.get('env_ehrein_firewood');
     if (wood) x.drawImage(wood, WITCH_SCENE.woodX, WITCH_SCENE.woodY);
@@ -27641,6 +27662,7 @@ function breakArenaFloor(storm, returning=false){
     }
     return out;
   };
+  ruins.hd2dBase=map;ruins.hd2dSplit=split;
   G.map=ruins;
   G.mapC=split(mapC);
   G.mapCNative=split(mapCNative);
