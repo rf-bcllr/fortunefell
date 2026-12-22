@@ -2740,6 +2740,12 @@ addEventListener('keydown', e => {
   }
   if (e.target===fullButton && (e.code==='Enter'||e.code==='Space')) return;
   if(e.target.matches?.('.ending-continue-154')&&(e.code==='Enter'||e.code==='Space'))return;
+  if(Dlg.active && Dlg.choices && !Menu.active && !e.altKey && !e.ctrlKey && !e.metaKey && /^(Digit|Numpad)[0-9]$/.test(e.code)){
+    e.preventDefault();
+    const i=(Number(e.code.slice(-1))||10)-1;
+    if(!e.repeat && i<Dlg.choices.length){Dlg.sel=i;Dlg.mark();Dlg.pick(i);}
+    return;
+  }
   const a = actionOf(e.code);
   if (a) e.preventDefault();
   if (!I.keys[e.code] && a && (a!=='sprint'||!I.down(a))) I.pressedSet[a] = true;
@@ -4939,7 +4945,7 @@ ENT.boss = e => {
 // Regras respeitadas: nada de cosmologia, a sombra nunca é nomeada, a causa da queda não é afirmada.
 const NAMES = {
   idhri: ['Idhrí', 'Idhrí'], courtHerald: ['Conselheiro Real', 'Royal Counselor'], petitioner: ['Primeiro súdito', 'First Petitioner'], petitioner2: ['Segunda súdita', 'Second Petitioner'], soldier: ['Soldado de Myriadd', 'Myriadd Soldier'],
-  artificer: ['Halberd', 'Halberd'], queen: ['Niobhán', 'Niobhán'], archivist: ['Arquivista real', 'Royal Archivist'], officer: ['Oficial da guarda', 'Guard Officer'],
+  artificer: ['Halberk', 'Halberk'], queen: ['Niobhán', 'Niobhán'], archivist: ['Arquivista real', 'Royal Archivist'], officer: ['Oficial da guarda', 'Guard Officer'],
   governor: ["A'Maídhe", "A'Maídhe"], councilA: ['Conselheiro Fiadhra', 'Fiadhra Councilor'], councilB: ['Conselheira Aelvara', 'Aelvara Councilor'], explorer: ['Exploradora', 'Explorer'],
   king: ['Lúgham', 'Lúgham'], marshal: ['Marechal', 'Marshal'], fisher: ['Pescador', 'Fisher'],
   chronicler: ['Cronista', 'Chronicler'], commander: ['Comandante da guarda', 'Guard Commander'], vaultkeeper: ['Érculla', 'Érculla'], courtierA: ['Cortesã', 'Courtier'], courtierB: ['Cortesão', 'Courtier'], cook: ['Cozinheira', 'Cook'], smith: ['Aprendiz de ferreiro', 'Smith’s Apprentice'], bridgeKeeper: ['Guardião das pontes', 'Bridge Warden'], farmer: ['Lavradora dos terraços', 'Terrace Farmer'], child: ['Criança dos terraços', 'Terrace Child'],
@@ -5064,16 +5070,16 @@ function setPaint(fn, resonance=false) { $('stage').classList.toggle('resonance'
 
 /* ---------- ABERTURA ---------- */
 const prologuePages = [
-  ['Na Primeira Era surgiu Mhóira, rainha dos Dwynara e deusa da soberania e do poder. À sua vontade se curvaram os povos da terra. Ela destronou seus reis, rompeu seus estandartes e uniu seus reinos sob uma só coroa.',
-   'In the First Age arose Mhóira, queen of the Dwynara and goddess of sovereignty and might. At her will the peoples of the land bowed. She unseated their kings, broke their banners, and bound their realms beneath her crown.'],
-  ['Nenhuma terra ou mar bastava à ambição de Mhóira. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo-alado.',
-   'No land or sea could bound Mhóira’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the winged folk.'],
-  ['Acima dos domínios dos Adhara voava a Grande Besta Celestial que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhóira ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
-   'Above the Adhara’s realms flew the Great Celestial Beast that wove days and nights, mortal lives, and the turning of all things. There Mhóira raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
+  ['Na Primeira Era surgiu Mhoíra, rainha dos Dwynara e deusa da soberania e do poder. À sua vontade se curvaram os povos da terra. Ela destronou seus reis, rompeu seus estandartes e uniu seus reinos sob uma só coroa.',
+   'In the First Age arose Mhoíra, queen of the Dwynara and goddess of sovereignty and might. At her will the peoples of the land bowed. She unseated their kings, broke their banners, and bound their realms beneath her crown.'],
+  ['Nenhuma terra ou mar bastava à ambição de Mhoíra. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo-alado.',
+   'No land or sea could bound Mhoíra’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the winged folk.'],
+  ['Acima dos domínios dos Adhara voava a Grande Besta Celestial que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhoíra ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
+   'Above the Adhara’s realms flew the Great Celestial Beast that wove days and nights, mortal lives, and the turning of all things. There Mhoíra raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
   ['A Besta Celestial tombou, transfigurada em ouro. Os teares do mundo se calaram. O tempo perdeu a medida, os caminhos se partiram e os pilares da criação cederam. As ilhas despencaram, a terra tremeu e reinos arderam na grande queda.',
    'The Celestial Beast fell, transfigured into gold. The looms of the world fell silent. Time lost its measure, paths split, and the pillars of creation gave way. The islands plunged, the earth shook, and kingdoms burned in the great fall.'],
-  ['Após a Devastação, o mundo jazia ferido, seus povos dispersos e seu tempo à deriva. Então Mhoirín, filho de Mhóira, tomou para si a carruagem de sete rodas e o encargo de erguer de novo o que havia caído.',
-   'After the Devastation the world lay broken, its peoples scattered and its time adrift. Then Mhoirín, son of Mhóira, took up the seven-wheeled chariot and the charge of raising what had fallen.'],
+  ['Após a Devastação, o mundo jazia ferido, seus povos dispersos e seu tempo à deriva. Então Mhoirín, filho de Mhoíra, tomou para si a carruagem de sete rodas e o encargo de erguer de novo o que havia caído.',
+   'After the Devastation the world lay broken, its peoples scattered and its time adrift. Then Mhoirín, son of Mhoíra, took up the seven-wheeled chariot and the charge of raising what had fallen.'],
   ['Do ouro da Besta Celestial forjaram-se anéis que guardavam seu poder. Com eles, Mhoirín reuniu os sobreviventes e ergueu sete reinos aos céus. Começou então a longa reconstrução, para que a vida e a esperança voltassem a criar raízes.',
    'From the Celestial Beast’s gold were forged rings that held its power. With them, Mhoirín gathered the survivors and lifted seven realms into the sky. So began the long work of renewal, so life and hope might take root again.'],
   ['Hoje, para além dos céus dos mortais ficam as Ilhas da Fortuna, oito reinos suspensos nas alturas e unidos pelas Pontes de Arco-Íris. No coração delas está Myriadd, a Cidadela Luminosa, onde todos os reinos se encontram e gira o destino da Fortuna.',
@@ -5212,7 +5218,7 @@ function* audience() {
   yield* sayAt148(0,'soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da praça viram o arco-íris apagar de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch in the square saw the rainbow go dark from end to end!', 'shout');
   yield* sayAt148(0,'idhri', 'Destruída? Essas pontes resistem desde Mhoirín.', 'Destroyed? Those bridges have stood since Mhoirín.', 'surprise');
   yield* sayAt148(0,'courtHerald', 'Sem a ponte, Éhrein fica isolada, Majestade.', 'Without the bridge, Éhrein is cut off, Your Majesty.');
-  yield* sayAt148(0,'courtHerald', 'Majestade, Mhoirín, seu antepassado, usou os sete anéis e o arco de Mhóira para erguer estas pontes há oitocentos anos. Desde então, Myrdhórin fica guardado em nosso cofre, e os anéis, nos Santuários de cada reino.', 'Your Majesty, Mhoirín, your ancestor, used the seven rings and the bow of Mhóira to raise these bridges eight hundred years ago. Since then, Myrdhórin has been kept in our vault, and the rings in the Shrines of each realm.');
+  yield* sayAt148(0,'courtHerald', 'Majestade, Mhoirín, seu antepassado, usou os sete anéis e o arco de Mhoíra para erguer estas pontes há oitocentos anos. Desde então, Myrdhórin fica guardado em nosso cofre, e os anéis, nos Santuários de cada reino.', 'Your Majesty, Mhoirín, your ancestor, used the seven rings and the bow of Mhoíra to raise these bridges eight hundred years ago. Since then, Myrdhórin has been kept in our vault, and the rings in the Shrines of each realm.');
   yield* sayAt148(0,'idhri', 'Sem os anéis, Myrdhórin não erguerá ponte nenhuma.', 'Without the rings, Myrdhórin raises no bridge.');
   yield* sayAt148(0,'courtHerald', 'Ninguém precisa tirá-los de lá. Myrdhórin ressoa com cada anel e guarda esse poder. Com os sete, as pontes podem voltar.', 'No one has to take them out. Myrdhórin resonates with each ring and keeps that power. With all seven, the bridges can return.');
   yield* sayAt148(1,'idhri', 'Abram o cofre.', 'Open the vault.');
@@ -5229,9 +5235,9 @@ const Story = {
     run(function* () {
       Snd.fx('ring'); puffFx(e.x, e.y - 30, 26, GOLDC, 2, 40, 0);
       setFlag('hasBow');
-      caption('Myrdhórin', 170, TR('O arco sagrado de Mhóira', 'The sacred bow of Mhóira'));
+      caption('Myrdhórin', 170, TR('O arco sagrado de Mhoíra', 'The sacred bow of Mhoíra'));
       yield 80;
-      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhóira transformou em ouro a Besta Celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhóira turned the Celestial Beast to gold. The seven rings were forged from that very gold.');
+      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhoíra transformou em ouro a Besta Celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhoíra turned the Celestial Beast to gold. The seven rings were forged from that very gold.');
       G.signText = null;
       // A instrução de mira só aparece quando o arco pode ser usado (primeiro mapa de combate, fora do palácio).
       G.cp = {map:'vault',x:e.x,y:e.y};saveGame();
@@ -5269,7 +5275,7 @@ const Story = {
   },
   shrineWarn(w) {
     run(function* () {
-      const r = yield* tail148(0,choose(null, 'Quem entra no Santuário não volta por este caminho. Se precisar da oficina de Halberd, passe por Myriadd antes.', 'Once inside the Shrine, there is no way back along this path. If you need Halberd’s workshop, visit Myriadd first.', [['Entrar no Santuário', 'Enter the Shrine'], ['Voltar por enquanto', 'Go back for now']]));
+      const r = yield* tail148(0,choose(null, 'Quem entra no Santuário não volta por este caminho. Se precisar da oficina de Halberk, passe por Myriadd antes.', 'Once inside the Shrine, there is no way back along this path. If you need Halberk’s workshop, visit Myriadd first.', [['Entrar no Santuário', 'Enter the Shrine'], ['Voltar por enquanto', 'Go back for now']]));
       if (r === 0) setFlag('warned'); else { pl().x -= 40; }
     }());
     void w;
@@ -5829,7 +5835,7 @@ function silhouetteQueen(x, px, py, t, col = '#1a0f22') {
 }
 
 SLIDES.splice(0, SLIDES.length,
-  // Mhóira e os povos conquistados
+  // Mhoíra e os povos conquistados
   (x, t) => {
     x.drawImage(sky('iomadh'), 0, 0); const p = t * .25;
     x.globalCompositeOperation = 'lighter'; const g = glowSprite('#8a4a20', 80); x.drawImage(g, 300 - 80 - p * .04, 118 - 80); x.globalCompositeOperation = 'source-over';
@@ -7035,18 +7041,9 @@ function loadMap(id, spawn, wx, wy) {
   G.cam.y = roomView?.y ?? clamp(y - H * .66, m.outdoor ? -96 : 0, Math.max(0, m.h * TS - H));
   if (m.music) Snd.music(m.music);
   if(G.state==='play'){
-    const log=G.flags.fieldGuide??={};
-    log.Myriadd??={};log.Idhrí??={};
-    // Os Arquivos permitem pesquisar figuras e anéis das ilhas fora da demo.
-    if(id==='ga'&&!log.archive){
-      log.archive={};
-      const collection=['Airgeád','Nemet','Fiódhor','Morgwang','Dwynara','Dvernara','Aelvara','Morghara','Adhara','Fiadhra','Be’Nadyr','Be’Nadhwen','Aineangach','Adarach','Teachtál','Halberk','Naffanúa','Anel da Matéria','Anel da Energia','Anel do Espaço','Anel da Dimensionalidade'];
-      const fresh=collection.filter(title=>!log[title]);
-      for(const title of fresh)log[title]={};
-      if(fresh.length)discoveries.push({row:[null,fresh.length+' registros dos Arquivos',fresh.length+' Archive records']});
-    }
-    const place=fortunePlaces[id]?.[0];
-    for(const title of [regionBooks[id],place])if(title)logDiscovery(bookIndex.get(title));
+    guideLog();
+    // A visita registra só o local anunciado. Pessoas e anéis exigem sua própria fonte.
+    if(wx===undefined && ZONES[id])logDiscovery(bookIndex.get(fortunePlaces[id]?.[0]));
   }
   if (!G.cp || wx === undefined) { G.cp = { map: id, x, y }; if (G.state === 'play') saveGame(); }
   if (wx === undefined && ZONES[id]) showZone(TR(ZONES[id][0], ZONES[id][1]));
@@ -7145,33 +7142,64 @@ function openChapters() {
 }
 const discoveries=[];
 const guardians={g:'Caryaxis',i:'Jörmadhra',e:'Nwyasách'};
-const regionBooks={gh:'Gileád',ih:'Iomadh',eh:'Éhrein',gc:'Niobhán',ec:'Lúgham',gd:'Anel do Tempo',id:'Anel da Percepção',ed:'Anel da Gravidade',out:'Myriadd',im:'Iomadh',witchclearing:'Bruxa das Charnecas',oracle_tower:'Oráculo de Gileád',bean_cloud:'Myriadd'};
+function guideLog(){
+  const log=G.flags.fieldGuide??={};
+  if(!G.flags.guideRevision){
+    // A coleção antiga misturava presentes automáticos e descobertas com citações.
+    if(log.archive){
+      for(const title of ['Airgeád','Nemet','Fiódhor','Morgwang','Dwynara','Dvernara','Aelvara','Morghara','Adhara','Fiadhra','Aineangach','Halberk','Naffanúa','Anel da Matéria','Anel da Energia','Anel do Espaço','Anel da Dimensionalidade']){
+        if(!log[title]?.first&&!log[title]?.note)delete log[title];
+      }
+      delete log.archive;
+    }
+    for(const key of ['Be’Nadhwen','Adarach','Teachtál'])delete log[key];
+    const smith=log.Halberd, king=log.Halberk;
+    delete log.Halberd;delete log.Halberk;
+    if(smith)log.Halberk=smith;
+    if(king)log.Halberd=king;
+    for(const item of Object.values(log)){
+      if(item?.note?.text)item.note.text=item.note.text.replace(/\bHalber[dk]\b/g,n=>n==='Halberd'?'Halberk':'Halberd');
+    }
+    if(!G.flags.chancellery?.letters?.nemet_coronation)delete log['Be’Nadyr'];
+    else log['Be’Nadyr']??={unread:true};
+    G.flags.guideRevision=1;
+  }
+  return log;
+}
+function persistGuide(log){
+  const sv=loadSave();
+  if(G.cp&&sv?.flags){
+    sv.flags.fieldGuide=log;sv.flags.guideRevision=1;
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify(sv))}catch{}
+  }
+}
 const cleanWords=s=>' '+String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
 const bookIndex=new Map(fortunePages.map(row=>[row[1],row]));
 const topics=fortunePages.map(row=>{
-  const aliases={'Pódhraic':['chanceler','chancellor'],'Pontes e Rodas':['ponte de arco-íris','rainbow bridge','pontes','bridges'],'Írlyn':['Irlyn'],'Sombra das Pontes':['sombra alada','winged shadow'],'Bruxa das Charnecas':['velha bruxa','old witch'],'Oráculo de Gileád':['oraculo','oracle']};
+  const aliases={'Grande Besta Celestial':['Besta Celestial','Celestial Beast'],'Pódhraic':['chanceler','chancellor'],'Pontes e Rodas':['ponte de arco-íris','rainbow bridge','rainbow bridges','pontes','bridges'],'Írlyn':['Irlyn'],'Sombra das Pontes':['sombra alada','winged shadow'],'Bruxa das Charnecas':['velha bruxa','old witch'],'Oráculo de Gileád':['oraculo','oracle']};
   return [row,[row[1],row[2],...aliases[row[1]]||[]].map(cleanWords)];
 });
 function logDiscovery(row,beast=false,line=null){
   if(!row||!G.flags)return;
-  const log=G.flags.fieldGuide??={}, title=row[1], previous=log[title];
+  const log=guideLog(), title=row[1], previous=log[title];
   if(previous && (!line||previous.note||previous.first===line.id))return;
   if(previous)previous.note=line;
   else log[title]={first:line?.id};
+  log[title].unread=true;
   discoveries.push({row,beast,updated:!!previous});
-  // Preserve the checkpoint, including its location and inventory.
-  const sv=loadSave();
-  if(G.cp&&sv?.flags){sv.flags.fieldGuide=log;try{localStorage.setItem(SAVE_KEY,JSON.stringify(sv))}catch{}}
+  persistGuide(log);
 }
 function journalDialogue(who,text){
-  if(!who||who==='idhri'||!text||G.skip)return;
+  if(!text||G.skip)return;
   const speaker=nameOf(who), words=cleanWords(text);
-  if(!speaker)return;
-  const person=topics.find(([,keys])=>keys.includes(cleanWords(speaker)));
+  const person=speaker&&topics.find(([,keys])=>keys.includes(cleanWords(speaker)));
   if(person)logDiscovery(person[0]);
+  if(/ (nuvelhos|cloudcalves|cloudcalf|nuvelho) /.test(words)&&!/(golden cloudcalf|nuvelho de ouro)/.test(words))
+    logDiscovery(FOLIO_FAUNA[0],true);
   for(const [row,keys] of topics){
+    if(row[1]==='Be’Nadyr')continue;
     if(row===person?.[0]||!keys.some(key=>words.includes(key)))continue;
-    const line=words.length>=35&&text.length<=330&&!text.trim().endsWith('?')?
+    const line=speaker&&words.length>=35&&text.length<=330&&!text.trim().endsWith('?')?
       {id:words,who,text,lang:G.lang}:null;
     logDiscovery(row,false,line);
   }
@@ -7204,7 +7232,7 @@ let folio = null;
 var folioCard = null;
 const FOLIO_LIVERY = {myriadd:'#946629',gilead:'#794492',iomadh:'#a24b27',ehrein:'#444b88'};
 const FOLIO_PEOPLE = {
-  'Idhrí':['idhri','myriadd'],'Írlyn':['inys','myriadd'],'Pódhraic':['podhraic','myriadd'],'Halberd':['artificer','myriadd'],
+  'Idhrí':['idhri','myriadd'],'Írlyn':['inys','myriadd'],'Pódhraic':['podhraic','myriadd'],'Halberk':['artificer','myriadd'],
   'Érculla':['vaultkeeper','myriadd'],'Brygdel':['brygdel','myriadd'],'Arauto da Fortuna':['fortune_priest','myriadd'],
   'Niobhán':['queen','gilead'],'A’Maídhe':['governor','iomadh'],'Lúgham':['king','ehrein'],'Llewlás':['llewlas','ehrein'],
   'Llúpin':['lupin','ehrein'],'Bruxa das Charnecas':['hag','ehrein'],
@@ -7227,7 +7255,7 @@ const FOLIO_SHEETS = {
 const FOLIO_SHOTS = {'Caryaxis':['chapter-views/14.webp','70px 115px 80px 205px'],'Jörmadhra':['chapter-views/15.webp','40px 15px 110px 305px'],'Nwyasách':['chapter-views/16.webp','35px 5px 115px 315px']};
 // Criaturas que não se enfrentam: entram no Bestiário com o que o jogo já conta delas.
 const FOLIO_FAUNA = [
-  [null,'Nuvelho','Nuvelho','Pasta nos terraços de Myriadd com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã parece nuvem. Quando venta forte, sai flutuando, e alguém precisa ir buscá-lo.',
+  [null,'Nuvelho','Cloudcalf','Pasta nos terraços de Myriadd com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã parece nuvem. Quando venta forte, sai flutuando, e alguém precisa ir buscá-lo.',
     'It grazes on Myriadd’s terraces on the cloud-cotton leaves left over from the harvest. That is why its fleece looks like clouds. When the wind blows hard it floats away, and someone has to go and fetch it.'],
   [null,'Gansa dos ovos de ouro','Golden-egg goose','Vivia na nuvem acima de Éhrein, sob a guarda do Rei Oco, longe de quem vinha atrás do ouro. Quando ouve a canção da harpa, põe um ovo de ouro. Quem deixou uma armadura de guarda para uma gansa?',
     'She lived in the cloud above Éhrein, guarded by the Hollow King from those who came for the gold. When she hears the harp’s song, she lays a golden egg. Who left a suit of armour to guard a goose?'],
@@ -7330,29 +7358,39 @@ function folioFigure(host,tab,entry,thumb=false){
 function openFolio(back=()=>Menu.close(),onClose=null) {
   const names=[TR('Códice','Codex'),TR('Bestiário','Bestiary')];
   const title=TR('Códice e Bestiário','Codex & Bestiary');
-  const log=G.flags.fieldGuide||{};
+  const log=guideLog();
   // A identidade do Oráculo é secreta: o verbete antigo passa a ter o título do cargo.
   if(log['Seyrín']&&!log['Oráculo de Gileád'])log['Oráculo de Gileád']=log['Seyrín'];
   const recipes=Object.entries(PALACE_RECIPES).filter(([id])=>id==='cloud'||G.flags.palaceHome?.learned?.[id])
     .map(([id,r])=>Object.assign(['cooking_pot',...r.name,...r.description],{recipe:id}));
-  const known=new Set(['Myriadd','Idhrí',...Object.keys(log)]);
+  const known=new Set(Object.keys(log));
   for(const k in guardians)if(G.flags[k+'_won'])known.add(guardians[k]);
   if(G.flags.hollow_king_defeated)known.add('Rei Oco');
   if(G.flags.goldenNuvelho)known.add('Nuvelho de Ouro');
-  known.add('Nuvelho');
+
   if(G.flags.beanStory?.metGoose)known.add('Gansa dos ovos de ouro');
   const lists=[fortunePages.filter(r=>known.has(r[1])).concat(recipes),fortuneCreatures.concat(FOLIO_FAUNA).filter(r=>known.has(r[1]))];
+  const collator=new Intl.Collator(G.lang==='en'?'en':'pt-BR',{sensitivity:'base'});
+  for(const list of lists)list.sort((a,b)=>collator.compare(TR(a[1],a[2]),TR(b[1],b[2])));
   const kind=(tab,entry,[key,pt]=entry)=>tab&&entry.fauna?TR('Criatura pacífica','Peaceful creature'):tab?(key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits')
     :(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian')))
     :entry.recipe?TR('Receita de ','Recipe from ')+PALACE_RECIPES[entry.recipe].origin:TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
-  const sealFile=pt=>({Myriadd:'myriadd',Iomadh:'iomadh','Gileád':'gilead','Éhrein':'ehrein'})[pt];
-  let tab=0, shown=null, watch=0;
+  const sealFile=pt=>pt==='Iomadh'?'iomadh':null;
+  let tab=0, shown=null, watch=0, readTimer;
   function side(entry){
     const panel=$('arcanaSide');
     if(!panel)return;
     if(!entry){panel.hidden=true;shown=null;return;}
     if(shown===entry&&!panel.hidden)return;
     shown=entry;
+    clearTimeout(readTimer);
+    const record=log[entry[1]], card=menuButtons159()[Menu.sel];
+    if(record?.unread)readTimer=setTimeout(()=>{
+      if(!card?.isConnected||shown!==entry||lists[tab][Menu.sel]!==entry||document.hidden)return;
+      record.unread=false;
+      card.querySelector('.folio-new')?.remove();
+      persistGuide(log);
+    },1200);
     const [key,pt,en,body,english,icon]=entry,note=log[pt]?.note;
     panel.innerHTML='<div class="side-card folio-side"><div class="folio-figure"></div><small>'+arcanaEsc(kind(tab,entry))+'</small><h4>'+
       arcanaEsc(TR(pt,en))+'</h4><p>'+arcanaEsc(TR(body,english))+'</p>'+(note?'<p class="folio-note">'+arcanaEsc(nameOf(note.who)+' — “'+note.text+'”')+'</p>':'')+'</div>';
@@ -7374,13 +7412,18 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
   function index(next,selected=0){
     tab=next;shown=null;
     const list=lists[tab];
-    const items=list.map((entry)=>({label:TR(entry[1],entry[2]),icon:entry[5]||entry[0]||'d_star',act:()=>{}}));
+    const items=list.map((entry)=>({label:TR(entry[1],entry[2]),icon:entry[5]||entry[0]||'d_star',preview:true,act:()=>{}}));
     if(!list.length)items.push({label:TR('À espera da primeira vitória','Awaiting your first victory'),icon:'d_star',disabled:true});
     items.push({label:TR('Voltar','Back'),act:()=>{stop();back();}});
     Menu.show(title,items,{palacePage:'folio',sub:list.length+TR(' verbetes',' entries'),onClose:()=>{stop();onClose?.();}});
     tabBar();
     const cards=$('menuItems').children;
     list.forEach((entry,i)=>{
+      if(log[entry[1]]?.unread){
+        const tag=document.createElement('span');
+        tag.className='folio-new';tag.textContent=TR('Novo','New');
+        cards[i].append(tag);
+      }
       const art=cards[i]?.querySelector('.tc-art');if(!art)return;
       const file=sealFile(entry[1]);
       if(file){const img=new Image();img.alt='';img.className='cookbook-thumb';img.src='ui/selo-'+file+'@2x.png';art.replaceWith(img);return;}
@@ -7411,7 +7454,7 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
     window.addEventListener('keydown',keys,true);
   }
   function stop(){
-    cancelAnimationFrame(watch);cancelAnimationFrame(folioMotion);
+    clearTimeout(readTimer);cancelAnimationFrame(watch);cancelAnimationFrame(folioMotion);
     window.removeEventListener('keydown',keys,true);
     $('menu').querySelector('.folio-tabs')?.remove();
   }
@@ -7668,7 +7711,7 @@ UPGRADES.push({
 function bellowsAvailable() {
   return UPGRADES.every(upgrade => ['dash','dashTune','stomp'].includes(upgrade.k)||(G.up[upgrade.k] || 0) >= upgrade.max);
 }
-// Royal cookbook and Halberd’s palace commissions. All prices are in existing gold nuggets.
+// Royal cookbook and Halberk’s palace commissions. All prices are in existing gold nuggets.
 const PALACE_RECIPES = {
   cloud: {
     name: ['Algodão-Doce de Nuvem', 'Cloud-Cotton Candy'], origin: 'Myriadd', price: 3,
@@ -7812,7 +7855,7 @@ function* palaceKitchen() {
 }
 
 function openWorkshop(abilitiesClosed = false) {
-  const title = TR('Oficina de Halberd', 'Halberd’s Workshop');
+  const title = TR('Oficina de Halberk', 'Halberk’s Workshop');
   const level = u => G.up[u.k] || 0;
   const balance = () => TR('Pepitas disponíveis: ', 'Available nuggets: ') + G.gold;
   const inspect = u => {
@@ -10719,7 +10762,7 @@ if (window.__ff) window.__ff.Snd = Snd;
 
 // ---- 85_lugham_consultation.js ----
 /* Expansion: consultation and evacuation. Existing maps and combat retained. */
-Object.assign(NAMES,{artificer:['Halberd','Halberd'],queen:['Niobhán','Niobhán'],governor:["A'Maídhe","A'Maídhe"],king:['Lúgham','Lúgham'],oracle:['Oráculo de Gileád','Oracle of Gileád'],hag:['Velha Bruxa das Charnecas','The Old Hag of the Moors'],inys:['Írlyn','Írlyn']});
+Object.assign(NAMES,{artificer:['Halberk','Halberk'],queen:['Niobhán','Niobhán'],governor:["A'Maídhe","A'Maídhe"],king:['Lúgham','Lúgham'],oracle:['Oráculo de Gileád','Oracle of Gileád'],hag:['Velha Bruxa das Charnecas','The Old Hag of the Moors'],inys:['Írlyn','Írlyn']});
 for(const e of LEVELS.eh.ents)if(e.type==='gate'&&e.needs==='auth_ehrein')e.needs='auth_ehrein_moors';
 function ehreinAdviserForRoute(){
   return brokenBridge()==='gilead'?'hag':'oracle';
@@ -11522,7 +11565,7 @@ installFinalArt = function(){
   // Falas solicitadas explicitamente pelo autor; doutrina na voz do sacerdote.
   Talk.priest_iomadh = () => (function*(){
     yield* sayAt148(0,'priest_iomadh','Dwynara, Dvernara, Fiadhra... Todos os povos vêm a Iomadh rezar pela Fortuna.','Dwynara, Dvernara, Fiadhra... All peoples come to Iomadh to pray for Fortune.');
-    yield* sayAt148(0,'priest_iomadh','Sua tataravó Mhóira ensinou aos Adhara que nenhuma besta celestial pode se proclamar deus...','Your great-great-grandmother Mhóira taught the Adhara that no celestial beast can claim to be a god...');
+    yield* sayAt148(0,'priest_iomadh','Sua tataravó Mhoíra ensinou aos Adhara que nenhuma besta celestial pode se proclamar deus...','Your great-great-grandmother Mhoíra taught the Adhara that no celestial beast can claim to be a god...');
     yield* sayAt148(1,'priest_iomadh','Porque não existe um deus, apenas a Fortuna.','For there is no god, only Fortune.');
   }());
 };
@@ -13369,7 +13412,7 @@ Talk.fortune_priest = () => (function* () {
   priestExpression = '';
   yield* sayAt148(0,'fortune_priest', 'Majestade. Alguns me chamam Arauto da Fortuna. Sigo a Roda e escuto as histórias dos povos.', 'Your Majesty. Some call me the Fortune Teller. I follow the Wheel and listen to the stories of the people.');
   priestExpression = '_conviction';
-  yield* sayAt148(0,'fortune_priest', 'Mhóira mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhóira showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
+  yield* sayAt148(0,'fortune_priest', 'Mhoíra mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhoíra showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
   priestExpression = '_enigmatic';
   yield* sayAt148(0,'fortune_priest', 'Muitos desejam uma grande Fortuna, jovem rei. Poucos se perguntam de que natureza ela deveria ser.', 'Many wish for great Fortune, young king. Few ever wonder what manner of Fortune they ought to wish for.');
   yield* sayAt148(1,'fortune_priest', 'A Roda nos ensina sete maneiras de desejá-la. Nenhuma exige que o mundo gire como queremos.', 'The Wheel teaches us seven ways to wish for it. None require the world to turn as we desire.');
@@ -14945,7 +14988,7 @@ function abilityWheelIcon(mode) {
 #stage.arcana #menu.onTitle .tarot::before, #stage.arcana #menu.pause .tarot::before, #stage.arcana #dlgChoices .tarot::before { inset:calc(var(--u)*1.2); border-radius:calc(var(--u)*1.3); }
 #stage.arcana #title .arcana-credit { position:absolute; left:0; right:0; bottom:calc(var(--u)*2); text-align:center; font-family:var(--serif); font-size:calc(var(--u)*5.6); color:#d6d9ee; text-shadow:0 0 calc(var(--u)*2) #0d1230, 0 0 calc(var(--u)*1) #0d1230; pointer-events:none; }
 
-/* Oficina de Halberd: cartas de habilidade */
+/* Oficina de Halberk: cartas de habilidade */
 #stage.arcana #menu.shop { width:calc(var(--u)*330); }
 #stage.arcana #menuItems.shop { grid-template-columns:repeat(2, minmax(0, 1fr)); max-height:none; overflow:visible; padding:0; }
 #stage.arcana #menuItems.shop .tarot.skill { grid-column:auto; width:auto; min-width:0; margin:0; }
@@ -15265,11 +15308,11 @@ installFinalArt = function () {
     return shown;
   };
   const activate0 = Menu.activate.bind(Menu);
-  Menu.activate = function (...args) { const it = this.items && this.items[this.sel]; if (it && !it.disabled && it.act) arcanaGhost(menuButtons159()[this.sel]); return activate0(...args); };
+  Menu.activate = function (...args) { const it = this.items && this.items[this.sel]; if(it?.preview)return; if (it && !it.disabled && it.act) arcanaGhost(menuButtons159()[this.sel]); return activate0(...args); };
   const close0 = Menu.close.bind(Menu);
   Menu.close = function (...args) { const r = close0(...args); if (!Menu.active) { document.getElementById('arcanaVeil').classList.remove('show'); document.getElementById('arcanaSide').hidden = true; } return r; };
 
-  // Oficina de Halberd: cada habilidade é uma carta com ícone, descrição, nível e custo.
+  // Oficina de Halberk: cada habilidade é uma carta com ícone, descrição, nível e custo.
   shopCard = function (b, it) {
     b.classList.add('tarot', 'skill'); b.classList.toggle('poor', !!it.poor); b.classList.toggle('maxed', it.cost === null);
     let pips = ''; for (let i = 0; i < it.max; i++) pips += `<i class="${i < it.lvl ? 'on' : ''}"></i>`;
@@ -15297,6 +15340,11 @@ installFinalArt = function () {
     this.opts.forEach((o, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'choice';
       arcanaDecorate(b, o, '', this.optionIcons[i] || arcanaIconFor(o,'m_dialogue'), i);
+      if(i<10){
+        const number=document.createElement('small');
+        number.className='reply-key';number.textContent=(i+1)%10;
+        b.querySelector('.tc-name').prepend(number);
+      }
       b.classList.toggle('visited',!!this.visited?.[i]);
       b.addEventListener('click', ev => { ev.stopPropagation(); this.pick(i); });
       b.addEventListener('pointerenter', () => { this.sel = i; this.mark(); });
@@ -15966,8 +16014,8 @@ for (const [id, line] of Object.entries(ARCANA_PODHRAIC_RUMORS)) {
   const base = Talk.merchB;
   if (base) Talk.merchB = () => (function* () {
     if (G.rings.length >= 2 && !flag('merchB_hair')) {
-      yield* sayAt148(1,'merchB', 'Dizem que quase todo aelv tem cabelo branco por causa da magia. A linhagem de Mhóira era dwyn e tinha o mesmo traço. Mas agora não vejo nenhum fio branco no seu cabelo.',
-        'They say almost every aelv has white hair because of magic. Mhóira’s line was dwyn and shared the trait. But now I see no white strand in your hair.');
+      yield* sayAt148(1,'merchB', 'Dizem que quase todo aelv tem cabelo branco por causa da magia. A linhagem de Mhoíra era dwyn e tinha o mesmo traço. Mas agora não vejo nenhum fio branco no seu cabelo.',
+        'They say almost every aelv has white hair because of magic. Mhoíra’s line was dwyn and shared the trait. But now I see no white strand in your hair.');
       setFlag('merchB_hair');
       saveGame();
       return;
@@ -16676,8 +16724,8 @@ update=function(){
 }
 /* Garden monuments, NPC conversations and world indicators */
 const gardenMonuments = [
-  {id:'mhoira', x:54, name:['Mhóira','Mhóira'], line:['Mhóira, a sacra imperatriz que fundou Myriadd. Foi com Myrdhórin que ela derrubou a Grande Besta Celestial.','Mhóira, the sacred empress who founded Myriadd. She brought down the Great Celestial Beast with Myrdhórin.']},
-  {id:'mhoirin', x:102, name:['Mhoirín','Mhoirín'], line:['Mhoirín, filho de Mhóira. Quando as ilhas originais dos Adhara caíram dos céus, ele deu refúgio aos povos. Depois ergueu os sete reinos de volta aos céus e salvou seu povo dos cataclismos. Assim nasceram as Ilhas da Fortuna.','Mhoirín, son of Mhóira. When the original Adhara islands fell from the skies, he sheltered their peoples. Then he raised the seven kingdoms back into the skies and saved his people from the cataclysms. That was how the Isles of Fortune came to be.']},
+  {id:'mhoira', x:54, name:['Mhoíra','Mhoíra'], line:['Mhoíra, a sacra imperatriz que fundou Myriadd. Foi com Myrdhórin que ela derrubou a Grande Besta Celestial.','Mhoíra, the sacred empress who founded Myriadd. She brought down the Great Celestial Beast with Myrdhórin.']},
+  {id:'mhoirin', x:102, name:['Mhoirín','Mhoirín'], line:['Mhoirín, filho de Mhoíra. Quando as ilhas originais dos Adhara caíram dos céus, ele deu refúgio aos povos. Depois ergueu os sete reinos de volta aos céus e salvou seu povo dos cataclismos. Assim nasceram as Ilhas da Fortuna.','Mhoirín, son of Mhoíra. When the original Adhara islands fell from the skies, he sheltered their peoples. Then he raised the seven kingdoms back into the skies and saved his people from the cataclysms. That was how the Isles of Fortune came to be.']},
   {id:'avô', x:150, name:['Pedestal vazio','Empty pedestal'], line:['Meu avô abdicou da coroa e se tornou um eremita. É tudo o que sei.','My grandfather abdicated the crown and became a hermit. That is all I know.']},
   {id:'midhra', x:186.5, name:['Midhra','Midhra'], line:['Midhra. Meu pai e pai de Írlyn. Era neto de Mhoirín. Sinto falta dele.','Midhra. My father and Írlyn’s. He was Mhoirín’s grandson. I miss him.']},
 ];
@@ -16702,7 +16750,7 @@ const courtReactions = {
     ['archives','Os Arquivos receberam recursos de Myriadd. As mãos que restauram o papel também guardam aquilo que o futuro pode saber.','The Archives received funds from Myriadd. The hands that mend the paper also guard what the future can know.'],
   ],
   inys: [
-    ['hides','Halberd disse que você trouxe couro para os foles dele. Agora eu sei por que a forja voltou a soprar tão alto!','Halberd said you brought him leather for the bellows. Now I know why the forge is puffing so loudly again!'],
+    ['hides','Halberk disse que você trouxe couro para os foles dele. Agora eu sei por que a forja voltou a soprar tão alto!','Halberk said you brought him leather for the bellows. Now I know why the forge is puffing so loudly again!'],
     ['river','Você ajudou a consertar uma passagem no rio de Iomadh? Vou fazer uma ponte de gravetos para o boneco atravessar.','You helped mend a crossing on the river in Iomadh? I’ll make a bridge of twigs for the doll to cross.'],
     ['archives','O Pódhraic disse que você ajudou a salvar livros em Gileád. Será que guardam histórias de quando você era pequeno?','Pódhraic said you helped save books in Gileád. Do you think they keep stories from when you were little?'],
     ['moor_hounds','O Pódhraic disse que já dá para passar pelas charnecas com mais segurança. Se um cachorro for bonzinho, pode trazer para brincar comigo?','Pódhraic said it’s safer to cross the moors now. If a dog is friendly, could you bring it to play with me?'],
@@ -16947,12 +16995,12 @@ const chancellorRealmNotes={
     'Iomadh dislikes being called a kingdom. It belongs to every people: elected rulers and a table where Fiadhra, Dvernara, Dwynara and Aelvara vote with equal weight. A\u2019Maídhe leads; she listens more than she speaks, and when she speaks, the council has already agreed. I went to the last elections as an observer. I came back with three letters and a headache.'],
   ehrein:['O Reino das Glórias Esquecidas: fortalezas grandes demais para quem ainda as habita, chuva o ano inteiro e uma corte que fala como no tempo de Mhoirín. Lúgham é justo, e por isso lento: pesa tudo naquela balança que herdou. Llewlás, o Leão Azul, é caçador e querido do povo; Llúpin vive nos livros. É a única corte que ainda mantém um bobo. Tenho… afeição pela tradição.',
     'The Kingdom of Forgotten Glories: fortresses too large for those who still live in them, rain all year and a court that speaks as in Mhoirín’s day. Lúgham is just, and therefore slow: he weighs everything on that scale he inherited. Llewlás, the Blue Lion, is a hunter and beloved of the people; Llúpin lives in his books. It is the only court that still keeps a fool. I have… a fondness for the tradition.'],
-  airgead:['Airgeád é dos Dvernara: forja, vapor e orgulho. O rei Halberk governa as forjas com pontualidade de relógio. São eles que constroem os Guardiões dos Santuários, mas a Mística que os anima vem dos Aelvara, e as duas cortes discutem há séculos de quem é o mérito. Halberd veio de lá. Não fala da família. Eu não pergunto.',
-    'Airgeád belongs to the Dvernara: forge, steam and pride. King Halberk runs the forges with clockwork punctuality. They build the Shrine Guardians, but the Mística that animates them comes from the Aelvara, and the two courts have argued for centuries over whose credit it is. Halberd came from there. He does not speak of his family. I do not ask.'],
+  airgead:['Airgeád é dos Dvernara: forja, vapor e orgulho. O rei Halberd governa as forjas com pontualidade de relógio. São eles que constroem os Guardiões dos Santuários, mas a Mística que os anima vem dos Aelvara, e as duas cortes discutem há séculos de quem é o mérito. Halberk veio de lá. Não fala da família. Eu não pergunto.',
+    'Airgeád belongs to the Dvernara: forge, steam and pride. King Halberd runs the forges with clockwork punctuality. They build the Shrine Guardians, but the Mística that animates them comes from the Aelvara, and the two courts have argued for centuries over whose credit it is. Halberk came from there. He does not speak of his family. I do not ask.'],
   nemet:['Nemet já foi verde. Os Aelvara gastaram a Mística como quem gasta água em ano de seca, e o deserto veio cobrar. Hoje vivem numa cidade-torre de Mythril, contando cada gota. O rei, Be\u2019Nadyr, tem nove anos e gosta mais da Mística do que ela dele. Quem governa de fato é a rainha-mãe, Be\u2019Nadhwen, devota fervorosa da Fé.',
     'Nemet was green once. The Aelvara spent the Mística as one spends water in a dry year, and the desert came to collect. Today they live in a Mythril tower-city, counting every drop. The king, Be\u2019Nadyr, is nine and likes the Mística more than it likes him. The one who truly governs is the queen mother, Be\u2019Nadhwen, a fervent devotee of the Faith.'],
-  fiodhor:['Fiódhor é dos Fiadhra, e a realeza deles vem dos animais mágicos. Lembram com orgulho de Aineangach, o Cervo Branco, que os libertou quando outros povos, Mhóira inclusive, os tratavam como servos. Por isso, Majestade, o seu sobrenome lá não abre portas. Os híbridos pedem reconhecimento; um deles, que chamam de Unicórnio, diz descender do próprio Cervo. O sumo-sacerdote Teachtál não acha graça nenhuma.',
-    'Fiódhor belongs to the Fiadhra, and their royalty comes from the magical beasts. They proudly remember Aineangach, the White Stag, who freed them when other peoples, Mhóira included, treated them as servants. That is why, Your Majesty, your family name opens no doors there. The hybrids ask for recognition; one of them, whom they call the Unicorn, claims descent from the Stag himself. The high priest Teachtál is not amused.'],
+  fiodhor:['Fiódhor é dos Fiadhra, e a realeza deles vem dos animais mágicos. Lembram com orgulho de Aineangach, o Cervo Branco, que os libertou quando outros povos, Mhoíra inclusive, os tratavam como servos. Por isso, Majestade, o seu sobrenome lá não abre portas. Os híbridos pedem reconhecimento; um deles, que chamam de Unicórnio, diz descender do próprio Cervo. O sumo-sacerdote Teachtál não acha graça nenhuma.',
+    'Fiódhor belongs to the Fiadhra, and their royalty comes from the magical beasts. They proudly remember Aineangach, the White Stag, who freed them when other peoples, Mhoíra included, treated them as servants. That is why, Your Majesty, your family name opens no doors there. The hybrids ask for recognition; one of them, whom they call the Unicorn, claims descent from the Stag himself. The high priest Teachtál is not amused.'],
   morgwang:['Os Morghara vivem em cidades submersas no mar da própria ilha e quase não recebem visitas. A rainha Naffanúa responde às cartas com meses de atraso, e sempre com elegância. A ponte está selada, mas com Morgwang quase não se nota a diferença.',
     'The Morghara live in cities sunk in their own island’s sea and almost never receive visitors. Queen Naffanúa answers letters months late, and always with elegance. The bridge is sealed, but with Morgwang one hardly notices the difference.'],
 };
@@ -17548,7 +17596,7 @@ drawScaleIntroduction.highResolution=true;
 
 function* introduceEhreinScales(scales){
   if(!scales||!Art.get('ehrein_scale_scene_vo')||flag('ehrein_scale_intro_seen')){
-    yield* sayAt148(1,'king','Aquela balança atrás do trono, forjou-a Halberd em ouro e mythril, e Midhra, vosso pai, ma trouxe. O mythril ressoa à magia: enquanto hesito, os pratos pendem. Quando me decido, repousam.','Halberd forged that scale behind the throne from gold and mythril, and Midhra, your father, brought it to me. Mythril answers to magic: while I hesitate, the pans tip. When I decide, they rest.');
+    yield* sayAt148(1,'king','Aquela balança atrás do trono, forjou-a Halberk em ouro e mythril, e Midhra, vosso pai, ma trouxe. O mythril ressoa à magia: enquanto hesito, os pratos pendem. Quando me decido, repousam.','Halberk forged that scale behind the throne from gold and mythril, and Midhra, your father, brought it to me. Mythril answers to magic: while I hesitate, the pans tip. When I decide, they rest.');
     return;
   }
   yield fadeTo(1,14);
@@ -17557,7 +17605,7 @@ function* introduceEhreinScales(scales){
   try{
     yield fadeTo(0,23);
     yield 58;
-    yield* sayAt148(0,'king','Esta balança, forjou-a Halberd em ouro e mythril, e Midhra, vosso pai, ma trouxe. O mythril ressoa à magia: enquanto hesito, os pratos pendem. Quando me decido, repousam.','Halberd forged this scale from gold and mythril, and Midhra, your father, brought it to me. Mythril answers to magic: while I hesitate, the pans tip. When I decide, they rest.');
+    yield* sayAt148(0,'king','Esta balança, forjou-a Halberk em ouro e mythril, e Midhra, vosso pai, ma trouxe. O mythril ressoa à magia: enquanto hesito, os pratos pendem. Quando me decido, repousam.','Halberk forged this scale from gold and mythril, and Midhra, your father, brought it to me. Mythril answers to magic: while I hesitate, the pans tip. When I decide, they rest.');
     setFlag('ehrein_scale_intro_seen');saveGame();
     yield fadeTo(1,15);
   }finally{setPaint(null);}
@@ -17967,12 +18015,15 @@ function* askDialogueTopics(speaker,topics,back=['Voltar à conversa','Back to c
 }
 
 const halberdTopics=[
+  [['O rei de Airgeád é seu irmão?','Is the king of Airgeád your brother?'],
+   ['Meu gêmeo, Majestade. Halberd nasceu depois de mim. Ele ficou com a coroa de Airgeád e eu, com a forja de Myriadd. Ainda acho que fiz o melhor negócio.',
+    'My twin, Your Majesty. Halberd was born after me. He got the crown of Airgeád and I got the forge of Myriadd. I still think I got the better deal.']],
   [['Sobre Airgeád','About Airgeád'],
    ['Em Airgeád aprendi a ouvir o metal. O som de uma peça muda antes de ela rachar. Já salvei muita peça desta forja assim.',
     'In Airgeád I learned to listen to metal. A piece changes its sound before it cracks. I have saved many pieces of this forge that way.']],
-  [['Sobre Myrdhórin e Mhóira','About Myrdhórin and Mhóira'],
-   ['Dizem que Mhóira derrubou a Grande Besta Celestial com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
-    'They say Mhóira brought down the Great Celestial Beast with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
+  [['Sobre Myrdhórin e Mhoíra','About Myrdhórin and Mhoíra'],
+   ['Dizem que Mhoíra derrubou a Grande Besta Celestial com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
+    'They say Mhoíra brought down the Great Celestial Beast with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
   [['Sobre a balança de Éhrein','About the scales of Éhrein'],
    ['Forjei a balança que seu pai levou a Éhrein. Ajustei o pivô até que os pratos respondessem ao menor peso. Agora, se o rei Lúgham põe uma decisão de cada lado, essa medida é dele.',
     'I forged the scales your father took to Éhrein. I adjusted the pivot until the pans answered to the smallest weight. If King Lúgham puts a decision on each pan, that measure is his to take.']],
@@ -21950,7 +22001,7 @@ function installV118() {
   const questFlowBeforeMenu = questFlow;
   questFlow = function* (id, heardOffer = false, ...rest) {
     const q = QUESTS[id], st = qState(id);
-    // Chamada explícita (o jogador já escolheu o pedido num menu, como na oficina de Halberd): segue direto.
+    // Chamada explícita (o jogador já escolheu o pedido num menu, como na oficina de Halberk): segue direto.
     if (heardOffer || !q || st.state !== 'active') return yield* tail148(1,questFlowBeforeMenu(id, heardOffer, ...rest));
     const ready = st.n >= q.need, ehrein = id === 'dogs';
     const prompt = ehrein ? ['Em que vos posso servir, Majestade?', 'How may I serve you, Your Majesty?'] : ['Em que posso ajudar, Majestade?', 'How can I help, Your Majesty?'];
@@ -22525,7 +22576,7 @@ function installV119() {
         const key=this.optionIcons[i] || (/boneco|doll|carruagem|carriage/i.test(label)?'r_toy':
           /pergunta|question/i.test(label)?'c_scroll':arcanaIconFor(label,'m_dialogue'));
         b.innerHTML=arcanaSvg(key)+'<small></small><span></span>';
-        b.querySelector('small').textContent=String(i+1).padStart(2,'0');
+        b.querySelector('small').textContent=i<10?String((i+1)%10):'';
         b.querySelector('span').textContent=label.split(': ')[0];
       });
       this.mark();
@@ -23521,7 +23572,7 @@ ENT.courierPost = e => {
     run((function*(){
       while(true){
         const choice=yield* tail148(0,chooseService('courierPost',...NAMES.courierPost,[
-          ['Cartas da Chancelaria','Chancellery letters'],['Oficina de Halberd','Halberd’s workshop'],
+          ['Cartas da Chancelaria','Chancellery letters'],['Oficina de Halberk','Halberk’s workshop'],
           ['Cozinha Real','Royal Kitchen'],['Tesouro Real','Royal Treasury'],['Voltar','Back'],
         ]));
         if(choice===0)yield* tail148(0,chancelleryDesk());
@@ -24189,9 +24240,9 @@ function escChoice148() {
   // Os nuvelhos ganham uma interação própria.
   for (const [id, pt, en] of [
     ['farmer', 'Os nuvelhos ficam com as folhas do algodão-nuvem que sobram da colheita. É por isso que a lã deles parece nuvem.',
-      'The nuvelhos get the cloud-cotton leaves left over from the harvest. That is why their fleece looks like clouds.'],
+      'The cloudcalves get the cloud-cotton leaves left over from the harvest. That is why their fleece looks like clouds.'],
     ['child', 'Quer fazer carinho nos nuvelhos? Quando venta forte eles saem flutuando, e a gente tem que ir buscar.',
-      'Want to pet the nuvelhos? When the wind blows hard they float away, and we have to go fetch them.'],
+      'Want to pet the cloudcalves? When the wind blows hard they float away, and we have to go fetch them.'],
   ]) {
     VILLAGERS[id].splice(1,0,[pt,en]);
   }
@@ -25804,7 +25855,7 @@ const beans150 = (() => {
   function* takeGoose(q) {
     // Antes da cena da harpa, Idhrí só comenta; a escolha de levá-la vem depois da harpa.
     if (!q.metGoose || !q.memory) {
-      q.metGoose=true;
+      q.metGoose=true;logDiscovery(FOLIO_FAUNA[1],true);
       saveGame();
       yield* sayAt148(0,'idhri','Então era você que ele protegia… de quem vinha atrás do ouro.',
         'So it was you he was protecting… from the people who came for the gold.');
@@ -26051,6 +26102,8 @@ function ending151(end,leave) {
   const oldLetter=chancelleryLetter;
   chancelleryLetter=function*(letter,data) {
     if(letter!==invitation)return yield* oldLetter(letter,data);
+    logDiscovery(bookIndex.get('Be’Nadyr'));
+    logDiscovery(bookIndex.get('Nemet'));
     const state=data.letters[letter.id];
     const answered=state==='attended'||state==='discarded';
     let answer=-1;
@@ -27258,8 +27311,8 @@ Talk.forgeApprentice=function*(){
     return;
   }
   yield* sayAt148(0,'forgeApprentice',
-    'Halberd me deixou cuidar das ferramentas, Majestade. Ele está ali na bancada.',
-    'Halberd put me in charge of the tools, Your Majesty. He’s at the workbench.');
+    'Halberk me deixou cuidar das ferramentas, Majestade. Ele está ali na bancada.',
+    'Halberk put me in charge of the tools, Your Majesty. He’s at the workbench.');
 };
 
 (() => {
@@ -27350,7 +27403,7 @@ Talk.forgeApprentice=function*(){
         const image=new Image(), caption=document.createElement('figcaption'), index=document.createElement('small');
         image.alt='';
         image.src='chapter-views/'+CHAPTERS.indexOf(chapter)+'.webp';
-        index.textContent=realmName+'   ·   '+String(i+1).padStart(2,'0')+' / '+String(chapters.length).padStart(2,'0');
+        index.textContent=realmName+'   ·   '+i<10?String((i+1)%10):''+' / '+String(chapters.length).padStart(2,'0');
         caption.append(index,TR(...chapter.n));
         card.replaceChildren(image,caption);
       };
