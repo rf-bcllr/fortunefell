@@ -364,9 +364,9 @@
     "title": "v196 · Descobertas do Códice e atalhos de diálogo",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "review",
     "branch": "codex-a/ff-059-codice",
     "note": "Vincular verbetes às fontes, revisar nomes, leitura e seleção numérica. Testar no Chromium.",
-    "evidence": null
+    "evidence": "docs/v196/ff059 · Chromium PT/EN, carta, saves antigos, atalhos de diálogo e leitura por foco."
   }
 ]

@@ -133,3 +133,19 @@
 /* Voltar sempre à vista no rodapé da lista, nas duas abas. */
 #stage.arcana #menu[data-palace-page="folio"] #menuItems > :last-child{position:sticky;bottom:0;z-index:2;box-shadow:0 calc(var(--u)*-3) calc(var(--u)*4) #1b1320}
 #stage.arcana #menu[data-palace-page="folio"] #menuItems{padding-bottom:0!important;scroll-padding-bottom:calc(var(--u)*22)}
+#stage.arcana #menu[data-palace-page="folio"] .folio-new{
+  margin-inline-start:auto;color:inherit;font:600 calc(var(--u)*5)/1 var(--title);text-transform:uppercase;letter-spacing:.06em
+}
+#stage.arcana #dlg #dlgChoices .choice .reply-key{
+  display:inline-grid;place-items:center;flex:none;width:1.5em;height:1.5em;border:1px solid #cdab70;
+  border-radius:25%;color:inherit;font:600 calc(var(--u)*6)/1 var(--title);margin-right:.5em
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .tarot > .folio-new{
+  position:absolute;inset:50% calc(var(--u)*13) auto auto;transform:translateY(-50%);
+  color:#ffe194;pointer-events:none
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .tarot.on > .folio-new{color:#6c4221}
+#stage.arcana #menu#menu[data-palace-page="folio"] #menuItems > .tarot:has(.folio-new) > span:not([class]){
+  max-width:calc(100% - var(--u)*26);min-width:0
+}
+#stage.arcana #menu#menu[data-palace-page="folio"] #menuItems > .tarot .tc-name{white-space:nowrap;max-width:100%}
