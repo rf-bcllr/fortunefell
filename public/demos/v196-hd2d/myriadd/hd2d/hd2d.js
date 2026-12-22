@@ -8,7 +8,7 @@ import {meadow, trim, plant} from './nature.js?v=13';
 import {createArena} from './arena.js?v=2';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
 import * as adro from './piso.js?v=4';
-import {moodFor} from './moods.js?v=23';
+import {moodFor} from './moods.js?v=24';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
@@ -94,12 +94,12 @@ function start() {
   }
   // O fundo distante não precisa ser refeito a cada quadro: parado, a cada 4; andando, em quadros alternados.
   const idle = Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d');
-  const PACE = {sky:[4,2,0], far:[4,2,1], mid:[4,2,1], street:[4,2,0]};
+  const PACE = {sky:[4,2,0], far:[4,2,1], mid:[4,2,1], street:[4,2,0], deco:[3,3,1]}; // deco fica preso ao mundo: reaproveitado, só muda de lugar na tela
   let paintNo = 0;
   function refresh(p,name) {
     const r = PACE[name], c = G.cam, k = p.at; let due = true;
     if (r && k && k.m===G.map && !(G.shake>0) && api.pace!==false) {
-      const dx=Math.abs(Math.round(c.x)-k.x), dy=Math.abs(Math.round(c.y)-k.y), far=dx>12||dy>12;
+      const dx=Math.abs(Math.round(c.x)-k.x), dy=Math.abs(Math.round(c.y)-k.y), lim=name==='deco'?6:12, far=dx>lim||dy>lim;
       due = far || k.n===paintNo || paintNo-k.n >= (dx||dy ? r[1] : r[0]) || (!dx&&!dy&&(paintNo+r[2])%r[0]===0);
     }
     if (due && r) p.at = {m:G.map, x:Math.round(c.x), y:Math.round(c.y), n:paintNo};
@@ -111,6 +111,7 @@ function start() {
     return t;
   }
   function layPlane(p, name, cx, cy) {
+    if (name==='deco' && p.at) { cx=p.at.x; cy=p.at.y; }
     const a = p.mesh.geometry.attributes.position.array;
     const k = TRUE_SIZE.has(name) ? 1 : (DIST-p.z)/DIST, ex = cx+W/2, ey = cy+EYE, m = p.pad;
     const x0 = ex+(cx-m-ex)*k, x1 = ex+(cx+W+m-ex)*k, y0 = ey+(cy-m-ey)*k, y1 = ey+(cy+H+m-ey)*k;
@@ -330,7 +331,7 @@ function start() {
     f.uSat.value=mood.sat; f.uContrast.value=mood.contrast; f.uExposure.value=mood.exposure; f.uVig.value=mood.vig; f.uRes.value.set(w,h);
     draw(P.final,null);
     if (planes.near?.used) {
-      const n=planes.near.mat.uniforms; n.uTint.value.set(mood.near); const p=G.player; if(p)n.uHero.value.set((p.x-cx)/W,1-(p.y-16-cy)/H);
+      const n=planes.near.mat.uniforms; n.uTint.value.set(mood.near).convertLinearToSRGB(); /* passe final: já em sRGB */ const p=G.player; if(p)n.uHero.value.set((p.x-cx)/W,1-(p.y-16-cy)/H);
       draw(planes.near.mat,null);
     }
     x.save(); x.setTransform(1,0,0,1,0,0); x.imageSmoothingEnabled = S!==4; x.imageSmoothingQuality = 'high'; x.drawImage(canvas,0,0,x.canvas.width,x.canvas.height); x.restore();
