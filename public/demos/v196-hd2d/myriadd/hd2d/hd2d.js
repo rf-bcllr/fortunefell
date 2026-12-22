@@ -1,0 +1,296 @@
+// HD-2D: os planos do jogo (sprites e cenários originais) dispostos em profundidade no three.js.
+// Unidades = pixels lógicos do jogo; x para a direita, y do three = -y do mapa, z para a câmera.
+// A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
+// colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
+import * as T from '../guardians/three.module.min.js';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=3';
+import {moodFor} from './moods.js?v=3';
+
+const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E;
+const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
+const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, deco:-24, low:-23, room:-1, actors:0, front:7};
+const TRUE_SIZE = new Set(['deco','low']); // planos em tamanho real de mundo, com margem para a perspectiva
+
+const canvas = document.createElement('canvas');
+let gl;
+try { gl = new T.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:'high-performance'}); }
+catch (e) { console.warn('HD-2D indisponível', e); }
+
+if (gl) start();
+
+function start() {
+  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.autoClear = false; gl.setPixelRatio(1);
+  const cam = new T.PerspectiveCamera(), scene = new T.Scene(), shadowScene = new T.Scene();
+  const flat = new T.OrthographicCamera(-1,1,1,-1,0,1), quad = new T.Mesh(new T.PlaneGeometry(2,2));
+  const quadScene = new T.Scene(); quadScene.add(quad); quad.frustumCulled = false;
+  let S = 4, q = {scale:4, taps:1}, targets = null, frames = 0, slow = 0, failed = false;
+
+  const shadowRT = new T.WebGLRenderTarget(1024, 1024, {minFilter:T.NearestFilter, magFilter:T.NearestFilter});
+  shadowRT.depthTexture = new T.DepthTexture(1024,1024,T.UnsignedIntType);
+  const sun = new T.OrthographicCamera(-340,340,340,-340,1,1400);
+
+  const U = { // uniformes comuns a toda superfície iluminada
+    uSunDir:{value:new T.Vector3()}, uSun:{value:new T.Color()}, uSky:{value:new T.Color()}, uGround:{value:new T.Color()},
+    uShadow:{value:shadowRT.depthTexture}, uShadowM:{value:new T.Matrix4()}, uShade:{value:.6},
+    uFog:{value:new T.Color()}, uFogK:{value:new T.Vector2()}, uTime:{value:0},
+    uLP:{value:Array.from({length:MAXL},()=>new T.Vector4(0,0,0,1))}, uLC:{value:Array.from({length:MAXL},()=>new T.Vector3())}, uLN:{value:0},
+    uHeroX:{value:new T.Vector2(-9999,0)}, uActors:{value:null}, uView:{value:new T.Vector4()}, uGloss:{value:0},
+  };
+  const surface = (map, opt={}) => new T.ShaderMaterial({
+    vertexShader:opt.vs||SURFACE_V, fragmentShader:LIT_F, side:T.DoubleSide,
+    defines:{MAXL, ...(opt.defines||{})},
+    transparent:opt.blend!==false, premultipliedAlpha:true, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor,
+    depthWrite:opt.depthWrite!==false,
+    uniforms:{...U, uMap:{value:map}, uTexel:{value:new T.Vector2()}, uLit:{value:opt.lit??1}, uFogAmt:{value:opt.fog??1}, uCut:{value:opt.cut??.02}, uSoft:{value:opt.soft??0}},
+  });
+  const caster = (map, vs) => new T.ShaderMaterial({vertexShader:vs||SURFACE_V, fragmentShader:SHADOW_F, side:T.DoubleSide, uniforms:{...U, uMap:{value:map}}});
+
+  /* ---- planos dinâmicos ---- */
+  const planes = {};
+  function plane(name) {
+    let p = planes[name];
+    if (!p) {
+      const pad = TRUE_SIZE.has(name) ? PAD : 0, c = document.createElement('canvas');
+      c.width = (W+pad*2)*2; c.height = (H+pad*2)*2;
+      const ctx = c.getContext('2d'), tex = texture(c), sharp = TRUE_SIZE.has(name)||name==='actors'; if (sharp) tex.minFilter = tex.magFilter = T.LinearFilter;
+      const lit = {sky:0, far:.18, mid:.45, street:.8, back:.7, front:.25}[name] ?? 1;
+      const z = DEPTH[name], near = name === 'near';
+      const mat = near
+        ? new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:NEAR_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false, uniforms:{uMap:{value:tex}, uTint:{value:new T.Color()}, uHero:{value:new T.Vector2()}}})
+        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{})}, fog:{sky:0,front:0}[name] ?? 1, depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
+      if (mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1/c.width,1/c.height);
+      p = planes[name] = {c, ctx, tex, mat, z, pad, used:false};
+      if (!near) {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.BufferAttribute(new Float32Array(12),3));
+        g.setAttribute('uv', new T.BufferAttribute(new Float32Array([0,1, 1,1, 0,0, 1,0]),2));
+        g.setIndex([0,2,1,1,2,3]);
+        p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = z;
+        scene.add(p.mesh);
+        if (['actors','deco'].includes(name)) { p.shadow = new T.Mesh(g, caster(tex)); p.shadow.frustumCulled = false; shadowScene.add(p.shadow); }
+      }
+    }
+    if (!p.used) {
+      p.used = true;
+      p.ctx.setTransform(1,0,0,1,0,0); p.ctx.globalAlpha = 1; p.ctx.globalCompositeOperation = 'source-over'; p.ctx.filter = 'none';
+      p.ctx.clearRect(0,0,p.c.width,p.c.height); p.ctx.setTransform(2,0,0,2,p.pad*2,p.pad*2); p.ctx.imageSmoothingEnabled = false;
+    }
+    return p.ctx;
+  }
+  function texture(c) {
+    const t = new T.CanvasTexture(c);
+    t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.premultiplyAlpha = true; t.colorSpace = T.NoColorSpace;
+    return t;
+  }
+  function layPlane(p, name, cx, cy) {
+    const a = p.mesh.geometry.attributes.position.array;
+    const k = TRUE_SIZE.has(name) ? 1 : (DIST-p.z)/DIST, ex = cx+W/2, ey = cy+EYE, m = p.pad;
+    const x0 = ex+(cx-m-ex)*k, x1 = ex+(cx+W+m-ex)*k, y0 = ey+(cy-m-ey)*k, y1 = ey+(cy+H+m-ey)*k;
+    a.set([x0,-y0,p.z, x1,-y0,p.z, x0,-y1,p.z, x1,-y1,p.z]);
+    p.mesh.geometry.attributes.position.needsUpdate = true;
+  }
+
+  /* ---- terreno: a arte do mapa na frente, topos e laterais extrudados das mesmas amostras ---- */
+  let ground = null;
+  function buildGround(m) {
+    const parts = E.parts(m), pw = m.w*TS, ph = m.h*TS;
+    const tTex = texture(parts.terrain), dTex = texture(parts.deco);
+    for (const t of [tTex,dTex]) t.magFilter = t.minFilter = T.LinearFilter;
+    const px = parts.terrain.getContext('2d',{willReadFrequently:true}).getImageData(0,0,parts.terrain.width,parts.terrain.height).data;
+    const alpha = (x,y) => x<0||y<0||x>=pw||y>=ph ? 0 : px[((y*2|0)*parts.terrain.width+(x*2|0))*4+3];
+    const at = (i,j) => i<0||i>=m.w||j>=m.h ? T_SOLID : j<0 ? 0 : m.t[j*m.w+i];
+    const real = (i,j) => at(i,j)===T_SOLID && (i<0||i>=m.w||j>=m.h||alpha(i*TS+8,j*TS+9)>100);
+    let fTex=tTex; const tops=[], pos=[], uv=[], nor=[], edge=[], idx=[];
+    const face = (v, u, n, e) => { const b=pos.length/3; v.forEach((p,k)=>{pos.push(...p);uv.push(...u[k]);nor.push(...n);edge.push(...e);}); idx.push(b,b+1,b+2,b,b+2,b+3); };
+    // borda visível da arte: primeira linha opaca perto do topo do bloco (relva e lajes variam)
+    const lip = (x,y) => { for (let d=-5; d<7; d++) if (alpha(x,y+d)>150) return y+Math.max(0,d); return y; };
+    for (let j=0;j<m.h;j++) {
+      for (let i=0;i<m.w;i++) {
+        const thin = at(i,j)===T_ONEWAY;
+        if (!(real(i,j) && !real(i,j-1)) && !(thin && alpha(i*TS+8,j*TS+3)>100)) continue;
+        const i0=i; while (i+1<m.w && at(i+1,j)===at(i0,j) && (thin ? alpha((i+1)*TS+8,j*TS+3)>100 : real(i+1,j)&&!real(i+1,j-1))) i++;
+        const x0=i0*TS, x1=(i+1)*TS, y=lip((x0+x1)/2,j*TS), zb=thin?-15:BACK, zf=FRONT; if(!thin)tops.push([x0,x1,y]);
+        face([[x0,-y,zf],[x1,-y,zf],[x1,-y,zb],[x0,-y,zb]], [[x0,0],[x1,0],[x1,zf-zb],[x0,zf-zb]], [0,1,0], [y,x0,x1,1]);
+      }
+    }
+    for (let i=0;i<=m.w;i++) for (let j=0;j<m.h;j++) { // laterais
+      for (const s of [-1,1]) {
+        const ii = s<0?i:i-1, oi = s<0?i-1:i;
+        if (ii<0||ii>=m.w||!real(ii,j)||real(oi,j)) continue;
+        const j0=j; let k=j; while (k+1<m.h&&real(ii,k+1)&&!real(oi,k+1)) k++;
+        if (j0>0&&real(ii,j0-1)&&!real(oi,j0-1)) continue;
+        const x=i*TS, y0=j0*TS, y1=(k+1)*TS;
+        face([[x,-y0,FRONT],[x,-y0,BACK],[x,-y1,BACK],[x,-y1,FRONT]], [[0,y0],[FRONT-BACK,y0],[FRONT-BACK,y1],[0,y1]], [s,0,0], [x,y0,y1,2]);
+      }
+    }
+    // relva em volume, só onde a borda do terreno é vegetal
+    const blades={p:[],s:[],t:[],i:[]}, natural=m.outdoor&&!['mir','terr'].includes(m.id)||m.id==='witchclearing';
+    if(natural) for(const [x0,x1,y] of tops) {
+      const seedOf=n=>{const v=Math.sin(n*127.1+y*3.7)*43758.5453;return v-Math.floor(v);};
+      for(const z of [11,3.5,-5,-14,-25,-37]) for(let x=x0+1;x<x1-1;x+=z>8?1.5:2.2){
+        const r=seedOf(x*3.1+z*17), clump=.5+.5*Math.sin(x*.07+z*.4+seedOf(z)*9); if(r>.32+.5*clump)continue;
+        const h=(1.6+seedOf(x*5.3+z)*3.4)*(.55+.7*clump)*(z>8?.8:1), lean=(seedOf(x*9.7+z)-.5)*2.2, w=.55+seedOf(x*2.3+z)*.35;
+        let sx=x+Math.floor((seedOf(x+z*3)-.5)*30), sy=y+1.25+Math.floor(seedOf(x*7+z)*5); if(alpha(sx,sy)<200){sx=x;sy=y+3;}
+        const b=blades.p.length/3; blades.p.push(x-w,-y-.6,z, x+w,-y-.6,z, x+lean-.25,-y+h,z, x+lean+.35,-y+h,z);
+        for(let k=0;k<4;k++){blades.s.push(sx+.25,sy,0,0);blades.t.push(k>1?1:0,0,0);} blades.i.push(b,b+1,b+2,b+1,b+3,b+2);
+      }
+    }
+    if(natural){ // o contorno escuro da borda pertence à vista chapada; com topo real ele viraria um tracejado no meio do chão
+      const front=document.createElement('canvas'); front.width=parts.terrain.width; front.height=parts.terrain.height;
+      const fx=front.getContext('2d'); fx.drawImage(parts.terrain,0,0);
+      for(const [x0,x1,y] of tops){
+        const top=Math.max(0,(y-9)*2), rows=Math.min(front.height-top,24), img=fx.getImageData(x0*2,top,(x1-x0)*2,rows), d=img.data; let n=0,sum=0;
+        for(let k=0;k<d.length;k+=4)if(d[k+3]>150){sum+=d[k]*.3+d[k+1]*.59+d[k+2]*.11;n++;}
+        const cut=sum/Math.max(1,n)*.82;
+        for(let k=0;k<d.length;k+=4)if(d[k]*.3+d[k+1]*.59+d[k+2]*.11<cut)d[k+3]=0;
+        fx.putImageData(img,x0*2,top);
+      }
+      fTex=texture(front); fTex.magFilter=fTex.minFilter=T.LinearFilter;
+    }
+    const block = new T.BufferGeometry();
+    block.setAttribute('position',new T.Float32BufferAttribute(pos,3)); block.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    block.setAttribute('normal',new T.Float32BufferAttribute(nor,3)); block.setAttribute('edge',new T.Float32BufferAttribute(edge,4)); block.setIndex(idx);
+    const sheet = (tex,z,opt) => {
+      const g = new T.PlaneGeometry(pw,ph); g.translate(pw/2,-ph/2,z);
+      const mat = surface(tex,opt); mat.uniforms.uTexel.value.set(.5/pw,.5/ph);
+      const mesh = new T.Mesh(g,mat); mesh.frustumCulled=false; mesh.renderOrder=z; return mesh;
+    };
+    const box = surface(tTex,{vs:PLANE_V,defines:{BLOCK:1},blend:false}); box.uniforms.uSize = {value:new T.Vector2(pw,ph)};
+    const group = new T.Group(), dark = new T.Group();
+    const blocks = new T.Mesh(block,box); blocks.frustumCulled=false; blocks.renderOrder=-60; group.add(blocks);
+    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1}}), deco = sheet(dTex,DEPTH.deco-.6,{soft:1,defines:{SHARP:1}}); group.add(face0,deco);
+    let turf=null;
+    if(blades.i.length){
+      turf=new T.BufferGeometry(); turf.setAttribute('position',new T.Float32BufferAttribute(blades.p,3)); turf.setAttribute('seed',new T.Float32BufferAttribute(blades.s,4)); turf.setAttribute('tip',new T.Float32BufferAttribute(blades.t,3)); turf.setIndex(blades.i);
+      const mesh=new T.Mesh(turf,new T.ShaderMaterial({vertexShader:GRASS_V,fragmentShader:GRASS_F,side:T.DoubleSide,defines:{MAXL},uniforms:{...U,uMap:{value:tTex},uSize:{value:new T.Vector2(pw,ph)}}})); mesh.frustumCulled=false; mesh.renderOrder=-55; group.add(mesh);
+    }
+    const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
+    const d2 = new T.Mesh(deco.geometry,caster(dTex)); d2.frustumCulled=false;
+    const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2);
+    return {id:m.id, lamps:lampsIn(parts.deco), group, dark, free(){turf?.dispose();for(const g of [block,face0.geometry,deco.geometry])g.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+  }
+  // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
+  function lampsIn(c) {
+    const w=c.width>>2, h=c.height>>2, s=document.createElement('canvas'); s.width=w; s.height=h;
+    const x=s.getContext('2d',{willReadFrequently:true}); x.drawImage(c,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data, cell=12, gw=Math.ceil(w/cell), acc=new Map();
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4,r=d[k],g=d[k+1],b=d[k+2];
+      if(d[k+3]<200||r<205||g<120||b>150||r-b<90)continue;
+      const id=(j/cell|0)*gw+(i/cell|0),a=acc.get(id)||{n:0,x:0,y:0,r:0,g:0,b:0}; a.n++;a.x+=i;a.y+=j;a.r+=r;a.g+=g;a.b+=b;acc.set(id,a);}
+    const all=[...acc.values()].filter(a=>a.n>4).map(a=>({x:a.x/a.n*2,y:a.y/a.n*2,n:a.n,color:'rgb('+[a.r,a.g*.86,a.b*.62].map(v=>Math.round(v/a.n)).join(',')+')'})).sort((p,q)=>q.n-p.n), out=[];
+    for(const a of all){ if(out.some(o=>Math.hypot(o.x-a.x,o.y-a.y)<44))continue; out.push(a); }
+    return out.map(a=>({...a,power:Math.min(1,.28+a.n/70),r:46}));
+  }
+  function ensureGround(m, room) {
+    const id = room ? null : m.id;
+    if (ground?.id === id) return;
+    if (ground) { scene.remove(ground.group); shadowScene.remove(ground.dark); ground.free(); ground=null; }
+    if (id) { ground = buildGround(m); scene.add(ground.group); shadowScene.add(ground.dark); }
+  }
+
+  /* ---- alvos e passes ---- */
+  const pass = (fs, uniforms) => new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:fs, depthTest:false, depthWrite:false, uniforms});
+  const P = {
+    half:pass(HALF_F,{tC:{value:null},tD:{value:null},uPx:{value:new T.Vector2()},uNF:{value:new T.Vector2()},uDist:{value:DIST},uFocus:{value:new T.Vector4()}}),
+    blur:pass(BLUR_F,{tC:{value:null},uPx:{value:new T.Vector2()}}),
+    bright:pass(BRIGHT_F,{tC:{value:null},uPx:{value:new T.Vector2()},uKnee:{value:.8}}),
+    gauss:pass(GAUSS_F,{tC:{value:null},uDir:{value:new T.Vector2()}}),
+    rays:pass(RAYS_F,{tC:{value:null},uSunPos:{value:new T.Vector2()}}),
+    final:pass(FINAL_F,{tC:{value:null},tB:{value:null},tG1:{value:null},tG2:{value:null},tR:{value:null},uTime:{value:0},uBloom:{value:.5},uRays:{value:.3},uRayCol:{value:new T.Color()},
+      uLift:{value:new T.Color()},uGain:{value:new T.Color()},uSat:{value:1},uContrast:{value:1},uExposure:{value:1},uVig:{value:.5},uRes:{value:new T.Vector2()}}),
+  };
+  function resize(scale) {
+    if (targets && S===scale) return;
+    if (targets) for (const t of Object.values(targets)) t.dispose();
+    S = scale; const w=W*S,h=H*S, rt=(d,depth)=>{const t=new T.WebGLRenderTarget(Math.round(w/d),Math.round(h/d),{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:!!depth});return t;};
+    targets = {main:rt(1,1),half:rt(2),blur:rt(2),b1:rt(S),b2:rt(S),c1:rt(S*2),c2:rt(S*2),rays:rt(S)};
+    targets.main.depthTexture = new T.DepthTexture(w,h,T.UnsignedIntType);
+    gl.setSize(w,h,false);
+  }
+  function draw(mat, to) { quad.material = mat; gl.setRenderTarget(to); gl.render(quadScene, flat); }
+
+  const near = 200, farZ = 2400, col = new T.Color(), v3 = new T.Vector3();
+  const lin = (h, k=1, out=col) => out.set(h).convertSRGBToLinear().multiplyScalar(k);
+  function lights(m, cx, cy, mood) {
+    const L = [];
+    for (const l of G.lights||[]) {
+      const u=l.x-cx, v=l.y-cy; if (u<-140||u>W+140||v<-140||v>H+140) continue;
+      const f = E.still()?1:1+.07*Math.sin(G.tick*.13+l.x)+.05*Math.sin(G.tick*.31+l.y);
+      L.push([l.x,-l.y,-8,Math.max(70,l.r*2.3),l.color,l.power*mood.lamps*f,Math.hypot(u-W/2,v-H/2)]);
+    }
+    for (const l of ground?.lamps||[]) {
+      const u=l.x-cx, v=l.y-cy; if (u<-110||u>W+110||v<-110||v>H+110) continue;
+      const f = E.still()?1:1+.05*Math.sin(G.tick*.11+l.x)+.04*Math.sin(G.tick*.29+l.y);
+      L.push([l.x,-l.y,DEPTH.deco+16,96,l.color,l.power*mood.lamps*.42*f,Math.hypot(u-W/2,v-H/2)]);
+    }
+    const p=G.player;
+    if (p && mood.hero) L.push([p.x,-(p.y-20),26,96,mood.heroColor,mood.hero,0]);
+    L.sort((a,b)=>a[6]-b[6]);
+    const n=Math.min(MAXL,L.length); U.uLN.value=n;
+    for(let i=0;i<n;i++){const l=L[i];U.uLP.value[i].set(l[0],l[1],l[2],l[3]);lin(l[4],l[5]);U.uLC.value[i].set(col.r,col.g,col.b);}
+  }
+
+  function frame(x) {
+    if (failed || !G.map) return false;
+    try { return paint(x); }
+    catch (e) { failed = true; console.error('HD-2D desligado', e); return false; }
+  }
+  function paint(x) {
+    const t0 = performance.now(), m = G.map;
+    for (const p of Object.values(planes)) p.used = false;
+    const view = E.planes(plane); if (!view) return false;
+    resize(q.scale); ensureGround(m, view.room);
+    const {x:cx, y:cy} = view, mood = moodFor(m, G, E.kingdom);
+    for (const [name,p] of Object.entries(planes)) {
+      if (p.mesh) { p.mesh.visible = p.used; if (p.shadow) p.shadow.visible = p.used; }
+      if (!p.used) continue;
+      p.tex.needsUpdate = true; if (p.mesh) layPlane(p,name,cx,cy);
+    }
+    // lente deslocada
+    const k = near/DIST; cam.position.set(cx+W/2,-(cy+EYE),DIST);
+    cam.projectionMatrix.makePerspective(-W/2*k,W/2*k,EYE*k,(EYE-H)*k,near,farZ);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld();
+    // luz principal, presa à grade do mapa de sombra para não cintilar
+    U.uSunDir.value.set(...mood.dir).normalize();
+    const gx=Math.round((cx+W/2)/8)*8, gy=-Math.round((cy+H/2)/8)*8;
+    sun.position.set(gx,gy,-10).addScaledVector(U.uSunDir.value,700); sun.up.set(0,1,0); sun.lookAt(gx,gy,-10); sun.updateMatrixWorld();
+    U.uShadowM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(sun.projectionMatrix).multiply(sun.matrixWorldInverse);
+    lin(mood.sun,mood.sunK,U.uSun.value); lin(mood.sky,mood.skyK,U.uSky.value); lin(mood.ground,mood.groundK,U.uGround.value);
+    lin(mood.fog,1,U.uFog.value); U.uFogK.value.set(mood.fogFar,mood.fogLow); U.uShade.value=mood.shade; U.uGloss.value=mood.gloss;
+    U.uTime.value=E.still()?0:G.tick/60; U.uView.value.set(cx,cy,W,H); U.uActors.value=planes.actors?.tex||null;
+    lights(m,cx,cy,mood); if(G.player)U.uHeroX.value.set(G.player.x,G.player.y);
+
+    gl.setRenderTarget(shadowRT); gl.clear(); gl.render(shadowScene,sun);
+    lin(mood.fog,1); gl.setClearColor(col,1); gl.setRenderTarget(targets.main); gl.clear(); gl.render(scene,cam);
+
+    const w=W*S,h=H*S, U1=P.half.uniforms;
+    U1.tC.value=targets.main.texture; U1.tD.value=targets.main.depthTexture; U1.uPx.value.set(1/w,1/h); U1.uNF.value.set(near,farZ); U1.uFocus.value.set(...mood.focus);
+    draw(P.half,targets.half);
+    P.blur.uniforms.tC.value=targets.half.texture; P.blur.uniforms.uPx.value.set(2/w,2/h); draw(P.blur,targets.blur);
+    P.bright.uniforms.tC.value=targets.half.texture; P.bright.uniforms.uPx.value.set(2/w,2/h); P.bright.uniforms.uKnee.value=mood.knee; draw(P.bright,targets.b1);
+    const g=P.gauss.uniforms, go=(a,b,dx,dy)=>{g.tC.value=a.texture;g.uDir.value.set(dx,dy);draw(P.gauss,b);};
+    if (mood.rays) { P.rays.uniforms.tC.value=targets.b1.texture; P.rays.uniforms.uSunPos.value.set(...mood.sunPos); draw(P.rays,targets.rays); }
+    go(targets.b1,targets.b2,1/W,0); go(targets.b2,targets.b1,0,1/H);
+    go(targets.b1,targets.c1,2/W,0); go(targets.c1,targets.c2,0,2/H); go(targets.c2,targets.c1,3.5/W,0); go(targets.c1,targets.c2,0,3.5/H);
+    const f=P.final.uniforms;
+    f.tC.value=targets.main.texture; f.tB.value=targets.blur.texture; f.tG1.value=targets.b1.texture; f.tG2.value=targets.c2.texture; f.tR.value=targets.rays.texture;
+    f.uTime.value=G.tick%600; f.uBloom.value=mood.bloom; f.uRays.value=mood.rays; lin(mood.sun,1,f.uRayCol.value); f.uLift.value.set(mood.lift).convertSRGBToLinear(); f.uGain.value.set(mood.gain);
+    f.uSat.value=mood.sat; f.uContrast.value=mood.contrast; f.uExposure.value=mood.exposure; f.uVig.value=mood.vig; f.uRes.value.set(w,h);
+    draw(P.final,null);
+    if (planes.near?.used) {
+      const n=planes.near.mat.uniforms; n.uTint.value.set(mood.near); const p=G.player; if(p)n.uHero.value.set((p.x-cx)/W,1-(p.y-16-cy)/H);
+      draw(planes.near.mat,null);
+    }
+    x.save(); x.setTransform(1,0,0,1,0,0); x.imageSmoothingEnabled = S!==4; x.imageSmoothingQuality = 'high'; x.drawImage(canvas,0,0,x.canvas.width,x.canvas.height); x.restore();
+    stats.ms = stats.ms*.9+(performance.now()-t0)*.1; pace();
+    return true;
+  }
+  // Mede o ritmo real dos quadros; em máquinas lentas cai para 800×450, que ainda é a densidade nativa da arte.
+  let lastT=0; const stats={ms:0,fps:60,get scale(){return q.scale;}};
+  function pace() {
+    const t=performance.now(), d=t-lastT; lastT=t; if (d>200||d<4) return;
+    stats.fps=stats.fps*.95+1000/d*.05; frames++;
+    if (frames>150&&q.scale>2&&!api.lock) { slow = stats.fps<46?slow+1:0; if (slow>60) { q.scale=q.scale>3?3:2; frames=0; slow=0; } }
+  }
+  const api = window.FFHD2D = {frame, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
+}

@@ -1,0 +1,151 @@
+/* A mão de cartas se move dentro do balão já posicionado pela câmera. */
+#stage.arcana #dlg.speech.service-orbit:has(#dlgChoices:not([hidden])) {
+  width:min(91vw,clamp(315px,calc(var(--u)*151),555px));
+}
+#stage.arcana #dlg.speech.service-orbit #dlgChoices:not([hidden]){
+  display:flex;align-items:flex-end;justify-content:center;gap:1.2%;
+  padding:14px 0 0;flex-wrap:wrap;aspect-ratio:auto;background:none;filter:none;
+  height:auto;overflow:visible;max-width:none;box-sizing:border-box;
+}
+#stage #dlg.service-orbit #dlgChoices button[hidden]{display:none!important}
+#stage #dlg.service-orbit #dlgChoices .orbit-action {
+  --gilt:#cc995a;
+  position:relative;inset:auto;transform:none;translate:none;scale:1;
+  width:28%;height:clamp(79px,19vh,146px);padding:6px 5px;display:grid;
+  grid-template-rows:48% 52%;align-items:center;justify-items:center;
+  background:linear-gradient(140deg,#4a3559,#241a34 53%,#2f1e39);
+  border:2px solid var(--gilt);border-radius:5px;color:#ffe5ae;
+  box-shadow:inset 0 0 0 2px #19101f,inset 0 0 0 3px #bb8b5a77,0 4px 0 #150d20,0 6px 10px #12081980;
+  opacity:1;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action::before{
+  inset:2px auto auto 3px;translate:none;width:6px;height:6px;background:var(--gilt);clip-path:polygon(0 0,100% 0,0 100%);
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action small{
+  position:absolute;top:6%;right:8%;font:600 clamp(9px,1.8vh,14px) var(--ff-display);color:var(--gilt)
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action svg{height:79%;width:62%;fill:currentColor;stroke:none}
+#stage #dlg.service-orbit #dlgChoices .orbit-action span{
+  font:600 clamp(11px,2.25vh,18px)/1.02 var(--ff-body);text-align:center;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-wrap:balance;
+}
+#stage #dlg.service-orbit #dlgChoices .orbit-action.on{
+  --gilt:#ffdf8c;transform:translateY(-11%);color:#fff5d7;z-index:2;
+  background:radial-gradient(ellipse at 50% 0,#695073,#372243 72%);
+  box-shadow:0 0 0 2px #442842,inset 0 0 0 2px #231329,inset 0 0 0 3px #e6bd74,0 4px 0 #25142b,0 0 16px #ffc45f99;
+}
+#stage #dlg.service-orbit #dlgChoices .hub-plate{
+  order:3;position:relative;inset:auto;translate:none;margin-top:8px;box-sizing:border-box;
+  width:max-content;max-width:99%;background:#1c122bea;padding:5px 12px;
+}
+#stage #dlg.service-orbit .hub-plate :is(b,i,small){font-size:clamp(12px,2.6vh,21px);line-height:1.05}
+#stage #dlg.service-orbit .deal-step{position:absolute;top:24%;left:-2%;background:#24172f;color:#ffda86;border:1px solid;border-radius:50%;font-size:24px;width:28px;height:32px;padding:0;cursor:pointer}
+#stage #dlg.service-orbit .deal-step:last-child{left:auto;right:-2%}
+#stage.reading :is(#menu,#arcanaSide){visibility:hidden}
+#stage #folio {
+  position:absolute;inset:6% 8%;z-index:990;pointer-events:auto;
+  display:grid;grid-template-columns:36% 64%;grid-template-rows:auto minmax(0,1fr);
+  color:#ffebc5;background:radial-gradient(ellipse at top left,#4c3150,#21162e 60%);
+  border:2px solid #c79156;border-radius:6px;box-shadow:0 0 0 3px #1a0f23,inset 0 0 0 3px #2c1a2c,inset 0 0 0 4px #916641,0 16px 50px #0d0616bb;
+  font:500 clamp(14px,calc(var(--u)*7),27px)/1.3 var(--ff-body);padding:1.5%;box-sizing:border-box;
+}
+#folio header{grid-column:1/-1;display:flex;align-items:center;border-bottom:1px solid #ab8150;padding-bottom:.35em;gap:.3em}
+#stage #folio button{font:600 1em/1.15 var(--ff-body);color:#f1d9b7;background:none;border:0;cursor:pointer;padding:.46em .75em;text-align:left}
+#stage #folio header button{font:700 1.15em/1 var(--ff-display)}
+#stage #folio header button:last-child{margin-left:auto;font-size:.9em}
+#stage #folio button:hover,#stage #folio button:focus-visible{color:white;outline:1px solid #f3cc85;outline-offset:-2px}
+#stage #folio button:is([aria-pressed=true],[aria-current=true]){background:linear-gradient(90deg,#ffdf98,#e8b978);color:#352036;box-shadow:inset 0 0 0 2px #9b633f}
+#folio nav,#folio article{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#bd8e58 #261729;scrollbar-width:thin}
+#folio nav{padding:.5em .4em .5em 0}
+#folio nav button{display:block;width:100%}
+#folio article{align-content:center;text-align:center;padding:.7em 7%;background:linear-gradient(100deg,#d2a46e,#f6deb1 8%,#ffecc9 55%,#edcc95);color:#391d31;text-shadow:none}
+#folio h2{font:700 1.7em/1 var(--ff-display);margin:.2em 0 .45em}
+#folio article p{font:500 1.12em/1.33 var(--ff-body);margin:0;text-wrap:pretty}
+#folio article small,#folio footer{font:700 .84em/1.2 var(--ff-display);color:#764329;letter-spacing:.06em}
+#folio footer{margin:1em auto 0;padding-top:.5em;border-top:1px solid #99643780}
+#folio .seal{height:clamp(39px,13vh,130px);margin:0 auto .35em;display:grid;place-items:center}
+#folio .seal :is(canvas,svg){width:100%;height:100%;max-height:clamp(39px,13vh,130px);object-fit:contain;image-rendering:pixelated;fill:#61354a}
+@media(max-height:450px),(max-width:680px){
+  #stage #folio{inset:3%;font-size:clamp(12px,2.3vw,15px)}
+  #folio article{padding:.6em 4%}
+  #folio h2{font-size:1.42em}
+}
+@media(prefers-reduced-motion:reduce){#stage #dlg.service-orbit #dlgChoices .orbit-action{transition:none}}
+#stage.arcana #dlg.service-orbit #dlgChoices .orbit-action svg.gi{rotate:0deg!important;fill-rule:evenodd}
+#stage.arcana #folio .seal svg.gi,#stage.arcana #folio .seal img{
+  width:auto;height:100%;aspect-ratio:1;object-fit:contain;fill:currentColor;
+  color:#66354a;fill-rule:evenodd;max-height:clamp(39px,13vh,130px);
+}
+#stage.arcana #folio article {
+  background:linear-gradient(90deg,#69312133,transparent 9%),url('ui/papel@2x.png') center/100% 100% no-repeat,#f4d7a7;
+  padding-block:1.2em;
+}
+#stage.arcana #folio footer::before {content:"✦";display:block;line-height:1;color:#926031;margin-bottom:.3em}
+#stage.arcana #folio nav button[aria-current=true]::before{content:"◆";font-size:.63em;vertical-align:middle;margin-right:.6em}
+#stage.arcana #dlg.service-orbit #dlgChoices .orbit-action[hidden]{display:none!important}
+#folio article p{white-space:pre-line}
+/* Verbete aberto: a figura ocupa a coluna da imagem da página de receita. */
+#stage.arcana .folio-leaf .folio-figure{
+  width:100%;aspect-ratio:148/210;display:flex;align-items:center;justify-content:center;
+}
+#stage.arcana .folio-leaf .folio-figure :is(.folio-card,.folio-dish){width:100%;height:100%;object-fit:contain}
+#stage.arcana .folio-leaf .folio-figure .folio-sprite{image-rendering:pixelated}
+#stage.arcana .folio-leaf .folio-figure svg{width:70%;fill:var(--goldhi)}
+#stage.arcana #menu .cookbook-thumb.folio-sprite{image-rendering:pixelated}
+/* Códice no menu de pausa: abas de verdade, itens do mesmo tamanho e verbete no painel da direita. */
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs{
+  display:flex;gap:calc(var(--u)*2);margin:0 0 calc(var(--u)*3);border-bottom:1px solid #ab815099;
+}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs button{
+  flex:1;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;
+  padding:calc(var(--u)*2.4) calc(var(--u)*3);font:600 calc(var(--u)*7)/1 var(--title);color:var(--cream);opacity:.62;
+}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs button:hover{opacity:.9}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs button[aria-selected="true"]{
+  color:var(--goldhi);opacity:1;border-bottom-color:var(--goldhi);
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems{max-height:calc(var(--u)*150);overflow:auto}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems > *{
+  height:calc(var(--u)*19)!important;min-height:0!important;box-sizing:border-box;
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .tc-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .cookbook-thumb{
+  width:calc(var(--u)*15);height:calc(var(--u)*15);object-fit:contain;image-rendering:pixelated;
+}
+#stage.arcana #arcanaSide .folio-side{display:grid;gap:calc(var(--u)*1.5)}
+#stage.arcana #arcanaSide .folio-side .folio-figure{
+  height:calc(var(--u)*70);display:flex;align-items:center;justify-content:center;margin-bottom:calc(var(--u)*2);
+}
+#stage.arcana #arcanaSide .folio-side .folio-figure :is(.folio-card,.folio-dish){height:100%;width:auto;max-width:100%;object-fit:contain}
+#stage.arcana #arcanaSide .folio-side .folio-figure .folio-sprite{image-rendering:pixelated}
+#stage.arcana #arcanaSide .folio-side .folio-figure svg{height:60%;width:auto;fill:var(--goldhi)}
+#stage.arcana #arcanaSide .folio-side small{font:600 calc(var(--u)*5.2)/1.1 var(--title);letter-spacing:.06em;color:var(--goldhi);opacity:.85}
+#stage.arcana #arcanaSide .folio-side h4{margin:0;font:600 calc(var(--u)*8)/1.1 var(--title);color:var(--goldhi)}
+#stage.arcana #arcanaSide .folio-side p{margin:0;text-wrap:pretty}
+#stage.arcana #arcanaSide .folio-side .folio-note{font-style:italic;opacity:.85}
+/* A linha do subtítulo vira a das abas; a lista fica na linha de sempre. */
+#stage.arcana #menu[data-palace-page="folio"] #menuSub{display:none!important}
+#stage.arcana #menu[data-palace-page="folio"] .folio-tabs{grid-row:2}
+/* Guardiões: captura retangular do jogo ocupando a faixa da figura, sem as tarjas pretas. */
+#stage.arcana #arcanaSide .folio-side .folio-figure.folio-wide{overflow:hidden;border:1px solid #ab815099}
+#stage.arcana #arcanaSide .folio-side .folio-figure.folio-wide{height:auto;aspect-ratio:8/5}
+#stage.arcana #arcanaSide .folio-side .folio-figure .folio-shot{width:100%;height:100%;object-fit:cover;object-position:50% 50%;image-rendering:auto}
+/* Voltar sempre à vista no rodapé da lista, nas duas abas. */
+#stage.arcana #menu[data-palace-page="folio"] #menuItems > :last-child{position:sticky;bottom:0;z-index:2;box-shadow:0 calc(var(--u)*-3) calc(var(--u)*4) #1b1320}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems{padding-bottom:0!important;scroll-padding-bottom:calc(var(--u)*22)}
+#stage.arcana #menu[data-palace-page="folio"] .folio-new{
+  margin-inline-start:auto;color:inherit;font:600 calc(var(--u)*5)/1 var(--title);text-transform:uppercase;letter-spacing:.06em
+}
+#stage.arcana #dlg #dlgChoices .choice .reply-key{
+  display:inline-grid;place-items:center;flex:none;width:1.5em;height:1.5em;border:1px solid #cdab70;
+  border-radius:25%;color:inherit;font:600 calc(var(--u)*6)/1 var(--title);margin-right:.5em
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .tarot > .folio-new{
+  position:absolute;inset:50% calc(var(--u)*13) auto auto;transform:translateY(-50%);
+  color:#ffe194;pointer-events:none
+}
+#stage.arcana #menu[data-palace-page="folio"] #menuItems .tarot.on > .folio-new{color:#6c4221}
+#stage.arcana #menu#menu[data-palace-page="folio"] #menuItems > .tarot:has(.folio-new) > span:not([class]){
+  max-width:calc(100% - var(--u)*26);min-width:0
+}
+#stage.arcana #menu#menu[data-palace-page="folio"] #menuItems > .tarot .tc-name{white-space:nowrap;max-width:100%}
