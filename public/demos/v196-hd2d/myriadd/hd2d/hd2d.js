@@ -3,12 +3,12 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=32';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=39';
 import {meadow, trim, plant} from './nature.js?v=13';
 import {createArena} from './arena.js?v=2';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
 import * as adro from './piso.js?v=4';
-import {moodFor} from './moods.js?v=24';
+import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
@@ -38,7 +38,7 @@ function start() {
     uShadow:{value:shadowRT.depthTexture}, uShadowM:{value:new T.Matrix4()}, uShade:{value:.6},
     uFog:{value:new T.Color()}, uFogK:{value:new T.Vector2()}, uTime:{value:0},
     uLP:{value:Array.from({length:MAXL},()=>new T.Vector4(0,0,0,1))}, uLC:{value:Array.from({length:MAXL},()=>new T.Vector3())}, uLN:{value:0},
-    uHeroX:{value:new T.Vector2(-9999,0)}, uActors:{value:null}, uView:{value:new T.Vector4()}, uGloss:{value:0},
+    uHeroX:{value:new T.Vector2(-9999,0)}, uActors:{value:null}, uLive:{value:null}, uAir:{value:1}, uLiveV:{value:new T.Vector4(0,0,1,1)}, uView:{value:new T.Vector4()}, uGloss:{value:0},
   };
   const surface = (map, opt={}) => new T.ShaderMaterial({
     vertexShader:opt.vs||SURFACE_V, fragmentShader:LIT_F, side:T.DoubleSide,
@@ -61,7 +61,7 @@ function start() {
       const z = DEPTH[name], near = name === 'near';
       const mat = near
         ? new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:NEAR_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false, uniforms:{uMap:{value:tex}, uTint:{value:new T.Color()}, uHero:{value:new T.Vector2()}}})
-        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{})}, fog:{sky:0,front:0}[name] ?? 1, onTop:['actors','front','aura','guardian'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
+        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0}[name] ?? 1, onTop:['actors','front','aura','guardian'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
       if (mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1/c.width,1/c.height);
       p = planes[name] = {c, ctx, tex, mat, z, pad, used:false};
       if (!near) {
@@ -189,7 +189,7 @@ function start() {
     const box = surface(tTex,{vs:PLANE_V,defines:{BLOCK:1},blend:false}); box.uniforms.uSize = {value:new T.Vector2(pw,ph)};
     const group = new T.Group(), dark = new T.Group();
     const blocks = new T.Mesh(block,box); blocks.frustumCulled=false; blocks.renderOrder=-60; group.add(blocks);
-    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1}}), deco = sheet(decoTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); group.add(face0,deco); if (puffs) group.add(sheet(puffs,-.5,{soft:1,defines:{SHARP:1}}));
+    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1,...(natural?{ROCK:1}:{})}}), deco = sheet(decoTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); if (natural) face0.material.uniforms.uRock={value:new T.Vector3(...(moodFor(m,G,E.kingdom).rock||[.75,.75,.85]))}; group.add(face0,deco); if (puffs) group.add(sheet(puffs,-.5,{soft:1,defines:{SHARP:1}}));
     const turf=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
     let rugTex = null;
     if (m.id==='garden') { // medalhão da estrela à porta do palácio
@@ -310,7 +310,7 @@ function start() {
       ['r','g','b'].forEach((c,i)=>{const f=1/(l*Math.pow(t[i]/l,.85)); s[c]*=f;k[c]*=f;g[c]*=f;});
     }
     lin(mood.fog,1,U.uFog.value); U.uFogK.value.set(mood.fogFar,mood.fogLow); U.uShade.value=mood.shade; U.uGloss.value=mood.gloss;
-    U.uTime.value=E.still()?0:G.tick/60; U.uView.value.set(cx,cy,W,H); U.uActors.value=planes.actors?.tex||null;
+    U.uTime.value=E.still()?0:G.tick/60; U.uView.value.set(cx,cy,W,H); U.uActors.value=planes.actors?.tex||null; { const d=planes.deco, o=d?.at||{x:cx,y:cy}; U.uLive.value=d?.tex||null; if(d)U.uLiveV.value.set(o.x-d.pad,o.y-d.pad,W+2*d.pad,H+2*d.pad); }
     lights(m,cx,cy,mood); if(G.player)U.uHeroX.value.set(G.player.x,G.player.y);
 
     gl.setRenderTarget(shadowRT); gl.clear(); gl.render(shadowScene,sun);
@@ -328,7 +328,7 @@ function start() {
     const f=P.final.uniforms;
     f.tC.value=targets.main.texture; f.tB.value=targets.blur.texture; f.tG1.value=targets.b1.texture; f.tG2.value=targets.c2.texture; f.tR.value=targets.rays.texture;
     f.uTime.value=G.tick%600; f.uBloom.value=view.room?.18:mood.bloom; f.uRays.value=view.room?0:mood.rays; lin(mood.sun,1,f.uRayCol.value); f.uLift.value.set(mood.lift).convertSRGBToLinear(); f.uGain.value.set(mood.gain);
-    f.uSat.value=mood.sat; f.uContrast.value=mood.contrast; f.uExposure.value=mood.exposure; f.uVig.value=mood.vig; f.uRes.value.set(w,h);
+    U.uAir.value=mood.air||1; f.uSat.value=mood.sat; f.uContrast.value=mood.contrast; f.uExposure.value=mood.exposure; f.uVig.value=mood.vig; f.uRes.value.set(w,h);
     draw(P.final,null);
     if (planes.near?.used) {
       const n=planes.near.mat.uniforms; n.uTint.value.set(mood.near).convertLinearToSRGB(); /* passe final: já em sRGB */ const p=G.player; if(p)n.uHero.value.set((p.x-cx)/W,1-(p.y-16-cy)/H);

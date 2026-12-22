@@ -22,6 +22,12 @@ export const SURFACE_V = `varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv
 export const PLANE_V = `attribute vec4 edge; varying vec4 vE; varying vec3 vN; ` + SURFACE_V.replace('vUv=uv;','vUv=uv; vE=edge; vN=normal;');
 export const LIT_F = `
 uniform sampler2D uMap; uniform vec2 uTexel; uniform float uLit,uFogAmt,uCut,uSoft; varying vec2 vUv; varying vec3 vP;
+#ifdef ROCK
+uniform vec3 uRock;
+#endif
+#ifdef AIR
+uniform float uAir;
+#endif
 #ifdef OVER
 uniform sampler2D uSolid; uniform vec2 uSize;
 float solid(float up){ return texture2D(uSolid,vec2(vP.x/uSize.x,1.+(vP.y+up)/uSize.y)).a; }
@@ -47,7 +53,7 @@ void main(){
     ao=mix(1.,.62,smoothstep(26.,60.,vUv.y));
   }else{ float d=vUv.x, dd=floor(d*2.)/2., x=vE.x-sign(vN.x)*(5.+abs(mod(dd+22.,44.)-22.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); float yy=floor(vUv.y*2.)/2.+.25; for(int i=1;i<5;i++){ if(t.a>.6)break; t=art(vec2(x-sign(vN.x)*float(i)*4.,yy)); } if(t.a<.6)t=art(vec2(vE.x-sign(vN.x)*2.,yy)); if(t.a<.6)discard; ao=mix(.92,.5,d/60.); }
   if(t.a<.2)discard;
-  vec3 c=toLin(t.rgb/t.a), l=lightAt(vP,vN,.1,sh); if(vE.w<1.5)l*=.86; c*=l*ao;
+  vec3 c=toLin(t.rgb/t.a), l=lightAt(vP,vN,.1,sh); if(vE.w<1.5){ l*=.86; float foot=0.; for(int i=-2;i<=2;i++){ vec2 a=vec2((vP.x+float(i)*(3.+abs(vP.z)*.25)-uView.x)/uView.z,1.-(vE.x-3.-uView.y)/uView.w); if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.)foot+=texture2D(uActors,a).a; } l*=1.-.8*min(1.,foot*.34)*exp(-vP.z*vP.z/80.); } c*=l*ao;
   if(uGloss>0.&&vE.w<1.5){ // piso polido: reflexo dos personagens
     vec2 s=vec2((vP.x-uView.x)/uView.z,(vE.x-uView.y-(8.+(-vP.z))*1.35)/uView.w); s.x+=sin(vP.x*.7+vUv.y)*.0006;
     vec4 r=texture2D(uActors,vec2(s.x,1.-s.y)); c=mix(c,toLin(r.rgb/max(r.a,.01)),r.a*uGloss*smoothstep(34.,0.,-vP.z)); }
@@ -74,12 +80,33 @@ void main(){
 #ifdef FLAT
   l*=.86;
 #endif
+#ifdef ROCK
+  { // barranco: cada pedra ganha volume pela própria luz pintada; a claridade cai com a profundidade e puxa para a cor de sombra do reino
+    vec2 e=uTexel*3.; float a1=0., a0=0.;
+    #define LU(o) dot(texture2D(uMap,uv+(o)).rgb,vec3(.3,.6,.1))
+    vec2 g=vec2(LU(vec2(-e.x,0.))-LU(vec2(e.x,0.)),LU(vec2(0.,-e.y))-LU(vec2(0.,e.y)));
+    for(int i=1;i<=9;i++){ float a=step(.5,texture2D(uMap,uv+vec2(0.,uTexel.y*14.*float(i))).a); a1+=a*(a0+1.>=float(i)?1.:0.); a0=a1; }
+    if(a1<8.5){ float st=.5; for(int i=0;i<4;i++){ a1+=st*step(.5,texture2D(uMap,uv+vec2(0.,uTexel.y*14.*(a1+st))).a); st*=.5; } } // distância contínua até a borda, sem degraus
+    float deep=smoothstep(.12,1.,a1/9.), lip=1.-smoothstep(0.,.3,abs(a1/9.-.2));
+    vec2 q=vP.xy*vec2(.017,.026), k=floor(q), r=fract(q); r=r*r*(3.-2.*r);
+    #define RN(o) fract(sin(dot(k+(o),vec2(41.3,289.1)))*4373.7)
+    float big=mix(mix(RN(vec2(0.)),RN(vec2(1.,0.)),r.x),mix(RN(vec2(0.,1.)),RN(vec2(1.)),r.x),r.y);
+    float form=clamp(1.+dot(g,normalize(uSunDir.xy))*1.5,.7,1.45);
+    l*=mix(1.,form,smoothstep(0.,.15,a1/9.))*mix(vec3(1.),uRock*mix(.78,1.2,big),deep)*(1.-.16*lip);
+  }
+#endif
   float lum=dot(c,vec3(.3,.6,.1)); // o que já é claro na arte (janelas, chamas, vitrais) emite luz própria
   float hot=smoothstep(.55,.95,lum)*step(.12,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));
 #ifdef FLAT
   hot=0.;
 #endif
   c*=mix(vec3(1.),mix(l,max(l,vec3(1.15)),hot),uLit);
+#ifdef AIR
+  c*=uAir; // devolve ao céu a claridade que ele tem no desenho original
+#endif
+#ifdef VEIL
+  t.a*=mix(.38,1.,smoothstep(0.,.55,t.a)); // véus tênues misturados em luz linear pesariam mais do que no desenho original
+#endif
   gl_FragColor=vec4(fogged(c,vP,uFogAmt)*t.a,t.a);
 #endif
 }`;
@@ -155,7 +182,7 @@ void main(){ vec3 p=position; vD=1.; vL=vec3(1.); vUv=uv;
  vP=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 export const GRASS_F = `uniform sampler2D uMap; uniform vec2 uSheet; varying vec2 vUv; varying vec3 vP,vL; varying float vD;
 #ifdef LAWN
-uniform sampler2D uDeco,uActors; uniform vec2 uMapSize; uniform vec4 uView; uniform float uWet;
+uniform sampler2D uDeco,uActors,uLive; uniform vec4 uLiveV; uniform vec2 uMapSize; uniform vec4 uView; uniform float uWet;
 #endif
 ${LIGHTING}
 ${DAPPLE}
@@ -166,17 +193,21 @@ void main(){ vec2 px=vUv*uSheet, f=fract(px-.5), w=clamp(fwidth(px),.001,1.), b=
 #ifdef PATH
  if(t.a<.5)discard;
 #endif
- if(t.a<.02)discard; vec3 c=pow(t.rgb/t.a,vec3(2.2))*vD, l=vL;
+ if(t.a<.02)discard; vec3 c=pow(t.rgb/t.a,vec3(2.2))*vD, l=vL, glow=vec3(0.);
 #ifdef LAWN
  float sh; l=lightAt(vP,vec3(0.,1.,0.),.1,sh); l*=mix(.42,1.,sh)*dapple(vP)*mix(1.,.55,smoothstep(-26.,-46.,vP.z));
  // contato: o pé dos personagens e a base das construções escurecem a relva em volta
- if(vP.z>-16.){ float foot=0.; for(int i=-1;i<=1;i++){ vec2 a=vec2((vP.x+float(i)*3.5-uView.x)/uView.z,1.-(-vP.y-2.-uView.y)/uView.w); if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.)foot+=texture2D(uActors,a).a; } l*=1.-.72*foot*.333*exp(-vP.z*vP.z/48.); }
+ if(vP.z>-16.){ float foot=0.; for(int i=-2;i<=2;i++){ vec2 a=vec2((vP.x+float(i)*(3.+abs(vP.z)*.25)-uView.x)/uView.z,1.-(-vP.y-3.-uView.y)/uView.w); if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.)foot+=texture2D(uActors,a).a; } l*=1.-.86*min(1.,foot*.34)*exp(-vP.z*vP.z/80.); }
  if(vP.z<-11.){ float wall=0.; for(int i=-1;i<=1;i++)wall+=texture2D(uDeco,vec2((vP.x+float(i)*5.)/uMapSize.x,1.-(-vP.y-3.)/uMapSize.y)).a; l*=1.-.66*wall*.333*smoothstep(-11.,-24.,vP.z); }
- for(int i=0;i<MAXL;i++){ if(i>=uLN)break; vec3 v=uLP[i].xyz-vP; v.y*=.55; float a=max(0.,1.-length(v)/(uLP[i].w*.8)); l+=uLC[i]*a*a*1.5; } // poça de luz das janelas e lanternas
+ for(int i=0;i<MAXL;i++){ if(i>=uLN)break; vec3 v=uLP[i].xyz-vP; v.y*=.55; float a=max(0.,1.-length(v)/(uLP[i].w*.8)); l+=uLC[i]*a*a*1.8; } // poça de luz das janelas e lanternas
 #endif
 #ifdef PATH
+ if(uWet>0.){ // as janelas acesas se estendem na pedra molhada, quebradas pelas juntas
+  float h=(vP.z+24.)*1.7+4., wob=floor(sin(vP.z*1.9+uTime*1.3)*1.6); vec3 m=vec3(0.);
+  for(int i=0;i<4;i++){ vec4 r=texture2D(uLive,vec2((vP.x+wob-uLiveV.x)/uLiveV.z,1.-(-vP.y-h-float(i)*9.-uLiveV.y)/uLiveV.w)); vec3 k=pow(r.rgb/max(r.a,.01),vec3(2.2)); m+=k*r.a*smoothstep(.12,.4,k.r-k.b); }
+  glow=m*uWet*.7*smoothstep(-26.,-14.,vP.z)*smoothstep(14.,0.,vP.z)*(.35+1.6*dot(c,vec3(1.))); }
  if(uWet>0.){ vec2 s=vec2((vP.x-uView.x)/uView.z,1.-(-vP.y-uView.y-(8.-vP.z)*1.35)/uView.w); vec4 r=texture2D(uActors,s); c=mix(c,pow(r.rgb/max(r.a,.01),vec3(2.2)),r.a*uWet*smoothstep(.1,.45,dot(c,vec3(1.)))*smoothstep(-22.,-2.,vP.z)); } // pedra molhada devolve um pouco dos personagens
 #endif
- gl_FragColor=vec4(fogged(c*l,vP,1.)*t.a,t.a);
+ gl_FragColor=vec4(fogged(c*l+glow,vP,1.)*t.a,t.a);
 #endif
 }`;
