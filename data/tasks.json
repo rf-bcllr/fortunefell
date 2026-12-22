@@ -354,9 +354,19 @@
     "title": "H10 · Pincel em todos os mapas",
     "owner": "codex-a",
     "priority": "P1",
-    "status": "doing",
+    "status": "blocked",
     "branch": "codex-a/ff-036-mir",
-    "note": "Um PR por mapa em claude/hibrido-pincel, começando por mir. Acompanhamento em entregas/hibrido-pincel/PROGRESSO.md.",
+    "note": "Um PR por mapa em claude/hibrido-pincel, começando por mir. Acompanhamento em entregas/hibrido-pincel/PROGRESSO.md. Pausada pelo autor ao abandonar a versão pintada.",
+    "evidence": null
+  },
+  {
+    "id": "FF-059",
+    "title": "v196 · Descobertas do Códice e atalhos de diálogo",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-059-codice",
+    "note": "Vincular verbetes às fontes, revisar nomes, leitura e seleção numérica. Testar no Chromium.",
     "evidence": null
   }
 ]
