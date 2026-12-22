@@ -6,7 +6,7 @@ import * as T from '../guardians/three.module.min.js';
 import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=41';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=17';
 import {createArena} from './arena.js?v=4';
-import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
+import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import {moodFor} from './moods.js?v=28';
 
@@ -230,11 +230,11 @@ function start() {
       const mat = surface(rugTex,{defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(.5/(adro.X1-adro.X0),1/adro.ROWS);
       const floor = new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-54; group.add(floor);
     }
-    if (m.id==='castle') { // passadeira real, à frente da mobília, por onde Idhrí caminha
+    if (m.id==='castle'||m.id==='ic') { // passadeira real e tapete do conselho, à frente da mobília, por onde Idhrí caminha
       const [x0,x1,y] = tops.filter(t=>t[2]>m.h*TS*.5).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0] || [0,0,0];
       const n = Math.floor((x1-x0-48)*2/RUG_MODULE);
       if (n>0) {
-        rugTex = texture(tapete(n)); const w=(n*RUG_MODULE+RUG_FRINGE*2)/2, cx=(x0+x1)/2, zb=-22, zf=11, yy=-y+.35;
+        rugTex = texture((m.id==='ic'?tapeteIomadh:tapete)(n)); const w=(n*RUG_MODULE+RUG_FRINGE*2)/2, cx=(x0+x1)/2, zb=-22, zf=11, yy=-y+.35;
         const g = new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute([cx-w/2,yy,zb, cx+w/2,yy,zb, cx-w/2,yy,zf, cx+w/2,yy,zf],3));
         g.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,0,0,1,0],2)); g.setIndex([0,2,1,1,2,3]);
         rugTex.magFilter=rugTex.minFilter=T.LinearFilter;

@@ -26,3 +26,32 @@ export function tapete(modules) {
   }
   return c;
 }
+
+// Tapete do conselho de Iomadh: trama geométrica da prancha do reino (laranja, ocre, creme, tijolo, verde e anil),
+// ziguezague nas barras e o olho branco no centro de cada losango.
+const I = {brick:'#7d2c1c', deep:'#a83c1e', field:'#d2592a', light:'#e87a38', ochre:'#dd9c3c', gold:'#f3c567', cream:'#fbe9c6', green:'#2f5145', indigo:'#2c3a66', dark:'#3b1a18'};
+export function tapeteIomadh(modules) {
+  const w = MODULE*modules+FRINGE*2, c = document.createElement('canvas'); c.width = w; c.height = ROWS;
+  const x = c.getContext('2d'), dot = (i,j,k) => { x.fillStyle = I[k]; x.fillRect(i,j,1,1); };
+  const L = FRINGE, R = w-FRINGE, mid = 10.5, tri = (n,p) => Math.abs((n%p+p)%p-p/2)/(p/2); // 0..1
+  for (let i=L; i<R; i++) for (let j=0; j<ROWS; j++) {
+    const u = (i-L)%MODULE, a = Math.min(u,MODULE-1-u), d = Math.abs(u-(MODULE-1)/2), v = Math.abs(j-mid), b = Math.min(j,ROWS-1-j), e = Math.min(i-L,R-1-i);
+    let k = ((i>>1)+j)%3===0 ? 'light' : 'field';                                     // fio batido de lã
+    if (b<1 || e<2) k = 'dark';
+    else if (b<2) k = 'ochre';
+    else if (b<5) { const z = 2+tri(i-L,16)*2.6; k = b<z ? 'cream' : b<z+1.1 ? 'brick' : 'green'; if (b<z-1.4) k='indigo'; } // dentes
+    else if (b<6) k = 'dark';
+    else if (e<12) k = (e>>1)%3===0 ? 'cream' : (e>>1)%3===1 ? 'green' : 'ochre';     // listras da cabeceira
+    else {
+      const q = d/40+v/5.4, s = a/20+v/5.4;
+      if (q<1) k = q>.84 ? 'cream' : q>.7 ? 'indigo' : q>.6 ? 'ochre' : 'deep';       // losango do olho
+      else if (s<1) k = s>.8 ? 'gold' : s>.55 ? 'green' : s>.3 ? 'cream' : 'brick';   // losango da emenda
+      const lid = d/21, h = 3.7*(1-lid*lid);                                             // olho branco de Iomadh
+      if (lid<1 && v<h) { k = 'cream'; if (d/6+v/3.4<1.02) k = 'deep'; if (d/2.6+v/1.7<1) k = 'cream'; }
+      else if (lid<1.08 && v<h+1.1) k = 'dark';
+    }
+    dot(i,j,k);
+  }
+  for (let j=1; j<ROWS-1; j+=2) for (let i=0; i<FRINGE-(j%4===1?0:3); i++) for (const X of [FRINGE-1-i, R+i]) dot(X,j,i<2?'brick':i<4?'gold':j%4===1?'cream':'ochre');
+  return c;
+}

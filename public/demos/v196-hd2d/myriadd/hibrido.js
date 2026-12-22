@@ -29,7 +29,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         }
       }
       load(entry.mapa);
-      load(entry.mid?.boat);
+      load(entry.mid?.boat); load(entry.mid?.crowd?.src);
       for (const part of entry.moveis || []) load(part.src);
       load(entry.portao);
       load(entry.fachada);
@@ -48,7 +48,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
-  fetch('hib/manifesto.json?v=196c')
+  fetch('hib/manifesto.json?v=196f')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
     .then(data => { manifest = data; refresh(); retratos(); });
@@ -105,6 +105,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         const left = Math.round(px);
         if (!boat || left + 290 <= 0 || left + 120 >= 400) {
           x.drawImage(img, left, y, w, h);
+          if (m.crowd) this.drawCrowd(x, m.crowd, left, y, tick);
           continue;
         }
         x.drawImage(img, 0, 0, 240, 304, left, y, 120, h);
@@ -112,6 +113,35 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
         x.drawImage(img, 580, 0, img.naturalWidth - 580, 304, left + 290, y, w - 290, h);
       }
       x.restore();
+    },
+    /* Público da arquibancada: folha com uma pessoa por coluna; linha 0 de olhos abertos, linha 1 de olhos fechados.
+       A respiração sobe o tronco meio pixel por vez a partir da cintura; pernas e assento ficam parados. Cada um tem o seu ritmo. */
+    drawCrowd(x, p, left, top, tick) {
+      const sheet = image(p.src); if (!sheet) return; const [cw, ch] = p.cell;
+      for (const [col, sx, sy, waist, nose] of p.seats) {
+        const X = left + sx / 2, Y = top + sy / 2; if (X + cw / 2 < 0 || X > 400) continue;
+        const slow = nose ? 260 : 150 + (col * 37) % 60, ph = ((tick + col * 53) % slow) / slow;
+        const breath = tick ? Math.round((1 - Math.cos(ph * Math.PI * 2)) * (nose ? 1 : .6)) : 0;  // em meio pixel lógico
+        const wink = tick ? (tick + col * 97) % (230 + (col * 71) % 190) : 99, shut = nose || wink < 9 || (col % 3 === 0 && wink > 16 && wink < 24);
+        const v = shut ? ch : 0, u = col * cw;
+        x.drawImage(sheet, u, v + waist, cw, ch - waist, X, Y + waist / 2, cw / 2, (ch - waist) / 2);
+        if (breath) x.drawImage(sheet, u, v + waist - 1, cw, 1, X, Y + (waist - breath) / 2, cw / 2, breath / 2);
+        x.drawImage(sheet, u, v, cw, waist, X, Y - breath / 2, cw / 2, waist / 2);
+        if (nose) this.drawSnore(x, X + nose[0] / 2, Y + (nose[1] - breath) / 2, ph, tick);
+      }
+    },
+    // bolha do ronco: incha quando o ar sai, encolhe quando entra e, de vez em quando, estoura
+    drawSnore(x, X, Y, ph, tick) {
+      const out = Math.max(0, Math.sin((ph - .5) * Math.PI)), cycle = Math.floor(tick / 260) % 3, pop = cycle === 2 && ph > .93;
+      const r = tick ? Math.round((1 + (ph < .5 ? 1 - ph * 2 : out) * 1.7) * 2) / 2 : 2, px = (a, b, c) => { x.fillStyle = c; x.fillRect(Math.round((X + a) * 2) / 2, Math.round((Y + b) * 2) / 2, .5, .5); };
+      if (pop) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = 3 + (ph - .93) * 40; px(3 + Math.cos(a) * d, 2.5 + Math.sin(a) * d, '#dff4ff'); px(3.5 + Math.cos(a) * d, 2.5 + Math.sin(a) * d, '#8fc6e6'); } return; }
+      const cx = r * .8, cy = r * .75;
+      for (let b = -r; b <= r; b += .5) for (let a = -r; a <= r; a += .5) {
+        const d = Math.hypot(a, b); if (d > r) continue;
+        if (d > r - .75) px(cx + a, cy + b, a + b > 0 ? '#5f9fc9' : '#c9ebfb');
+        else if (Math.hypot(a + r * .4, b + r * .4) < r * .24) px(cx + a, cy + b, '#ffffff');
+        else px(cx + a, cy + b, 'rgba(168,220,245,.42)');
+      }
     },
     // peça redesenhada por cima do mapa (castelos maiores), em coordenadas de mundo 2x
     drawOver(x, map, c) {
