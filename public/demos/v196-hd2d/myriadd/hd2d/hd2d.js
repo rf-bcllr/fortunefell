@@ -3,14 +3,14 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=39';
-import {meadow, trim, plant} from './nature.js?v=13';
-import {createArena} from './arena.js?v=2';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=40';
+import {meadow, trim, plant} from './nature.js?v=14';
+import {createArena} from './arena.js?v=3';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
 import * as adro from './piso.js?v=4';
 import {moodFor} from './moods.js?v=28';
 
-const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E;
+const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
 const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, deco:-24, low:-23, room:-1, aura:-1, guardian:0, actors:0, front:7};
 const TRUE_SIZE = new Set(['deco','low']); // planos em tamanho real de mundo, com margem para a perspectiva
@@ -130,13 +130,16 @@ function start() {
     const px = parts.terrain.getContext('2d',{willReadFrequently:true}).getImageData(0,0,parts.terrain.width,parts.terrain.height).data;
     const alpha = (x,y) => x<0||y<0||x>=pw||y>=ph ? 0 : px[((y*2|0)*parts.terrain.width+(x*2|0))*4+3];
     const at = (i,j) => i<0||i>=m.w||j>=m.h ? T_SOLID : j<0 ? 0 : m.t[j*m.w+i];
-    const real = (i,j) => at(i,j)===T_SOLID && (i<0||i>=m.w||j>=m.h||alpha(i*TS+8,j*TS+9)>100);
+    const isles = ['out','terr'].includes(m.id); // ilhas de Myriadd: beiradas finas e pontas que passam da grade
+    const skin = (i,j) => { for (const x of [2,8,13]) for (const y of [2,5,9]) if (alpha(i*TS+x,j*TS+y)>100) return true; return false; };
+    const real = (i,j) => at(i,j)===T_SOLID && (i<0||i>=m.w||j>=m.h||(alpha(i*TS+8,j*TS+9)>100?!isles||at(i,j-1)!==T_SOLID||real(i,j-1):isles&&at(i,j-1)===0&&skin(i,j))); // nas ilhas, a rocha tem de vir ligada desde o topo: pedra solta não é chão
     let fTex=tTex, puffs=null, decoTex=dTex; const tops=[], thins=[], pos=[], uv=[], nor=[], edge=[], idx=[];
     const face = (v, u, n, e) => { const b=pos.length/3; v.forEach((p,k)=>{pos.push(...p);uv.push(...u[k]);nor.push(...n);edge.push(...(Array.isArray(e[0])?e[k]:e));}); idx.push(b,b+1,b+2,b,b+2,b+3); };
     // borda visível da arte: primeira linha opaca perto do topo do bloco (relva e lajes variam)
     const lip = (x,y) => { for (let d=-5; d<7; d++) if (alpha(x,y+d)>150) return y+Math.max(0,d); return y; };
     // contorno real da arte junto à quina do bloco: ilhas e degraus são curvos, e o volume acompanha a curva
     const rim = (gx,s,y) => { for (let d=-3; d<=30; d+=.5) if (alpha(gx-s*d,y)>150) return gx-s*d; return null; };
+    const tip = (gx,s,y) => { let e=0; if (alpha(gx-s*2,y)>150) while (e<18&&alpha(gx+s*(e+.5),y)>150) e+=.5; return gx+s*e; }; // ponta de relva que avança além do bloco
     const cloud = (i,j) => m.deco.some(d=>d.kind==='cloudplat'&&Math.abs(d.y-j)<2&&d.x>=i-7&&d.x<=i+7); // nuvem é macia: fica como foi desenhada
     for (let j=0;j<m.h;j++) {
       for (let i=0;i<m.w;i++) {
@@ -144,9 +147,11 @@ function start() {
         if (!(real(i,j) && !real(i,j-1)) && !(thin && alpha(i*TS+8,j*TS+3)>100)) continue;
         const i0=i; while (i+1<m.w && at(i+1,j)===at(i0,j) && (thin ? alpha((i+1)*TS+8,j*TS+3)>100 : real(i+1,j)&&!real(i+1,j-1))) i++;
         const x0=i0*TS, x1=(i+1)*TS, y=lip((x0+x1)/2,j*TS), zb=thin?-15:BACK, zf=FRONT; // pontas: por baixo da parede vizinha, ou até o contorno da beirada livre
-        const end = (gx,s,n) => thin?0 : real(n,j) ? 24 : s*((rim(gx,s,y+4)??gx)-gx), L=x0-end(x0,-1,i0-1), R=x1+end(x1,1,i+1);
+        const end = (gx,s,n) => thin?0 : real(n,j) ? 24 : s*((isles&&tip(gx,s,y+3)!==gx?tip(gx,s,y+3):rim(gx,s,y+4)??gx)-gx), L=x0-end(x0,-1,i0-1), R=x1+end(x1,1,i+1);
         (thin?thins:tops).push([x0,x1,y,x0-L,R-x1]);
         face([[L,-y,zf],[R,-y,zf],[R,-y,zb],[L,-y,zb]], [[L,0],[R,0],[R,zf-zb],[L,zf-zb]], [0,1,0], [y,x0,x1,1]);
+        if (thin) for (const [gx,s] of [[x0,-1],[x1,1]]) { let y1=y; while (y1<y+14&&alpha(gx-s*3,y1+1)>150) y1++; // passarela maciça: a espessura da prancha também aparece de lado
+          if (y1-y>2) face([[gx,-y,zf],[gx,-y,zb],[gx,-y1,zb],[gx,-y1,zf]], [[0,y],[zf-zb,y],[zf-zb,y1],[0,y1]], [s,0,0], [gx,y,y1,2]); }
       }
     }
     for (let i=0;i<=m.w;i++) for (let j=0;j<m.h;j++) { // laterais
@@ -155,11 +160,12 @@ function start() {
         if (ii<0||ii>=m.w||!real(ii,j)||real(oi,j)) continue;
         const j0=j; let k=j; while (k+1<m.h&&real(ii,k+1)&&!real(oi,k+1)) k++;
         if (j0>0&&real(ii,j0-1)&&!real(oi,j0-1)) continue;
+        if (isles&&real(ii,j0-1)) continue; // o contorno de baixo da ilha não tem parede própria: esticaria as pedras soltas
         const x=i*TS, y0=j0*TS, y1=(k+1)*TS;
         const raw=[]; for (let y=y0;y<=y1;y+=2) raw.push(rim(x,s,Math.min(y+.5,y1-1)));
         const cut=raw.map((v,n)=>{const q=raw.slice(Math.max(0,n-2),n+3).filter(k=>k!=null).sort((a,b)=>a-b);return v==null?null:q[q.length>>1];});
         const soft=cut.map((v,n)=>{const q=cut.slice(Math.max(0,n-4),n+5).filter(k=>k!=null);return v==null?null:q.reduce((a,b)=>a+b,0)/q.length-s*2.5;}); // um pouco para dentro: nasce atrás da frente, sem fresta
-        for (let n=0;n+1<cut.length;n++) { const a=soft[n], b=soft[n+1], ya=y0+n*2, yb=ya+2; if (a==null||b==null) continue;
+        for (let n=0;n+1<cut.length;n++) { const a=soft[n], b=soft[n+1], ya=y0+n*2, yb=ya+2; if (isles&&(a==null&&n>3||a!=null&&cut[n+1]!=null&&Math.abs(cut[n+1]-cut[n])>5||a!=null&&n>3&&![-1,0,1,2].some(d=>alpha(a-s*d,ya+1)>150))) break; if (a==null||b==null) continue; // abaixo da ilha só há pedras soltas: não viram parede
           face([[a,-ya,FRONT],[a,-ya,BACK],[b,-yb,BACK],[b,-yb,FRONT]], [[0,ya],[FRONT-BACK,ya],[FRONT-BACK,yb],[0,yb]], [s,0,0], [[a,y0,y1,2],[a,y0,y1,2],[b,y0,y1,2],[b,y0,y1,2]]); }
       }
     }
@@ -178,6 +184,13 @@ function start() {
       }
       fTex=texture(front); fTex.magFilter=fTex.minFilter=T.LinearFilter;
     }
+    // fosso de espinhos: fileiras alternadas até a parede do fundo, com a mesma arte da fileira da frente
+    const thorns={p:[],u:[],i:[]};
+    for (let j=0;j<m.h;j++) for (let i=0;i<m.w;i++) if (at(i,j)===T_SPIKE) {
+      const i0=i; while (i+1<m.w&&at(i+1,j)===T_SPIKE) i++; const x0=i0*TS, x1=(i+1)*TS, y0=j*TS, y1=y0+TS;
+      for (let z=BACK+5,row=0;z<FRONT-4;z+=8,row++) { const o=[3,6.5,0,5][row%4];
+        for (const [a,b,k] of o?[[x0+o,x1,-o],[x0,x0+o,x1-x0-o]]:[[x0,x1,0]]) { const n=thorns.p.length/3;
+          thorns.p.push(a,-y0,z, b,-y0,z, a,-y1,z, b,-y1,z); const u0=(a+k)/pw,u1=(b+k)/pw; thorns.u.push(u0,1-y0/ph,u1,1-y0/ph,u0,1-y1/ph,u1,1-y1/ph); thorns.i.push(n,n+2,n+1,n+1,n+2,n+3); } } }
     const block = new T.BufferGeometry();
     block.setAttribute('position',new T.Float32BufferAttribute(pos,3)); block.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     block.setAttribute('normal',new T.Float32BufferAttribute(nor,3)); block.setAttribute('edge',new T.Float32BufferAttribute(edge,4)); block.setIndex(idx);
@@ -191,6 +204,12 @@ function start() {
     const blocks = new T.Mesh(block,box); blocks.frustumCulled=false; blocks.renderOrder=-60; group.add(blocks);
     const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1,...(natural?{ROCK:1}:{})}}), deco = sheet(decoTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); if (natural) face0.material.uniforms.uRock={value:new T.Vector3(...(moodFor(m,G,E.kingdom).rock||[.75,.75,.85]))}; group.add(face0,deco); if (puffs) group.add(sheet(puffs,-.5,{soft:1,defines:{SHARP:1}}));
     const turf=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
+    if (m.id==='highwoods_river') { // vão da roda: a superfície da água vai da margem da frente à de trás
+      const y=E.MILL_WATER, g=new T.PlaneGeometry(4*TS,FRONT-BACK); g.rotateX(-Math.PI/2); g.translate(19*TS,-y,(FRONT+BACK)/2);
+      const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:false,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
+    let spikes=null; if (thorns.i.length) { const g=spikes=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(thorns.p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(thorns.u,2)); g.setIndex(thorns.i);
+      const s=surface(tTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/pw,.5/ph); const a=new T.Mesh(g,s); a.frustumCulled=false; a.renderOrder=-50; group.add(a);
+      const b=new T.Mesh(g,caster(tTex)); b.frustumCulled=false; dark.add(b); }
     let rugTex = null;
     if (m.id==='garden') { // medalhão da estrela à porta do palácio
       rugTex = texture(adro.piso(parts.terrain)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
@@ -214,7 +233,7 @@ function start() {
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark);
-    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -330,13 +349,26 @@ function start() {
     f.uTime.value=G.tick%600; f.uBloom.value=view.room?.18:mood.bloom; f.uRays.value=view.room?0:mood.rays; lin(mood.sun,1,f.uRayCol.value); f.uLift.value.set(mood.lift).convertSRGBToLinear(); f.uGain.value.set(mood.gain);
     U.uAir.value=mood.air||1; f.uSat.value=mood.sat; f.uContrast.value=mood.contrast; f.uExposure.value=mood.exposure; f.uVig.value=mood.vig; f.uRes.value.set(w,h);
     draw(P.final,null);
-    if (planes.near?.used) {
+    nearTint = m.id==='highwoods_river'&&planes.near?.used ? mood.near : null; // no rio, o primeiro plano entra depois da água
+    if (planes.near?.used && !nearTint) {
       const n=planes.near.mat.uniforms; n.uTint.value.set(mood.near).convertLinearToSRGB(); /* passe final: já em sRGB */ const p=G.player; if(p)n.uHero.value.set((p.x-cx)/W,1-(p.y-16-cy)/H);
       draw(planes.near.mat,null);
     }
     x.save(); x.setTransform(1,0,0,1,0,0); x.imageSmoothingEnabled = S!==4; x.imageSmoothingQuality = 'high'; x.drawImage(canvas,0,0,x.canvas.width,x.canvas.height); x.restore();
     stats.ms = stats.ms*.9+(performance.now()-t0)*.1; pace();
     return true;
+  }
+  /* Silhuetas do primeiro plano por cima da água do rio, com o mesmo desfoque e a mesma abertura em torno de Idhrí. */
+  let nearTint = null, veil = null;
+  function overWater(x) {
+    if (!nearTint) return;
+    const s = planes.near.c, v = veil ||= document.createElement('canvas'); if (v.width!==s.width>>1) { v.width=s.width>>1; v.height=s.height>>1; } // meia resolução: já sai desfocado
+    const c = v.getContext('2d'), p = G.player; c.globalCompositeOperation='source-over'; c.globalAlpha=1; c.clearRect(0,0,v.width,v.height);
+    c.filter='blur(2px)'; c.drawImage(s,0,0,v.width,v.height); c.filter='none';
+    c.globalCompositeOperation='source-in'; c.fillStyle=nearTint; c.fillRect(0,0,v.width,v.height);
+    if (p) { const k=v.height, u=p.x-G.cam.x, w=p.y-16-G.cam.y, g=c.createRadialGradient(u,w,k*.12,u,w,k*.42); g.addColorStop(0,'rgba(0,0,0,.83)'); g.addColorStop(1,'rgba(0,0,0,0)');
+      c.globalCompositeOperation='destination-out'; c.fillStyle=g; c.fillRect(0,0,v.width,v.height); }
+    x.save(); x.setTransform(1,0,0,1,0,0); x.globalAlpha=.94; x.imageSmoothingEnabled=true; x.drawImage(v,0,0,x.canvas.width,x.canvas.height); x.restore();
   }
   // Mede o ritmo real dos quadros; em máquinas lentas cai para 800×450, que ainda é a densidade nativa da arte.
   let lastT=0; const stats={ms:0,fps:60,get scale(){return q.scale;}};
@@ -345,5 +377,5 @@ function start() {
     stats.fps=stats.fps*.95+1000/d*.05; frames++;
     if (frames>150&&q.scale>2&&!api.lock) { slow = stats.fps<46?slow+1:0; if (slow>60) { q.scale=q.scale>3?3:2; frames=0; slow=0; } }
   }
-  const api = window.FFHD2D = {arena, frame, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
+  const api = window.FFHD2D = {arena, frame, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
 }

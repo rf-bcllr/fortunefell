@@ -56,7 +56,7 @@ export function meadow(realm,runs,thins,px,stride,whole){
 /** Tira da folha da frente a linha de grama pintada acima do piso (com contorno e pontilhado); os tufos sem contorno tomam o lugar dela. */
 export function trim(ctx,fields,width,height,solid,sides,band){
   for(const field of fields){ const [x0,x1,y]=field;
-    const pad=5, a=Math.max(0,x0-pad), W=(Math.min(width/2,x1+pad)-a)*2, top=Math.max(0,Math.round(y*2)-34), edge=Math.round(y*2)-top, rows=Math.min(height-top,edge+(sides?160:band?32:6)); if(W<=0||rows<=0)continue;
+    const pad=band?Math.max(5,(field[4]||0)+1,(field[5]||0)+1):5, a=Math.max(0,x0-pad), W=(Math.min(width/2,x1+pad)-a)*2, top=Math.max(0,Math.round(y*2)-34), edge=Math.round(y*2)-top, rows=Math.min(height-top,edge+(sides?160:band?32:6)); if(W<=0||rows<=0)continue;
     const img=ctx.getImageData(a*2,top,W,rows), d=img.data, from=edge*W*4;
     let n=0,sum=0; for(let r=edge;r<edge+6&&r<rows;r++)for(let i=0;i<W;i++){const k=(r*W+i)*4;if(d[k+3]>150){sum+=d[k]*.3+d[k+1]*.59+d[k+2]*.11;n++;}}
     const cut=sum/Math.max(1,n)*.8;

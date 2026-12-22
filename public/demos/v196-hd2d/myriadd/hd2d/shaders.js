@@ -211,3 +211,12 @@ void main(){ vec2 px=vUv*uSheet, f=fract(px-.5), w=clamp(fwidth(px),.001,1.), b=
  gl_FragColor=vec4(fogged(c*l+glow,vP,1.)*t.a,t.a);
 #endif
 }`;
+
+/* Superfície do vão da roda: as mesmas cinco tintas e a mesma correnteza da água pintada do mapa, agora deitadas em profundidade. */
+export const POND_F = `varying vec2 vUv; varying vec3 vP; ${LIGHTING}
+vec3 tone(float k){ return k<.5?vec3(.216,.345,.388):k<1.5?vec3(.251,.412,.455):k<2.5?vec3(.314,.506,.529):k<3.5?vec3(.412,.592,.588):vec3(.506,.667,.627); }
+void main(){ float u=floor(vP.x/3.)*3., row=floor((13.-vP.z)/3.)*2., t=uTime*30., ph=row*.29+t*.035;
+  float flow=sin(u*.036+ph)+.48*sin(u*.091-ph*1.6), k=clamp(floor(2.5+flow-row/60.),0.,4.);
+  vec3 c=pow(tone(k),vec3(2.2)); float g=sin(t*.075+u*1.91+row*2.7); if(g>.985)c=vec3(.72,.78,.55);
+  float edge=min(vP.x-272.,336.-vP.x); c*=mix(.55,1.,smoothstep(0.,7.,edge)); float sh; vec3 l=lightAt(vP,vec3(0.,1.,0.),.1,sh);
+  gl_FragColor=vec4(fogged(c*mix(vec3(1.),l,.6),vP,1.),.94); }`;

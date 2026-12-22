@@ -367,7 +367,7 @@ function room(id, w, h, theme, music) {
   ent(m, 'enemy', a + 22, 11, { kind: 'beetle' }); ent(m, 'stash', a + 32, 11, { amount: 20, id: 'im_stash' });
   deco(m, 'bigtree', a + 16, 20, { highwoodsLeafSource: true });
   deco(m, 'bigtree', a + 33, 20, { highwoodsLeafSource: true });
-  setT(m, a + 37, 14, a + 41, 14, T_ONEWAY); setT(m, a + 43, 17, a + 47, 17, T_ONEWAY);
+  setT(m, a + 37, 14, a + 41, 14, T_ONEWAY); // a prancha rente ao chão saiu: um passo não é plataforma
   // Caminho baixo: raízes e bestas.
   r.put('enemy', 8, { kind: 'thorn' }).flat(17).put('enemy', 3, { kind: 'plant' }).dec('bush', 2).flat(5);
   // O abismo de três células fica na abertura entre as duas raízes.
@@ -3319,6 +3319,8 @@ function swimPlayer155(p,free,dir){
   if(p.swimExit>0){p.swimExit--;p.swimming=false;return false;}
   const line=swimLine155(p);
   if(line===null||p.grip){p.swimming=false;return false;}
+  if(!p.swimming&&G.tick-(p.splashedAt??-99)>18)Snd.splash(.3+Math.abs(p.vy)*.16);
+  p.splashedAt=G.tick;
   if(free&&I.pressed('jump')&&p.y<line+22){
     p.swimExit=26;p.swimming=false;p.vy=PHY.JUMP*.93;p.wetJump=true;
     p.coyote=p.buffer=0;p.jumpHeld=true;
@@ -7977,7 +7979,7 @@ function update() {
   }
   if (G.fade !== G.fadeTo) { const d = G.fadeTo - G.fade; G.fade = Math.abs(d) <= G.fadeSp ? G.fadeTo : G.fade + Math.sign(d) * G.fadeSp; }
   updateCaption();
-  tickRainSound();
+  tickRainSound();tickWaterSound();
   if (Menu.active) { Menu.update(); I.flush(); return; }
   if (G.state === 'paused') { I.flush(); return; }
   if (WMAP.update()) { if (G.paint) G.paintT++; I.flush(); return; } // mapa das ilhas aberto no Mirante
@@ -7991,10 +7993,12 @@ function update() {
   syncHud();
   I.flush();
 }
+const MILL_WATER=20*TS+2; // vão da roda: quase rente à margem, senão a profundidade faz o rio parecer vazio
 function riverSurface(x){
   if(G.map?.id!=='highwoods_river')return null;
   const tile=x/TS;
-  if((tile>=17&&tile<21)||(tile>=41&&tile<54))return 20*TS+8;
+  if(tile>=17&&tile<21)return MILL_WATER;
+  if(tile>=41&&tile<54)return 20*TS+8;
   if(tile>=83&&tile<97)return 20*TS+9;
   return null;
 }
@@ -8558,7 +8562,7 @@ function drawWorldPlanes(plane) {
       }
       horizon171(sky,c,painted);
       drawEhreinLightning(sky,G.map,c);
-      for(let i=1;!painted&&i<G.bg.length;i++){
+      for(let i=1;!painted&&id!=='highwoods_river'&&i<G.bg.length;i++){
         const l=G.bg[i],maxY=Math.max(1,G.map.h*TS-H),ny=clamp(c.y/maxY-.5,-.5,.5);
         strip(plane(i===G.bg.length-1?'mid':'far'),l.c,c.x*l.par+G.tick*(l.drift||0),Math.round(-24-ny*48*Math.min(1,l.par*2)+(l.offsetY||0)));
       }
@@ -8568,7 +8572,7 @@ function drawWorldPlanes(plane) {
       }
       const back=plane('back');
       drawArenaBay(back,c);drawArenaMounts(back,c,false);
-      drawRealmLight(id==='highwoods_river'?plane('mid'):id==='ga'?plane('actors'):back); // inclui o palácio do jardim, a torre dos Arquivos e o santuário de Iomadh
+      drawRealmLight(id==='highwoods_river'?sky:id==='ga'?plane('actors'):back); // inclui o palácio do jardim, a torre dos Arquivos e o santuário de Iomadh
       drawArenaRain(back,c);
       if(G.map.drawBehindTerrain)G.map.drawBehindTerrain(back,c);
       drawIomadhTrees(back,G.map,c);drawMyriaddWater(back,G.map,c);
@@ -8662,7 +8666,7 @@ function hd2dMapParts(m){ // terreno e cenário do mapa em 2×, montados uma vez
   hd2dParts.set(m.id,parts);
   return parts;
 }
-window.FFHD2DEngine={W,H,TS,G,T_SOLID,T_ONEWAY,planes:hd2dRun,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
+window.FFHD2DEngine={MILL_WATER,W,H,TS,G,T_SOLID,T_ONEWAY,planes:hd2dRun,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
 
 function drawWorld(x) { if(hd2dSink)hd2dView=drawWorldPlanes(hd2dSink); else drawWorldBase(x, false); }
 function drawWorldBase(x, capture) {
@@ -8901,7 +8905,7 @@ function render() {
     const hd=G.opts.hd2d!==false&&window.FFHD2D?.frame(x);
     if(!hd)drawWorld(x);
     if(G.map.id===RIVER_WATER.map){
-      drawRiverWater();
+      drawRiverWater();if(hd)window.FFHD2D.overWater(x);
     }else river.flies=null;
     if(!hd){
     if(!roomPlates[G.map.id])drawBloom();
@@ -9517,6 +9521,42 @@ Snd.thunder = function () { // trovão distante: ruído grave que cresce e some 
   const s = this.ctx.createBufferSource(), lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
   s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = 220; g.gain.value = .22; s.connect(lp); lp.connect(g); g.connect(this.gain); s.start(this.ctx.currentTime + .35);
 };
+// Água: mergulho, roupa encharcada e música abafada enquanto Idhrí está sob a superfície.
+Snd.wash = function (at, dur, v, from, to, q = .8, rise = .012) { // sopro de água: ruído filtrado cuja cor desliza
+  const c = this.ctx, T = c.currentTime + at, sr = c.sampleRate;
+  if (!this._spray) { const b = c.createBuffer(1, sr * 2, sr), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; this._spray = b; }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = this._spray; s.loop = true; f.type = 'bandpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(from, T); f.frequency.exponentialRampToValueAtTime(to, T + dur);
+  g.gain.setValueAtTime(.0001, T); g.gain.linearRampToValueAtTime(v, T + rise); g.gain.exponentialRampToValueAtTime(.0008, T + dur);
+  s.connect(f); f.connect(g); g.connect(this.gain); s.start(T, Math.random()); s.stop(T + dur + .03);
+};
+Snd.drop = function (at, f, v) { this.tone(f, .055 + Math.random() * .04, 'sine', v, f * (.7 + Math.random() * .7), at); }; // gota ou bolha: sobe de tom ao fechar
+Snd.splash = function (force = .6) {
+  if (!this.ctx || !G.opts.sound) return;
+  const k = clamp(force, .25, 1);
+  this.tone(150, .17, 'sine', .2 * k, -95);                    // o corpo bate na água
+  this.wash(0, .2, .5 * k, 2600, 900, .6, .004);               // o impacto
+  this.wash(.05, .38 + .3 * k, .34 * k, 1500, 380, .7, .05);   // a coroa que sobe e cai
+  this.wash(.24, .5, .1 * k, 3600, 1900, 1.1, .09);            // o chuvisco de volta
+  for (let i = 0; i < 4 + Math.round(5 * k); i++) this.drop(.16 + i * .06 + Math.random() * .05, 320 + Math.random() * 520, .045 * k);
+};
+Snd.soaked = function (shower) { // queda-d'água sobre os ombros e, depois, a roupa pingando
+  if (!this.ctx || !G.opts.sound) return;
+  if (shower) { this.wash(0, .75, .3, 1100, 2300, .6, .09); this.wash(.12, .8, .13, 4200, 2600, .9, .12); }
+  const start = shower ? .5 : 0;
+  [[0, 880], [.13, 660], [.31, 990], [.55, 740], [.9, 590]].forEach(([at, f], i) => this.drop(start + at, f * (.95 + Math.random() * .1), .075 - i * .011));
+};
+let _muffled = false;
+function tickWaterSound() {
+  if (!Snd.ctx) return;
+  if (!Snd.depth && Snd.dry) { // só a música passa por aqui; golpes, chuva e avisos continuam nítidos
+    const f = Snd.depth = Snd.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .6;
+    Snd.dry.disconnect(); Snd.wet.disconnect(); Snd.dry.connect(f); Snd.wet.connect(f); f.connect(Snd.gain);
+  }
+  const on = !!(Snd.depth && G.map && !G.dead && !G.paint && (G.state === 'play' || G.state === 'paused') && fullySubmerged(G.player));
+  if (on !== _muffled) { _muffled = on; Snd.depth?.frequency.setTargetAtTime(on ? 420 : 20000, Snd.ctx.currentTime, on ? .09 : .16); }
+}
 let _rainOn = null;
 function tickRainSound() {
   const on = !!(G.opts.sound && G.state === 'play' && G.map && G.theme && G.theme.rain && G.map.outdoor && !G.paint);
@@ -13382,7 +13422,7 @@ const WITCH_SCENE = Object.freeze({
   delete moor.spawns.witchhut;
   // An elevated side route makes the clearing an exploratory detour.
   // The high trail branches off the original floor and can be climbed from either bank.
-  for (const [left, right, row] of [[31,34,15],[35,38,13],[39,43,11],[44,51,10],[52,55,12],[56,59,14],[60,63,16]]) {
+  for (const [left, right, row] of [[31,34,15],[35,38,13],[39,43,11],[44,51,10],[52,55,12],[56,59,14]]) {
     setT(moor,left,row,right,row,T_ONEWAY);
   }
   for (const [kind,x] of [['heather',31],['stones',35],['heather',39],['wall',44],['heather',48]]) deco(moor,kind,x,17);
@@ -14494,7 +14534,7 @@ ENT.moorCompanion = e => Object.assign(e,{
   });
   ENT.riverMill=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     const t=G.tick>>1;
-    water(c,17*TS,deck+8,4*TS,24,t);
+    water(c,17*TS,MILL_WATER,4*TS,30,t);
     water(c,41*TS,deck+8,13*TS,40,t);
     const mx=21*TS+3,my=deck-249,gear=art.engrenagem;
     if(gear.complete&&gear.naturalWidth){
@@ -14578,7 +14618,7 @@ ENT.moorCompanion = e => Object.assign(e,{
     const bridge=Art.get('highwoods_bridge_native_2x')||art.ponte;
     if(bridge.complete&&bridge.naturalWidth)c.drawImage(bridge,bridgeLeft,bridgeTop,bridgeW,bridgeH);
     const t=G.tick>>1, proximity=Math.min(1,Math.abs(G.player.x-caveX)/60);
-    waterVeil(c,17*TS,deck+8,4*TS,24,t);
+    waterVeil(c,17*TS,MILL_WATER,4*TS,30,t);
     waterVeil(c,41*TS,deck+8,13*TS,40,t);
     cavePool(c,t,waterVeil);
     const fall=Art.get('highwoods_waterfall');
@@ -26645,6 +26685,7 @@ function updateWet153(){
   const falling=fallContact153(G.map,p)??roof;
   const permanent=wetRain153();
   const source=falling ?? ((p.swimming||fullySubmerged(p))?'river':null);
+  const wasWet=Number(G.flags.wetFrames153)>0;
   if(permanent){
     if(!p.wetRain153){G.flags.wetFrames153=wetDuration153;saveGame();}
   }else if(source&&(source!==p.wetSource153||roof)){
@@ -26655,6 +26696,8 @@ function updateWet153(){
     delete G.flags.wetFrames153;
     saveGame();
   }
+  const cause=permanent?'rain':source;
+  if(cause&&cause!=='river'&&(falling?source!==p.wetSource153:!wasWet)&&G.tick-(p.soakedAt??-999)>90){Snd.soaked(!!falling);p.soakedAt=G.tick;} // no rio, quem avisa é o mergulho
   p.wetRain153=permanent;
   if(falling && !quietWeather.matches && (source!==p.wetSource153 || G.tick%8===0)){
     const x=clamp(p.x,falling.x,falling.x+falling.width);
