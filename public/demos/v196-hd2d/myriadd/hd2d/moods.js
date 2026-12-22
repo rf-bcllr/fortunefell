@@ -13,9 +13,9 @@ const moods = {
   gileadD:M({sun:'#c8a8ff', sunK:1.1, sky:'#b0a0e8', skyK:.8, hero:.45, gloss:.18}, indoor), iomadhD:M({sun:'#ffd890', sunK:1.2, sky:'#d0bc98', skyK:.75, hero:.45, gloss:.05}, indoor), ehreinD:M({sun:'#a8b8ff', sunK:1, sky:'#a4b0dc', skyK:.85, hero:.5, gloss:.2}, indoor),
 };
 const places = {
-  gd:M({sun:'#d9b4ff', sunK:1.35, sky:'#a99ae6', skyK:.8, ground:'#5b3f8c', groundK:.5, hero:.5, lamps:1.4, gloss:.22, fogFar:0, focus:[70,190,.34,.42], bloom:.62, rays:.18, vig:.45, dir:[-.5,.95,.6]}, indoor),
-  id:M({sun:'#ffcf8a', sunK:1.35, sky:'#c9a58c', skyK:.72, ground:'#7a4a34', groundK:.5, hero:.5, lamps:1.4, gloss:.1, fogFar:0, focus:[70,190,.34,.42], bloom:.6, rays:.2, vig:.45, dir:[-.5,.95,.6]}, indoor),
-  ed:M({sun:'#aebeff', sunK:1.25, sky:'#98a6dc', skyK:.8, ground:'#444a78', groundK:.5, hero:.6, lamps:1.6, gloss:.26, fogFar:0, focus:[70,190,.34,.42], bloom:.66, rays:.18, vig:.45, dir:[-.5,.95,.6]}, indoor),
+  gd:M({sun:'#d9b4ff', sunK:1.35, sky:'#a99ae6', skyK:.8, ground:'#5b3f8c', groundK:.5, hero:.5, lamps:1.9, gloss:.22, fogFar:0, focus:[55,150,.46,.06], bloom:.62, rays:.18, vig:.72, dir:[-.55,.5,.85]}, indoor),
+  id:M({sun:'#ffcf8a', sunK:1.35, sky:'#c9a58c', skyK:.72, ground:'#7a4a34', groundK:.5, hero:.5, lamps:1.9, gloss:.1, fogFar:0, focus:[55,150,.46,.06], bloom:.6, rays:.2, vig:.72, dir:[-.55,.5,.85]}, indoor),
+  ed:M({sun:'#aebeff', sunK:1.25, sky:'#98a6dc', skyK:.8, ground:'#444a78', groundK:.5, hero:.6, lamps:1.6, gloss:.26, fogFar:0, focus:[55,150,.46,.06], bloom:.66, rays:.18, vig:.72, dir:[-.55,.5,.85]}, indoor),
   mir:M({sun:'#e0c8ff', sunK:1.1, sky:'#c0a8ec', skyK:.95, fog:'#8a5ab8', fogFar:.2, gloss:.2, lamps:2.2, hero:.35, sunPos:[.28,.95]}),
 };
 export function moodFor(map) { return places[map.id] || moods[map.theme] || (map.outdoor ? base : indoor); }

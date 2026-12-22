@@ -3,9 +3,10 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=24';
-import {meadow, trim, plant} from './nature.js?v=1';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F} from './shaders.js?v=28';
+import {meadow, trim, plant} from './nature.js?v=3';
 import {createArena} from './arena.js?v=1';
+import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
 import {moodFor} from './moods.js?v=21';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E;
@@ -149,12 +150,25 @@ function start() {
     const box = surface(tTex,{vs:PLANE_V,defines:{BLOCK:1},blend:false}); box.uniforms.uSize = {value:new T.Vector2(pw,ph)};
     const group = new T.Group(), dark = new T.Group();
     const blocks = new T.Mesh(block,box); blocks.frustumCulled=false; blocks.renderOrder=-60; group.add(blocks);
-    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1}}), deco = sheet(dTex,DEPTH.deco-.6,{soft:1,defines:{SHARP:1}}); group.add(face0,deco);
+    const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1}}), deco = sheet(dTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); group.add(face0,deco);
     const turf=plant({map:m,realm,fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
+    let rugTex = null;
+    if (m.id==='castle') { // passadeira real, à frente da mobília, por onde Idhrí caminha
+      const [x0,x1,y] = tops.filter(t=>t[2]>m.h*TS*.5).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0] || [0,0,0];
+      const n = Math.floor((x1-x0-48)*2/RUG_MODULE);
+      if (n>0) {
+        rugTex = texture(tapete(n)); const w=(n*RUG_MODULE+RUG_FRINGE*2)/2, cx=(x0+x1)/2, zb=-22, zf=11, yy=-y+.35;
+        const g = new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute([cx-w/2,yy,zb, cx+w/2,yy,zb, cx-w/2,yy,zf, cx+w/2,yy,zf],3));
+        g.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,0,0,1,0],2)); g.setIndex([0,2,1,1,2,3]);
+        rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
+        const mat = surface(rugTex,{defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(1/(w*2),1/RUG_ROWS);
+        const rug = new T.Mesh(g,mat); rug.frustumCulled=false; rug.renderOrder=-54; group.add(rug);
+      }
+    }
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(dTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark);
-    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -254,7 +268,7 @@ function start() {
     lights(m,cx,cy,mood); if(G.player)U.uHeroX.value.set(G.player.x,G.player.y);
 
     gl.setRenderTarget(shadowRT); gl.clear(); gl.render(shadowScene,sun);
-    lin(view.room?'#120c18':mood.fog,1); gl.setClearColor(col,1); gl.setRenderTarget(targets.main); gl.clear(); gl.render(scene,cam);
+    lin(view.room?'#1a1322':mood.fog,1); gl.setClearColor(col,1); gl.setRenderTarget(targets.main); gl.clear(); gl.render(scene,cam);
 
     const w=W*S,h=H*S, U1=P.half.uniforms;
     U1.tC.value=targets.main.texture; U1.tD.value=targets.main.depthTexture; U1.uPx.value.set(1/w,1/h); U1.uNF.value.set(near,farZ); U1.uFocus.value.set(...mood.focus);
@@ -262,12 +276,12 @@ function start() {
     P.blur.uniforms.tC.value=targets.half.texture; P.blur.uniforms.uPx.value.set(2/w,2/h); draw(P.blur,targets.blur);
     P.bright.uniforms.tC.value=targets.half.texture; P.bright.uniforms.uPx.value.set(2/w,2/h); P.bright.uniforms.uKnee.value=mood.knee; draw(P.bright,targets.b1);
     const g=P.gauss.uniforms, go=(a,b,dx,dy)=>{g.tC.value=a.texture;g.uDir.value.set(dx,dy);draw(P.gauss,b);};
-    if (mood.rays) { P.rays.uniforms.tC.value=targets.b1.texture; P.rays.uniforms.uSunPos.value.set(...mood.sunPos); draw(P.rays,targets.rays); }
+    if (mood.rays && !view.room) { P.rays.uniforms.tC.value=targets.b1.texture; P.rays.uniforms.uSunPos.value.set(...mood.sunPos); draw(P.rays,targets.rays); }
     go(targets.b1,targets.b2,1/W,0); go(targets.b2,targets.b1,0,1/H);
     go(targets.b1,targets.c1,2/W,0); go(targets.c1,targets.c2,0,2/H); go(targets.c2,targets.c1,3.5/W,0); go(targets.c1,targets.c2,0,3.5/H);
     const f=P.final.uniforms;
     f.tC.value=targets.main.texture; f.tB.value=targets.blur.texture; f.tG1.value=targets.b1.texture; f.tG2.value=targets.c2.texture; f.tR.value=targets.rays.texture;
-    f.uTime.value=G.tick%600; f.uBloom.value=mood.bloom; f.uRays.value=mood.rays; lin(mood.sun,1,f.uRayCol.value); f.uLift.value.set(mood.lift).convertSRGBToLinear(); f.uGain.value.set(mood.gain);
+    f.uTime.value=G.tick%600; f.uBloom.value=view.room?.18:mood.bloom; f.uRays.value=view.room?0:mood.rays; lin(mood.sun,1,f.uRayCol.value); f.uLift.value.set(mood.lift).convertSRGBToLinear(); f.uGain.value.set(mood.gain);
     f.uSat.value=mood.sat; f.uContrast.value=mood.contrast; f.uExposure.value=mood.exposure; f.uVig.value=mood.vig; f.uRes.value.set(w,h);
     draw(P.final,null);
     if (planes.near?.used) {

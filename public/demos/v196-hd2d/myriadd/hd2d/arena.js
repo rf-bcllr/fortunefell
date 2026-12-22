@@ -23,7 +23,7 @@ void main(){
   vec3 p=vec3(vP.xy,(q.z*128.-64.)*uRelK);
   float up=vP.y-uFloor, d=max(0.,(dot(n,uSunDir)+.35)/1.35);
   vec3 l=mix(uGround,uSky,n.y*.5+.5)+uSun*d;
-  l=mix(vec3(1.),l,.8);
+  l=mix(vec3(1.),l,1.15);
   l*=mix(.55,1.,smoothstep(-2.,24.,up));                              // contato com o piso
   l+=uGround*uBounce*max(0.,.35-n.y)*smoothstep(70.,0.,up);           // luz devolvida pelo piso
   vec2 s=uTexel*4.; float edge=1.-min(min(texture2D(uMap,vUv+vec2(s.x,0.)).a,texture2D(uMap,vUv-vec2(s.x,0.)).a),texture2D(uMap,vUv+vec2(0.,s.y)).a);
@@ -41,7 +41,7 @@ void main(){
   vec3 n=normalize(vec3(vec2(gx,gy)*1.6,1.));
   vec2 w=vec2(uScreen.x+vUv.x*uScreen.z,-(uScreen.y+(1.-vUv.y)*uScreen.w)); // posição na grade do jogo
   float sh=0.; if(uHas>0.)for(int i=0;i<9;i++){ float a=float(i)*2.4,r=sqrt(float(i)/9.)*13.; vec2 b=(uInv*vec3(w-uCast+vec2(cos(a),sin(a))*r,1.)).xy; sh+=(b.x>0.&&b.x<1.&&b.y>0.&&b.y<1.)?texture2D(uBody,b).a:0.; }
-  float up=w.y-uFloor; vec3 l=vec3(uDim)*(1.-.52*uHas*sh/9.)*mix(.72,1.,smoothstep(0.,60.,up));
+  float up=w.y-uFloor; vec3 l=vec3(uDim)*(1.-.68*uHas*sh/9.)*mix(.72,1.,smoothstep(0.,60.,up));
   l+=lamps(vec3(w,-70.),n,.1)*.9; gl_FragColor=vec4(c*l,1.); }`;
 
 const FOG_F = `uniform float uAmt,uH,uFloor,uSeed; uniform vec3 uTint; varying vec2 vUv; varying vec3 vP;
@@ -50,7 +50,7 @@ void main(){ vec2 p=floor(vP.xy)+.5; float up=(p.y-uFloor)/uH; if(up<0.||up>1.)d
   float t=uTime*(.7+uSeed*.13); vec2 q=vec2(p.x*.021+uSeed*7.+t*.09,p.y*.055-t*.05);
   float f=vn(q)*.6+vn(q*2.3+vec2(-t*.13,uSeed))*.4; f=smoothstep(.34+up*.3,.86+up*.14,f+.12)*(1.-up)*smoothstep(0.,.06,up);
   f=floor(f*14.+h2(p)*.8)/14.; if(f<=0.)discard;
-  vec3 c=uTint; for(int i=0;i<MAXL;i++){ if(i>=uLN)break; float a=max(0.,1.-length(uLP[i].xyz-vec3(p,vP.z))/uLP[i].w); c+=uLC[i]*a*a*.42; }
+  vec3 c=uTint; for(int i=0;i<MAXL;i++){ if(i>=uLN)break; float a=max(0.,1.-length(uLP[i].xyz-vec3(p,vP.z))/uLP[i].w); c+=uLC[i]*a*a*.16; }
   float a=f*uAmt; gl_FragColor=vec4(c*a,a); }`;
 
 const SHAFT_F = `uniform vec3 uTint; uniform float uAmt; varying vec2 vUv; varying vec3 vP; uniform float uTime; ${NOISE}
@@ -72,9 +72,9 @@ void main(){ vec3 c=uTint*.16; for(int i=0;i<MAXL;i++){ if(i>=uLN)break; float a
 
 /* cenário de cada luta: parede, névoa, facho [x a partir do guardião, largura no alto, largura embaixo, desvio, força] */
 const SETS = {
-  gd:{dim:.8, fog:'#a88ae6', fogAmt:.30, fogH:42, shaft:'#e9c8ff', shafts:[[-128,34,92,58,.20],[96,26,70,40,.13]], cast:[24,8], bounce:.5},
-  id:{dim:.82, fog:'#d99a5c', fogAmt:.26, fogH:38, shaft:'#ffd696', shafts:[[-118,30,96,64,.22],[64,24,72,46,.15]], cast:[22,8], bounce:.4},
-  ed:{dim:.86, fog:'#8d9cd6', fogAmt:.32, fogH:44, shaft:'#a9bdff', shafts:[[-150,36,104,62,.17],[58,24,74,40,.11]], cast:[26,8], bounce:.5},
+  gd:{dim:.46, fog:'#a88ae6', fogAmt:.30, fogH:42, shaft:'#e9c8ff', shafts:[[-128,34,92,58,.40],[96,26,70,40,.24]], cast:[24,8], bounce:.5},
+  id:{dim:.46, fog:'#d99a5c', fogAmt:.26, fogH:38, shaft:'#ffd696', shafts:[[-118,30,96,64,.42],[64,24,72,46,.26]], cast:[22,8], bounce:.4},
+  ed:{dim:.52, fog:'#8d9cd6', fogAmt:.32, fogH:44, shaft:'#a9bdff', shafts:[[-150,36,104,62,.38],[58,24,74,40,.22]], cast:[26,8], bounce:.5},
 };
 const clamp = (v,a=0,b=1) => v<a?a:v>b?b:v;
 const IDENTITY = ['#ffcd82','#c9b99e','#d4e5a4','#ff9e58','#7ef9df'];
@@ -142,7 +142,7 @@ export function createArena({T, G, U, MAXL, W, H, still, scene, shadowScene, pla
       kit ||= build();
       boss = G.ents.find(e=>e.type==='boss');
       const by=boss?boss.y:cy+H, k=kit, has=!!body; k.floor.value=-by;
-      k.fogTint.value.copy(lin(set.fog,.55)); k.shaftTint.value.copy(lin(set.shaft));
+      k.fogTint.value.copy(lin(set.fog,.4)); k.shaftTint.value.copy(lin(set.shaft));
       for (const m of [k.body,k.contact,...k.slices]) m.visible=has;
       planes.guardian.mat.uniforms.uLit.value = has ? .18 : 1; // sem modelo, o sprite volta a receber luz inteira
       wall.uniforms.uHas.value=has&&body.alpha>.5?1:0; wall.uniforms.uFloor.value=-by; wall.uniforms.uDim.value=set.dim; wall.uniforms.uCast.value.set(...set.cast); wall.uniforms.uScreen.value.set(cx,cy,W,H);
@@ -161,24 +161,24 @@ export function createArena({T, G, U, MAXL, W, H, still, scene, shadowScene, pla
     /* Luz que nasce da luta. Entra antes das lanternas do mapa; cada aviso acende na cor do próprio aviso. */
     lights(L, cx, cy) {
       if (!live||!boss) return;
-      const y=-boss.y, x=boss.x, beat=still()?1:1+.09*Math.sin(G.tick*.09), add=(X,Y,z,r,color,power,rank=1)=>{ if(power>.02&&X>cx-r&&X<cx+W+r)L.push([X,Y,z,r,color,power,-100+rank]); };
+      const y=-boss.y, x=boss.x, beat=still()?1:1+.09*Math.sin(G.tick*.09), add=(X,Y,z,r,color,power,rank=1)=>{ if(power>.02&&X>cx-r&&X<cx+W+r)L.push([X,Y,z,r,color,power*.8,-100+rank]); };
       if (boss.done&&boss.defeatAge==null) return;
       if (boss.kind==='g') {
         const turn=boss.invert>0?Math.sin(clamp(1-boss.invert/54)*Math.PI):0;
         add(x,y+101,24,150,'#a45cff',(.95+turn*1.3)*beat*(boss.reset?.35:1),1);
-        add(x,y+110,-58,190,'#b98cff',.75,4);
+        add(x-20,y+120,-34,230,'#b27cff',2.1,1);
         if (boss.coreOpen()&&!boss.reset) add(boss.core.x,-boss.core.y,30,120,'#f3b8ff',1.7*beat,0);
         for (const l of boss.lanes) { const hit=l.t<=0; add(l.x,y+(hit?14:7),6,hit?120:58,hit?'#ffdc9a':'#bb7cff',hit?2.6*clamp(1+l.t/14):.5+.9*clamp(1-l.t/60),0); }
       } else if (boss.kind==='i') {
         const wind=boss.windStrength?.()||0;
-        add(boss.homeX,y+118,-56,200,'#ff9a3c',.95*beat,4);
+        add(boss.homeX,y+122,-34,230,'#ff9436',2.3*beat,1);
         if (wind>0) { add(boss.windX(),y+40,20,150,'#ff9b3a',2*wind,0); add(boss.windX(),y+130,10,130,'#ffc46a',1.2*wind,1); }
         for (const m of boss.masks) { if (m.dead) continue; const c=IDENTITY[m.i];
           if (m.state==='warn') { const g=1-m.time/boss.spec.warning; add(m.x,-m.y,34,84,c,.5+1.3*g,0); add(m.targetX,y+7,8,56,c,.35+.6*g,1); }
           else if (m.state==='strike') add(m.x,-m.y,34,96,c,1.7,0);
           else if (boss.tangible(m)) add(m.x,-m.y,38,74,c,.65*beat,2); }
       } else if (boss.kind==='e') {
-        add(x,y+168,-40,170,'#9a62ff',1.35*beat,2);
+        add(x,y+165,-34,220,'#8f66ff',2.4*beat,1);
         if (boss.phase>0) add(boss.breach.x,-boss.breach.y,-20,170,'#8fb8ff',boss.breach.frozenT>0?.5:1.15,3);
         if (boss.phase===2) add(boss.core.x,-boss.core.y,38,130,'#b378ff',1.9*beat,0);
         else if (boss.phase===1&&boss.revealed()) add(boss.core.x,-boss.core.y,38,90,'#ffb35c',1.4*beat,0);

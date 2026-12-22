@@ -11,15 +11,15 @@ const ROWS=[
   {z:-21, step:17, gate:.5,  kinds:[BAIXO,MEDIO,MINI,MISTO], bloom:[CANTEIRO,MARGARIDA]},
   {z:-11, step:19, gate:.56, kinds:[BAIXO,MINI,MEDIO], bloom:[CANTEIRO]},
   {z:4,   step:17, gate:.5,  kinds:[MINI,BAIXO,MINI], bloom:[CANTEIRO]},
-  {z:11.6,step:8,  gate:.16, kinds:[BAIXO,MINI,BAIXO,LARGO], bloom:[CANTEIRO]},
+  {z:14.6,step:7,  gate:.1,  kinds:[BAIXO,MINI,BAIXO,LARGO], bloom:[CANTEIRO]},
 ];
-const THIN_ROWS=[{z:-13,step:10,gate:.2,kinds:[MEDIO,BAIXO,LARGO,FOLHAS],bloom:[MARGARIDA]},{z:11.6,step:9,gate:.25,kinds:[MINI,BAIXO],bloom:[CANTEIRO]}];
+const THIN_ROWS=[{z:-13,step:10,gate:.2,kinds:[MEDIO,BAIXO,LARGO,FOLHAS],bloom:[MARGARIDA]},{z:14.6,step:8,gate:.18,kinds:[MINI,BAIXO],bloom:[CANTEIRO]}];
 // verde = tons da relva pintada (só cresce onde a arte do mapa já é vegetal); vento e quantas folhas voam
 const REALMS={
   ehrein:{green:[[63,118,99],[82,141,104],[101,162,108],[119,179,114]], wind:1.5, loose:9},
   gilead:{green:[[176,90,221],[195,117,224],[214,148,226],[227,176,226]], wind:.8, loose:22},
   iomadh:{green:[[190,130,9],[215,158,7],[236,186,8]], wind:1, loose:26},
-  myriadd:{green:[[140,116,22],[172,141,15],[200,161,18],[238,187,30]], wind:.7, loose:14},
+  myriadd:{thin:9, green:[[100,79,30],[120,98,26],[140,116,22],[172,141,15],[200,161,18],[238,187,30]], wind:.7, loose:14},
 };
 const hash=(a,b=0,c=0)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);};
 const wave=(x,s)=>{const i=Math.floor(x),f=x-i,k=f*f*(3-2*f);return hash(i,s)*(1-k)+hash(i+1,s)*k;};
@@ -27,7 +27,7 @@ const wave=(x,s)=>{const i=Math.floor(x),f=x-i,k=f*f*(3-2*f);return hash(i,s)*(1
 const loader=new T.TextureLoader(), cache=new Map();
 function sheet(name,repeat){
   if(cache.has(name))return cache.get(name);
-  const t=loader.load(new URL('./natureza/'+name+'.png?v=1',import.meta.url).href);
+  const t=loader.load(new URL('./natureza/'+name+'.png?v=3',import.meta.url).href);
   t.minFilter=t.magFilter=T.LinearFilter; t.generateMipmaps=false; t.premultiplyAlpha=true; t.colorSpace=T.NoColorSpace; if(repeat)t.wrapS=T.RepeatWrapping;
   cache.set(name,t); return t;
 }
@@ -35,7 +35,7 @@ function sheet(name,repeat){
 /** Trechos de cada topo cuja borda pintada é relva, em passos de 8 px: [x0,x1,y,fino]. */
 export function meadow(realm,runs,thins,px,stride){
   const R=REALMS[realm], out=[]; if(!R)return out;
-  const lush=(x,y)=>{ let n=0,c=0; for(let j=2;j<15;j+=2)for(let i=1;i<16;i+=3){ const k=((y*2|0)+j)*stride*4+((x*2|0)+i)*4; if(px[k+3]<200)continue; c++;
+  const lush=(x,y)=>{ let n=0,c=0; for(let j=R.thin?0:2;j<(R.thin||15);j+=R.thin?1:2)for(let i=1;i<16;i+=3){ const k=((y*2|0)+j)*stride*4+((x*2|0)+i)*4; if(px[k+3]<200)continue; c++;
       if(R.green.some(g=>Math.abs(g[0]-px[k])+Math.abs(g[1]-px[k+1])+Math.abs(g[2]-px[k+2])<58))n++; } return c>8&&n/c>.2; };
   for(const [list,thin] of [[runs,false],[thins,true]])for(const [x0,x1,y] of list){
     const n=Math.round((x1-x0)/8), on=Array.from({length:n},(_,i)=>lush(x0+i*8,y));
@@ -75,7 +75,8 @@ export function plant({map,realm,fields,uniforms,shaders:{V,F,LIGHTS}}){
   // chão
   const pos=[],uv=[],nor=[],idx=[];
   for(const [x0,x1,y,thin] of fields){ const b=pos.length/3, zb=thin?-15:FRONT-DEEP, v=(FRONT-zb)/DEEP;
-    pos.push(x0,-y+.15,FRONT, x1,-y+.15,FRONT, x1,-y+.15,zb, x0,-y+.15,zb); uv.push(x0*2/FLOOR_W,0, x1*2/FLOOR_W,0, x1*2/FLOOR_W,v, x0*2/FLOOR_W,v); for(let k=0;k<4;k++)nor.push(0,1,0); idx.push(b,b+1,b+2,b,b+2,b+3); }
+    pos.push(x0,-y+.15,FRONT, x1,-y+.15,FRONT, x1,-y+.15,zb, x0,-y+.15,zb); uv.push(x0*2/FLOOR_W,0, x1*2/FLOOR_W,0, x1*2/FLOOR_W,v, x0*2/FLOOR_W,v); for(let k=0;k<4;k++)nor.push(0,1,0); idx.push(b,b+1,b+2,b,b+2,b+3);
+    const f=b+4, z=FRONT-.15; pos.push(x0,-y-5,z, x1,-y-5,z, x1,-y+.15,z, x0,-y+.15,z); uv.push(x0*2/FLOOR_W,.77, x1*2/FLOOR_W,.77, x1*2/FLOOR_W,1, x0*2/FLOOR_W,1); idx.push(f,f+1,f+2,f,f+2,f+3); } // dobra da relva atrás da franja pintada
   const lawn=new T.BufferGeometry(); lawn.setAttribute('position',new T.Float32BufferAttribute(pos,3)); lawn.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); lawn.setIndex(idx);
   const ground=add(group,lawn,mat({LAWN:1},{uMap:{value:sheet('chao-'+realm,true)},uSheet:{value:new T.Vector2(FLOOR_W,FLOOR_H)}}),-59);
   let last=0; ground.onBeforeRender=()=>{ // rastro de Idhrí: atrasa um pouco e se agita com a velocidade
@@ -91,7 +92,7 @@ export function plant({map,realm,fields,uniforms,shaders:{V,F,LIGHTS}}){
         const thick=wave(px/38+row.z*.21,seed)*.75+wave(px/13,seed+3)*.25; if(thick<row.gate||px<x0+3||px>x1-3)continue;
         const flower=wave(px/54+row.z*.07,seed+9)>.6&&hash(px,seed+1)<.42, pool=flower?row.bloom:row.kinds;
         let k=pool[Math.floor(hash(px,y,seed+2)*pool.length)]; if(w<26&&(k===ALTO||k===LARGO||k===MOITA))k=MEDIO;
-        at.push(Math.round(px*2)/2,-y,row.z+(hash(px,seed+5)-.5)*3); kind.push(k,hash(px,seed+4),hash(px,seed+6)<.5?-1:1,.86+hash(px,seed+7)*.2); } }
+        at.push(Math.round(px*2)/2,-y-(row.z>13?1.5:0),row.z+(hash(px,seed+5)-.5)*(row.z>13?1.6:3)); kind.push(k,hash(px,seed+4),hash(px,seed+6)<.5?-1:1,.86+hash(px,seed+7)*.2); } }
     return {at,kind,n:kind.length/4};
   };
   const cardMat=mat({CARD:1},{uMap:{value:atlas},uSheet:{value:new T.Vector2(CELL_W*FRAMES,CELL_H*KINDS)}});

@@ -45,7 +45,7 @@ void main(){
     vec4 m=vec4(0.); for(int i=0;i<6;i++){vec4 k=art(vec2(vE.y+mod(wx-vE.y+float(i)*23.,span),vE.x+3.+float(i)*.7)); m+=k*step(.6,k.a);} m/=max(m.a,.01);
     t.rgb=mix(m.rgb,clamp(t.rgb/max(t.a,.01),m.rgb*.62,m.rgb*1.16+.015),.7); t.a=1.;
     ao=mix(1.,.62,smoothstep(26.,60.,vUv.y));
-  }else{ float d=vUv.x, x=vE.x-sign(vN.x)*(1.5+mod(floor(d*2.)/2.,13.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); float yy=floor(vUv.y*2.)/2.+.25; for(int i=1;i<4;i++){ if(t.a>.6)break; t=art(vec2(x-sign(vN.x)*float(i)*9.,yy)); } if(t.a<.6)discard; ao=mix(.92,.5,d/60.); }
+  }else{ float d=vUv.x, x=vE.x-sign(vN.x)*(1.5+mod(floor(d*2.)/2.,13.)); t=art(vec2(x,floor(vUv.y*2.)/2.+.25)); float yy=floor(vUv.y*2.)/2.+.25; for(int i=1;i<3;i++){ if(t.a>.6)break; t=art(vec2(x-sign(vN.x)*float(i)*4.,yy)); } if(art(vec2(vE.x-sign(vN.x)*5.,yy)).a<.6)discard; if(t.a<.6)discard; ao=mix(.92,.5,d/60.); }
   if(t.a<.2)discard;
   vec3 c=toLin(t.rgb/t.a), l=lightAt(vP,vN,.1,sh); if(vE.w<1.5)l*=.86; c*=l*ao;
   if(uGloss>0.&&vE.w<1.5){ // piso polido: reflexo dos personagens
@@ -67,9 +67,18 @@ void main(){
   if(uSoft>.5){ // volume: a silhueta e o próprio sombreado do sprite inclinam a normal
     vec2 e=uTexel*3.; float L=texture2D(uMap,vUv-vec2(e.x,0.)).a,R=texture2D(uMap,vUv+vec2(e.x,0.)).a,D=texture2D(uMap,vUv-vec2(0.,e.y)).a,Uu=texture2D(uMap,vUv+vec2(0.,e.y)).a;
     vec2 g=vec2(L-R,D-Uu); n=normalize(vec3(g*1.1,1.)); }
+#ifdef FLAT
+  n=vec3(0.,1.,0.);
+#endif
   vec3 l=lightAt(vP,n,.35,sh);
+#ifdef FLAT
+  l*=.86;
+#endif
   float lum=dot(c,vec3(.3,.6,.1)); // o que já é claro na arte (janelas, chamas, vitrais) emite luz própria
   float hot=smoothstep(.55,.95,lum)*step(.12,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));
+#ifdef FLAT
+  hot=0.;
+#endif
   c*=mix(vec3(1.),mix(l,max(l,vec3(1.15)),hot),uLit);
   gl_FragColor=vec4(fogged(c,vP,uFogAmt)*t.a,t.a);
 #endif

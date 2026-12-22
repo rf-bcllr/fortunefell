@@ -8572,7 +8572,7 @@ function drawWorldPlanes(plane) {
       drawArenaRain(back,c);
       if(G.map.drawBehindTerrain)G.map.drawBehindTerrain(back,c);
       drawIomadhTrees(back,G.map,c);drawMyriaddWater(back,G.map,c);
-      const deco=plane('deco');
+      const deco=plane(id==='bean_cloud'?'actors':'deco'); // na nuvem, pisa-se no próprio adereço
       drawSourceScenery(deco,G.map,c);
       drawTerraceCloudCurrent(back,G.map,c);drawMyriaddSpillways(back,G.map,c);
       drawMyriaddCypresses(deco,G.map,c);
@@ -8583,7 +8583,7 @@ function drawWorldPlanes(plane) {
       drawRegionalFixtures(deco,G.map,c);
       if(G.map.drawRaisedTerrain)G.map.drawRaisedTerrain(plane('actors'),c);
     }
-    const low=plane('low'), x=plane('actors');
+    const x=plane('actors'), low=room?x:plane('low'); // nos aposentos a parede é uma só chapa: portas e fogo ficam à frente dela
     drawHighwoodsLeaves(x,G.map,c);
     drawArenaFloorLight(low,c);drawArenaStormLightning(low,c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
     if(!room){
