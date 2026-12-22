@@ -225,9 +225,9 @@
   {
     "version": "v196",
     "entry": "demos/v196/myriadd/jogo.html",
-    "commit": "1dc1328e40e491d5d8d12f4fb9f1e095f7fcae4d",
+    "commit": "33b0480c6931cad800601f0bf8dc406608132cec",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196.zip",
-    "summary": "Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; verbetes reescritos conforme a Bíblia v1.4; guardiões com captura do jogo e Voltar sempre à vista; biscoitos de argila lavanda novos na cena e no livro de receitas.",
-    "checks": "Chromium em 360 ticks de repouso e 34 comparações de poses nas duas direções. Sem partida completa."
+    "summary": "Códice com descobertas por diálogos, livros e cartas. Códice e Bestiário em ordem alfabética com marca de leitura. Atalhos numéricos nas respostas e nova conversa com Halberk sobre seu irmão gêmeo Halberd. Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; verbetes reescritos conforme a Bíblia v1.4; guardiões com captura do jogo e Voltar sempre à vista; biscoitos de argila lavanda novos na cena e no livro de receitas.",
+    "checks": "Chromium em português e inglês, migração de save simulada, carta de coroação, leitura por foco e seleção de respostas com teclado. Chromium em 360 ticks de repouso e 34 comparações de poses nas duas direções. Sem partida completa."
   }
 ]
