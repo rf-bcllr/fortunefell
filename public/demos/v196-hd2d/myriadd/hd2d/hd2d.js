@@ -4,10 +4,10 @@
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
 import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=40';
-import {meadow, trim, plant} from './nature.js?v=14';
+import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=16';
 import {createArena} from './arena.js?v=3';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
-import * as adro from './piso.js?v=4';
+import * as adro from './piso.js?v=5';
 import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
@@ -125,16 +125,27 @@ function start() {
   let ground = null;
   function buildGround(m) {
     const parts = E.parts(m), pw = m.w*TS, ph = m.h*TS;
-    const tTex = texture(parts.terrain), dTex = texture(parts.deco);
+    const natural=m.outdoor&&m.id!=='mir'||m.id==='witchclearing', isles = ['out','terr'].includes(m.id); // ilhas de Myriadd: beiradas finas e pontas que passam da grade
+    const land = document.createElement('canvas'); land.width=parts.terrain.width; land.height=parts.terrain.height; const lx=land.getContext('2d',{willReadFrequently:true}); lx.drawImage(parts.terrain,0,0);
+    const tTex = texture(land), dTex = texture(parts.deco);
     for (const t of [tTex,dTex]) t.magFilter = t.minFilter = T.LinearFilter;
-    const px = parts.terrain.getContext('2d',{willReadFrequently:true}).getImageData(0,0,parts.terrain.width,parts.terrain.height).data;
-    const alpha = (x,y) => x<0||y<0||x>=pw||y>=ph ? 0 : px[((y*2|0)*parts.terrain.width+(x*2|0))*4+3];
+    const img = lx.getImageData(0,0,land.width,land.height), px = img.data;
+    const alpha = (x,y) => x<0||y<0||x>=pw||y>=ph ? 0 : px[((y*2|0)*land.width+(x*2|0))*4+3];
     const at = (i,j) => i<0||i>=m.w||j>=m.h ? T_SOLID : j<0 ? 0 : m.t[j*m.w+i];
-    const isles = ['out','terr'].includes(m.id); // ilhas de Myriadd: beiradas finas e pontas que passam da grade
     const skin = (i,j) => { for (const x of [2,8,13]) for (const y of [2,5,9]) if (alpha(i*TS+x,j*TS+y)>100) return true; return false; };
     const real = (i,j) => at(i,j)===T_SOLID && (i<0||i>=m.w||j>=m.h||(alpha(i*TS+8,j*TS+9)>100?!isles||at(i,j-1)!==T_SOLID||real(i,j-1):isles&&at(i,j-1)===0&&skin(i,j))); // nas ilhas, a rocha tem de vir ligada desde o topo: pedra solta não é chão
+    if (natural && !isles && m.id!=='garden') { // barrancos: a beirada vertical deixa de ser uma régua; a colisão não muda
+      for (let i=1;i<m.w;i++) for (const s of [-1,1]) { const ii=s<0?i:i-1, oi=s<0?i-1:i; let top=0;
+        for (let j=0;j<m.h;j++) { if (!real(ii,j)||at(oi,j)===T_SOLID) { top=j+1; continue; }
+          for (let Y=j*TS*2;Y<(j+1)*TS*2;Y++) { const y=Y/2, c=Math.round(ragged(i*TS+s,y,y-top*TS)*2); for (let k=-6;k<c;k++) { const X=i*TS*2+(s<0?k:-1-k); px[(Y*land.width+X)*4+3]=0; } } } }
+      lx.putImageData(img,0,0);
+    }
     let fTex=tTex, puffs=null, decoTex=dTex; const tops=[], thins=[], pos=[], uv=[], nor=[], edge=[], idx=[];
     const face = (v, u, n, e) => { const b=pos.length/3; v.forEach((p,k)=>{pos.push(...p);uv.push(...u[k]);nor.push(...n);edge.push(...(Array.isArray(e[0])?e[k]:e));}); idx.push(b,b+1,b+2,b,b+2,b+3); };
+    // parede lateral: acompanha a mesma curva do topo, e a normal gira com ela
+    const bank = (gx,s,thin,a,b,ya,yb,ea,eb) => { const zb=thin?-15:BACK, ts=natural?STEPS(thin):[0,FRONT-zb];
+      for (let k=1;k<ts.length;k++) { const z0=FRONT-ts[k-1], z1=FRONT-ts[k], d0=natural?shore(gx,z0,thin):0, d1=natural?shore(gx,z1,thin):0, sl=(d1-d0)/(z0-z1), nx=Math.max(.2,1/Math.hypot(1,sl)), nz=-Math.sqrt(1-nx*nx)*Math.sign(sl);
+        face([[a-s*d0,-ya,z0],[a-s*d1,-ya,z1],[b-s*d1,-yb,z1],[b-s*d0,-yb,z0]], [[ts[k-1],ya],[ts[k],ya],[ts[k],yb],[ts[k-1],yb]], [s*nx,0,nz], [ea,ea,eb,eb]); } };
     // borda visível da arte: primeira linha opaca perto do topo do bloco (relva e lajes variam)
     const lip = (x,y) => { for (let d=-5; d<7; d++) if (alpha(x,y+d)>150) return y+Math.max(0,d); return y; };
     // contorno real da arte junto à quina do bloco: ilhas e degraus são curvos, e o volume acompanha a curva
@@ -148,10 +159,11 @@ function start() {
         const i0=i; while (i+1<m.w && at(i+1,j)===at(i0,j) && (thin ? alpha((i+1)*TS+8,j*TS+3)>100 : real(i+1,j)&&!real(i+1,j-1))) i++;
         const x0=i0*TS, x1=(i+1)*TS, y=lip((x0+x1)/2,j*TS), zb=thin?-15:BACK, zf=FRONT; // pontas: por baixo da parede vizinha, ou até o contorno da beirada livre
         const end = (gx,s,n) => thin?0 : real(n,j) ? 24 : s*((isles&&tip(gx,s,y+3)!==gx?tip(gx,s,y+3):rim(gx,s,y+4)??gx)-gx), L=x0-end(x0,-1,i0-1), R=x1+end(x1,1,i+1);
-        (thin?thins:tops).push([x0,x1,y,x0-L,R-x1]);
-        face([[L,-y,zf],[R,-y,zf],[R,-y,zb],[L,-y,zb]], [[L,0],[R,0],[R,zf-zb],[L,zf-zb]], [0,1,0], [y,x0,x1,1]);
+        const ga=!natural||!thin&&real(i0-1,j)?null:x0, gb=!natural||!thin&&real(i+1,j)?null:x1; // quinas livres ganham contorno orgânico
+        (thin?thins:tops).push([x0,x1,y,x0-L,R-x1,ga,gb]);
+        slab(L,R,ga,gb,thin).forEach(([z,l,r],k,q)=>{ if (k) { const [z0,l0,r0]=q[k-1]; face([[l0,-y,z0],[r0,-y,z0],[r,-y,z],[l,-y,z]], [[l0,zf-z0],[r0,zf-z0],[r,zf-z],[l,zf-z]], [0,1,0], [y,x0,x1,1]); } });
         if (thin) for (const [gx,s] of [[x0,-1],[x1,1]]) { let y1=y; while (y1<y+14&&alpha(gx-s*3,y1+1)>150) y1++; // passarela maciça: a espessura da prancha também aparece de lado
-          if (y1-y>2) face([[gx,-y,zf],[gx,-y,zb],[gx,-y1,zb],[gx,-y1,zf]], [[0,y],[zf-zb,y],[zf-zb,y1],[0,y1]], [s,0,0], [gx,y,y1,2]); }
+          if (y1-y>2) bank(gx,s,true,gx,gx,y,y1,[gx,y,y1,2],[gx,y,y1,2]); }
       }
     }
     for (let i=0;i<=m.w;i++) for (let j=0;j<m.h;j++) { // laterais
@@ -160,26 +172,26 @@ function start() {
         if (ii<0||ii>=m.w||!real(ii,j)||real(oi,j)) continue;
         const j0=j; let k=j; while (k+1<m.h&&real(ii,k+1)&&!real(oi,k+1)) k++;
         if (j0>0&&real(ii,j0-1)&&!real(oi,j0-1)) continue;
-        if (isles&&real(ii,j0-1)) continue; // o contorno de baixo da ilha não tem parede própria: esticaria as pedras soltas
+        if (natural&&real(ii,j0-1)) continue; // o contorno de baixo do terreno não tem parede própria: esticaria as pedras soltas
         const x=i*TS, y0=j0*TS, y1=(k+1)*TS;
         const raw=[]; for (let y=y0;y<=y1;y+=2) raw.push(rim(x,s,Math.min(y+.5,y1-1)));
         const cut=raw.map((v,n)=>{const q=raw.slice(Math.max(0,n-2),n+3).filter(k=>k!=null).sort((a,b)=>a-b);return v==null?null:q[q.length>>1];});
         const soft=cut.map((v,n)=>{const q=cut.slice(Math.max(0,n-4),n+5).filter(k=>k!=null);return v==null?null:q.reduce((a,b)=>a+b,0)/q.length-s*2.5;}); // um pouco para dentro: nasce atrás da frente, sem fresta
-        for (let n=0;n+1<cut.length;n++) { const a=soft[n], b=soft[n+1], ya=y0+n*2, yb=ya+2; if (isles&&(a==null&&n>3||a!=null&&cut[n+1]!=null&&Math.abs(cut[n+1]-cut[n])>5||a!=null&&n>3&&![-1,0,1,2].some(d=>alpha(a-s*d,ya+1)>150))) break; if (a==null||b==null) continue; // abaixo da ilha só há pedras soltas: não viram parede
-          face([[a,-ya,FRONT],[a,-ya,BACK],[b,-yb,BACK],[b,-yb,FRONT]], [[0,ya],[FRONT-BACK,ya],[FRONT-BACK,yb],[0,yb]], [s,0,0], [[a,y0,y1,2],[a,y0,y1,2],[b,y0,y1,2],[b,y0,y1,2]]); }
+        for (let n=0;n+1<cut.length;n++) { const a=soft[n], b=soft[n+1], ya=y0+n*2, yb=ya+2; if (natural&&a==null&&n>3||isles&&(a!=null&&cut[n+1]!=null&&Math.abs(cut[n+1]-cut[n])>5||a!=null&&n>3&&![-1,0,1,2].some(d=>alpha(a-s*d,ya+1)>150))) break; if (a==null||b==null) continue; // abaixo da ilha só há pedras soltas: não viram parede
+          bank(x,s,false,a,b,ya,yb,[a,y0,y1,2],[b,y0,y1,2]); }
       }
     }
     // relva: só cresce onde a borda pintada do terreno já é vegetal (hd2d/nature.js)
-    const natural=m.outdoor&&m.id!=='mir'||m.id==='witchclearing', realm=E.kingdom(m.theme), grown=natural?meadow(realm,tops,thins,px,parts.terrain.width,['out','terr'].includes(m.id)):[], fields=m.id==='garden'?adro.corta(grown):grown;
+    const realm=E.kingdom(m.theme), grown=natural?meadow(realm,tops,thins,px,land.width,['out','terr'].includes(m.id)):[], fields=m.id==='garden'?adro.corta(grown):grown;
     if(fields.length){ // o contorno escuro da borda pertence à vista chapada; com topo real ele viraria um tracejado no meio do chão
-      const front=document.createElement('canvas'); front.width=parts.terrain.width; front.height=parts.terrain.height;
-      const fx=front.getContext('2d',{willReadFrequently:true}); fx.drawImage(parts.terrain,0,0); trim(fx,fields,front.width,front.height,(x,y)=>real(Math.floor(x/TS),Math.floor(y/TS)),realm!=='myriadd',realm==='myriadd');
-      if (m.id==='garden') adro.limpa(fx,parts.terrain);
+      const front=document.createElement('canvas'); front.width=land.width; front.height=land.height;
+      const fx=front.getContext('2d',{willReadFrequently:true}); fx.drawImage(land,0,0); trim(fx,fields,front.width,front.height,(x,y)=>real(Math.floor(x/TS),Math.floor(y/TS)),realm!=='myriadd',realm==='myriadd');
+      if (m.id==='garden') adro.limpa(fx,land);
       if (m.id==='terr') { // nuvens e o que está sobre elas: um só plano, junto de Idhrí
         const decoCopy=document.createElement('canvas'); decoCopy.width=front.width; decoCopy.height=front.height; const dx=decoCopy.getContext('2d'); dx.drawImage(parts.deco,0,0);
         const cc=document.createElement('canvas'); cc.width=front.width; cc.height=front.height; const c2=cc.getContext('2d');
         for (const d of m.deco) if (d.kind==='cloudplat') { const X=(d.x*TS-10)*2, w=(8*TS+20)*2, Y=d.y*TS*2;
-          c2.drawImage(parts.deco,X,Y-140,w,164,X,Y-140,w,164); dx.clearRect(X,Y-140,w,164); c2.drawImage(parts.terrain,X,Y-32,w,110,X,Y-32,w,110); fx.clearRect(X,Y-32,w,110); }
+          c2.drawImage(parts.deco,X,Y-140,w,164,X,Y-140,w,164); dx.clearRect(X,Y-140,w,164); c2.drawImage(land,X,Y-32,w,110,X,Y-32,w,110); fx.clearRect(X,Y-32,w,110); }
         puffs=texture(cc); decoTex=texture(decoCopy); for (const t of [puffs,decoTex]) t.magFilter=t.minFilter=T.LinearFilter;
       }
       fTex=texture(front); fTex.magFilter=fTex.minFilter=T.LinearFilter;
@@ -205,14 +217,14 @@ function start() {
     const face0 = sheet(fTex,FRONT,{soft:1,defines:{SHARP:1,...(natural?{ROCK:1}:{})}}), deco = sheet(decoTex,(m.id==='bean_cloud'?-.5:DEPTH.deco-.6),{soft:1,defines:{SHARP:1}}); if (natural) face0.material.uniforms.uRock={value:new T.Vector3(...(moodFor(m,G,E.kingdom).rock||[.75,.75,.85]))}; group.add(face0,deco); if (puffs) group.add(sheet(puffs,-.5,{soft:1,defines:{SHARP:1}}));
     const turf=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
     if (m.id==='highwoods_river') { // vão da roda: a superfície da água vai da margem da frente à de trás
-      const y=E.MILL_WATER, g=new T.PlaneGeometry(4*TS,FRONT-BACK); g.rotateX(-Math.PI/2); g.translate(19*TS,-y,(FRONT+BACK)/2);
+      const y=E.MILL_WATER, g=new T.PlaneGeometry(4*TS+48,FRONT-BACK); g.rotateX(-Math.PI/2); g.translate(19*TS,-y,(FRONT+BACK)/2);
       const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:false,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
     let spikes=null; if (thorns.i.length) { const g=spikes=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(thorns.p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(thorns.u,2)); g.setIndex(thorns.i);
       const s=surface(tTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/pw,.5/ph); const a=new T.Mesh(g,s); a.frustumCulled=false; a.renderOrder=-50; group.add(a);
       const b=new T.Mesh(g,caster(tTex)); b.frustumCulled=false; dark.add(b); }
     let rugTex = null;
     if (m.id==='garden') { // medalhão da estrela à porta do palácio
-      rugTex = texture(adro.piso(parts.terrain)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
+      rugTex = texture(adro.piso(land)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
       const g = new T.BufferGeometry(), yy=-adro.Y+.35; g.setAttribute('position',new T.Float32BufferAttribute([adro.X0+8,yy,BACK, adro.X1-10,yy,BACK, adro.X0+8,yy,FRONT, adro.X1-10,yy,FRONT],3));
       const u0=8/(adro.X1-adro.X0), u1=1-10/(adro.X1-adro.X0); g.setAttribute('uv',new T.Float32BufferAttribute([u0,1,u1,1,u0,0,u1,0],2)); g.setIndex([0,2,1,1,2,3]);
       const mat = surface(rugTex,{defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(.5/(adro.X1-adro.X0),1/adro.ROWS);

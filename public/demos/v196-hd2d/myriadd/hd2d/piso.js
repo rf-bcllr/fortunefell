@@ -44,4 +44,4 @@ export function limpa(ctx, terrain) {
 }
 /** A relva termina onde começa a pedra. */
 export const corta = fields => fields.flatMap(f => { const [a,b,...r]=f; if (b<=X0||a>=X1) return [f];
-  return [a<X0-24&&[a,X0+10,r[0],r[1],r[2]||0,0], b>X1+24&&[X1-12,b,r[0],r[1],0,r[3]||0]].filter(Boolean); });
+  return [a<X0-24&&[a,X0+10,r[0],r[1],r[2]||0,0,r[4],r[5],null], b>X1+24&&[X1-12,b,r[0],r[1],0,r[3]||0,r[4],null,r[6]]].filter(Boolean); });

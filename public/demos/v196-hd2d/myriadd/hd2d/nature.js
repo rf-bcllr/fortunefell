@@ -31,6 +31,16 @@ const PATHS={gh:{wet:0},eh:{wet:.3}}, PATH_Z=[10,-22], PATH_W=1024, PATH_H=26;
 const hash=(a,b=0,c=0)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);};
 const wave=(x,s)=>{const i=Math.floor(x),f=x-i,k=f*f*(3-2*f);return hash(i,s)*(1-k)+hash(i+1,s)*k;};
 
+/** Contorno orgânico de uma beirada livre: quanto o terreno recua da quina gx na profundidade z. O canto do fundo é redondo, com raio próprio, e a margem ondula. */
+export const shore=(gx,z,thin)=>{ const D=thin?28:DEEP, t=Math.max(0,Math.min(D,FRONT-z)), R=(thin?7:12)+hash(gx,3)*(thin?4:7), q=Math.max(0,(t-D+R)/R), amp=Math.min(1,t/9)*(thin?1.6:3.4);
+  return R*(1-Math.sqrt(Math.max(0,1-q*q)))+amp*(wave(t/9,gx*.13)*.65+wave(t/3.7,gx*.29+5)*.35); };
+/** Recuo da beirada vertical de um barranco na altura y (dy = distância do topo): quina arredondada e face ondulada. */
+export const ragged=(gx,y,dy)=>{ const q=Math.max(0,1-dy/6); return 4*(1-Math.sqrt(1-q*q))+Math.min(1,dy/7)*(wave(y/10,gx*.17)*2.6+wave(y/3.6,gx*.23)*1.4); };
+export const STEPS=thin=>thin?[0,4,8,12,15.5,18.5,21,23.5,25.5,27,27.7,28]:[0,4,8,12,16,20,24,28,32,36,40,43.5,46.5,49.5,52,54.5,56.5,58,58.7,59];
+/** Faixas [z, esquerda, direita] de um chão com beiradas orgânicas; ga/gb são as quinas livres (ou null, quando há parede ao lado). */
+export const slab=(L,R,ga,gb,thin,zf=FRONT,zb=thin?-15:FRONT-DEEP)=>{ const mid=(L+R)/2, zs=[zf,...STEPS(thin).map(t=>FRONT-t).filter(z=>z<zf&&z>zb),zb];
+  return zs.map(z=>[z, ga==null?L:Math.min(mid,L+shore(ga,z,thin)), gb==null?R:Math.max(mid,R-shore(gb,z,thin))]); };
+
 const loader=new T.TextureLoader(), cache=new Map();
 function sheet(name,repeat){
   if(cache.has(name))return cache.get(name);
@@ -44,11 +54,11 @@ export function meadow(realm,runs,thins,px,stride,whole){
   const R=REALMS[realm], out=[]; if(!R)return out;
   const lush=(x,y)=>{ let n=0,c=0; for(let j=R.thin?0:2;j<(R.thin||15);j+=R.thin?1:2)for(let i=1;i<16;i+=3){ const k=((y*2|0)+j)*stride*4+((x*2|0)+i)*4; if(px[k+3]<200)continue; c++;
       if(R.green.some(g=>Math.abs(g[0]-px[k])+Math.abs(g[1]-px[k+1])+Math.abs(g[2]-px[k+2])<58))n++; } return c>8&&n/c>.2; };
-  for(const [list,thin] of [[runs,false],[thins,true]])for(const [x0,x1,y,el=0,er=0] of list){
+  for(const [list,thin] of [[runs,false],[thins,true]])for(const [x0,x1,y,el=0,er=0,ga=null,gb=null] of list){
     const n=Math.round((x1-x0)/8), on=Array.from({length:n},(_,i)=>lush(x0+i*8,y));
     for(let i=0,gap=0;i<n;i++){ if(on[i]){if(gap&&gap<8&&i>gap)for(let k=1;k<=gap;k++)on[i-k]=true;gap=0;}else gap++; } // falhas curtas (flor, pedra) não interrompem a relva
     if(whole&&!thin&&on.filter(Boolean).length>n*.3)on.fill(true); // ilhas do Exterior e dos Terraços: o topo inteiro é o mesmo gramado
-    for(let i=0;i<n;i++)if(on[i]){ let j=i; while(j<n&&on[j])j++; const a=i<3?0:i, b=n-j<3?n:j; if((b-a)*8>=Math.min(40,x1-x0))out.push([x0+a*8,b===n?x1:x0+b*8,y,thin,a?0:el,b===n?er:0]); i=j; }
+    for(let i=0;i<n;i++)if(on[i]){ let j=i; while(j<n&&on[j])j++; const a=i<3?0:i, b=n-j<3?n:j; if((b-a)*8>=Math.min(40,x1-x0))out.push([x0+a*8,b===n?x1:x0+b*8,y,thin,a?0:el,b===n?er:0,undefined,a?null:ga,b===n?gb:null]); i=j; }
   }
   return out;
 }
@@ -84,9 +94,9 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS}}
 
   // chão
   const pos=[],uv=[],nor=[],idx=[];
-  for(const [a0,a1,y,thin,el=0,er=0,fold=5] of fields){ const x0=a0-el, x1=a1+er, F0=Math.max(5,fold), b=pos.length/3, zb=thin?-15:FRONT-DEEP, v=(FRONT-zb)/DEEP;
-    pos.push(x0,-y+.15,FRONT, x1,-y+.15,FRONT, x1,-y+.15,zb, x0,-y+.15,zb); uv.push(x0*2/FLOOR_W,0, x1*2/FLOOR_W,0, x1*2/FLOOR_W,v, x0*2/FLOOR_W,v); for(let k=0;k<4;k++)nor.push(0,1,0); idx.push(b,b+1,b+2,b,b+2,b+3);
-    const f=b+4, z=FRONT-.15; pos.push(x0,-y-F0,z, x1,-y-F0,z, x1,-y+.15,z, x0,-y+.15,z); uv.push(x0*2/FLOOR_W,.77, x1*2/FLOOR_W,.77, x1*2/FLOOR_W,1, x0*2/FLOOR_W,1); idx.push(f,f+1,f+2,f,f+2,f+3); } // dobra da relva atrás da franja pintada
+  for(const [a0,a1,y,thin,el=0,er=0,fold=5,ga=null,gb=null] of fields){ const x0=a0-el, x1=a1+er, F0=Math.max(5,fold);
+    slab(x0,x1,ga,gb,thin).forEach(([z,l,r],k)=>{ const b=pos.length/3, v=(FRONT-z)/DEEP; pos.push(l,-y+.15,z, r,-y+.15,z); uv.push(l*2/FLOOR_W,v, r*2/FLOOR_W,v); if(k)idx.push(b-2,b-1,b+1,b-2,b+1,b); });
+    const f=pos.length/3, z=FRONT-.15; pos.push(x0,-y-F0,z, x1,-y-F0,z, x1,-y+.15,z, x0,-y+.15,z); uv.push(x0*2/FLOOR_W,.77, x1*2/FLOOR_W,.77, x1*2/FLOOR_W,1, x0*2/FLOOR_W,1); idx.push(f,f+1,f+2,f,f+2,f+3); } // dobra da relva atrás da franja pintada
   const lawn=new T.BufferGeometry(); lawn.setAttribute('position',new T.Float32BufferAttribute(pos,3)); lawn.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); lawn.setIndex(idx);
   const ground=add(group,lawn,mat({LAWN:1},{uMap:{value:sheet('chao-'+realm,true)},uDeco:{value:deco},uMapSize:{value:size},uSheet:{value:new T.Vector2(FLOOR_W,FLOOR_H)}},{transparent:false,blending:T.NoBlending}),-61);
   let last=0; ground.onBeforeRender=()=>{ // rastro de Idhrí: atrasa um pouco e se agita com a velocidade
@@ -97,15 +107,16 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS}}
   // caminho de pedras das cidades: só no passo de Idhrí, com margem irregular na própria arte
   const paved=PATHS[map.id];
   if(paved){ const pos=[],uv=[],idx=[], [zf,zb]=PATH_Z;
-    for(const [a0,a1,y,thin,el=0,er=0] of fields){ if(thin)continue; const x0=a0-el, x1=a1+er, b=pos.length/3, u0=x0*2/PATH_W,u1=x1*2/PATH_W,Y=-y+.3; pos.push(x0,Y,zf, x1,Y,zf, x1,Y,zb, x0,Y,zb); uv.push(u0,0,u1,0,u1,1,u0,1); idx.push(b,b+1,b+2,b,b+2,b+3); }
+    for(const [a0,a1,y,thin,el=0,er=0,,ga=null,gb=null] of fields){ if(thin)continue;
+      slab(a0-el,a1+er,ga,gb,false,zf,zb).forEach(([z,l,r],k)=>{ const b=pos.length/3, v=(zf-z)/(zf-zb); pos.push(l,-y+.3,z, r,-y+.3,z); uv.push(l*2/PATH_W,v, r*2/PATH_W,v); if(k)idx.push(b-2,b-1,b+1,b-2,b+1,b); }); }
     if(idx.length){ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx);
       add(group,g,mat({LAWN:1,PATH:1},{uMap:{value:sheet('caminho-'+realm,true)},uDeco:{value:deco},uMapSize:{value:size},uWet:{value:paved.wet},uSheet:{value:new T.Vector2(PATH_W,PATH_H)}},{transparent:false,blending:T.NoBlending}),-60.5); } }
   const card=new T.PlaneGeometry(CELL_W/2,CELL_H/2); card.translate(0,CELL_H/4-FOOT/2,0);
   const bed=(row,list)=>{
     const at=[],kind=[],box=[],seed=map.id.length*13+row.z;
-    for(const [x0,x1,y,thin] of list){ const w=x1-x0;
+    for(const [x0,x1,y,thin,el=0,er=0,,ga=null,gb=null] of list){ const w=x1-x0, z0=row.z-2, la=ga==null?-1e9:x0-el+shore(ga,z0,thin)+2, lb=gb==null?1e9:x1+er-shore(gb,z0,thin)-2;
       for(let n=0,x=x0+4;x<x1-3;n++){ const r=hash(x,seed,y), px=x+(r-.5)*row.step*.7; x+=row.step*(.7+hash(x,y,seed)*.6);
-        const thick=wave(px/44+row.z*.02,map.id.length+y)*.6+wave(px/17,seed+3)*.4; if(thick<row.gate||px<x0+3||px>x1-3)continue;
+        const thick=wave(px/44+row.z*.02,map.id.length+y)*.6+wave(px/17,seed+3)*.4; if(thick<row.gate||px<x0+3||px>x1-3||px<la||px>lb)continue;
         const flower=wave(px/54+row.z*.07,seed+9)>.6&&hash(px,seed+1)<.42, pool=flower?row.bloom:thick>.66?row.dense:row.kinds;
         let k=pool[Math.floor(hash(px,y,seed+2)*pool.length)]; if(w<26&&(k===ALTO||k===LARGO||k===MOITA))k=MEDIO;
         at.push(Math.round(px*2)/2,-y-(row.sag||0),row.z+(hash(px,seed+5)-.5)*(row.z>13?1.6:3)); box.push(...BOX[k]); kind.push(k,hash(px,seed+4),hash(px,seed+6)<.5?-1:1,.86+hash(px,seed+7)*.2); } }
