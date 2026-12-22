@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=40';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=41';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=17';
-import {createArena} from './arena.js?v=3';
+import {createArena} from './arena.js?v=4';
 import {tapete, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=1';
 import * as adro from './piso.js?v=5';
 import {moodFor} from './moods.js?v=28';
@@ -389,5 +389,9 @@ function start() {
     stats.fps=stats.fps*.95+1000/d*.05; frames++;
     if (frames>150&&q.scale>2&&!api.lock) { slow = stats.fps<46?slow+1:0; if (slow>60) { q.scale=q.scale>3?3:2; frames=0; slow=0; } }
   }
-  const api = window.FFHD2D = {arena, frame, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
+  // boca de um vão de água vista na beirada da frente: borda e margens já projetadas na tela
+  const mouth = (gx0,gx1,level) => { const k=DIST/(DIST-FRONT), X=x=>W/2+(x-G.cam.x-W/2)*k, Y=y=>EYE+(y-G.cam.y-EYE)*k, back=sy=>(sy-EYE)/k+EYE+G.cam.y;
+    const bank=(gx,s)=>sy=>{ const y=Math.floor(back(sy)*2)/2, c=Math.round(ragged(gx+s,y,Math.max(0,y-320))*2)/2; return X(gx+s*-c); };
+    return {lip:Y(level), left:bank(gx0,1), right:bank(gx1,-1)}; };
+  const api = window.FFHD2D = {arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
 }

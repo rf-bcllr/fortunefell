@@ -9547,15 +9547,20 @@ Snd.soaked = function (shower) { // queda-d'água sobre os ombros e, depois, a r
   const start = shower ? .5 : 0;
   [[0, 880], [.13, 660], [.31, 990], [.55, 740], [.9, 590]].forEach(([at, f], i) => this.drop(start + at, f * (.95 + Math.random() * .1), .075 - i * .011));
 };
+/* Debaixo d'água: dois passa-baixas em série por onde passam a trilha (ff160/audio.js) e a correnteza.
+   Golpes, avisos e vozes vão direto ao volume geral e continuam nítidos. */
+Snd.abyss = function () {
+  if (!this.depth && this.ctx && this.gain) {
+    const [a, b] = this.depth = [0, 1].map(() => { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .5; return f; });
+    a.connect(b); b.connect(this.gain);
+  }
+  return this.depth?.[0] || this.gain;
+};
 let _muffled = false;
 function tickWaterSound() {
-  if (!Snd.ctx) return;
-  if (!Snd.depth && Snd.dry) { // só a música passa por aqui; golpes, chuva e avisos continuam nítidos
-    const f = Snd.depth = Snd.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; f.Q.value = .6;
-    Snd.dry.disconnect(); Snd.wet.disconnect(); Snd.dry.connect(f); Snd.wet.connect(f); f.connect(Snd.gain);
-  }
   const on = !!(Snd.depth && G.map && !G.dead && !G.paint && (G.state === 'play' || G.state === 'paused') && fullySubmerged(G.player));
-  if (on !== _muffled) { _muffled = on; Snd.depth?.frequency.setTargetAtTime(on ? 420 : 20000, Snd.ctx.currentTime, on ? .09 : .16); }
+  if (on === _muffled) return; _muffled = on;
+  for (const f of Snd.depth || []) { const t = Snd.ctx.currentTime, q = f.frequency; q.cancelScheduledValues(t); q.setValueAtTime(q.value, t); q.exponentialRampToValueAtTime(on ? 380 : 20000, t + (on ? .28 : .5)); }
 }
 let _rainOn = null;
 function tickRainSound() {
@@ -14534,7 +14539,8 @@ ENT.moorCompanion = e => Object.assign(e,{
   });
   ENT.riverMill=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     const t=G.tick>>1;
-    water(c,17*TS,MILL_WATER,4*TS,30,t);
+    const lip=G.opts.hd2d&&window.FFHD2D?MILL_WATER+4:MILL_WATER; // em HD-2D a superfície já vem deitada; aqui fica só o que está sob a borda
+    water(c,17*TS,lip,4*TS,30,t);
     water(c,41*TS,deck+8,13*TS,40,t);
     const mx=21*TS+3,my=deck-249,gear=art.engrenagem;
     if(gear.complete&&gear.naturalWidth){
@@ -14618,7 +14624,7 @@ ENT.moorCompanion = e => Object.assign(e,{
     const bridge=Art.get('highwoods_bridge_native_2x')||art.ponte;
     if(bridge.complete&&bridge.naturalWidth)c.drawImage(bridge,bridgeLeft,bridgeTop,bridgeW,bridgeH);
     const t=G.tick>>1, proximity=Math.min(1,Math.abs(G.player.x-caveX)/60);
-    waterVeil(c,17*TS,MILL_WATER,4*TS,30,t);
+    waterVeil(c,17*TS,G.opts.hd2d&&window.FFHD2D?MILL_WATER+4:MILL_WATER,4*TS,30,t);
     waterVeil(c,41*TS,deck+8,13*TS,40,t);
     cavePool(c,t,waterVeil);
     const fall=Art.get('highwoods_waterfall');
@@ -16489,6 +16495,47 @@ function riverMask(reach, d) { // máscara de dither Bayer (aberta = opaca), cac
   mc.putImageData(id, 0, 0);
   return (river.masks[key] = m);
 }
+/* Boca do vão da roda na tela: a borda por onde a água transborda e as duas margens, linha a linha. */
+function millMouth(top) {
+  const x0 = 17 * TS - G.cam.x, x1 = 21 * TS - G.cam.x; if (x1 < -24 || x0 > W + 24) return null;
+  const hd = G.opts.hd2d && window.FFHD2D?.mouth?.(17 * TS, 21 * TS, MILL_WATER);
+  return hd || { lip: Math.min(top - 4, MILL_WATER - G.cam.y), left: () => x0, right: () => x1 };
+}
+const fallHash = new Float32Array(4096).map((_, i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); });
+function fallNoise(u, v) { // ruído de valor: u é a coluna, v corre com a queda
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => fallHash[((p * 57 + q * 131) % 4096 + 4096) % 4096], f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b);
+  return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g;
+}
+const FALL_TONES = ['#406974', '#508187', '#699796', '#81aaa0', '#aad5c7', '#d5e4d4', '#f1f7ec'].map(c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)));
+/* A água do vão dobra na borda, cai em fios, espuma ao tocar o rio e se espalha nele em ondas. Meio pixel lógico por ponto, como a arte. */
+function drawMillFall(x, d, mouth, top, t, holes) {
+  const X0 = Math.floor(17 * TS - G.cam.x) - 26, Y0 = Math.floor(mouth.lip) - 2, w = (4 * TS + 52) * 2, h = (top + 22 - Y0) * 2;
+  const c = river.fall = riverCanvas(river.fall, w, h), q = c.getContext('2d'), id = q.createImageData(w, h), px = id.data, drop = Math.max(2, top - mouth.lip);
+  const mid = (mouth.left(top) + mouth.right(top)) / 2, half = (mouth.right(top) - mouth.left(top)) / 2, wx = G.cam.x + X0;
+  for (let j = 0; j < h; j++) {
+    const sy = Y0 + j / 2, below = sy - top, l = mouth.left(Math.min(sy, top)), r = mouth.right(Math.min(sy, top));
+    for (let i = 0; i < w; i++) {
+      const sx = X0 + i / 2, u = wx + i / 2, lip = mouth.lip + (fallNoise(u * .16, t * .02) - .5) * 1.6; let k = -1, a = 1;
+      const foam = 1 + 2.6 * fallNoise(u * .3, t * .07) * (1 - Math.max(0, Math.abs(sx - mid) - half + 3) / 9);
+      if (sy >= lip && below < 0) { // a queda
+        if (sx < l || sx >= r) continue;
+        const v = (sy - lip) / drop, run = fallNoise(u * .62, (sy - Y0) * .16 - t * (.05 + .035 * v)), wide = fallNoise(u * .13, 7 + t * .012);
+        k = v < .16 ? (run > .46 ? 4 : 3) : run > .78 ? 5 : run > .6 ? 4 : run + wide * .4 > .62 ? 3 : run > .26 ? 2 : 1;
+      }
+      if (Math.abs(sx - mid) < half + 5 && below > -foam * .75 && below < foam) k = fallNoise(u * .75, t * .11 + sy * .5) > .4 ? 6 : 5; // espuma no encontro
+      else if (below >= 0) { // a corrente entra no rio e se desfaz
+        const e = Math.hypot((sx - mid) / (half + 9), below / 19); if (e > 1) continue;
+        const fade = 1 - e, ring = Math.sin(e * 15 - t * .11 + fallNoise(u * .2, below * .3) * 2.4), run = fallNoise(u * .34, below * .5 - t * .035);
+        if (fade * 1.5 < (RIVER_BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16) continue;
+        k = ring > .8 && fade > .12 ? 4 : run > .7 ? 3 : run > .42 ? 2 : 1; a = .35 + .5 * fade;
+      }
+      if (k < 0) continue; const o = (j * w + i) * 4, T = FALL_TONES[k]; px[o] = T[0]; px[o + 1] = T[1]; px[o + 2] = T[2]; px[o + 3] = 255 * a;
+    }
+  }
+  q.putImageData(id, 0, 0); q.save(); q.globalCompositeOperation = 'destination-out'; q.imageSmoothingEnabled = false;
+  for (const o of holes) if (o) { const m = riverMask(o.r, d), R = m.width / 2; q.globalAlpha = o.a; q.drawImage(m, (Math.round(o.x - R) - X0) * 2, (Math.round(o.y - R) - Y0) * 2, m.width * 2, m.height * 2); }
+  q.restore(); x.drawImage(c, X0 * d, Y0 * d, w * d / 2, h * d / 2);
+}
 function drawRiverWater() {
   if (!G.map || G.map.id !== RIVER_WATER.map || G.paint || (G.state !== 'play' && G.state !== 'paused')) { river.flies = null; return; }
   const c = canvas, x = ctx, d = c.width / W, t = G.tick;
@@ -16513,7 +16560,8 @@ function drawRiverWater() {
   w.globalAlpha = 0.5; w.globalCompositeOperation = 'color'; w.fillStyle = '#406974'; w.fillRect(0, 0, river.out.width, river.out.height);
   w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
   const px1 = (xx, yy, col) => { w.fillStyle = col; w.fillRect(xx * d, (yy - y0) * d, d, d); };
-  for (let xx = 0; xx < W; xx += 1) { const crest = Math.sin((xx + G.cam.x) * 0.27 + t * 0.08); if (crest > 0.15) px1(xx, top, '#d5e4d4'); else if (top >= y0) px1(xx, top, '#81aaa0'); }
+  const mouth = millMouth(top); // no vão da roda a linha d'água se interrompe: ali o rio recebe a queda
+  for (let xx = 0; xx < W; xx += 1) { if (mouth && xx >= mouth.left(top) - 1 && xx <= mouth.right(top)) continue; const crest = Math.sin((xx + G.cam.x) * 0.27 + t * 0.08); if (crest > 0.15) px1(xx, top, '#d5e4d4'); else if (top >= y0) px1(xx, top, '#81aaa0'); }
   if (t % 50 === 0 && river.ripples.length < 6) river.ripples.push({ x: Math.random() * W + G.cam.x, y: top + 4 + Math.random() * Math.max(4, rows - 10), t: 0 });
   const RAD = [[1, 0], [2, 1], [4, 2], [6, 3], [8, 4]];
   river.ripples = river.ripples.filter(rp => (rp.t += 1) < 60);
@@ -16536,6 +16584,7 @@ function drawRiverWater() {
   if (reach > 0.5) { const m = riverMask(reach, d), R = m.width / 2; w.globalCompositeOperation = 'destination-out'; w.drawImage(m, Math.round(px - R) * d, Math.round(py - R - y0) * d, m.width * d, m.height * d); w.globalCompositeOperation = 'source-over'; }
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false;
   x.drawImage(river.out, 0, Math.round(y0 * d));
+  if (mouth) drawMillFall(x, d, mouth, top, t, [buddy && { x: buddy.x - G.cam.x, y: buddy.y - G.cam.y, r: 26, a: .67 }, reach > .5 && { x: px, y: py, r: reach, a: 1 }]);
   x.setTransform(d, 0, 0, d, 0, 0);
   riverLife(x, top, rows, px, py);
   x.restore();

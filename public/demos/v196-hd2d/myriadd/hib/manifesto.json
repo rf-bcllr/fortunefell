@@ -21,5 +21,12 @@
    "ground": 212,
    "boat": "hib/mid/barco_eh.png"
   }
+ },
+ "ic": {
+  "mid": {
+   "src": "hib/mid/ic.png",
+   "par": 0.4,
+   "ground": 206
+  }
  }
 }

@@ -23,7 +23,7 @@
     try {
       duck = S.ctx.createGain();
       duck.gain.value = 1;
-      duck.connect(S.gain);
+      duck.connect(S.abyss ? S.abyss() : S.gain); // no mergulho a trilha passa pelo filtro
       route(S);
       const room = S.room;
       S.room = function () { const had = !!this.rev; const r = room.apply(this, arguments); if (!had && this.rev) route(this); return r; };
