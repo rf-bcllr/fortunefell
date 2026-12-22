@@ -368,5 +368,15 @@
     "branch": "codex-a/ff-059-codice",
     "note": "Vincular verbetes às fontes, revisar nomes, leitura e seleção numérica. Testar no Chromium.",
     "evidence": "PR #74 · 33b0480 · docs/v196/ff059 · Chromium PT/EN, carta, saves antigos, atalhos de diálogo e leitura por foco."
+  },
+  {
+    "id": "FF-060",
+    "title": "v197 · Jornada, combate, interface e qualidade em jogo",
+    "owner": "codex-a",
+    "priority": "P1",
+    "status": "doing",
+    "branch": "codex-a/ff-060-v197",
+    "note": "Partir da v196. Ciclos de melhoria com gravações, avaliação cega e testes em Chromium. Preservar a aventura, o cânone e os saves. Publicar o jogo e o pacote verificados.",
+    "evidence": null
   }
 ]
