@@ -1,0 +1,223 @@
+// Interface: apresentação da pausa e da oficina em tela inteira.
+// Itens, textos, preços e ações continuam em jogo-v190.js; esta camada lê Menu.items e o DOM do menu e desenha por cima.
+(function interfaceJogo() {
+  const ff = window.__ff, stage = document.getElementById('stage'), menu = document.getElementById('menu');
+  if (!ff?.Menu || !stage || !document.querySelector('#boot.done, #menu.onTitle')) { requestAnimationFrame(interfaceJogo); return; }
+  const { Menu, G, I, Snd } = ff, $ = id => document.getElementById(id), T = (pt, en) => G.lang === 'en' ? en : pt;
+  const HOLD = 34, RES = { tchain: '#c9a2ff', pchain: '#ffb066' };
+  const ui = document.createElement('section');
+  ui.id = 'tela'; ui.hidden = true; stage.append(ui);
+
+  let mode = '', shown = null, hold = 0, holding = false, armed = false, busy = false, rooms = null, entered = '';
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const icon = i => menu.querySelector(`[data-menu-index="${i}"] .tc-art svg`)?.outerHTML || '';
+  const coin = () => document.querySelector('#gold .gi')?.outerHTML || '';
+  const hint = (key, text, act) => { const b = el('button', 'dica', `<kbd>${key}</kbd>${esc(text)}`); b.type = 'button'; b.tabIndex = -1; if (act) b.addEventListener('click', act); return b; };
+
+  function screenOf() {
+    if (!Menu.active || menu.hidden) return '';
+    const page = menu.dataset.palacePage;
+    if (menu.classList.contains('workshop-159')) return page === 'abilities' ? 'forja' : page === 'quarters' ? 'aposentos' : '';
+    return G.state === 'paused' && Menu.items.grouped ? 'pausa' : '';
+  }
+
+  /* ---------- Peças comuns ---------- */
+  function entry(i, cls) {
+    const it = Menu.items[i], b = el('button', cls);
+    b.type = 'button'; b.dataset.i = i; b.disabled = !!it.disabled;
+    b.addEventListener('pointermove', () => { if (Menu.sel !== i && !it.disabled) { Menu.sel = i; Menu.mark(); Snd.fx('swap'); } });
+    return b;
+  }
+  // Níveis como arcos em volta do ícone: um arco por nível, aceso quando comprado.
+  function ring(level, max) {
+    const r = 46, c = 2 * Math.PI * r, gap = max > 1 ? 14 : 0, seg = c / max - gap;
+    let s = '<svg class="arcos" viewBox="0 0 100 100" aria-hidden="true">';
+    for (let k = 0; k < max; k++) s += `<circle cx="50" cy="50" r="${r}" class="${k < level ? 'tem' : ''}" stroke-dasharray="${seg} ${c - seg}" stroke-dashoffset="${-(k * c / max + gap / 2)}"/>`;
+    return s + `<circle class="carga" cx="50" cy="50" r="${r}" pathLength="100" stroke-dasharray="0 100"/></svg>`;
+  }
+
+  /* ---------- Pausa ---------- */
+  function drawPause() {
+    ui.append(el('h2', 'tela-titulo', esc($('menuTitle').textContent)));
+    const list = el('nav', 'lista');
+    Menu.items.forEach((it, i) => {
+      const [name, value] = /: /.test(it.label) ? it.label.split(/: (.*)/s) : [it.label];
+      const b = entry(i, 'linha');
+      b.innerHTML = `<span>${esc(name)}</span>${value ? `<em>${esc(value)}</em>` : ''}`;
+      b.addEventListener('click', () => { Snd.unlock(); Menu.sel = i; Menu.activate(); });
+      list.append(b);
+    });
+    ui.append(list);
+    const cards = [...$('arcanaSide').querySelectorAll('.side-card')];
+    if (cards.length >= 4) {
+      const [goal, requests, realm, stats] = cards, side = el('aside', 'resumo');
+      side.innerHTML = `<section class="meta"><h3>${esc(goal.querySelector('h4').textContent)}</h3><p>${goal.querySelector('p').innerHTML}</p></section>
+        <section><h3>${esc(requests.querySelector('h4').textContent)}</h3><p>${requests.querySelector('p').innerHTML}</p></section>
+        <section class="reino">${realm.querySelector('img')?.outerHTML || ''}<div><h3>${esc(realm.querySelector('h4').textContent)}</h3>${realm.querySelector('p').outerHTML}</div></section>
+        <section class="contas">${stats.querySelector('.stats').innerHTML}</section>`;
+      ui.append(side);
+    }
+    const root = menu.classList.contains('pause-root'), back = Menu.items.length - 1;
+    foot(hint('↑↓', T('Escolher', 'Choose')), hint('E', T('Confirmar', 'Confirm')),
+      hint('Esc', T('Continuar', 'Resume'), () => { I.pressedSet.pause = true; }));
+    ui.classList.toggle('raiz', root);
+    if (!root) ui.dataset.volta = back;
+  }
+  const foot = (...hints) => { const f = el('footer', 'dicas'); f.append(...hints); ui.append(f); };
+
+  /* ---------- Oficina ---------- */
+  // Os detalhes dos aposentos só existem na página de encomenda; ela é aberta e fechada no mesmo quadro para lê-los.
+  function readRooms() {
+    const ids = ['royal_bed', 'royal_kitchen'], sel = Menu.sel, count = Menu.items.length;
+    rooms = {};
+    for (let i = 2; i < count - 1; i++) {
+      Menu.items[i].act();
+      const panel = menu.querySelector('.room-order'), order = Menu.items[0], price = /(\d+)/.exec(order.label);
+      rooms[i] = { level: panel.querySelector('h3').textContent, text: panel.querySelector('p').textContent, gain: panel.querySelector('b').textContent,
+        cost: price && /·/.test(order.label) ? +price[1] : null, can: !order.disabled, image: 'lugares/' + ids[i - 2] + '.webp' };
+      Menu.items[1].act();
+    }
+    Menu.sel = sel;
+  }
+  const info = i => {
+    const it = Menu.items[i];
+    if (!it) return null;
+    if (mode === 'aposentos') { const r = rooms[i]; return r && { ...r, name: it.label, i, done: r.cost === null, level: r.level }; }
+    return it.card && { i, name: it.label, text: it.sub, cost: it.cost, done: it.cost === null, can: it.cost !== null && G.gold >= it.cost,
+      level: it.cost === null ? T('Nível máximo', 'Maximum level') : it.max > 1 ? T('Nível ', 'Level ') + it.lvl + ' → ' + (it.lvl + 1) : '' };
+  };
+  function drawWorkshop() {
+    const head = el('header', 'topo');
+    head.append(el('h2', 'tela-titulo', esc($('menuTitle').textContent)));
+    const tabs = el('div', 'abas'); tabs.setAttribute('role', 'tablist');
+    for (const i of [0, 1]) {
+      const b = entry(i, 'aba'); b.textContent = Menu.items[i].label; b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String((mode === 'forja' ? 0 : 1) === i));
+      b.addEventListener('click', () => { Snd.fx('swap'); Menu.items[i].act(); });
+      tabs.append(b);
+    }
+    head.append(tabs, el('div', 'saldo', coin() + `<b>${G.gold}</b>`));
+    ui.append(head);
+    const tree = el('div', 'arvore');
+    let column = null;
+    const add = (i, node) => {
+      const it = Menu.items[i], b = entry(i, 'no');
+      const [level, max] = mode === 'forja' ? [it.lvl, it.max] : [rooms[i].cost === null ? 2 : 1, 2], d = info(i);
+      if (RES[it.card]) b.style.setProperty('--luz', RES[it.card]);
+      b.classList.toggle('completo', d.done); b.classList.toggle('falta', !d.done && !d.can); b.classList.toggle('iniciado', level > 0);
+      b.innerHTML = `<i class="disco">${ring(level, max)}${icon(i)}</i><span>${esc(it.label)}</span>`;
+      b.addEventListener('pointerdown', e => { if (e.button === 0) { Menu.sel = i; Menu.mark(); armed = holding = true; } });
+      node.append(b);
+    };
+    if (mode === 'forja') for (const child of $('menuItems').children) {
+      if (child.matches('h3')) { column = el('section', 'ramo', `<h3>${esc(child.textContent)}</h3>`); tree.append(column); }
+      else if (Menu.items[child.dataset.menuIndex]?.card) add(+child.dataset.menuIndex, column || tree);
+    } else {
+      column = el('section', 'ramo largo'); tree.append(column);
+      for (let i = 2; i < Menu.items.length - 1; i++) add(i, column);
+    }
+    ui.append(tree, el('aside', 'ficha'));
+    foot(hint('← →', T('Navegar', 'Navigate')), hint('Q', mode === 'forja' ? Menu.items[1].label : Menu.items[0].label, switchTab), hint('Esc', T('Sair', 'Leave'), () => Menu.close()));
+  }
+  function switchTab() {
+    const it = Menu.items[mode === 'forja' ? 1 : 0];
+    if (it && !it.disabled) { Snd.fx('swap'); it.act(); }
+  }
+  function drawDetail() {
+    const box = ui.querySelector('.ficha'), d = info(Menu.sel);
+    if (!box || !d) return;
+    const missing = d.cost - G.gold, node = Menu.items[d.i];
+    box.style.setProperty('--luz', RES[node.card] || '#f6d58d');
+    box.innerHTML = `<div class="vitrine${d.image ? ' foto' : ''}">${d.image ? `<img src="${d.image}" alt="">` : icon(d.i)}</div>
+      <h3>${esc(d.name)}</h3>${d.level ? `<p class="nivel">${esc(d.level)}</p>` : ''}
+      <p class="efeito">${esc(d.text)}</p>${d.gain ? `<p class="ganho">${esc(d.gain)}</p>` : ''}`;
+    if (d.done) { if (mode === 'aposentos') box.append(el('p', 'pronto', T('Melhoria instalada', 'Upgrade installed'))); return; }
+    const buy = el('button', 'forjar', `<i></i><kbd>E</kbd><span>${d.can ? T('Segure para forjar', 'Hold to forge') : T(`Faltam ${missing} pepitas`, `${missing} more nuggets needed`)}</span><b>${coin()}${d.cost}</b>`);
+    buy.type = 'button'; buy.tabIndex = -1; buy.classList.toggle('sem', !d.can);
+    buy.addEventListener('pointerdown', e => { if (e.button === 0) armed = holding = true; });
+    box.append(buy);
+  }
+  function forge() {
+    const d = info(Menu.sel);
+    if (!d || d.done || !d.can) return;
+    const key = Menu.items[d.i].card, before = G.gold;
+    busy = true;
+    Menu.items[d.i].act();                       // página de confirmação do jogo, no mesmo quadro
+    if (!Menu.items[0].disabled) Menu.items[0].act();
+    busy = false;
+    if (!Menu.active) { sync(); return; }        // encomenda de aposento: o jogo fecha a oficina e Halberk responde
+    const i = Menu.items.findIndex(it => it.card === key);
+    if (i >= 0) Menu.sel = i;
+    shown = null; Menu.mark(); sync();
+    ui.querySelector(`.no[data-i="${i}"]`)?.classList.add('forjado');
+    count(ui.querySelector('.saldo b'), before, G.gold);
+  }
+  function count(node, from, to) {
+    if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t0 = performance.now();
+    (function step(t) { const k = Math.min(1, (t - t0) / 420); node.textContent = Math.round(from + (to - from) * k); if (k < 1 && node.isConnected) requestAnimationFrame(step); })(t0);
+  }
+  function setHold(v) {
+    hold = v;
+    ui.querySelector('.no.foco .carga')?.setAttribute('stroke-dasharray', `${v * 100} 100`);
+    ui.querySelector('.forjar')?.style.setProperty('--carga', v);
+  }
+
+  /* ---------- Ciclo ---------- */
+  function sync() {
+    if (busy) return;
+    const next = screenOf();
+    if (!next) { if (mode) { mode = ''; shown = null; entered = ''; ui.hidden = true; ui.replaceChildren(); stage.classList.remove('com-tela'); } return; }
+    if (shown !== Menu.items) {
+      if (next === 'aposentos') { busy = true; readRooms(); busy = false; }
+      mode = next; shown = Menu.items; armed = holding = false; hold = 0;
+      const key = next + $('menuTitle').textContent;
+      ui.className = next; ui.classList.toggle('entra', key !== entered); entered = key;
+      delete ui.dataset.volta;
+      ui.replaceChildren(); ui.hidden = false; stage.classList.add('com-tela');
+      if (next === 'pausa') drawPause(); else drawWorkshop();
+    }
+    ui.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('foco', +b.dataset.i === Menu.sel));
+    ui.querySelector('.foco')?.focus({ preventScroll: true });
+    if (mode !== 'pausa') { setHold(0); drawDetail(); }
+  }
+  let queued = false;
+  const later = () => { if (busy || queued) return; queued = true; queueMicrotask(() => { queued = false; sync(); }); };
+  const mark = Menu.mark, close = Menu.close, update = Menu.update;
+  Menu.mark = function (...a) { const r = mark.apply(this, a); later(); return r; };
+  Menu.close = function (...a) { const r = close.apply(this, a); later(); return r; };
+
+  // Direções seguem a posição na tela: o nó mais próximo naquele sentido.
+  function go(dx, dy) {
+    const now = ui.querySelector('.foco');
+    if (!now) return;
+    const a = now.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, score = Infinity;
+    for (const b of ui.querySelectorAll('.no')) {
+      if (b === now) continue;
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx);
+      if (along > 4 && along + off * 2.2 < score && !(dy && off > a.width)) { score = along + off * 2.2; best = b; }
+    }
+    if (best) { Menu.sel = +best.dataset.i; Menu.mark(); Snd.fx('swap'); }
+  }
+  Menu.update = function (...args) {
+    if (!this.active || !mode || screenOf() !== mode) return update.apply(this, args);
+    if (mode === 'pausa') return update.apply(this, args);
+    if (I.pressed('swap')) { switchTab(); return; }
+    if (I.pressed('left')) go(-1, 0); else if (I.pressed('right')) go(1, 0);
+    else if (I.pressed('up')) go(0, -1); else if (I.pressed('down')) go(0, 1);
+    if (I.pressed('interact') || I.pressed('jump')) armed = true;
+    const down = I.down('interact') || I.down('jump') || holding, d = info(this.sel);
+    if (!armed || !down) { armed = holding = false; if (hold) setHold(0); return; }
+    if (!d || d.done) { armed = holding = false; return; }
+    if (!d.can) {
+      armed = holding = false; Snd.fx('tink');
+      const buy = ui.querySelector('.forjar'); buy?.classList.remove('nega'); void buy?.offsetWidth; buy?.classList.add('nega');
+      return;
+    }
+    const v = hold + (G.opts.assist ? 1 : 1 / HOLD);
+    if (v >= 1) { armed = holding = false; setHold(0); forge(); } else setHold(v);
+  };
+  for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, () => { holding = false; });
+})();
