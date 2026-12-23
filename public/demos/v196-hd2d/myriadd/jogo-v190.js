@@ -8261,9 +8261,9 @@ function captureMap(id) {
 let hd2dSink=null, hd2dView=null;
 function hd2dRun(plane){ hd2dSink=plane; hd2dView=null; try{drawWorld(plane('front'));}finally{hd2dSink=null;} return hd2dView; }
 const HD2D_BEHIND=new Set(['door','kbanner','royalStairDoor','palaceFurniture']); // só estes recuam; pontes e portões ficam no plano do jogador
-/* Aposentos: o chão físico coincide com a quina do fundo do piso pintado. Quem anda é desenhado um passo
+/* Cofre: o chão físico fica acima do piso pintado. Quem anda é desenhado um passo
    à frente, dentro do piso; móveis e pedestais ficam onde a arte os pôs. A física não muda. */
-const ROOM_STEP={vault:4,workshop:3,royal_kitchen:3,royal_bed:3,chancery_room:3,irlyn_room:3};
+const ROOM_STEP={vault:4};
 const ROOM_WALKERS=new Set(['npc','cloudPiglet']);
 function roomStep(x,draw){
   const step=ROOM_STEP[G.map.id];
