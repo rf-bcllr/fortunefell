@@ -225,9 +225,9 @@
   {
     "version": "v196",
     "entry": "demos/v196/myriadd/jogo.html",
-    "commit": "45994fd8825b043ae9eeb85cb553590a7d0f361d",
+    "commit": "dfee40926ae0b406d8aa9c129bd3c9713962431d",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196.zip",
-    "summary": "Sete anéis descritos sem revelar mecânicas. Códice com descobertas por diálogos, livros e cartas. Códice e Bestiário em ordem alfabética com marca de leitura. Atalhos numéricos nas respostas e nova conversa com Halberk sobre seu irmão gêmeo Halberd. Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; verbetes reescritos conforme a Bíblia v1.4; guardiões com captura do jogo e Voltar sempre à vista; biscoitos de argila lavanda novos na cena e no livro de receitas.",
+    "summary": "Nome de Mhóira corrigido no Códice e nos diálogos. Sete anéis descritos sem revelar mecânicas. Códice com descobertas por diálogos, livros e cartas. Códice e Bestiário em ordem alfabética com marca de leitura. Atalhos numéricos nas respostas e nova conversa com Halberk sobre seu irmão gêmeo Halberd. Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; verbetes reescritos conforme a Bíblia v1.4; guardiões com captura do jogo e Voltar sempre à vista; biscoitos de argila lavanda novos na cena e no livro de receitas.",
     "checks": "Chromium em português e inglês, migração de save simulada, carta de coroação, leitura por foco e seleção de respostas com teclado. Chromium em 360 ticks de repouso e 34 comparações de poses nas duas direções. Sem partida completa."
   }
 ]
