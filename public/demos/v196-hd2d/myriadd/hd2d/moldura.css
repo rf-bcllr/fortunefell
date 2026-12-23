@@ -159,7 +159,7 @@
 /* ---------- Balão de fala: a estrutura é a de sempre; muda o acabamento ---------- */
 #stage#stage#stage#stage #dlg.speech:not(.mao,.narr,[data-tone=shout]) .speech-shape { box-sizing:border-box; overflow:visible; border:calc(var(--u)*5) solid transparent; border-image:var(--moldura) 18 fill / calc(var(--u)*5.4) stretch; filter:drop-shadow(0 calc(var(--u)*1.6) calc(var(--u)*3) #06041099); }
 #stage#stage#stage#stage #dlg.speech:not(.mao,.narr,[data-tone=shout]) .speech-shape > * { display:none; }
-#stage#stage#stage#stage #dlg.speech:not(.mao,.narr) .speech-heading { background:linear-gradient(90deg,#1c1734 62%,#1c173400); border-image:linear-gradient(90deg,#d9b06c 55%,#d9b06c00) 1; border-style:solid; border-width:max(1px,calc(var(--u)*.4)) 0 0; box-shadow:none; }
+#stage#stage#stage#stage #dlg.speech:not(.mao,.narr) .speech-heading { background:linear-gradient(90deg,#0d0a16 72%,#0d0a1600); border-image:linear-gradient(90deg,#d9b06c 55%,#d9b06c00) 1; border-style:solid; border-width:max(1px,calc(var(--u)*.4)) 0 0; box-shadow:none; }
 #stage#stage#stage#stage #dlg.speech:not(.mao,.narr) #dlgName { color:#fff3d3; font-family:var(--ff-display); letter-spacing:.015em; }
 #stage#stage#stage#stage #dlg.speech:not(.mao,.narr) .speech-words { color:#f8efe0; }
 #stage#stage#stage#stage #dlg.speech:not(.mao,.narr) .speech-tarot { filter:drop-shadow(0 calc(var(--u)*1.6) calc(var(--u)*3) #06041099); }
