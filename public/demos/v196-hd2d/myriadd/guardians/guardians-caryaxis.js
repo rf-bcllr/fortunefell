@@ -21,7 +21,7 @@
   const tune = {
     g: {name:'Caryaxis', title:['A Roda do Tempo','The Wheel of Time'], height:211, life:[11.5,10.35,11.5], supportHP:[3.45,4.6,3.45], sand:[470,425,380], rebuild:126, stasis:128, coreHP:8, coreDamage:1},
     i: {name:'Jörmadhra', title:['A Serpente do Mundo','The World Serpent'], height:195, life:[3.45,4.6,3.45,4.6,3.45], central:174, rotate:45, warning:48, lunge:32},
-    e: {name:'Nwyasách', title:['A Torre','The Tower'], height:219, maxHp:96, arrowDamage:3, warning:[60,54,38], clampHP:3, plateWindow:420}
+    e: {name:'Nwyasách', title:['O Atlas das Nuvens','The Cloud Atlas'], height:219, maxHp:96, arrowDamage:3, warning:[60,54,38], clampHP:3, plateWindow:420}
   };
   const wheelNames = ['fortune-wheel-0','fortune-wheel-1','fortune-wheel-2'];
   const shared = ['guardian-cores','guardian-markers','guardian-shards'];

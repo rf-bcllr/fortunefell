@@ -218,11 +218,11 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   const IOM = { ...B, mirante: 1, auth_iomadh: 1 };
   const EHR = { ...B, mirante: 1, auth_gilead: 1, auth_iomadh: 1, credential_gilead: 1, credential_iomadh: 1, g_won: 1, i_won: 1, cut_gilead: 1, crossed: 1, auth_ehrein: 1 };
   const REINOS = [
-    ['Myriadd', B, [], [['out','Exterior do Palácio','castle'],['castle','Salão do Trono','throne'],['garden','Jardins','west'],['terr','Terraços de Nuvem','door'],['mir','Mirante','up'],
-      ['vault','Cofre','door'],['workshop','Oficina','door'],['royal_kitchen','Cozinha Real','door'],['royal_bed','Quarto Real','door'],['chancery_room','Chancelaria','door'],['irlyn_room','Quarto de Írlyn','door']]],
-    ['Gileád', GIL, [], [['gh','Capital','bridge'],['gc','Corte','door'],['oracle_tower','Torre do Oráculo','door'],['ga','Os Arquivos Reais','door'],['gm','Campo dos Monumentos','hub'],['gd','Santuário da Fortuna Atemporal','hub']]],
+    ['Myriadd', B, [], [['out','Exterior do Palácio','castle'],['castle','Corte das Nuvens','throne'],['garden','Jardins Suspensos','west'],['terr','Terraços de Nuvens','door'],['mir','Torre Branca','up'],
+      ['vault','Cofre Real','door'],['workshop','Oficina','door'],['royal_kitchen','Cozinha Real','door'],['royal_bed','Aposentos Reais','door'],['chancery_room','Chancelaria','door'],['irlyn_room','Quarto de Írlyn','door']]],
+    ['Gileád', GIL, [], [['gh','Mnemona','bridge'],['gc','Corte','door'],['oracle_tower','Torre do Oráculo','door'],['ga','Os Arquivos de Mnemona','door'],['gm','Campo dos Monumentos','hub'],['gd','Santuário da Fortuna Atemporal','hub']]],
     ['Iomadh', IOM, ['tempo'], [['ih','Cidade','bridge'],['ic','Sala do Conselho','door'],['im','As Matas Altas','hub'],['id','Santuário da Fortuna Desvelada','hub'],['highwoods_river','Rio','entrance']]],
-    ['Éhrein', EHR, ['tempo','perc'], [['eh','Vila','bridge'],['ec','Corte','door'],['em','Charneca','hub'],['ed','Santuário da Fortuna Irrestrita','hub'],['witchclearing','Clareira','door'],['witchhut','Cabana','door'],['bean_cloud','Nuvem','base']]],
+    ['Éhrein', EHR, ['tempo','perc'], [['eh','Vila','bridge'],['ec','Corte','door'],['em','Charnecas','hub'],['ed','Santuário da Fortuna Irrestrita','hub'],['witchclearing','Clareira','door'],['witchhut','Cabana','door'],['bean_cloud','Nuvem','base']]],
   ];
   function go(flags, rings, id, spawn) {
     const F = window.__ff; if (!F) return;

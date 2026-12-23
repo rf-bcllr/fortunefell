@@ -195,7 +195,13 @@
   margin:calc(var(--u)*1.5) 0 calc(var(--u)*6);padding-bottom:calc(var(--u)*5);border-bottom:1px solid #ab815099;
   font:600 calc(var(--u)*17)/1.02 var(--title);letter-spacing:.03em;color:var(--goldhi);text-wrap:balance;
 }
-#stage.arcana #folioBoard article p{margin:0;font-size:calc(var(--u)*8.6);line-height:1.46;text-wrap:pretty}
+#stage.arcana #folioBoard article p{white-space:pre-line;margin:0;font-size:calc(var(--u)*8.6);line-height:1.46;text-wrap:pretty}
+#stage.arcana #folioBoard article.fb-more{mask-image:linear-gradient(#000 calc(100% - var(--u)*26),transparent)}
+#stage.arcana #folioBoard .fb-long article{padding-inline-end:calc(var(--u)*5)}
+#stage.arcana #folioBoard .fb-long h2{font-size:calc(var(--u)*14);margin-bottom:calc(var(--u)*4);padding-bottom:calc(var(--u)*3.5)}
+#stage.arcana #folioBoard .fb-long article p{font-size:calc(var(--u)*7.2);line-height:1.38}
+#stage.arcana #folioBoard .fb-long blockquote{margin-top:calc(var(--u)*4)}
+#stage.arcana #folioBoard .fb-long blockquote p{font-size:calc(var(--u)*6.6)}
 #stage.arcana #folioBoard blockquote{margin:calc(var(--u)*7) 0 0;padding:0}
 #stage.arcana #folioBoard blockquote p{font-size:calc(var(--u)*7.4);line-height:1.4;font-style:italic;opacity:.9}
 #stage.arcana #folioBoard cite{display:block;margin-top:calc(var(--u)*2);font:600 calc(var(--u)*6)/1.35 var(--title);letter-spacing:.05em;color:var(--gold)}
