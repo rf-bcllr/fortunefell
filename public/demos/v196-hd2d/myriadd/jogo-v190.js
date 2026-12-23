@@ -11759,7 +11759,7 @@ installFinalArt = function(){
   // Falas solicitadas explicitamente pelo autor; doutrina na voz do sacerdote.
   Talk.priest_iomadh = () => (function*(){
     yield* sayAt148(0,'priest_iomadh','Dwynara, Dvernara, Fiadhra... Todos os povos vêm a Iomadh rezar pela Fortuna.','Dwynara, Dvernara, Fiadhra... All peoples come to Iomadh to pray for Fortune.');
-    yield* sayAt148(0,'priest_iomadh','Sua tataravó Mhóira ensinou aos Adhara que nenhuma besta celestial pode se proclamar deus...','Your great-great-grandmother Mhóira taught the Adhara that no celestial beast can claim to be a god...');
+    yield* sayAt148(0,'priest_iomadh','Sua antepassada Mhóira ensinou aos Adhara que nenhuma besta celestial pode se proclamar deus...','Your ancestor Mhóira taught the Adhara that no celestial beast can claim to be a god...');
     yield* sayAt148(1,'priest_iomadh','Porque não existe um deus, apenas a Fortuna.','For there is no god, only Fortune.');
   }());
 };
