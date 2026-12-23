@@ -6586,7 +6586,7 @@ function FA_installScenes() {
     const img = Art.get('title'); if (!img) { Art.noteFallback('title', 'title'); return FA_oldDrawArchipelago(x, t, o); }
     if (G.state !== 'title') { x.drawImage(img, 0, 0, W, H); return; }
     x.fillStyle = '#110c22'; x.fillRect(0, 0, W, H);
-    x.drawImage(img, -64, 0, W, H); // tamanho nativo, com o castelo no eixo da tela; as bordas se perdem no escuro das laterais
+    x.drawImage(img, 2, 26, W * .75, H * .75); // três pixels de tela por pixel da arte: traço mais fino, castelo no eixo; as bordas se perdem no escuro
   };
 }
 
@@ -15712,16 +15712,13 @@ function drawDetailedProps(ctx,map,cam){
 
 /* ---------- Ouro e Tesouro Real ao vivo (independente do ciclo do jogo, que pausa em menus) ---------- */
 const arcanaVaultBalance = () => Math.max(0, Math.floor(Number(G.flags && G.flags.royal_treasury) || 0));
+// O Tesouro Real só aparece quando o número importa: dentro do cofre e nas conversas com Érculla ou Pódhraic.
+let treasuryTalk = false;
 function arcanaVaultVisible() {
-  if (!G.map || G.state === 'title' || G.state === 'end') return false;
-  if (G.map.id === 'vault' || Dlg.active && Dlg.who === 'vaultkeeper') return true;
-  const t = document.getElementById('menuTitle');
-  if (Menu.active && t && [TR('Tesouro Real', 'Royal Treasury'), TR('Chancelaria Real', 'Royal Chancellery')].includes(t.textContent)) return true;
-  if (G.map.id === 'castle' && flag('podhraic_returned') && G.player) {
-    const p = G.ents.find(e => e.id === 'podhraic');
-    if (p && Math.abs(p.x - G.player.x) < 6 * TS) return true;
-  }
-  return false;
+  if (!G.map || G.state === 'title' || G.state === 'end') { treasuryTalk = false; return false; }
+  if (Dlg.active && (Dlg.who === 'vaultkeeper' || Dlg.who === 'podhraic' && flag('podhraic_returned'))) treasuryTalk = true;
+  else if (!Dlg.active && !Menu.active && !Script.gen) treasuryTalk = false; // vale até a conversa acabar, inclusive nas falas de Idhrí
+  return G.map.id === 'vault' || treasuryTalk;
 }
 {
   let shownGold = null, shownVault = null;
@@ -15730,10 +15727,7 @@ function arcanaVaultVisible() {
     if (!vault) {
       goldN=$('goldN'); gold=$('gold'); vault=$('arcanaVault');
       if (gold && vault) {
-        vault.style.top='calc(var(--u)*5)';
-        new ResizeObserver(() => {
-          vault.style.right='calc(var(--u)*9 + '+gold.offsetWidth+'px)';
-        }).observe(gold);
+        new ResizeObserver(() => $('stage').style.setProperty('--ouro-w', gold.offsetWidth + 'px')).observe(gold);
       }
     }
     const visibleGold = hudGoldValue();
@@ -15745,7 +15739,7 @@ function arcanaVaultVisible() {
       const show = arcanaVaultVisible() && !(gold && gold.hidden);
       if (vault.hidden === show) vault.hidden = !show;
       const v = arcanaVaultBalance();
-      if (v !== shownVault) { if (shownVault !== null && show) { vault.classList.remove('bump'); void vault.offsetWidth; vault.classList.add('bump'); } vault.querySelector('b').textContent = v; shownVault = v; }
+      if (v !== shownVault) { if (shownVault !== null && show) { vault.classList.remove('bump'); void vault.offsetWidth; vault.classList.add('bump'); } vault.querySelector('b').textContent = v; vault.setAttribute('aria-label', TR('Tesouro Real', 'Royal Treasury') + ': ' + v); shownVault = v; }
     }
     requestAnimationFrame(tick);
   };
@@ -16110,7 +16104,7 @@ installFinalArt = function () {
   installBeforeArcanaC();
   const stage = document.getElementById('stage');
   const v = document.createElement('div'); v.id = 'arcanaVault'; v.hidden = true;
-  v.innerHTML = `${arcanaSvg('t_chest')}<small>${TR('Tesouro', 'Treasury')}</small><b>0</b>`;
+  v.innerHTML = `${arcanaSvg('t_chest')}<b>0</b>`; v.setAttribute('role', 'img');
   stage.appendChild(v);
   const showAfterB = Menu.show.bind(Menu); // depois do véu da Arcana B: menus com título durante o jogo ganham véu suave
   Menu.show = function (...a) { const r = showAfterB(...a); const veil = document.getElementById('arcanaVeil'); const soft = G.state === 'play' && !!a[0]; veil.classList.toggle('soft', soft); if (soft) veil.classList.add('show'); return r; };
@@ -22411,34 +22405,37 @@ function installV119() {
 
   /* ---------- Balões: fala e grito, contorno calculado no tamanho real ---------- */
   const SVGNS = 'http://www.w3.org/2000/svg';
-  // Grito: pontas finas ligadas por arcos côncavos. Pontas nos quatro cantos e poucas ao longo dos lados,
-  // em posições fixas (sem aleatoriedade), um pouco assimétricas para dar energia.
-  function burstPath(w, h) {
-    const x0 = 0, y0 = 0, x1 = w, y1 = h, L = 22, C = 16, dip = 3;
-    const top = [.36, .72], bottom = [.3, .66], side = [.5];
-    const tips = [[x0 - C, y0 - C * .55]];
-    top.forEach(t => tips.push([x0 + (x1 - x0) * t, y0 - L]));
-    tips.push([x1 + C, y0 - C * .55]);
-    side.forEach(t => tips.push([x1 + L, y0 + (y1 - y0) * t]));
-    tips.push([x1 + C * .7, y1 + C * .7]);
-    bottom.slice().reverse().forEach(t => tips.push([x0 + (x1 - x0) * t, y1 + L * .8]));
-    tips.push([x0 - C * .7, y1 + C * .7]);
-    side.forEach(t => tips.push([x0 - L, y0 + (y1 - y0) * (1 - t)]));
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, f = .1;
-    let d = `M${tips[0][0].toFixed(1)} ${tips[0][1].toFixed(1)}`;
-    const n = v => v.toFixed(1);
-    for (let i = 0; i < tips.length; i++) {
-      const a = tips[i], b = tips[(i + 1) % tips.length];
-      // cúbica que desce rente à ponta, corre junto à borda do corpo e sobe de novo: arco côncavo e ponta fina
-      if (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1])) {
-        const ey = ((a[1] + b[1]) / 2 < cy ? y0 + dip : y1 - dip);
-        d += ` C${n(a[0] + (b[0] - a[0]) * f)} ${n(ey)} ${n(b[0] - (b[0] - a[0]) * f)} ${n(ey)} ${n(b[0])} ${n(b[1])}`;
-      } else {
-        const ex = ((a[0] + b[0]) / 2 < cx ? x0 + dip : x1 - dip);
-        d += ` C${n(ex)} ${n(a[1] + (b[1] - a[1]) * f)} ${n(ex)} ${n(b[1] - (b[1] - a[1]) * f)} ${n(b[0])} ${n(b[1])}`;
+  // Grito: a caixa da fala estourada em pontas vivas, de lados levemente côncavos. Comprimentos e passos irregulares, mas fixos; as pontas
+  // abrem para fora a partir do centro. O alto fica liso sob o cabeçalho e curto ao lado do retrato.
+  const BURST = [[1.1, 25], [.7, 10], [1.25, 19], [.8, 13], [1.15, 28], [.7, 9]];
+  function burstPath(w, h, ins, head) {
+    const cx = w / 2, cy = h / 2, pts = [], n = v => v.toFixed(1);
+    let last = null;
+    const put = (x, y) => { pts.push((last ? 'L' : 'M') + n(x) + ' ' + n(y)); last = [x, y]; };
+    // lado da ponta: o vale corre um pouco rente à caixa antes de subir (ou depois de descer)
+    const curve = (x, y, nx, ny, up) => { const [a, b] = last, t = up ? .62 : .38, g = .3, mx = a + (x - a) * t, my = b + (y - b) * t;
+      const base = up ? [a, b] : [x, y], tip = up ? [x, y] : [a, b];
+      pts.push(`Q${n(nx ? base[0] + (tip[0] - base[0]) * g : mx)} ${n(ny ? base[1] + (tip[1] - base[1]) * g : my)} ${n(x)} ${n(y)}`); last = [x, y]; };
+    const side = (x0, y0, x1, y1, nx, ny, step, k, seed) => {
+      const len = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / len, dy = (y1 - y0) / len, count = Math.max(1, Math.round(len / step));
+      const spec = Array.from({ length: count }, (_, i) => BURST[(i + seed) % BURST.length]), total = spec.reduce((t, q) => t + q[0], 0);
+      let at = 0;
+      for (const [share, tip] of spec) {
+        const wide = share / total * len, mid = at + wide / 2, x = x0 + dx * mid, y = y0 + dy * mid, long = Math.max(1, tip * k - ins * 1.6);
+        if (at) curve(x0 + dx * at + nx * -ins, y0 + dy * at + ny * -ins, nx, ny, false); else put(x0 + nx * -ins, y0 + ny * -ins);
+        const lean = nx ? (y - cy) / h : (x - cx) / w; // as pontas acompanham o raio que sai do centro
+        curve(x + nx * (long - ins) + (ny ? lean * 30 : 0), y + ny * (long - ins) + (nx ? lean * 22 : 0), nx, ny, true);
+        at += wide;
       }
-    }
-    return d + ' Z';
+      curve(x1 + nx * -ins, y1 + ny * -ins, nx, ny, false);
+    };
+    const flat = Math.min(head, w - 60);
+    put(ins, ins); put(flat, ins);
+    side(flat, 0, w, 0, 0, -1, 58, .75, 2);
+    side(w, 0, w, h, 1, 0, 42, .6, 1);
+    side(w, h, 0, h, 0, 1, 58, 1, 0);
+    side(0, h, 0, 0, -1, 0, 42, .4, 2);
+    return pts.join(' ') + ' Z';
   }
   // Fala normal: retângulo de cantos suaves.
   function roundPath(w, h, ins) {
@@ -22457,7 +22454,8 @@ function installV119() {
     const next = tone + '/' + w + '/' + h;
     if (shapeKey === next && svg.getAttribute('viewBox') === `0 0 ${w} ${h}` && outline.getAttribute('d') === lastOutline) return;
     shapeKey = next;
-    const make = tone === 'shout' ? burstPath : roundPath;
+    const title = dialogue.querySelector('.speech-heading'), head = title ? title.offsetLeft + title.offsetWidth - paper.offsetLeft : 0;
+    const make = tone === 'shout' ? (w, h, ins) => burstPath(w, h, ins, head) : roundPath;
     shaping = true;
     setAttr(svg, 'viewBox', `0 0 ${w} ${h}`);
     setAttr(svg, 'preserveAspectRatio', 'none');
@@ -22466,7 +22464,7 @@ function installV119() {
     setAttr(outline, 'd', lastOutline);
     let rule = svg.querySelector('.ff-rule');
     if (!rule) { rule = document.createElementNS(SVGNS, 'path'); rule.setAttribute('class', 'ff-rule'); svg.appendChild(rule); }
-    setAttr(rule, 'd', tone === 'normal' ? roundPath(w, h, 4) : '');
+    setAttr(rule, 'd', make(w, h, 4));
     shaping = false;
     v119.outlines++;
   }
@@ -22609,7 +22607,7 @@ function installV119() {
     const buffs = document.querySelector('#arcanaHud .palace-buffs');
     const anyBuff = buffs && [...buffs.children].some(s => !s.hidden);
     stack([document.querySelector('#arcanaHud .hearts'), anyBuff ? buffs : null, $('obj')], ['--hud-l2', '--hud-l3']);
-    stack([$('gold'), $('arcanaVault'), $('assistTag')], ['--hud-r2', '--hud-r3']);
+    stack([$('gold'), $('assistTag')], ['--hud-r3']); // o Tesouro fica ao lado das moedas, na mesma linha
   }
   let hudFrame = 0;
   (function hudTick() { if (++hudFrame % 4 === 0) layoutHud(); requestAnimationFrame(hudTick); })();

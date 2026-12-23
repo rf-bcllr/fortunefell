@@ -39,7 +39,19 @@
     dlg.style.setProperty('--mao-x', x / W * 100 + '%');
     banner.style.setProperty('--faixa-x', clamp(cards, banner.offsetWidth / 2) - cards + 'px'); // a pergunta também cabe inteira
   }
-  addEventListener('resize', () => { if (dlg.classList.contains('mao')) place(); });
+  // Toda carta tem proporção de carta (5:7). Quem cede ao texto é o tamanho da mão inteira e, por último, a letra; nunca a forma.
+  function fit(cards) {
+    const u = stage.clientHeight / GROUND, face = dlg.querySelector('.speech-tarot')?.offsetWidth || 0;
+    const room = (stage.clientWidth - face) / u - 14, most = Math.min(Math.max(54, 104 / u), room / cards.length - 1.6);
+    const over = () => cards.some(c => { const t = c.querySelector('.tc-name'), b = t.parentElement;
+      return c.scrollHeight > c.clientHeight + 1 || t.scrollWidth > b.clientWidth + 1; });
+    for (const letter of [1, .92, .84, .76]) for (let w = Math.min(40, most); ; w = Math.min(w + 2, most)) {
+      box.style.setProperty('--carta-w', w); box.style.setProperty('--carta-f', letter);
+      if (!over()) return;
+      if (w >= most) break;
+    }
+  }
+  addEventListener('resize', () => { if (dlg.classList.contains('mao')) { fit([...box.querySelectorAll('.carta')]); place(); } });
 
   const show = Dlg.showChoices;
   Dlg.showChoices = function (...args) {
@@ -67,6 +79,7 @@
       card.style.setProperty('--leque', cards.length > 1 ? spread / (cards.length - 1) : 0);
     });
     box.style.setProperty('--n', cards.length);
+    fit(cards);
     banner.firstChild.textContent = this.who ? document.getElementById('dlgName').textContent : '';
     banner.lastChild.textContent = this.full || '';
     target = findTarget(); // fixo enquanto a escolha estiver aberta
