@@ -5075,16 +5075,16 @@ function setPaint(fn, resonance=false) { $('stage').classList.toggle('resonance'
 
 /* ---------- ABERTURA ---------- */
 const prologuePages = [
-  ['Na Primeira Era surgiu Mhoíra, rainha dos Dwynara e deusa da soberania e do poder. À sua vontade se curvaram os povos da terra. Ela destronou seus reis, rompeu seus estandartes e uniu seus reinos sob uma só coroa.',
-   'In the First Age arose Mhoíra, queen of the Dwynara and goddess of sovereignty and might. At her will the peoples of the land bowed. She unseated their kings, broke their banners, and bound their realms beneath her crown.'],
-  ['Nenhuma terra ou mar bastava à ambição de Mhoíra. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo-alado.',
-   'No land or sea could bound Mhoíra’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the winged folk.'],
-  ['Acima dos domínios dos Adhara voava a Grande Besta Celestial que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhoíra ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
-   'Above the Adhara’s realms flew the Great Celestial Beast that wove days and nights, mortal lives, and the turning of all things. There Mhoíra raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
+  ['Na Primeira Era surgiu Mhóira, rainha dos Dwynara e deusa da soberania e do poder. À sua vontade se curvaram os povos da terra. Ela destronou seus reis, rompeu seus estandartes e uniu seus reinos sob uma só coroa.',
+   'In the First Age arose Mhóira, queen of the Dwynara and goddess of sovereignty and might. At her will the peoples of the land bowed. She unseated their kings, broke their banners, and bound their realms beneath her crown.'],
+  ['Nenhuma terra ou mar bastava à ambição de Mhóira. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo-alado.',
+   'No land or sea could bound Mhóira’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the winged folk.'],
+  ['Acima dos domínios dos Adhara voava a Grande Besta Celestial que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhóira ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
+   'Above the Adhara’s realms flew the Great Celestial Beast that wove days and nights, mortal lives, and the turning of all things. There Mhóira raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
   ['A Besta Celestial tombou, transfigurada em ouro. Os teares do mundo se calaram. O tempo perdeu a medida, os caminhos se partiram e os pilares da criação cederam. As ilhas despencaram, a terra tremeu e reinos arderam na grande queda.',
    'The Celestial Beast fell, transfigured into gold. The looms of the world fell silent. Time lost its measure, paths split, and the pillars of creation gave way. The islands plunged, the earth shook, and kingdoms burned in the great fall.'],
-  ['Após a Devastação, o mundo jazia ferido, seus povos dispersos e seu tempo à deriva. Então Mhoirín, filho de Mhoíra, tomou para si a carruagem de sete rodas e o encargo de erguer de novo o que havia caído.',
-   'After the Devastation the world lay broken, its peoples scattered and its time adrift. Then Mhoirín, son of Mhoíra, took up the seven-wheeled chariot and the charge of raising what had fallen.'],
+  ['Após a Devastação, o mundo jazia ferido, seus povos dispersos e seu tempo à deriva. Então Mhoirín, filho de Mhóira, tomou para si a carruagem de sete rodas e o encargo de erguer de novo o que havia caído.',
+   'After the Devastation the world lay broken, its peoples scattered and its time adrift. Then Mhoirín, son of Mhóira, took up the seven-wheeled chariot and the charge of raising what had fallen.'],
   ['Do ouro da Besta Celestial forjaram-se anéis que guardavam seu poder. Com eles, Mhoirín reuniu os sobreviventes e ergueu sete reinos aos céus. Começou então a longa reconstrução, para que a vida e a esperança voltassem a criar raízes.',
    'From the Celestial Beast’s gold were forged rings that held its power. With them, Mhoirín gathered the survivors and lifted seven realms into the sky. So began the long work of renewal, so life and hope might take root again.'],
   ['Hoje, para além dos céus dos mortais ficam as Ilhas da Fortuna, oito reinos suspensos nas alturas e unidos pelas Pontes de Arco-Íris. No coração delas está Myriadd, a Cidadela Luminosa, onde todos os reinos se encontram e gira o destino da Fortuna.',
@@ -5223,7 +5223,7 @@ function* audience() {
   yield* sayAt148(0,'soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da praça viram o arco-íris apagar de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch in the square saw the rainbow go dark from end to end!', 'shout');
   yield* sayAt148(0,'idhri', 'Destruída? Essas pontes resistem desde Mhoirín.', 'Destroyed? Those bridges have stood since Mhoirín.', 'surprise');
   yield* sayAt148(0,'courtHerald', 'Sem a ponte, Éhrein fica isolada, Majestade.', 'Without the bridge, Éhrein is cut off, Your Majesty.');
-  yield* sayAt148(0,'courtHerald', 'Majestade, Mhoirín, seu antepassado, usou os sete anéis e o arco de Mhoíra para erguer estas pontes há oitocentos anos. Desde então, Myrdhórin fica guardado em nosso cofre, e os anéis, nos Santuários de cada reino.', 'Your Majesty, Mhoirín, your ancestor, used the seven rings and the bow of Mhoíra to raise these bridges eight hundred years ago. Since then, Myrdhórin has been kept in our vault, and the rings in the Shrines of each realm.');
+  yield* sayAt148(0,'courtHerald', 'Majestade, Mhoirín, seu antepassado, usou os sete anéis e o arco de Mhóira para erguer estas pontes há oitocentos anos. Desde então, Myrdhórin fica guardado em nosso cofre, e os anéis, nos Santuários de cada reino.', 'Your Majesty, Mhoirín, your ancestor, used the seven rings and the bow of Mhóira to raise these bridges eight hundred years ago. Since then, Myrdhórin has been kept in our vault, and the rings in the Shrines of each realm.');
   yield* sayAt148(0,'idhri', 'Sem os anéis, Myrdhórin não erguerá ponte nenhuma.', 'Without the rings, Myrdhórin raises no bridge.');
   yield* sayAt148(0,'courtHerald', 'Ninguém precisa tirá-los de lá. Myrdhórin ressoa com cada anel e guarda esse poder. Com os sete, as pontes podem voltar.', 'No one has to take them out. Myrdhórin resonates with each ring and keeps that power. With all seven, the bridges can return.');
   yield* sayAt148(1,'idhri', 'Abram o cofre.', 'Open the vault.');
@@ -5240,9 +5240,9 @@ const Story = {
     run(function* () {
       Snd.fx('ring'); puffFx(e.x, e.y - 30, 26, GOLDC, 2, 40, 0);
       setFlag('hasBow');
-      caption('Myrdhórin', 170, TR('O arco sagrado de Mhoíra', 'The sacred bow of Mhoíra'));
+      caption('Myrdhórin', 170, TR('O arco sagrado de Mhóira', 'The sacred bow of Mhóira'));
       yield 80;
-      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhoíra transformou em ouro a Besta Celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhoíra turned the Celestial Beast to gold. The seven rings were forged from that very gold.');
+      yield* sayAt148(1,'idhri', 'Foi com este arco que Mhóira transformou em ouro a Besta Celestial. Do ouro dela saíram os sete anéis.', 'With this bow Mhóira turned the Celestial Beast to gold. The seven rings were forged from that very gold.');
       G.signText = null;
       // A instrução de mira só aparece quando o arco pode ser usado (primeiro mapa de combate, fora do palácio).
       G.cp = {map:'vault',x:e.x,y:e.y};saveGame();
@@ -5840,7 +5840,7 @@ function silhouetteQueen(x, px, py, t, col = '#1a0f22') {
 }
 
 SLIDES.splice(0, SLIDES.length,
-  // Mhoíra e os povos conquistados
+  // Mhóira e os povos conquistados
   (x, t) => {
     x.drawImage(sky('iomadh'), 0, 0); const p = t * .25;
     x.globalCompositeOperation = 'lighter'; const g = glowSprite('#8a4a20', 80); x.drawImage(g, 300 - 80 - p * .04, 118 - 80); x.globalCompositeOperation = 'source-over';
@@ -11759,7 +11759,7 @@ installFinalArt = function(){
   // Falas solicitadas explicitamente pelo autor; doutrina na voz do sacerdote.
   Talk.priest_iomadh = () => (function*(){
     yield* sayAt148(0,'priest_iomadh','Dwynara, Dvernara, Fiadhra... Todos os povos vêm a Iomadh rezar pela Fortuna.','Dwynara, Dvernara, Fiadhra... All peoples come to Iomadh to pray for Fortune.');
-    yield* sayAt148(0,'priest_iomadh','Sua tataravó Mhoíra ensinou aos Adhara que nenhuma besta celestial pode se proclamar deus...','Your great-great-grandmother Mhoíra taught the Adhara that no celestial beast can claim to be a god...');
+    yield* sayAt148(0,'priest_iomadh','Sua tataravó Mhóira ensinou aos Adhara que nenhuma besta celestial pode se proclamar deus...','Your great-great-grandmother Mhóira taught the Adhara that no celestial beast can claim to be a god...');
     yield* sayAt148(1,'priest_iomadh','Porque não existe um deus, apenas a Fortuna.','For there is no god, only Fortune.');
   }());
 };
@@ -13606,7 +13606,7 @@ Talk.fortune_priest = () => (function* () {
   priestExpression = '';
   yield* sayAt148(0,'fortune_priest', 'Majestade. Alguns me chamam Arauto da Fortuna. Sigo a Roda e escuto as histórias dos povos.', 'Your Majesty. Some call me the Fortune Teller. I follow the Wheel and listen to the stories of the people.');
   priestExpression = '_conviction';
-  yield* sayAt148(0,'fortune_priest', 'Mhoíra mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhoíra showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
+  yield* sayAt148(0,'fortune_priest', 'Mhóira mostrou que as bestas celestiais podem cair. Eu creio que só a Fortuna merece nossa devoção.', 'Mhóira showed that celestial beasts can fall. I believe Fortune alone is worthy of our devotion.');
   priestExpression = '_enigmatic';
   yield* sayAt148(0,'fortune_priest', 'Muitos desejam uma grande Fortuna, jovem rei. Poucos se perguntam de que natureza ela deveria ser.', 'Many wish for great Fortune, young king. Few ever wonder what manner of Fortune they ought to wish for.');
   yield* sayAt148(1,'fortune_priest', 'A Roda nos ensina sete maneiras de desejá-la. Nenhuma exige que o mundo gire como queremos.', 'The Wheel teaches us seven ways to wish for it. None require the world to turn as we desire.');
@@ -16209,8 +16209,8 @@ for (const [id, line] of Object.entries(ARCANA_PODHRAIC_RUMORS)) {
   const base = Talk.merchB;
   if (base) Talk.merchB = () => (function* () {
     if (G.rings.length >= 2 && !flag('merchB_hair')) {
-      yield* sayAt148(1,'merchB', 'Dizem que quase todo aelv tem cabelo branco por causa da magia. A linhagem de Mhoíra era dwyn e tinha o mesmo traço. Mas agora não vejo nenhum fio branco no seu cabelo.',
-        'They say almost every aelv has white hair because of magic. Mhoíra’s line was dwyn and shared the trait. But now I see no white strand in your hair.');
+      yield* sayAt148(1,'merchB', 'Dizem que quase todo aelv tem cabelo branco por causa da magia. A linhagem de Mhóira era dwyn e tinha o mesmo traço. Mas agora não vejo nenhum fio branco no seu cabelo.',
+        'They say almost every aelv has white hair because of magic. Mhóira’s line was dwyn and shared the trait. But now I see no white strand in your hair.');
       setFlag('merchB_hair');
       saveGame();
       return;
@@ -16966,8 +16966,8 @@ update=function(){
 }
 /* Garden monuments, NPC conversations and world indicators */
 const gardenMonuments = [
-  {id:'mhoira', x:54, name:['Mhoíra','Mhoíra'], line:['Mhoíra, a sacra imperatriz que fundou Myriadd. Foi com Myrdhórin que ela derrubou a Grande Besta Celestial.','Mhoíra, the sacred empress who founded Myriadd. She brought down the Great Celestial Beast with Myrdhórin.']},
-  {id:'mhoirin', x:102, name:['Mhoirín','Mhoirín'], line:['Mhoirín, filho de Mhoíra. Quando as ilhas originais dos Adhara caíram dos céus, ele deu refúgio aos povos. Depois ergueu os sete reinos de volta aos céus e salvou seu povo dos cataclismos. Assim nasceram as Ilhas da Fortuna.','Mhoirín, son of Mhoíra. When the original Adhara islands fell from the skies, he sheltered their peoples. Then he raised the seven kingdoms back into the skies and saved his people from the cataclysms. That was how the Isles of Fortune came to be.']},
+  {id:'mhoira', x:54, name:['Mhóira','Mhóira'], line:['Mhóira, a sacra imperatriz que fundou Myriadd. Foi com Myrdhórin que ela derrubou a Grande Besta Celestial.','Mhóira, the sacred empress who founded Myriadd. She brought down the Great Celestial Beast with Myrdhórin.']},
+  {id:'mhoirin', x:102, name:['Mhoirín','Mhoirín'], line:['Mhoirín, filho de Mhóira. Quando as ilhas originais dos Adhara caíram dos céus, ele deu refúgio aos povos. Depois ergueu os sete reinos de volta aos céus e salvou seu povo dos cataclismos. Assim nasceram as Ilhas da Fortuna.','Mhoirín, son of Mhóira. When the original Adhara islands fell from the skies, he sheltered their peoples. Then he raised the seven kingdoms back into the skies and saved his people from the cataclysms. That was how the Isles of Fortune came to be.']},
   {id:'avô', x:150, name:['Pedestal vazio','Empty pedestal'], line:['Meu avô abdicou da coroa e se tornou um eremita. É tudo o que sei.','My grandfather abdicated the crown and became a hermit. That is all I know.']},
   {id:'midhra', x:186.5, name:['Midhra','Midhra'], line:['Midhra. Meu pai e pai de Írlyn. Era bisneto de Mhoirín. Sinto falta dele.','Midhra. My father and Írlyn’s. He was Mhoirín’s great-grandson. I miss him.']},
 ];
@@ -17241,8 +17241,8 @@ const chancellorRealmNotes={
     'Airgeád belongs to the Dvernara: forge, steam and pride. King Halberd runs the forges with clockwork punctuality. They build the Shrine Guardians, but the Mist that animates them comes from the Aelvara, and the two courts have argued for centuries over whose credit it is. Halberk came from there. He does not speak of his family. I do not ask.'],
   nemet:['Nemet já foi verde. Os Aelvara gastaram a Mística como quem gasta água em ano de seca, e o deserto veio cobrar. Hoje vivem numa cidade-torre de Mythril, contando cada gota. O rei, Be\u2019Nadyr, tem nove anos e gosta mais da Mística do que ela dele. Quem governa de fato é a rainha-mãe, Be\u2019Nadhwen, devota fervorosa da Fé.',
     'Nemet was green once. The Aelvara spent the Mist as one spends water in a dry year, and the desert came to collect. Today they live in a Mythril tower-city, counting every drop. The king, Be\u2019Nadyr, is nine and likes the Mist more than it likes him. The one who truly governs is the queen mother, Be\u2019Nadhwen, a fervent devotee of the Faith.'],
-  fiodhor:['Fiódhor é dos Fiadhra, e a realeza deles vem dos animais mágicos. Lembram com orgulho de Aineangach, o Cervo Branco, que os libertou quando outros povos, Mhoíra inclusive, os tratavam como servos. Por isso, Majestade, o seu sobrenome lá não abre portas. Os híbridos pedem reconhecimento; um deles, que chamam de Unicórnio, diz descender do próprio Cervo. O sumo-sacerdote Teachtál não acha graça nenhuma.',
-    'Fiódhor belongs to the Fiadhra, and their royalty comes from the magical beasts. They proudly remember Aineangach, the White Stag, who freed them when other peoples, Mhoíra included, treated them as servants. That is why, Your Majesty, your family name opens no doors there. The hybrids ask for recognition; one of them, whom they call the Unicorn, claims descent from the Stag himself. The high priest Teachtál is not amused.'],
+  fiodhor:['Fiódhor é dos Fiadhra, e a realeza deles vem dos animais mágicos. Lembram com orgulho de Aineangach, o Cervo Branco, que os libertou quando outros povos, Mhóira inclusive, os tratavam como servos. Por isso, Majestade, o seu sobrenome lá não abre portas. Os híbridos pedem reconhecimento; um deles, que chamam de Unicórnio, diz descender do próprio Cervo. O sumo-sacerdote Teachtál não acha graça nenhuma.',
+    'Fiódhor belongs to the Fiadhra, and their royalty comes from the magical beasts. They proudly remember Aineangach, the White Stag, who freed them when other peoples, Mhóira included, treated them as servants. That is why, Your Majesty, your family name opens no doors there. The hybrids ask for recognition; one of them, whom they call the Unicorn, claims descent from the Stag himself. The high priest Teachtál is not amused.'],
   morgwang:['Os Morghara vivem em cidades submersas no mar da própria ilha e quase não recebem visitas. A rainha Naffanúa responde às cartas com meses de atraso, e sempre com elegância. A ponte está selada, mas com Morgwang quase não se nota a diferença.',
     'The Morghara live in cities sunk in their own island’s sea and almost never receive visitors. Queen Naffanúa answers letters months late, and always with elegance. The bridge is sealed, but with Morgwang one hardly notices the difference.'],
 };
@@ -18263,9 +18263,9 @@ const halberdTopics=[
   [['Sobre Airgeád','About Airgeád'],
    ['Em Airgeád aprendi a ouvir o metal. O som de uma peça muda antes de ela rachar. Já salvei muita peça desta forja assim.',
     'In Airgeád I learned to listen to metal. A piece changes its sound before it cracks. I have saved many pieces of this forge that way.']],
-  [['Sobre Myrdhórin e Mhoíra','About Myrdhórin and Mhoíra'],
-   ['Dizem que Mhoíra derrubou a Grande Besta Celestial com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
-    'They say Mhoíra brought down the Great Celestial Beast with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
+  [['Sobre Myrdhórin e Mhóira','About Myrdhórin and Mhóira'],
+   ['Dizem que Mhóira derrubou a Grande Besta Celestial com esse arco. Posso ajustar a corda e o encaixe das flechas. O que ele guarda quando ressoa com um anel, nenhuma forja de Airgeád me ensinou.',
+    'They say Mhóira brought down the Great Celestial Beast with that bow. I can adjust the string and the arrow rest. What it holds when it resonates with a ring, no forge in Airgeád ever taught me.']],
   [['Sobre a balança de Éhrein','About the scales of Éhrein'],
    ['Forjei a balança que seu pai levou a Éhrein. Ajustei o pivô até que os pratos respondessem ao menor peso. Agora, se o rei Lúgham põe uma decisão de cada lado, essa medida é dele.',
     'I forged the scales your father took to Éhrein. I adjusted the pivot until the pans answered to the smallest weight. If King Lúgham puts a decision on each pan, that measure is his to take.']],
