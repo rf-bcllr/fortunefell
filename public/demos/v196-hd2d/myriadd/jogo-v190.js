@@ -7268,7 +7268,7 @@ function tickDiscoveries(){
   const label=!row[0]&&!beast?TR('Adicionados ao Códice','Added to Codex'):beast?TR('Adicionado ao Bestiário','Added to Bestiary'):updated?TR('Códice atualizado','Codex updated'):TR('Adicionado ao Códice','Added to Codex');
   const c=document.createElement('div');
   c.className='atoast discovery';c.started=performance.now();c.eventData=data;c.style.setProperty('--kc',beast?'#e19478':'#cfab72');
-  c.innerHTML=arcanaEmblem(beast?'d_star':'m_chapters')+'<span><b>'+arcanaEsc(TR(row[1],row[2]))+'</b><small>'+label+'</small></span>';
+  c.innerHTML=arcanaEmblem(beast?'b_paw':'m_chapters')+'<span><b>'+arcanaEsc(TR(row[1],row[2]))+'</b><small>'+label+'</small></span>';
   host.append(c);requestAnimationFrame(()=>c.classList.add('in'));Snd.fx('check');
   setTimeout(()=>{c.classList.add('out');setTimeout(()=>c.remove(),300)},3400);
 }
@@ -7387,7 +7387,8 @@ function folioFigure(host,tab,entry,thumb=false){
     const world=Math.max(2,Math.round(box.height*dpr/36));
     const step=Math.max(1,Math.round(world/(art.density||2)));
     const fit=Math.min(box.width/c.width,box.height/c.height);
-    const scale=Math.min(step/dpr,fit);
+    const part=art.density===3?3:1, whole=Math.floor(fit*dpr*part)/part;
+    const scale=Math.min(part>1?whole:step,whole||fit*dpr)/dpr;
     c.style.width=Math.round(c.width*scale)+'px';c.style.height=Math.round(c.height*scale)+'px';
   }
   const total=art.ticks.reduce((a,b)=>a+b,0);let shown=-1;
@@ -7423,28 +7424,81 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
     :(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian')))
     :entry.recipe?TR('Receita de ','Recipe from ')+PALACE_RECIPES[entry.recipe].origin:TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
   const sealFile=pt=>pt==='Iomadh'?'iomadh':null;
-  let tab=0, shown=null, watch=0, readTimer;
+  let tab=0, shown=null, watch=0, board=null;
+  const noteOf=([key,pt])=>key==='p_ring'?null:log[pt]?.note;
+  function figureInto(host,entry){
+    const file=sealFile(entry[1]);
+    if(file){const img=new Image();img.alt='';img.className='folio-dish';img.src='ui/selo-'+file+'@2x.png';host.append(img);}
+    else if(!folioFigure(host,tab,entry)){host.classList.add('folio-emblem');host.innerHTML=arcanaSvg(entry[5]||entry[0]||'d_star');}
+  }
+  // À direita da lista fica só a prévia; o verbete inteiro abre na prancheta.
   function side(entry){
     const panel=$('arcanaSide');
     if(!panel)return;
     if(!entry){panel.hidden=true;shown=null;return;}
     if(shown===entry&&!panel.hidden)return;
     shown=entry;
-    clearTimeout(readTimer);
-    const record=log[entry[1]], card=menuButtons159()[Menu.sel];
-    if(record?.unread)readTimer=setTimeout(()=>{
-      if(!card?.isConnected||shown!==entry||lists[tab][Menu.sel]!==entry||document.hidden)return;
-      record.unread=false;
-      card.querySelector('.folio-new')?.remove();
-      persistGuide(log);
-    },1200);
-    const [key,pt,en,body,english,icon]=entry,note=key==='p_ring'?null:log[pt]?.note;
+    const [,pt,en,body,english]=entry;
     panel.innerHTML='<div class="side-card folio-side"><div class="folio-figure"></div><small>'+arcanaEsc(kind(tab,entry))+'</small><h4>'+
-      arcanaEsc(TR(pt,en))+'</h4><p>'+arcanaEsc(TR(body,english))+'</p>'+(note?'<p class="folio-note">'+arcanaEsc(nameOf(note.who)+' — “'+note.text+'”')+'</p>':'')+'</div>';
+      arcanaEsc(TR(pt,en))+'</h4><p class="folio-peek">'+arcanaEsc(TR(body,english))+'</p><p class="folio-open">'+TR('Abrir verbete','Open entry')+'</p></div>';
     panel.hidden=false;
-    const host=panel.querySelector('.folio-figure'),file=sealFile(pt);
-    if(file){const img=new Image();img.alt='';img.className='folio-dish';img.src='ui/selo-'+file+'@2x.png';host.append(img);}
-    else if(!folioFigure(host,tab,entry))host.innerHTML=arcanaSvg(icon||key||'d_star');
+    panel.querySelector('.folio-open').onclick=()=>openBoard(lists[tab].indexOf(entry));
+    figureInto(panel.querySelector('.folio-figure'),entry);
+  }
+  // Prancheta: o verbete ocupa a tela, e ← → passam para o anterior e o próximo da mesma aba.
+  function openBoard(at){
+    if(board)return;
+    const list=lists[tab], stage=$('stage'), el=document.createElement('section');
+    el.id='folioBoard';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+    el.innerHTML='<div class="fb-plate"><div class="fb-page"></div><footer><button type="button" class="fb-prev"></button><span class="fb-count"></span><button type="button" class="fb-next"></button></footer></div>'+
+      '<button type="button" class="fb-back"><kbd>Esc</kbd>'+TR('Voltar à lista','Back to the list')+'</button>';
+    stage.append(el);stage.classList.add('folio-reading');
+    const page=el.querySelector('.fb-page'), wrap=n=>(n+list.length)%list.length;
+    function turn(step){
+      at=wrap(at+step);
+      const entry=list[at], [,pt,en,body,english]=entry, note=noteOf(entry), record=log[pt], person=!tab&&FOLIO_PEOPLE[pt];
+      page.innerHTML='<div class="folio-figure"></div><article><small>'+arcanaEsc(kind(tab,entry))+'</small><h2>'+arcanaEsc(TR(pt,en))+'</h2><p>'+arcanaEsc(TR(body,english))+'</p>'+
+        (note?'<blockquote><p>“'+arcanaEsc(note.text)+'”</p><cite>'+arcanaEsc(nameOf(note.who))+'</cite></blockquote>':'')+'</article>';
+      el.setAttribute('aria-label',TR(pt,en));
+      el.style.setProperty('--kc',person?FOLIO_LIVERY[person[1]]:tab?'#8f4f3c':'#7a5a34');
+      const host=page.querySelector('.folio-figure');figureInto(host,entry);
+      // O retrato só cresce em múltiplos inteiros, para os pixels ficarem todos do mesmo tamanho.
+      const card=host.querySelector('.folio-card'), times=card&&Math.floor(host.clientHeight*(devicePixelRatio||1)/card.height);
+      if(times)card.style.height=times*card.height/(devicePixelRatio||1)+'px';
+      for(const [cls,d] of [['prev',-1],['next',1]]){
+        const b=el.querySelector('.fb-'+cls), other=list[wrap(at+d)];
+        b.hidden=list.length<2;b.innerHTML='<i aria-hidden="true"></i><span>'+arcanaEsc(TR(other[1],other[2]))+'</span>';
+        b.setAttribute('aria-label',(d<0?TR('Anterior: ','Previous: '):TR('Próximo: ','Next: '))+TR(other[1],other[2]));
+      }
+      el.querySelector('.fb-count').textContent=(at+1)+TR(' de ',' of ')+list.length;
+      page.dataset.turn=step>0?'next':step<0?'prev':'open';
+      page.style.animation='none';page.offsetWidth;page.style.animation='';
+      if(record?.unread){record.unread=false;$('menuItems').children[at]?.querySelector('.folio-new')?.remove();persistGuide(log);}
+      if(step)Snd.fx('swap');
+    }
+    function close(){
+      if(!board)return;
+      board=null;folio=null;cancelAnimationFrame(folioMotion);
+      el.remove();stage.classList.remove('folio-reading');
+      if(!Menu.active)return;
+      Menu.sel=at;Menu.mark();shown=null;
+      const card=menuButtons159()[at];card?.focus({preventScroll:true});card?.scrollIntoView({block:'nearest'});
+      Snd.fx('swap');
+    }
+    const scroll=d=>page.querySelector('article').scrollBy({top:d*60});
+    board={turn,close,scroll};
+    // Controle: o jogo entrega os botões a esta função enquanto a prancheta está aberta.
+    folio=()=>{
+      if(I.pressed('pause'))close();
+      else if(I.pressed('left'))turn(-1);
+      else if(I.pressed('right'))turn(1);
+      else if(I.pressed('up'))scroll(-1);
+      else if(I.pressed('down'))scroll(1);
+    };
+    el.querySelector('.fb-prev').onclick=()=>turn(-1);
+    el.querySelector('.fb-next').onclick=()=>turn(1);
+    el.querySelector('.fb-back').onclick=close;
+    turn(0);el.focus({preventScroll:true});
   }
   function tabBar(){
     const bar=document.createElement('div');bar.className='folio-tabs';bar.setAttribute('role','tablist');
@@ -7459,7 +7513,7 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
   function index(next,selected=0){
     tab=next;shown=null;
     const list=lists[tab];
-    const items=list.map((entry)=>({label:TR(entry[1],entry[2]),icon:entry[5]||entry[0]||'d_star',preview:true,act:()=>{}}));
+    const items=list.map((entry,at)=>({label:TR(entry[1],entry[2]),icon:entry[5]||entry[0]||'d_star',act:()=>openBoard(at)}));
     if(!list.length)items.push({label:TR('À espera da primeira vitória','Awaiting your first victory'),icon:'d_star',disabled:true});
     items.push({label:TR('Voltar','Back'),act:()=>{stop();back();}});
     Menu.show(title,items,{palacePage:'folio',sub:list.length+TR(' verbetes',' entries'),onClose:()=>{stop();onClose?.();}});
@@ -7485,6 +7539,12 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
   // Acompanha a seleção da lista (teclado, mouse ou controle) e troca de aba com ← e →.
   function keys(ev){
     if(!Menu.active||$('menu').dataset.palacePage!=='folio')return;
+    if(board){
+      const act={ArrowLeft:()=>board.turn(-1),ArrowRight:()=>board.turn(1),a:()=>board.turn(-1),d:()=>board.turn(1),q:()=>board.turn(-1),e:()=>board.turn(1),
+        ArrowUp:()=>board.scroll(-1),ArrowDown:()=>board.scroll(1),Escape:board.close,Backspace:board.close}[ev.key.length===1?ev.key.toLowerCase():ev.key];
+      if(act){ev.preventDefault();act();}
+      ev.stopImmediatePropagation();I.flush();return;
+    }
     if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'||ev.key==='q'||ev.key==='e'){
       ev.preventDefault();ev.stopPropagation();index(1-tab);
     }
@@ -7501,7 +7561,7 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
     window.addEventListener('keydown',keys,true);
   }
   function stop(){
-    clearTimeout(readTimer);cancelAnimationFrame(watch);cancelAnimationFrame(folioMotion);
+    board?.close();cancelAnimationFrame(watch);cancelAnimationFrame(folioMotion);
     window.removeEventListener('keydown',keys,true);
     $('menu').querySelector('.folio-tabs')?.remove();
   }
@@ -15083,6 +15143,10 @@ const ARCANA_ICONS = {
 // Ring avatar by Delapouite, Game-icons.net (CC BY 3.0).
 ARCANA_ICONS.r_collection = "M255.157 123c-68.66 0-137.1 18.922-182.867 55.275.234 14.35 1.818 35.624 9.332 48.23 110.634-60.336 236.436-60.336 347.07 0 7.513-12.606 9.098-33.88 9.332-48.23C392.257 141.922 323.817 123 255.157 123zm199.81 76.057c-.324 2.98-.718 6.02-1.246 9.082-2.226 12.93-6.213 26.458-15.99 35.98-14.436 18.637-40.806 30.462-72.858 38.603C332.392 290.973 293.79 295 255.157 295c-38.632 0-77.235-4.028-109.715-12.277-31.907-8.104-58.17-19.868-72.648-38.36-11.983-11.982-16.234-28.786-17.77-43.857-13.73 27.256-11.503 62.122.672 98.648C69.988 342.03 129.406 389 255.156 389c125.75 0 185.17-46.97 199.462-89.846l.1-.297.12-.287c15.134-36.712 15.61-71.983.13-99.513z";
 // Folded paper by Lorc, Game-icons.net, CC BY 3.0 (leitura da carta sem selo).
+// Pena, pata e rei: game-icons.net (Lorc), CC BY 3.0, como os demais.
+ARCANA_ICONS.c_quill='M496.938 14.063c-95.14 3.496-172.297 24.08-231.282 55.812l-29.47 49.28-4.967-28.093c-10.535 7.402-20.314 15.222-29.314 23.407l-14.687 45.06-5.032-25.155c-40.65 45.507-60.41 99.864-58.938 155.906 47.273-93.667 132.404-172.727 211.97-221.155l9.717 15.97c-75.312 45.838-156.387 121.202-202.187 208.25h12.156c19.78-12.02 39.16-26.858 58.406-43.44l-30.28 1.595 54.218-23.094c46.875-43.637 93.465-94.974 143.313-138.28l-24.47-5.19 56.5-21.03c26.853-20.485 54.8-37.844 84.344-49.843zM59.53 312.03v30.408H194V312.03H59.53zm20.376 49.095L47.25 389.813 24.97 474.78l14.53 15.876h177.22l14.56-15.875L209 389.814l-30.906-28.688H79.906z';
+ARCANA_ICONS.b_paw='M258.53 16.727l-7.553 10.367s-14.79 20.28-29.64 44.75c-7.424 12.236-14.9 25.517-20.622 38.108-5.722 12.588-9.965 24.188-9.965 35.076 0 37.323 30.458 67.783 67.78 67.783 37.327 0 67.784-30.46 67.784-67.782 0-10.888-4.242-22.488-9.964-35.076-5.723-12.59-13.162-25.872-20.586-38.108-14.85-24.47-29.676-44.75-29.676-44.75l-7.557-10.367zm0 32.778c4.848 6.853 10.65 14.592 21.245 32.05 7.185 11.838 14.33 24.617 19.565 36.133 5.235 11.518 8.285 22.092 8.285 27.34 0 14.03-5.816 26.627-15.172 35.553 1.712-4.232 2.662-8.853 2.662-13.698 0-20.197-36.57-70.364-36.57-70.364s-36.572 50.167-36.572 70.364c0 4.86.955 9.492 2.675 13.734-9.377-8.928-15.21-21.54-15.21-35.588 0-5.248 3.087-15.822 8.322-27.34 5.234-11.516 12.38-24.295 19.564-36.133 10.594-17.457 16.36-25.195 21.207-32.05zM60.66 79.365l-3.285 12.374s-6.49 24.27-11.496 52.45c-2.503 14.09-4.652 29.19-5.44 42.998-.786 13.807-.538 26.13 3.395 36.28 13.484 34.803 52.873 52.214 87.676 38.73 34.803-13.486 52.21-52.913 38.728-87.713-3.933-10.153-12.09-19.383-21.974-29.055-9.884-9.67-21.653-19.38-32.996-28.105C92.578 99.875 71.463 86.3 71.463 86.3l-10.805-6.936zm394.725 0L444.578 86.3s-21.114 13.574-43.8 31.025c-11.344 8.726-23.114 18.434-33 28.105-9.883 9.672-18.002 18.902-21.936 29.055-13.483 34.8 3.888 74.227 38.69 87.713 34.804 13.484 74.23-3.927 87.714-38.73 3.934-10.15 4.145-22.473 3.358-36.28-.787-13.807-2.935-28.907-5.438-42.998-5.006-28.18-11.498-52.45-11.498-52.45l-3.285-12.376zm-11.826 30.55c2.042 8.137 4.64 17.446 8.213 37.56 2.42 13.636 4.46 28.142 5.18 40.772.72 12.63-.255 23.576-2.15 28.47-5.067 13.076-15.038 22.716-26.98 27.66 3.116-3.325 5.666-7.28 7.412-11.788 7.298-18.834-8.68-78.824-8.68-78.824s-52.227 33.564-59.523 52.395c-1.75 4.516-2.533 9.164-2.467 13.725-5.504-11.706-6.38-25.56-1.31-38.648 1.897-4.893 8.553-13.598 17.595-22.445 9.042-8.85 20.34-18.203 31.316-26.647 16.206-12.465 24.41-17.6 31.393-22.23zm-371.035.037c6.997 4.64 15.17 9.745 31.355 22.193 10.977 8.444 22.276 17.798 31.318 26.647 9.042 8.847 15.696 17.552 17.592 22.445 5.068 13.082 4.197 26.932-1.3 38.635.063-4.557-.722-9.2-2.47-13.71-7.295-18.832-59.523-52.396-59.523-52.396s-15.975 59.99-8.678 78.823c1.748 4.508 4.298 8.466 7.415 11.79-11.945-4.942-21.92-14.583-26.988-27.663-1.896-4.894-2.872-15.84-2.152-28.47.72-12.63 2.797-27.137 5.22-40.772 3.568-20.096 6.167-29.375 8.212-37.523zm184.294 122.39c-43.658 0-79.31 28.473-87.347 66.686-22.89 8.593-43.324 19.73-57.71 34.275-15.516 15.688-25.112 34.84-25.112 55.518 0 30.856 20.97 57.578 52.124 75.997 31.154 18.418 73.17 29.38 119.322 29.38s87.99-10.95 118.994-29.38c31.004-18.43 51.832-45.18 51.832-75.996 0-20.867-9.736-40.188-25.48-55.99-14.613-14.672-35.395-25.875-58.692-34.423-8.38-37.994-44.513-66.066-87.932-66.066zm0 18.686c37.094 0 66.64 24.44 71.178 54.936l.838 5.656 5.44 1.832c23.44 7.892 42.783 19.37 55.92 32.557 13.136 13.187 20.04 27.7 20.04 42.817 0 14.93-6.83 29.376-19.52 42.178 3.65-7.606 5.618-15.66 5.618-24.004 0-25.25-31.607-64.705-89.514-79.745.172-1.57.26-3.162.26-4.774 0-25.574-22.076-46.31-49.308-46.31-27.233 0-49.31 20.736-49.31 46.31 0 1.543.085 3.065.24 4.568-58.223 14.926-89.483 54.81-89.483 79.953h-.002c0 8.25 1.937 16.215 5.533 23.743-12.622-12.743-19.41-27.096-19.41-41.916 0-14.955 6.777-29.303 19.71-42.38C137.982 333.37 157.032 321.95 180.09 314l5.402-1.868.805-5.694c4.324-30.847 33.236-55.41 70.52-55.41z';
+ARCANA_ICONS.p_king='M257.408 22.127l-23.082 62.035-31.017-57.707-11.542 59.15-44.002-55.543L154.26 110c27.263 27.263 178.638 27.663 206.3 0l5.772-79.936-44.002 55.543-11.54-59.15-31.02 56.986-22.36-61.313h-.002zm.45 129.094c-18.725 0-36.08 9.108-49.06 25.696-12.977 16.588-21.023 40.493-21.023 66.578 0 27.678 9.47 52.137 23.946 68.914l10.512 11.682-15.185 3.504c-40.28 9.177-59.512 28.283-70.666 57.818-10.383 27.496-12.014 65.42-12.263 110.38H393.35c-.047-45.15-.35-84.062-9.928-112.134-10.28-30.13-29.122-49.348-72.418-57.816l-15.186-2.92 9.928-12.266c13.574-16.684 22.193-40.46 22.193-67.162 0-26.085-8.048-49.99-21.026-66.578s-30.332-25.695-49.057-25.695z';
 ARCANA_ICONS.folded_paper='M210.28 18.344c-21.362 43.312-84.904 72.3-146.968 101.78L181.22 156.94 54.312 142.5c28.592 58.053 71.69 113.348 120.968 157.75l99.314 29.906L179 323.312c-35.158 32.766-95.2 70.74-161.5 91.782 88.447 40.53 161.28 46.956 280.344 77.25C378.36 453.12 415.57 425.644 470.094 382l-149.25-42.438 147.47 18.938c-49.763-45.25-89.572-102.69-115.47-161.438L227.53 165.125l141.064 13.594c55.096-20.42 85.08-49.28 124.53-102.282-97.707-20.988-177.93-45.69-282.843-58.094z';
 // Bed by Delapouite, Game-icons.net, CC BY 3.0.
 ARCANA_ICONS.r_bed='M239.802 74.44v.19h12.275v29.433h.004v31.265a85.275 85.275 0 0 0-10.095-1.084c-26.8-1.293-55.033 8.738-73.23 13.36l-7.545 1.92.582 5.564c-.46-.176-.917-.356-1.387-.525l-.705-.256-.74-.135c-4.097-.747-8.27-1.193-12.48-1.39-29.477-1.372-60.834 9.463-81.174 14.523l-7.612 1.892.836 7.8c.605 5.644 1.218 11.59 2.774 17.493-10.642 13.072-10.078 18.35-8.417 27.184l211.14 73.916v74.053C184.03 336.45 106.252 295.828 25.582 264.49v-170h18v.125h12.374v34.77l165.848-21.414V74.44zm-2.088 77.845c1.203-.013 2.39 0 3.564.04 2.818.095 5.505.396 8.09.84 13.548 5.197 20.296 12.637 24.25 21.462-23.255 9.644-44.174 13.507-62.515 15.736-5.277-1.15-9.503-2.466-12.944-3.894a63.312 63.312 0 0 0-16.522-20.16 91.603 91.603 0 0 1-.584-3.33c17.414-4.63 38.614-10.504 56.66-10.695zm-94.35 18.528c1.38-.014 2.743 0 4.09.046a69.18 69.18 0 0 1 9.26.95c15.757 5.89 23.546 14.435 28.002 24.526-26.44 10.85-50.22 15.162-70.965 17.62-17.42-3.692-25.116-8.99-29.17-14.665-3.072-4.302-4.524-9.753-5.53-16.518 19.495-5.077 43.62-11.753 64.314-11.96zM291.8 186.295l26.406 7.453c-59.194 10.41-125.095 28.732-165.18 45.766l-27.443-9.17c21.235-3.146 45.785-8.753 72.568-20.846l5.29-2.39c1.72.44 3.5.853 5.35 1.232l1.42.29 1.44-.17c21.562-2.54 47.905-7.294 77.15-20.782zm68.797 19.418 51.336 14.49-147.905 38.377v17.6l-82.517-27.147-1.77-.59c49.176-17.717 124.438-36.303 180.857-42.73zm127.79 13.68v90.57L283.69 372.127v-99.62zM23.613 282.45 60.837 299v14.674L39.98 322.13l-16.366-10.57zm463.26 49.243v34.995l-21.91 9.515-16.367-7.4v-25.487zm-234.453 52.49 11.608 5.16 9.442 4.196 19.342-6.87v40.848l-22.704 10.043-17.687-12.685z';
@@ -15399,7 +15463,7 @@ function arcanaEmblem(icon) { return `<span class="emb">${arcanaSvg(icon)}</span
 function arcanaMeter(v, color) { let s = `<span class="meter" style="--kc:${color}">`; for (let i = 0; i < 5; i++) s += `<i class="${v >= (i + 1) * 20 - 10 ? 'on' : ''}"></i>`; return s + '</span>'; }
 
 // Ícone de cada opção, deduzido do texto (PT ou EN), do reino citado ou de uma carta da chancelaria.
-const palaceServiceIcons = { chancery:'c_letter', kitchen:'cooking_pot' };
+const palaceServiceIcons = { chancery:'c_quill', kitchen:'cooking_pot' };
 const requestIcon = (id, state) => (id === 'hollow_king_hunt' || id === 'golden_nuvelho_hunt') ? 'quest_hunt'
   : state === 'offer' ? 'c_scroll' : 'm_requests';
 const requestBadgeColors = {active:'#ccc9d3',ready:'#acd7ff'};
@@ -15409,7 +15473,7 @@ function arcanaIconFor(label, fallback = 'd_star') {
   const rules = [
     [/^despedir|say goodbye|^at[eé] daqui|see you soon|seguir caminho|go on your way/, 'm_exit'],
     [/^rezar|^pray/, 'fortune_wheel'],
-    [/reler a carta|reread the|^ler a carta|read the letter/, 'folded_paper'],
+    [/reler a carta|reread the|^ler a carta|read the letter|carta sem selo|unsealed letter|cartas que se perdem|letters that go astray/, 'c_letter'],
     [/voltar ao t[ií]tulo|back to title|sair da oficina|leave the workshop|encerrar|end conversation|^sair\b|^leave\b/, 'm_exit'],
     [/^continuar$|^continue$|^resume$/, 'm_play'], [/novo jogo|new game|jogar novamente|jogar de novo|play again/, 'm_new'], [/cap[ií]tulos|chapters/, 'm_chapters'],
     [/idioma|language/, 'm_lang'], [/^som|^sound/, /desligado|off/.test(t) ? 'm_sound_off' : 'm_sound_on'], [/tremor|shake/, 'm_shake'], [/assistido|assist/, 'm_assist'],

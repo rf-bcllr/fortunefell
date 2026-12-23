@@ -107,3 +107,5 @@ window.fortunePlaces = {
 for(const entry of Object.values(fortunePlaces)) fortunePages.push(['p_place',...entry]);
 // A Sombra das Pontes não é personagem conhecido: leva a asa em vez do capuz.
 fortunePages.find(row=>row[1]==='Sombra das Pontes')[0]='p_wing';
+// Reis e rainhas sem retrato no jogo levam o ícone de rei.
+for(const row of fortunePages)if(['Mhóira','Mhoirín','Midhra','Dwythrí','Be’Nadyr','Aineangach','Halberd','Naffanúa'].includes(row[1]))row[0]='p_king';
