@@ -236,9 +236,9 @@
   {
     "version": "v196-hd2d",
     "entry": "demos/v196-hd2d/myriadd/jogo.html",
-    "commit": "f5ad242c9b0cdace763f24f1dc6945996f7f70c3",
+    "commit": "1c685a162807f80b75a867cd7d28fd61c54d191f",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196-hd2d.zip",
-    "summary": "Versão HD-2D: cenário em camadas com profundidade, relva e água vivas, luz e desfoque por distância. Sete cutscenes em vitral narradas por Idhrí, em português e inglês, em tela cheia com Esc para pular. Roda de diálogo em cartas, conselho de Iomadh com arquibancada e público das cinco raças, e nova fala da residente Morghara sobre a água de Morgwang.",
-    "checks": "Chromium: as 14 versões das cutscenes exibidas em jogo (arquivo certo por idioma, tela cheia, sem controles, Esc e fim natural, volta ao jogo), som desligado sem áudio, sem erros de console. O áudio foi medido, não ouvido. Sem partida completa."
+    "summary": "Versão HD-2D: cenário em camadas com profundidade, relva e água vivas, luz e desfoque por distância. Sete cutscenes em vitral narradas por Idhrí, em português e inglês, em tela cheia com Esc para pular. Roda de diálogo em cartas, conselho de Iomadh com arquibancada e público das cinco raças, e nova fala da residente Morghara sobre a água de Morgwang. Códice e Bestiário reescritos, com prévia ao lado da lista e verbete em tela cheia; verbetes novos da Mística e da Roda da Fortuna; nomes revistos em todo o jogo (Mnemona, Torre Branca de Myriadd, Corte das Nuvens, Atlas das Nuvens, Leão Índigo); ícones próprios para Chancelaria, cartas, Bestiário e realeza.",
+    "checks": "Chromium: as 14 versões das cutscenes exibidas em jogo (arquivo certo por idioma, tela cheia, sem controles, Esc e fim natural, volta ao jogo), som desligado sem áudio, sem erros de console. O áudio foi medido, não ouvido. Códice: 90 verbetes sem corte em português e inglês, descobertas por fala, lugar, preceito e queda da ponte, e migração de save antigo. Sem partida completa."
   }
 ]
