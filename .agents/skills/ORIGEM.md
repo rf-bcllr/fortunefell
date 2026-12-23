@@ -1,1 +1,0 @@
-https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/38c4a0267b7fc7e454a53186992ba30d209f04ac · Apache-2.0. Cópia direta de router, quatro disciplinas e genres/platformer para QA em Chromium. Sem instaladores.
