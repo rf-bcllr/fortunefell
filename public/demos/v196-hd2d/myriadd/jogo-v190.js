@@ -5250,7 +5250,7 @@ function* bossIntro(b) {
   const line = b.spec ? {
     g: ['As cariátides giram. Vou atacar a que estiver no centro ou revelar o núcleo no topo com a Percepção.', 'The caryatids rotate. I can strike the one in the middle or use Perception to reveal the core at the top.'],
     i: ['No encaixe ou durante a investida, a máscara ganha corpo. É a hora de atacar.', 'In the socket or during a lunge, the mask takes solid form. That’s when I can strike.'],
-    e: ['Primeiro, as duas presilhas. A Percepção vai revelar a fraqueza no peito. Posso usar o Tempo na abertura da parede para conter a tempestade.', 'First, both clasps. Perception will expose the weak point in the chest. I can use Time on the breach in the wall to hold back the storm.'],
+    e: ['Primeiro, as duas presilhas. A Percepção vai revelar a fraqueza no peito.', 'First, both clasps. Perception will expose the weak point in the chest.'],
   }[k] : {
     g: ['Cada golpe volta no mesmo lugar, segundos depois.', 'Each blow comes back in the same place, seconds later.'],
     i: ['Só uma cabeça é real por vez. O chão mostra qual.', 'Only one head is real at a time. The ground shows which.'],
@@ -8261,6 +8261,16 @@ function captureMap(id) {
 let hd2dSink=null, hd2dView=null;
 function hd2dRun(plane){ hd2dSink=plane; hd2dView=null; try{drawWorld(plane('front'));}finally{hd2dSink=null;} return hd2dView; }
 const HD2D_BEHIND=new Set(['door','kbanner','royalStairDoor','palaceFurniture']); // só estes recuam; pontes e portões ficam no plano do jogador
+/* Aposentos: o chão físico coincide com a quina do fundo do piso pintado. Quem anda é desenhado um passo
+   à frente, dentro do piso; móveis e pedestais ficam onde a arte os pôs. A física não muda. */
+const ROOM_STEP={vault:4,workshop:3,royal_kitchen:3,royal_bed:3,chancery_room:3,irlyn_room:3};
+const ROOM_WALKERS=new Set(['npc','cloudPiglet']);
+function roomStep(x,draw){
+  const step=ROOM_STEP[G.map.id];
+  if(!step)return draw();
+  x.save();x.translate(0,step);draw();x.restore();
+}
+function drawEntityIn(x,e){ if(ROOM_WALKERS.has(e.type))roomStep(x,()=>e.draw(x));else e.draw(x); }
 function drawWorldPlanes(plane) {
   const c=G.cam, cam0={x:c.x,y:c.y}, id=G.map.id;
   const shake=G.shake>0?G.shake:0;
@@ -8326,9 +8336,9 @@ function drawWorldPlanes(plane) {
    
     if(G.reveals.length)drawRevealPlanes(x,c);
     if(!room)drawRegionalFlames(low,c);
-    drawContactShadows(x);drawFountains(low,c);
-    for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)e.draw(x);
-    if(G.player){drawPlayer(x,G.player);drawWaterContact(x,G.map,c,G.player);}
+    roomStep(x,()=>drawContactShadows(x));drawFountains(low,c);
+    for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)drawEntityIn(x,e);
+    if(G.player){roomStep(x,()=>drawPlayer(x,G.player));drawWaterContact(x,G.map,c,G.player);}
     drawGardenRailings(x,G.map,c);if(!G.map.outdoor)drawMyriaddGardenLip(x,G.map,c);
     const front=plane('front');
     for(const e of G.ents)if(e.layer>=3&&e.draw)e.draw(x);
@@ -8337,7 +8347,7 @@ function drawWorldPlanes(plane) {
     for(const f of G.fx){front.fillStyle=f.col;front.fillRect(Math.round(f.x-c.x),Math.round(f.y-c.y),f.s||1,f.s||1);}
     if(G.theme?.rain&&G.map.outdoor)drawRain(front,c);
     drawMoorStorm(front,c);drawArenaStormLightning(front,c,false);drawArenaCaveIn(front,c,true);drawArenaImpact(front,c);
-    if(contacts171.length)drawContacts171(front,c);
+    if(contacts171.length)roomStep(front,()=>drawContacts171(front,c));
     if(!room){
       if(!drawShrineFireflies(front,c)){
         if(['castle','gc','ic','mir'].includes(id))galleries177.sparks(front,G.tick,.73,c.x);
@@ -8523,9 +8533,9 @@ function drawWorldBase(x, capture) {
   }
   if(!cottage)drawRegionalFlames(x,c);
   if(postOn()){ambientContacts(x,c);layerLight(x,c);}
-  drawContactShadows(x); drawFountains(x, c);
-  for (const e of G.ents) if (e.layer !== 0 && e.layer < 3 && e.draw && !baked(e)) e.draw(x);
-  if (G.player) { drawPlayer(x, G.player); drawWaterContact(x,G.map,c,G.player); }
+  roomStep(x,()=>drawContactShadows(x)); drawFountains(x, c);
+  for (const e of G.ents) if (e.layer !== 0 && e.layer < 3 && e.draw && !baked(e)) drawEntityIn(x,e);
+  if (G.player) { roomStep(x,()=>drawPlayer(x, G.player)); drawWaterContact(x,G.map,c,G.player); }
   drawGardenRailings(x,G.map,c);
   drawMyriaddGardenLip(x, G.map, c);
   for (const e of G.ents) if (e.layer >= 3 && e.draw) e.draw(x);
@@ -8537,7 +8547,7 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,false);
   drawArenaCaveIn(x,c,true);
   drawArenaImpact(x,c);
-  if(contacts171.length) drawContacts171(x,c);
+  if(contacts171.length) roomStep(x,()=>drawContacts171(x,c));
   if(!cottage){
     if(!drawShrineFireflies(x,c)){
       if(['castle','gc','ic','mir'].includes(G.map.id))galleries177.sparks(x,G.tick,.73,c.x);
