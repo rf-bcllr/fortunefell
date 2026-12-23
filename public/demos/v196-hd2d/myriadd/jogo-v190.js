@@ -5150,8 +5150,48 @@ function paintPrologue(ctx, index, previous) {
   galleries177.sparks(ctx,G.tick);
   ctx.restore();
 }
+/* ---------- CUTSCENES EM VITRAL ---------- */
+// Toca o vídeo em tela cheia até o fim ou até o Esc. Devolve false se ele não abrir; aí a cena antiga assume.
+function* playCutscene(name) {
+  const C = window.FFCutscene;
+  if (!C) return false;
+  yield fadeTo(1, 12);
+  Snd.music(null);
+  setPaint(x => { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); });
+  G.paintMotes = null; G.flash = 0;
+  const gain = Snd.gain && Snd.gain.gain, hush = v => { if (gain) gain.setTargetAtTime(v, Snd.ctx.currentTime, .12); };
+  hush(0); // chuva, rio e ecos da luta calam enquanto a cena fala
+  G.cutscene = name; G.skippable = true; G.skip = false;
+  $('skip').textContent = TR('Esc: pular', 'Esc: skip'); $('skip').hidden = false;
+  C.start(name + (G.lang === 'en' ? '-en' : '-pt'), G.opts.sound);
+  yield () => G.skip || C.state === 'ended' || C.state === 'failed';
+  const failed = C.state === 'failed' && !G.skip;
+  G.skippable = false; G.skip = false; $('skip').hidden = true;
+  C.fade();
+  yield () => C.done();
+  C.stop();
+  G.cutscene = null; setPaint(null); G.fade = G.fadeTo = 1;
+  hush(G.opts.sound ? .5 : 0);
+  return !failed;
+}
+// Deixa a próxima cena carregando no título e nos mapas onde ela acontece.
+setInterval(() => {
+  const C = window.FFCutscene; if (!C || G.cutscene) return;
+  const m = G.map && G.map.id, title = !$('title').hidden || Menu.active && !G.player;
+  const next = title ? 'prologo' : m === 'gd' && !flag('g_won') ? 'tempo' : m === 'id' && !flag('i_won') ? 'percepcao'
+    : (m === 'gm' || m === 'im') && !brokenBridge() ? 'ponte-' + (m === 'gm' ? 'gilead' : 'iomadh')
+    : m === 'ed' && !flag('e_won') ? (llewPresentInScene() ? 'queda-llewlas' : 'queda') : null;
+  C.prepare(next && next + (G.lang === 'en' ? '-en' : '-pt'));
+}, 1500);
 function* introScene() {
   G.state = 'play'; G.fade = 1; G.lock = true;
+  if (!(yield* playCutscene('prologo'))) yield* bookPrologue();
+  G.fade = 1;
+  loadMap('castle', 'throne');
+  Snd.music('court');
+  yield* tail148(1,audience());
+}
+function* bookPrologue() {
   G.prologue = true;
   $('stage').classList.add('prologue');
   Snd.music('history');
@@ -5180,10 +5220,6 @@ function* introScene() {
   G.prologue = false; G.skippable = false; G.skip = false;
   $('stage').classList.remove('prologue'); $('skip').hidden = true;
   setPaint(null); G.paintMotes = null;
-  G.fade = 1;
-  loadMap('castle', 'throne');
-  Snd.music('court');
-  yield* tail148(1,audience());
 }
 function* audience() {
   const p = pl(); p.face = 1;
@@ -5412,14 +5448,16 @@ function* resonanceScene(k, boss) {
   const sp = G.map.spawns.afterBoss;
   G.cp = { map: G.map.id, x: sp[0] * TS + 8, y: sp[1] * TS };
   saveGame();
-  Snd.fx('ring'); shake(4); Snd.music('ring');
-  yield fadeTo(1, 10);
-  setPaint(x => paintResonance(x, G.paintT, ring),true);
-  G.flash = 0;
-  yield fadeTo(0, 8);
-  yield 418;
-  yield fadeTo(1, 22);
-  setPaint(null);
+  Snd.fx('ring'); shake(4);
+  if (!(yield* playCutscene(ring === 'tempo' ? 'tempo' : 'percepcao'))) {
+    Snd.music('ring');
+    setPaint(x => paintResonance(x, G.paintT, ring),true);
+    G.flash = 0;
+    yield fadeTo(0, 8);
+    yield 418;
+    yield fadeTo(1, 22);
+    setPaint(null);
+  }
   G.camFocus = null;
   yield fadeTo(0, 18);
   Snd.music(G.map.music);
@@ -5443,17 +5481,18 @@ function* cutBridge(e) {
   const k = e.k, other = K2[k];
   yield* sayAt148(0,'idhri', 'Aqui está a ponte. Do outro lado, Éhrein.', 'Here is the bridge. On the far side, Éhrein.');
   yield 20;
-  Snd.fx('boom'); shake(12); Snd.music('shadow');
-  yield fadeTo(1, 12);
-  setPaint(x => paintBridgeCut(x, G.paintT, k));
-  yield fadeTo(0, 12);
-  yield 56;
-  Snd.fx('boom'); shake(14); G.flash = .7;
-  yield 56;
-  Snd.fx('boom'); shake(10);
-  yield 56;
-  yield fadeTo(1, 22);
-  setPaint(null);
+  if (!(yield* playCutscene('ponte-' + k))) {
+    Snd.fx('boom'); shake(12); Snd.music('shadow');
+    setPaint(x => paintBridgeCut(x, G.paintT, k));
+    yield fadeTo(0, 12);
+    yield 56;
+    Snd.fx('boom'); shake(14); G.flash = .7;
+    yield 56;
+    Snd.fx('boom'); shake(10);
+    yield 56;
+    yield fadeTo(1, 22);
+    setPaint(null);
+  }
   setFlag('cut_' + k); saveGame();
   yield fadeTo(0, 16);
   yield 20;
@@ -5476,8 +5515,10 @@ function* finaleScene(boss) {
   }
   const withLlewlas = llewPresentInScene();
   yield 38;
-  Snd.music('fall');
-  yield* showEhreinFinale(withLlewlas);
+  if (!(yield* playCutscene(withLlewlas ? 'queda-llewlas' : 'queda'))) {
+    Snd.music('fall');
+    yield* showEhreinFinale(withLlewlas);
+  }
   G.camFocus = null;
   clearSave();
   Snd.music('history');
@@ -5699,7 +5740,7 @@ const VILLAGERS = {
   merchA: [['Ferramenta de Airgeád, a melhor que existe: os Dvernara entendem de metal como ninguém. Se a ponte reabrir, faço preço bom.', 'Tools from Airgeád, the best there are. The Dvernara know metal like no one else. If the bridge reopens, I will make you a good price.'], ['Minha última carga chegou de Airgeád na véspera do ataque. Quando acabar, não sei o que vou pôr na banca.', 'My last load came from Airgeád the day before the attack. When it runs out, I do not know what I will sell.']],
   merchB: [['Ervas de Nemet, colhidas antes do ataque. Com a ponte selada, não tenho como repor. Estão acabando.', 'Herbs from Nemet, picked before the attack. With the bridge sealed, I cannot restock. They are running out.'], ['Vou ao conselho pedir uma taxa menor. Peço todo ano. Perco todo ano.', 'I am going to the council to ask for a lower tax. I ask every year. I lose every year.']],
   dwellerA: [['Minha família veio de Fiódhor faz três gerações. Aqui ninguém pergunta de onde. Mas a ponte de lá está selada, e eu ainda escrevo cartas que não têm por onde ir.', 'My family came from Fiódhor three generations ago. Here no one asks where from. But the bridge there is sealed, and I still write letters with nowhere to go.'], ['As plantas das Matas Altas mordem quem passa perto. Meu primo tem a cicatriz.', 'The Highwoods plants bite anyone who passes close. My cousin has the scar.']],
-  dwellerB: [['Sinto falta da água de Morgwang. Desde que a ponte foi selada, aqui ela só vem de balde.', 'I miss the water of Morgwang. Since the bridge was sealed, here it only comes by the bucket.'], ['Votei a favor de deixar você entrar. Agora não me faça arrepender.', 'I voted to let you in. Now do not make me regret it.']],
+  dwellerB: [['Sinto falta da água de Morgwang. Lá, ela era fria e salgada. Aqui em Iomadh é terrosa e morna e, desde que a ponte foi selada, só vem de balde.', 'I miss the water of Morgwang. There, it was cold and salty. Here in Iomadh it is earthy and warm and, since the bridge was sealed, it only comes by the bucket.'], ['Votei a favor de deixar você entrar. Agora não me faça arrepender.', 'I voted to let you in. Now do not make me regret it.']],
   childI: [['Minha mãe diz que as Matas Altas não são lugar de criança. Eu já fui duas vezes.', 'My mother says the Highwoods are no place for children. I have been twice.'], ['A governante me deixou segurar a bandeira uma vez.', 'The governor let me hold the banner once.']],
   councilC: [['Conselho bom é o que discute. Este aqui é ótimo.', 'A good council is one that argues. This one is excellent.'], ['Em Airgeád eu seria só mais um ferreiro. Aqui tenho voto.', 'In Airgeád I would be just another smith. Here I have a vote.']],
   gateGuardI: [['Daqui se vai às Matas Altas. O conselho decide quem passa.', 'This way leads to the Highwoods. The council decides who passes.'], ['Fui eleito guarda, acredita? Até isso aqui tem voto.', 'I was elected guard, can you believe it? Even that goes to a vote here.']],
@@ -7073,7 +7114,7 @@ function resetRun() {
   clearResourceEffects();
   G.prologue = false; $('stage').classList.remove('prologue');
   _capT = 0; $('caption').hidden = true;
-  Script.gen = null; Script.wait = null; Script.queue = []; Dlg.close(); G.lock = false; G.fadeTo = G.fade; G.paintMotes = null; G.flash = 0; G.skippable = false; G.skip = false; $('skip').hidden = true;
+  Script.gen = null; Script.wait = null; Script.queue = []; Dlg.close(); G.lock = false; G.fadeTo = G.fade; G.paintMotes = null; G.flash = 0; G.skippable = false; G.skip = false; $('skip').hidden = true; window.FFCutscene?.stop(); G.cutscene = null;
   Object.assign(G, { flags: {}, rings: [], res: 'gold', lastRing: null, gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0, route: { first: null }, quests: {}, cp: null, playFrames: 0, deaths: 0, dead: false, paint: null, overlay: null, camFocus: null });
 }
 
@@ -8986,7 +9027,7 @@ fullButton.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEna
 fullButton.addEventListener('click',toggleScreen178);
 document.addEventListener('fullscreenchange',syncScreen178);
 document.addEventListener('webkitfullscreenchange',syncScreen178);
-addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !window.__noPause) openPause(); });
+addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.cutscene && !window.__noPause) openPause(); });
 
 /* ---------- INÍCIO ---------- */
 loadOpts();
@@ -14934,7 +14975,7 @@ setT(LEVELS.em,42,10,54,10,T_ONEWAY);
  Talk[village]=()=> (function*(){
   // Village resident does not claim a Council vote.
   heard('v_dwellerB_village');
-  yield* sayAt148(1,village,'Sinto falta da água de Morgwang. Desde que a ponte foi selada, aqui ela só vem de balde.','I miss the water of Morgwang. Since the bridge was sealed, here it only comes by the bucket.');
+  yield* sayAt148(1,village,'Sinto falta da água de Morgwang. Lá, ela era fria e salgada. Aqui em Iomadh é terrosa e morna e, desde que a ponte foi selada, só vem de balde.','I miss the water of Morgwang. There, it was cold and salty. Here in Iomadh it is earthy and warm and, since the bridge was sealed, it only comes by the bucket.');
  }());
  Talk.dwellerB=()=> (function*(){
   // Preserve the existing Council remark and its existing progress behaviour.
