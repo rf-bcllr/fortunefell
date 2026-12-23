@@ -7399,6 +7399,12 @@ function folioFigure(host,tab,entry,thumb=false){
     img.src='palacio/'+entry.recipe+'.webp'+(entry.recipe==='clay'?'?b=2':'');
     host.append(img);return true;
   }
+  // Lugar: vista do próprio cenário, sem Idhrí nem silhuetas na frente.
+  const place=!thumb&&!tab&&Object.keys(fortunePlaces).find(id=>fortunePlaces[id]===pt);
+  if(place){
+    const img=new Image();img.alt='';img.className='folio-shot';img.src='lugares/'+place+'.webp';
+    host.classList.add('folio-wide');host.append(img);return true;
+  }
   if(!thumb&&FOLIO_SHOTS[pt]){
     const img=new Image();img.alt='';img.className='folio-shot';img.src=FOLIO_SHOTS[pt][0];img.style.objectViewBox='inset('+FOLIO_SHOTS[pt][1]+')';
     host.classList.add('folio-wide');host.append(img);return true;
