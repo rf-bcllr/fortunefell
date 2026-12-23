@@ -3064,7 +3064,7 @@ const Menu = {
 };
 let _capT = 0;
 function caption(text, frames = 150, sub = '') {
-  $('caption').classList.remove('notice172'); $('capMain').textContent = text; $('capSub').textContent = sub; $('caption').hidden = false; $('caption').classList.remove('out'); _capT = frames; }
+  $('caption').classList.remove('notice172'); window.FFTeclas.por($('capMain'), text); window.FFTeclas.por($('capSub'), sub); $('caption').hidden = false; $('caption').classList.remove('out'); _capT = frames; }
 function requestNotice172(text,frames,sub){
   caption(text,frames,sub);
   $('caption').classList.add('notice172');
@@ -3083,7 +3083,7 @@ updateCaption = function () {
   _aimTipWait = free ? _aimTipWait + 1 : 0;
   if (_aimTipWait < 40) return;
   setFlag('aimTipShown');
-  caption(TR('Mire com o mouse ou as setas. Dispare com clique ou X.', 'Aim with the mouse or arrow keys. Fire with click or X.'), 240);
+  caption(TR('Mire com o mouse ou as setas. Dispare com [Clique] ou [X].', 'Aim with the mouse or arrow keys. Fire with [Click] or [X].'), 240);
 };
 function fadeTo(v, frames = 30) { G.fadeTo = v; G.fadeSp = Math.abs(v - G.fade) / Math.max(1, frames); return () => G.fade === G.fadeTo; }
 
@@ -4962,23 +4962,23 @@ const KNAME = { gilead: 'Gileád', iomadh: 'Iomadh', ehrein: 'Éhrein', airgead:
 const K2 = { gilead: 'iomadh', iomadh: 'gilead' };
 const KEYS = () => ({ aim: I.mouse.on ? TR('mouse', 'mouse') : TR('setas', 'arrows') });
 const HINTS = {
-  s_move: () => TR('Mova-se com A e D ou ← →. Pule com Espaço ou Z.', 'Move with A and D or ← →. Jump with Space or Z.'),
+  s_move: () => TR('Mova-se com [A] e [D] ou [←] [→]. Pule com [Espaço] ou [Z].', 'Move with [A] and [D] or [←] [→]. Jump with [Space] or [Z].'),
   s_jump: () => TR('Segure o pulo para ir mais alto.', 'Hold jump to go higher.'),
-  s_aim: () => TR('Mire com o mouse ou as setas e dispare com clique ou X. O arco de luz mostra onde a flecha vai acertar. Cada flecha doura o inimigo; todo dourado, ele vira estátua.', 'Aim with the mouse or arrow keys and fire with click or X. The bow of light shows where the arrow will land. Each arrow gilds an enemy; fully gilded, it turns to a statue.'),
-  s_melee: () => TR('Quebre a estátua antes que a barra dourada acabe: golpeie com o botão direito ou C. Três flechas também quebram, mas rendem menos ouro. O golpe derruba inimigos vivos sem dourar.', 'Break the statue before the gold bar runs out: strike with right click or C. Three arrows also break it, for less gold. A strike takes down living enemies without gilding them.'),
+  s_aim: () => TR('Mire com o mouse ou as setas e dispare com [Clique] ou [X]. O arco de luz mostra onde a flecha vai acertar. Cada flecha doura o inimigo; todo dourado, ele vira estátua.', 'Aim with the mouse or arrow keys and fire with [Click] or [X]. The bow of light shows where the arrow will land. Each arrow gilds an enemy; fully gilded, it turns to a statue.'),
+  s_melee: () => TR('Quebre a estátua antes que a barra dourada acabe: golpeie com [Botão direito] ou [C]. Três flechas também quebram, mas rendem menos ouro. O golpe derruba inimigos vivos sem dourar.', 'Break the statue before the gold bar runs out: strike with [Right click] or [C]. Three arrows also break it, for less gold. A strike takes down living enemies without gilding them.'),
   s_ida: () => TR('Estes mecanismos não respondem a flechas comuns. Volte quando tiver o anel que os desperta.', 'These mechanisms ignore ordinary arrows. Come back when you hold the ring that wakes them.'),
-  s_tempo: () => TR('Escolha um anel com 1, 2 ou Q; o arco de luz muda de cor. A flecha de Tempo suspende o objeto atingido. Golpear volta ao modo normal.', 'Pick a ring with 1, 2 or Q; the bow of light changes color. A Time arrow suspends the object it hits. Striking returns to normal mode.'),
+  s_tempo: () => TR('Escolha um anel com [1], [2] ou [Q]; o arco de luz muda de cor. A flecha de Tempo suspende o objeto atingido. Golpear volta ao modo normal.', 'Pick a ring with [1], [2] or [Q]; the bow of light changes color. A Time arrow suspends the object it hits. Striking returns to normal mode.'),
   s_t1: () => TR('Suspenda o pêndulo no alto. Parado embaixo, ele bloqueia a passagem. Outra flecha o solta.', 'Suspend the pendulum up high. Stopped low, it blocks the way. Another arrow releases it.'),
   s_t2: () => TR('Suspenda a plataforma à altura da borda e salte em duas etapas.', 'Freeze the platform level with the ledge, then cross in two jumps.'),
   s_t3: () => TR('Suspenda o contrapeso no alto para manter a porta aberta.', 'Suspend the counterweight up high to keep the door open.'),
   s_t4: () => TR('Só um objeto fica suspenso por vez. Suspenda um, passe, suspenda o outro.', 'Only one object stays suspended at a time. Suspend one, pass, suspend the next.'),
-  s_perc: () => TR('Escolha um anel com 1, 2 ou Q; o arco de luz muda de cor. A flecha de Percepção revela o que está oculto na área. Golpear volta ao modo normal.', 'Pick a ring with 1, 2 or Q; the bow of light changes color. A Perception arrow reveals what is hidden in its area. Striking returns to normal mode.'),
+  s_perc: () => TR('Escolha um anel com [1], [2] ou [Q]; o arco de luz muda de cor. A flecha de Percepção revela o que está oculto na área. Golpear volta ao modo normal.', 'Pick a ring with [1], [2] or [Q]; the bow of light changes color. A Perception arrow reveals what is hidden in its area. Striking returns to normal mode.'),
   s_p1: () => TR('Dispare no vazio. As plataformas reveladas ficam sólidas até o círculo sumir.', 'Fire into the void. Revealed platforms stay solid until the circle fades.'),
-  s_p2: () => TR('Revele a inscrição na parede. Depois acione com E a alavanca de mesmo símbolo.', 'Reveal the wall inscription. Then press E on the lever with the same symbol.'),
+  s_p2: () => TR('Revele a inscrição na parede. Depois acione com [E] a alavanca de mesmo símbolo.', 'Reveal the wall inscription. Then press [E] on the lever with the same symbol.'),
   s_p3: () => TR('Revele as moitas antes de passar. Algumas mordem.', 'Reveal the bushes before you pass. Some of them bite.'),
   s_p4: () => TR('O caminho é mais longo que o círculo. Dispare de novo no meio do trajeto.', 'The path is longer than the circle. Fire again halfway across.'),
   s_paths: () => TR('Dois caminhos levam adiante: as copas por cima, as raízes por baixo.', 'Two paths lead onward: the canopy above, the roots below.'),
-  s_ehr: () => TR('Daqui em diante, alterne entre Tempo e Percepção com 1 e 2.', 'From here on, switch between Time and Perception with 1 and 2.'),
+  s_ehr: () => TR('Daqui em diante, alterne entre Tempo e Percepção com [1] e [2].', 'From here on, switch between Time and Perception with [1] and [2].'),
   s_e1: () => TR('Revele o traçado da ponte. Depois suspenda os fragmentos que caem.', 'Reveal the bridge’s trace. Then suspend the falling fragments.'),
   s_e2: () => TR('Há um contrapeso oculto. Revele-o e suspenda-o no alto.', 'A counterweight is hidden here. Reveal it and suspend it up high.'),
   s_e3: () => TR('Uma plataforma oculta percorre o poço. Revele-a e suspenda-a no alto.', 'A hidden platform travels the shaft. Reveal it and suspend it up high.'),
@@ -5024,7 +5024,7 @@ function* playCutscene(name, chores = []) {
   const gain = Snd.gain && Snd.gain.gain, hush = v => { if (gain) gain.setTargetAtTime(v, Snd.ctx.currentTime, .12); };
   hush(0); // chuva, rio e ecos da luta calam enquanto a cena fala
   G.cutscene = name; G.skippable = true; G.skip = false;
-  $('skip').textContent = TR('Esc: pular', 'Esc: skip'); $('skip').hidden = false;
+  window.FFTeclas.por($('skip'), TR('[Esc] Pular', '[Esc] Skip')); $('skip').hidden = false;
   C.start(name + (G.lang === 'en' ? '-en' : '-pt'), G.opts.sound);
   const over = () => G.skip || C.state === 'ended' || C.state === 'failed';
   // Trabalho pesado do que vem depois, feito com o vídeo já na tela.
@@ -5120,7 +5120,7 @@ function* audience() {
   setFlag('audienceDone');
   G.cp = { map: 'castle', x: 59 * TS, y: 12 * TS };
   saveGame();
-  caption(TR('Vá até o cofre, à direita', 'Go to the vault, to the right'), 330, TR('Segure Shift para correr.', 'Hold Shift to run.'));
+  caption(TR('Vá até o cofre, à direita', 'Go to the vault, to the right'), 330, TR('Segure [Shift] para correr.', 'Hold [Shift] to run.'));
 }
 
 /* ---------- HISTÓRIA PRINCIPAL ---------- */
@@ -7275,16 +7275,16 @@ function openPause() {
     { label: TR('Controles','Controls'), act: () => {
       Menu.show(TR('Controles','Controls'), [{label:TR('Voltar','Back'),act:openPauseMenu}], {onClose:resumePlay});
       const bindings = [
-        [TR('Mover','Move'),'A / D'], [TR('Pular','Jump'),TR('Espaço','Space')],
-        [TR('Disparar','Shoot'),TR('Clique / X','Click / X')], [TR('Golpe','Melee'),TR('Botão direito / C','Right click / C')],
-        [TR('Arco','Bow'),'1'], [TR('Anéis','Rings'),'2 / 3'],
-        [TR('Alternar','Swap'),'Q'], [TR('Correr','Run'),'Shift'],
-        [TR('Nadar','Swim'),'↑ / ↓'], [TR('Interagir','Interact'),'E'],
-        [TR('Investida (Oficina)','Dash (Workshop)'),TR('Shift ×2 + direção','Shift ×2 + direction')]
+        [TR('Mover','Move'),'[A] [D]'], [TR('Pular','Jump'),TR('[Espaço]','[Space]')],
+        [TR('Disparar','Shoot'),TR('[Clique] [X]','[Click] [X]')], [TR('Golpe','Melee'),TR('[Botão direito] [C]','[Right click] [C]')],
+        [TR('Arco','Bow'),'[1]'], [TR('Anéis','Rings'),'[2] [3]'],
+        [TR('Alternar','Swap'),'[Q]'], [TR('Correr','Run'),'[Shift]'],
+        [TR('Nadar','Swim'),'[↑] [↓]'], [TR('Interagir','Interact'),'[E]'],
+        [TR('Investida (Oficina)','Dash (Workshop)'),TR('[Shift] [Shift] + direção','[Shift] [Shift] + direction')]
       ];
       const el=$('menuSub');
       el.hidden=false;
-      el.innerHTML=bindings.map(([action,button])=>'<span>'+action+'<kbd>'+button+'</kbd></span>').join('');
+      el.innerHTML=bindings.map(([action,button])=>'<span>'+action+'<i class="comando">'+window.FFTeclas.html(button)+'</i></span>').join('');
     } },
     { label: TR('Som: ', 'Sound: ') + (G.opts.sound ? TR('ligado', 'on') : TR('desligado', 'off')), act: () => { Snd.setOn(!G.opts.sound); saveOpts(); openPauseMenu(); } },
     { label: TR('Velocidade do texto: ', 'Text speed: ') + TR(...({ calma: ['calma', 'calm'], normal: ['normal', 'normal'], rapida: ['rápida', 'fast'] }[G.opts.textSpeed || 'normal'])), act: () => { const order = ['calma', 'normal', 'rapida']; G.opts.textSpeed = order[(order.indexOf(G.opts.textSpeed || 'normal') + 1) % order.length]; saveOpts(); openPauseMenu(); } },
@@ -7857,10 +7857,10 @@ function tickWorld() {
 }
 let _hint = null, _sign = null, _gold = null, _showGold = null;
 function syncHud() {
-  const hintTxt = G.near && !G.lock && !Menu.active && G.near.label ? 'E · ' + G.near.label() : '';
-  if (hintTxt !== _hint) { _hint = hintTxt; $('prompt').textContent = hintTxt; $('prompt').hidden = !hintTxt; }
+  const hintTxt = G.near && !G.lock && !Menu.active && G.near.label ? '[E] ' + G.near.label() : '';
+  if (hintTxt !== _hint) { _hint = hintTxt; window.FFTeclas.por($('prompt'), hintTxt); $('prompt').hidden = !hintTxt; }
   const sign = !G.lock && G.signText ? G.signText : '';
-  if (sign !== _sign) { _sign = sign; $('sign').textContent = sign; $('sign').hidden = !sign; }
+  if (sign !== _sign) { _sign = sign; window.FFTeclas.por($('sign'), sign); $('sign').hidden = !sign; }
   const visibleGold = hudGoldValue();
   if (visibleGold !== _gold) { _gold = visibleGold; $('goldN').textContent = visibleGold; }
   const showGold = G.state !== 'title' && G.state !== 'end' && !!G.map && !G.paint; // nada de pepitas em prólogos e cenas pintadas
@@ -9949,7 +9949,8 @@ const WMAP = {
     el.querySelector('.ws').replaceChildren();
     el.querySelector('.ws').insertAdjacentHTML('beforeend',arcanaSvg(st.icon));
     el.querySelector('.ws').append(st.txt);
-    const a = el.querySelector('.wa'); a.textContent = st.ok ? TR('E · Atravessar a ponte', 'E · Cross the bridge') : TR('Indisponível', 'Unavailable'); a.classList.toggle('off', !st.ok);
+    const a = el.querySelector('.wa'); window.FFTeclas.por(a, st.ok ? TR('[E] Atravessar a ponte', '[E] Cross the bridge') : TR('Indisponível', 'Unavailable'));
+    window.FFTeclas.por(el.querySelector('.wh'), TR('[←] [→] Escolher   [E] Atravessar   [Esc] Voltar', '[←] [→] Choose   [E] Cross   [Esc] Back')); a.classList.toggle('off', !st.ok);
     el.querySelector('.wcard').style.setProperty('--kc', (KB[k] || KB.myriadd).a);
   },
   update() {
@@ -17094,7 +17095,7 @@ function fixturePosition(map,item) {
   if(item.kind==='torch'){
     const face=item.face;
     if(!face)return null;
-    const wall=item.x*TS, mount=8;
+    const wall=item.x*TS, mount=window.FFHD2D?1:8; // em HD-2D a parede tem volume: o suporte encosta nela, sem afundar
     const left=wall-(face>0?mount:style.w-mount);
     return {left:Math.round(left),top:Math.round(item.y*TS),style,index,face};
   }
@@ -21336,11 +21337,16 @@ function installV118() {
     const fragment=document.createDocumentFragment();
     glyphs=[];
     let k=0;
-    for(const item of graphemes?graphemes.segment(line):Array.from(line)){
-      const ch=item.segment||item, mark=marks.find(m=>start+k>=m.lo&&start+k<m.hi);
+    const parts=[];                          // uma tecla entre colchetes aparece inteira, como se fosse uma letra
+    for(const piece of line.split(/(\[[^\[\]]{1,18}\])/)){
+      if(/^\[[^\[\]]{1,18}\]$/.test(piece))parts.push(piece);
+      else for(const item of graphemes?graphemes.segment(piece):Array.from(piece))parts.push(item.segment||item);
+    }
+    for(const ch of parts){
+      const mark=marks.find(m=>start+k>=m.lo&&start+k<m.hi);
       const node=document.createElement('span');
       node.className='speech-letter'+(mark?' '+mark.kind:'');
-      node.textContent=ch;
+      if(ch.length>2&&ch[0]==='['&&ch.at(-1)===']')window.FFTeclas.por(node,ch);else node.textContent=ch;
       fragment.append(node);
       glyphs[start+k]={node,size:ch.length,first:mark?.lo===start+k,accent:!!mark};
       k+=ch.length;
@@ -21349,7 +21355,7 @@ function installV118() {
     Dlg._acc=Dlg._wait=Dlg._readyAt=0;
     dialogue.classList.remove('ready');
     spoken.replaceChildren(fragment);
-    reading.textContent=line;
+    reading.textContent=window.FFTeclas.limpo(line);
     dialogueText.replaceChildren(spoken,reading);
   }
   function revealLetters(from,to,skip) {
@@ -22405,37 +22411,34 @@ function installV119() {
 
   /* ---------- Balões: fala e grito, contorno calculado no tamanho real ---------- */
   const SVGNS = 'http://www.w3.org/2000/svg';
-  // Grito: a caixa da fala estourada em pontas vivas, de lados levemente côncavos. Comprimentos e passos irregulares, mas fixos; as pontas
-  // abrem para fora a partir do centro. O alto fica liso sob o cabeçalho e curto ao lado do retrato.
-  const BURST = [[1.1, 25], [.7, 10], [1.25, 19], [.8, 13], [1.15, 28], [.7, 9]];
-  function burstPath(w, h, ins, head) {
-    const cx = w / 2, cy = h / 2, pts = [], n = v => v.toFixed(1);
-    let last = null;
-    const put = (x, y) => { pts.push((last ? 'L' : 'M') + n(x) + ' ' + n(y)); last = [x, y]; };
-    // lado da ponta: o vale corre um pouco rente à caixa antes de subir (ou depois de descer)
-    const curve = (x, y, nx, ny, up) => { const [a, b] = last, t = up ? .62 : .38, g = .3, mx = a + (x - a) * t, my = b + (y - b) * t;
-      const base = up ? [a, b] : [x, y], tip = up ? [x, y] : [a, b];
-      pts.push(`Q${n(nx ? base[0] + (tip[0] - base[0]) * g : mx)} ${n(ny ? base[1] + (tip[1] - base[1]) * g : my)} ${n(x)} ${n(y)}`); last = [x, y]; };
-    const side = (x0, y0, x1, y1, nx, ny, step, k, seed) => {
-      const len = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / len, dy = (y1 - y0) / len, count = Math.max(1, Math.round(len / step));
-      const spec = Array.from({ length: count }, (_, i) => BURST[(i + seed) % BURST.length]), total = spec.reduce((t, q) => t + q[0], 0);
-      let at = 0;
-      for (const [share, tip] of spec) {
-        const wide = share / total * len, mid = at + wide / 2, x = x0 + dx * mid, y = y0 + dy * mid, long = Math.max(1, tip * k - ins * 1.6);
-        if (at) curve(x0 + dx * at + nx * -ins, y0 + dy * at + ny * -ins, nx, ny, false); else put(x0 + nx * -ins, y0 + ny * -ins);
-        const lean = nx ? (y - cy) / h : (x - cx) / w; // as pontas acompanham o raio que sai do centro
-        curve(x + nx * (long - ins) + (ny ? lean * 30 : 0), y + ny * (long - ins) + (nx ? lean * 22 : 0), nx, ny, true);
-        at += wide;
+  // Grito: pontas finas ligadas por arcos côncavos. Pontas nos quatro cantos e poucas ao longo dos lados,
+  // em posições fixas (sem aleatoriedade), um pouco assimétricas para dar energia.
+  function burstPath(w, h) {
+    const x0 = 0, y0 = 0, x1 = w, y1 = h, L = 22, C = 16, dip = 3;
+    const top = [.36, .72], bottom = [.3, .66], side = [.5];
+    const tips = [[x0 - C, y0 - C * .55]];
+    top.forEach(t => tips.push([x0 + (x1 - x0) * t, y0 - L]));
+    tips.push([x1 + C, y0 - C * .55]);
+    side.forEach(t => tips.push([x1 + L, y0 + (y1 - y0) * t]));
+    tips.push([x1 + C * .7, y1 + C * .7]);
+    bottom.slice().reverse().forEach(t => tips.push([x0 + (x1 - x0) * t, y1 + L * .8]));
+    tips.push([x0 - C * .7, y1 + C * .7]);
+    side.forEach(t => tips.push([x0 - L, y0 + (y1 - y0) * (1 - t)]));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, f = .1;
+    let d = `M${tips[0][0].toFixed(1)} ${tips[0][1].toFixed(1)}`;
+    const n = v => v.toFixed(1);
+    for (let i = 0; i < tips.length; i++) {
+      const a = tips[i], b = tips[(i + 1) % tips.length];
+      // cúbica que desce rente à ponta, corre junto à borda do corpo e sobe de novo: arco côncavo e ponta fina
+      if (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1])) {
+        const ey = ((a[1] + b[1]) / 2 < cy ? y0 + dip : y1 - dip);
+        d += ` C${n(a[0] + (b[0] - a[0]) * f)} ${n(ey)} ${n(b[0] - (b[0] - a[0]) * f)} ${n(ey)} ${n(b[0])} ${n(b[1])}`;
+      } else {
+        const ex = ((a[0] + b[0]) / 2 < cx ? x0 + dip : x1 - dip);
+        d += ` C${n(ex)} ${n(a[1] + (b[1] - a[1]) * f)} ${n(ex)} ${n(b[1] - (b[1] - a[1]) * f)} ${n(b[0])} ${n(b[1])}`;
       }
-      curve(x1 + nx * -ins, y1 + ny * -ins, nx, ny, false);
-    };
-    const flat = Math.min(head, w - 60);
-    put(ins, ins); put(flat, ins);
-    side(flat, 0, w, 0, 0, -1, 58, .75, 2);
-    side(w, 0, w, h, 1, 0, 42, .6, 1);
-    side(w, h, 0, h, 0, 1, 58, 1, 0);
-    side(0, h, 0, 0, -1, 0, 42, .4, 2);
-    return pts.join(' ') + ' Z';
+    }
+    return d + ' Z';
   }
   // Fala normal: retângulo de cantos suaves.
   function roundPath(w, h, ins) {
@@ -22454,8 +22457,7 @@ function installV119() {
     const next = tone + '/' + w + '/' + h;
     if (shapeKey === next && svg.getAttribute('viewBox') === `0 0 ${w} ${h}` && outline.getAttribute('d') === lastOutline) return;
     shapeKey = next;
-    const title = dialogue.querySelector('.speech-heading'), head = title ? title.offsetLeft + title.offsetWidth - paper.offsetLeft : 0;
-    const make = tone === 'shout' ? (w, h, ins) => burstPath(w, h, ins, head) : roundPath;
+    const make = tone === 'shout' ? burstPath : roundPath;
     shaping = true;
     setAttr(svg, 'viewBox', `0 0 ${w} ${h}`);
     setAttr(svg, 'preserveAspectRatio', 'none');
@@ -22464,7 +22466,7 @@ function installV119() {
     setAttr(outline, 'd', lastOutline);
     let rule = svg.querySelector('.ff-rule');
     if (!rule) { rule = document.createElementNS(SVGNS, 'path'); rule.setAttribute('class', 'ff-rule'); svg.appendChild(rule); }
-    setAttr(rule, 'd', make(w, h, 4));
+    setAttr(rule, 'd', tone === 'normal' ? roundPath(w, h, 4) : '');
     shaping = false;
     v119.outlines++;
   }
@@ -25611,8 +25613,8 @@ const beans150 = (() => {
       <h2 id="harpTitle177">${TR('A canção da gansa','The Goose’s Song')}</h2>
       <p role="status"></p>
       <div class="staff"></div>
-      <footer><span></span><button class="retry" hidden><b>E</b> · ${TR('Tentar de novo','Try again')}</button>
-        <button class="leave"><b>Esc</b> · ${TR('Sair','Exit')}</button></footer>`;
+      <footer><span></span><button class="retry" hidden><kbd class="tecla">E</kbd> ${TR('Tentar de novo','Try again')}</button>
+        <button class="leave"><kbd class="tecla">Esc</kbd> ${TR('Sair','Exit')}</button></footer>`;
     $('stage').appendChild(panel);
     return panel;
   }

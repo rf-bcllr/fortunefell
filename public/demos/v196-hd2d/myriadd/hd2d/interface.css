@@ -15,7 +15,7 @@
 #tela .tela-titulo { font:600 calc(var(--u)*15)/1 var(--ff-display); color:var(--papel); letter-spacing:.01em; }
 
 /* Rodapé de comandos */
-#tela .dicas, #tela-dicas:not([hidden]) { position:absolute; right:calc(var(--u)*24); bottom:calc(var(--u)*11); display:flex; gap:calc(var(--u)*9); }
+#tela .dicas, #tela-dicas:not([hidden]) { position:absolute; left:calc(var(--u)*34); bottom:calc(var(--u)*11); display:flex; gap:calc(var(--u)*9); }
 :is(#tela,#tela-dicas) .dica { display:flex; align-items:center; gap:calc(var(--u)*2.4); color:#d9cfe4; font-size:calc(var(--u)*6); }
 :is(#tela,#tela-dicas) kbd { display:inline-grid; place-items:center; min-width:calc(var(--u)*8.4); height:calc(var(--u)*8.4); padding:0 calc(var(--u)*1.8); border-radius:calc(var(--u)*2); background:#fbf1de; color:#1b1628; font:700 calc(var(--u)*5)/1 var(--ff-body); }
 :is(#tela,#tela-dicas) button.dica:hover { color:#fff; }
@@ -145,6 +145,7 @@
 #tela .leitura p { margin-top:calc(var(--u)*.8); }
 #tela .vazio { padding:0 calc(var(--u)*12) calc(var(--u)*6); }
 #tela .teclas { position:absolute; left:calc(var(--u)*34); right:calc(var(--u)*60); top:calc(var(--u)*62); margin:0; display:grid; grid-template-columns:1fr auto 1fr auto; gap:calc(var(--u)*4.6) calc(var(--u)*8); align-items:center; font-size:calc(var(--u)*7.4); }
+#stage #tela.pausa .teclas ~ .lista { top:auto; bottom:calc(var(--u)*30); }
 #tela .teclas dt { color:#e8dcea; } #tela .teclas dt:nth-of-type(even) { padding-left:calc(var(--u)*16); }
 #tela .teclas dd { margin:0; display:flex; gap:calc(var(--u)*1.6); }
 #tela .lista.so-voltar { top:auto; bottom:calc(var(--u)*28); }
@@ -158,3 +159,11 @@
 #stage#stage#stage#stage #arcanaHud .hearts .gi.half path:first-child { fill:#1a1226cc !important; filter:drop-shadow(0 0 calc(var(--u)*.35) #e6d6ee) drop-shadow(0 0 calc(var(--u)*.35) #e6d6eeb3); }
 #tela :is(.requestRow172,.leitura p) { font-variant-numeric:lining-nums; }
 #tela .leitura + button { margin-top:calc(var(--u)*5); }
+
+/* ---------- Tecla clara: o mesmo desenho em todo comando, no tamanho do texto em volta ---------- */
+#stage#stage#stage#stage kbd.tecla { display:inline-grid; place-items:center; box-sizing:border-box; min-width:1.7em; height:1.7em; margin:0 .12em; padding:0 .36em; border:0; border-radius:.4em; background:#fbf1de; color:#1b1628; font:700 .78em/1 var(--ff-body); font-style:normal; letter-spacing:0; text-transform:none; text-shadow:none; white-space:nowrap; vertical-align:.02em; opacity:1; }
+#stage#stage#stage#stage :is(#prompt,.wa) kbd.tecla { margin:0 .5em 0 0; }
+#stage#stage#stage#stage :is(#sign,#capMain,#capSub) { line-height:1.55; }
+#stage #wmap .wh { white-space:pre; } #tela .teclas dd { align-items:center; }
+#stage #tela-dicas.no-codice, #tela:not(.pausa) .dicas { left:calc(var(--u)*24); } /* alinhadas ao título da tela */
+#stage#stage#stage#stage:has(#menu:not([hidden])) #prompt { display:none; } /* com um menu aberto, só valem as teclas do menu */

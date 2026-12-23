@@ -115,10 +115,10 @@
 
 /* ---------- Título ---------- */
 #stage#stage#stage #title.spread.spread { background:linear-gradient(90deg,#110c22 1%,#110c22d9 14%,#110c2273 30%,transparent 41%,transparent 58%,#110c228c 65%,#110c22 75%),linear-gradient(#110c22 12%,transparent 34%,transparent 66%,#110c22b3 78%,#110c22 87%); }
-#stage#stage#stage #title.spread #logo { left:calc(var(--u)*34); top:0; width:calc(var(--u)*124); height:100%; transform:none; filter:drop-shadow(0 calc(var(--u)*2) calc(var(--u)*6) #06041099); }
+#stage#stage#stage #title.spread #logo { left:calc(var(--u)*20); top:0; width:calc(var(--u)*152); height:100%; transform:none; filter:drop-shadow(0 calc(var(--u)*2) calc(var(--u)*6) #06041099); }
 #stage#stage#stage #title.spread #logo img { width:100%; height:100%; object-fit:contain; object-position:center; }
 #stage#stage#stage #title.spread #tagline { left:calc(var(--u)*12); right:auto; top:auto; bottom:calc(var(--u)*9); color:#d9cfe4; font:500 calc(var(--u)*6)/1 var(--ff-body); letter-spacing:0; text-transform:none; }
-#stage#stage#stage#stage #menu#menu.onTitle { left:auto !important; right:calc(var(--u)*34) !important; top:50% !important; bottom:auto !important; width:calc(var(--u)*116) !important; max-width:none; transform:translateY(-50%) !important; }
+#stage#stage#stage#stage #menu#menu.onTitle { left:auto !important; right:calc(var(--u)*24) !important; top:50% !important; bottom:auto !important; width:calc(var(--u)*116) !important; max-width:none; transform:translateY(-50%) !important; }
 #stage#stage#stage#stage #menu#menu.onTitle::before { content:none !important; }
 #stage#stage#stage#stage #menu#menu.onTitle #menuItems { display:grid !important; grid:none !important; grid-auto-flow:row !important; gap:calc(var(--u)*.6) !important; }
 #stage#stage#stage#stage #menu#menu.onTitle .tarot {
@@ -167,13 +167,6 @@
 #stage#stage#stage#stage #menu#menu.onTitle .tarot { min-height:calc(var(--u)*18.6) !important; padding:0 calc(var(--u)*1.6) !important; }
 #stage#stage#stage#stage #menu#menu.onTitle .tarot:not(.on) { background:linear-gradient(90deg,#b98d5500,#b98d5566 12%,#b98d5533 70%,#b98d5500) 0 100%/100% max(1px,calc(var(--u)*.3)) no-repeat !important; background-origin:border-box !important; }
 #stage#stage#stage#stage #menu#menu.onTitle .tarot:not(.on):last-child { background:none !important; }
-
-/* ---------- Grito ---------- */
-#stage#stage#stage#stage #dlg.speech[data-tone=shout]:not(.mao) .speech-shape { overflow:visible; filter:drop-shadow(0 0 calc(var(--u)*3) #ff9d5a66) drop-shadow(0 calc(var(--u)*1.6) calc(var(--u)*3) #060410b3); }
-#stage#stage#stage#stage #dlg.speech[data-tone=shout] .speech-shape .paper { fill:#2b1631 !important; stroke:#ffd98f !important; stroke-width:2px; stroke-linejoin:miter; stroke-miterlimit:6; vector-effect:non-scaling-stroke; }
-#stage#stage#stage#stage #dlg.speech[data-tone=shout] .speech-shape .ff-rule { display:block; fill:none; stroke:#ff9d5a; stroke-opacity:.5; stroke-width:1px; }
-#stage#stage#stage#stage #dlg.speech[data-tone=shout] .speech-shape .speech-accent { display:none; }
-#stage#stage#stage#stage #dlg.speech[data-tone=shout]:not(.mao) .speech-words { color:#fff3d3; }
 
 /* Escolhas: sempre com proporção de carta */
 #stage#stage#stage#stage#stage .carta.carta {

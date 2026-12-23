@@ -5,8 +5,8 @@ float sunlit(vec3 p){ vec3 s=(uShadowM*vec4(p,1.)).xyz; if(s.x<0.||s.x>1.||s.y<0
   float a=0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)a+=step(s.z-.0022,texture2D(uShadow,s.xy+vec2(i,j)*.0011).r); return a/9.; }
 vec3 lightAt(vec3 p,vec3 n,float wrap,out float sh){
   
-#ifdef NOLAMP
-  sh=1.;
+#if defined(NOLAMP) || defined(SIDE)
+  sh=1.; // parede de lado: lisa, sem sombra recortada por cima
 #else
   sh=sunlit(p+n*1.2);
 #endif
@@ -78,7 +78,13 @@ void main(){
 #ifdef FLAT
   n=vec3(0.,1.,0.);
 #endif
+#ifdef SIDE
+  // parede de lado: a mesma luz da pedra da frente, para o mármore ter uma cor só
+#endif
   vec3 l=lightAt(vP,n,.35,sh);
+#ifdef SIDE
+  l*=mix(.86,.97,smoothstep(-46.,10.,vP.z));
+#endif
 #ifdef FLAT
   l*=.86;
 #endif
@@ -99,7 +105,7 @@ void main(){
 #endif
   float lum=dot(c,vec3(.3,.6,.1)); // o que já é claro na arte (janelas, chamas, vitrais) emite luz própria
   float hot=smoothstep(.55,.95,lum)*step(.12,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));
-#ifdef FLAT
+#if defined(FLAT) || defined(SIDE)
   hot=0.;
 #endif
   c*=mix(vec3(1.),mix(l,max(l,vec3(1.15)),hot),uLit);

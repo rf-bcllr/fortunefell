@@ -20,6 +20,8 @@ window.FFMarmore = (() => {
     if (main < .24 && strength > .3) return T.haze;
     return body > .56 ? T.shine : body > .42 ? T.base : T.soft;
   }
+  // vista de lado, a parede é estreita: só veios, sem manchas de tom
+  const liso = (x, y, slab) => { const t = stone(x, y, slab); return t === T.soft || t === T.haze || t === T.shine ? T.base : t; };
   function paint(w, h, at) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h);
     for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k += 4) { const q = at(i, j); if (!q) continue; d.data[k] = q[0]; d.data[k + 1] = q[1]; d.data[k + 2] = q[2]; d.data[k + 3] = 255; }
     x.putImageData(d, 0, 0); return c; }
@@ -32,6 +34,16 @@ window.FFMarmore = (() => {
     // piso visto de cima: W colunas de meia unidade, ROWS linhas de 1,5 unidade
     piso: (W, ROWS) => once('piso', () => paint(W, ROWS, (i, j) => { const r = j < 19 ? 0 : 1, y = r ? j - 19 : j, [n, x] = cut((i + r * 74) % W, [148, 140, 156, 132, 152, 148, 148]);
       return y === 0 && r || x === 0 ? T.joint : x === 1 || y === (r ? 1 : 0) ? T.shine : stone(x, y * 3, 40 + r * 9 + n); })),
+    // parede de lado, do fundo até a frente: rodapé e cornija com filete de ouro e, entre eles, um painel rebaixado
+    lateral: (w, h) => paint(w, h, (i, j) => { const up = h - 1 - j, tall = h > 120, G = [222, 178, 104], D = [168, 128, 92];
+      const slab = 90 + Math.floor(up / 96), plain = liso(i * 1.2, j, slab);
+      if (!tall) return plain;
+      if (up === 25 || j === 13) return G; if (up === 24 || j === 14) return D; if (up === 26 || j === 12) return T.shine;
+      if (up < 24) return up < 2 ? T.joint : liso(i, j, 81);
+      if (j < 12) return liso(i, j, 82);
+      const l = Math.min(i - 13, w - 14 - i), v = Math.min(up - 38, j - 26), e = Math.min(l, v);                 // distância até a borda do painel
+      if (e === 0) return j - 26 === 0 || i === 13 ? T.vein : T.shine; if (e === 1) return T.haze; if (e === 5) return G;
+      return e > 1 ? liso(i, j, 83 + Math.floor((up - 38) / 140)) : plain; }),
     // os dois degraus do estrado, na silhueta de sempre, com o mesmo filete de ouro
     degraus: () => once('degraus', () => paint(80, 26, (i, j) => { const top = i < 40 ? 0 : 12; if (j < top) return null;
       const y = j - top; if (y === 0) return [255, 240, 196]; if (y === 1) return [214, 160, 78]; if (y === 2) return [150, 104, 82];

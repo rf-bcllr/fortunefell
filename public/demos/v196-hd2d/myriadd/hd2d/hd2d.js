@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=44';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=48';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
-import {createArena} from './arena.js?v=4';
+import {createArena} from './arena.js?v=8';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=7';
@@ -171,6 +171,7 @@ function start() {
     for (const {x,y,w} of steps) { const f=m.h>12?12*TS:y;
       face([[x,-y,FRONT],[x+w,-y,FRONT],[x+w,-y,BACK],[x,-y,BACK]],[[0,0],[w,0],[w,FRONT-BACK],[0,FRONT-BACK]],[0,1,0],[f,x,x+96,1]);
       face([[x+w,-y,FRONT],[x+w,-y,BACK],[x+w,-y-6,BACK],[x+w,-y-6,FRONT]],[[0,y],[FRONT-BACK,y],[FRONT-BACK,y+6],[0,y+6]],[1,0,0],[13*TS,11*TS,12*TS,2]); }
+    const flanks = []; // paredes de lado do palácio, revestidas de mármore; sem gravar profundidade, para não cortar as tochas
     for (let i=0;i<=m.w;i++) for (let j=0;j<m.h;j++) { // laterais
       for (const s of [-1,1]) {
         const ii = s<0?i:i-1, oi = s<0?i-1:i;
@@ -179,6 +180,7 @@ function start() {
         if (j0>0&&real(ii,j0-1)&&!real(oi,j0-1)) continue;
         if (natural&&real(ii,j0-1)) continue; // o contorno de baixo do terreno não tem parede própria: esticaria as pedras soltas
         const x=i*TS, y0=j0*TS, y1=(k+1)*TS;
+        if (m.id==='castle') flanks.push([x,s,y0,y1]);
         const raw=[]; for (let y=y0;y<=y1;y+=2) raw.push(rim(x,s,Math.min(y+.5,y1-1)));
         const cut=raw.map((v,n)=>{const q=raw.slice(Math.max(0,n-2),n+3).filter(k=>k!=null).sort((a,b)=>a-b);return v==null?null:q[q.length>>1];});
         const soft=cut.map((v,n)=>{const q=cut.slice(Math.max(0,n-4),n+5).filter(k=>k!=null);return v==null?null:q.reduce((a,b)=>a+b,0)/q.length-s*2.5;}); // um pouco para dentro: nasce atrás da frente, sem fresta
@@ -240,12 +242,22 @@ function start() {
       const o=new T.Mesh(g,s); o.frustumCulled=false; o.renderOrder=FRONT+.1; group.add(o);
     }
     let rugTex = null;
+    const sideTex = [];
     if (m.id==='garden') { // medalhão da estrela à porta do palácio
       rugTex = texture(adro.piso(land)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
       const g = new T.BufferGeometry(), yy=-adro.Y+.35; g.setAttribute('position',new T.Float32BufferAttribute([adro.X0+8,yy,BACK, adro.X1-10,yy,BACK, adro.X0+8,yy,FRONT, adro.X1-10,yy,FRONT],3));
       const u0=8/(adro.X1-adro.X0), u1=1-10/(adro.X1-adro.X0); g.setAttribute('uv',new T.Float32BufferAttribute([u0,1,u1,1,u0,0,u1,0],2)); g.setIndex([0,2,1,1,2,3]);
       const mat = surface(rugTex,{defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(.5/(adro.X1-adro.X0),1/adro.ROWS);
       const floor = new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-54; group.add(floor);
+    }
+    for (const [x,s,y0,y1] of flanks) {
+      const w=(FRONT-BACK)*2, h=(y1-y0)*2, tex=texture(window.FFMarmore.lateral(w,h)); sideTex.push(tex);
+      tex.magFilter=T.LinearFilter; tex.minFilter=T.LinearMipmapLinearFilter; tex.generateMipmaps=true; tex.anisotropy=8; // vista quase de perfil: sem isso os veios viram pontinhos
+      const mat=surface(tex,{depthWrite:false,defines:{SIDE:1}}); mat.uniforms.uTexel.value.set(1/w,1/h);
+      const g=new T.PlaneGeometry(FRONT-BACK,y1-y0); g.rotateY(-Math.PI/2); g.translate(x+s*.2,-(y0+y1)/2,(FRONT+BACK)/2);
+      const quina=new T.PlaneGeometry(9,y1-y0), q=quina.attributes.uv; for (let n=0;n<q.count;n++) q.setX(n,.93+.07*q.getX(n)); // a borda da frente continua na mesma pedra
+      quina.translate(x-s*4.3,-(y0+y1)/2,FRONT-.05);
+      for (const geo of [g,quina]) { const o=new T.Mesh(geo,mat); o.frustumCulled=false; o.renderOrder=-56; group.add(o); }
     }
     let tileTex = null, weeds = null;
     if (pisos.has(m.id)) { // lajes gastas e rachaduras sobre todos os chãos do lugar
@@ -272,7 +284,7 @@ function start() {
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark); if(weeds)dark.add(weeds.dark);
-    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {

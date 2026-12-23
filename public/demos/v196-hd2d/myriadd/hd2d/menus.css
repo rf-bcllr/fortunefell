@@ -39,7 +39,7 @@
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs button[aria-selected=true] { color:var(--i-ouro); }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs button[aria-selected=true]::after { content:''; position:absolute; inset:auto auto calc(var(--u)*-1.4) 50%; width:calc(var(--u)*2.6); height:calc(var(--u)*2.6); translate:-50% 0; rotate:45deg; background:var(--i-ouro); }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] #menuItems {
-  position:absolute; left:calc(var(--u)*12); top:calc(var(--u)*42); bottom:calc(var(--u)*14); width:calc(var(--u)*196); max-height:none; margin:0; padding:calc(var(--u)*2) 0; gap:0 !important; overflow:hidden auto; scrollbar-width:none;
+  position:absolute; left:calc(var(--u)*12); top:calc(var(--u)*42); bottom:calc(var(--u)*25); width:calc(var(--u)*196); max-height:none; margin:0; padding:calc(var(--u)*2) 0; gap:0 !important; overflow:hidden auto; scrollbar-width:none;
   mask:linear-gradient(transparent,#000 calc(var(--u)*5) calc(100% - var(--u)*10),transparent);
 }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] #menuItems > .tarot { grid-template-columns:calc(var(--u)*13) minmax(0,1fr) auto; column-gap:calc(var(--u)*5); min-height:calc(var(--u)*17); padding:calc(var(--u)*1.6) calc(var(--u)*12); }

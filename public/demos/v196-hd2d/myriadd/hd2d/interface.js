@@ -49,12 +49,12 @@
     const keys = [...note.querySelectorAll('span')].filter(row => row.querySelector('kbd'));
     if (keys.length) {
       const table = el('dl', 'teclas');
-      for (const row of keys) table.append(el('dt', '', esc(row.firstChild.textContent)), el('dd', '', row.querySelector('kbd').textContent.split(' / ').map(k => `<kbd>${esc(k)}</kbd>`).join('')));
+      for (const row of keys) table.append(el('dt', '', esc(row.firstChild.textContent)), el('dd', '', row.querySelector('.comando').innerHTML));
       ui.append(table);
     } else if (!note.hidden && note.textContent && !Menu.items.grouped) list.append(el('p', 'vazio', esc(note.textContent)));
     Menu.items.forEach((it, i) => {
       if (it.disabled || it.credit) {          // pedidos e créditos: para ler, não para escolher
-        list.append(el('div', 'leitura', `${it.disabled ? icon(i) : ''}<div><b>${esc(it.label)}</b>${it.sub ? `<p>${esc(it.sub)}</p>` : ''}</div>`));
+        list.append(el('div', 'leitura', `${it.disabled ? icon(i) : ''}<div><b>${esc(it.label)}</b>${it.sub ? `<p>${window.FFTeclas.html(it.sub)}</p>` : ''}</div>`));
         return;
       }
       const [name, value] = scene && it.sub ? [it.label, it.sub] : /: /.test(it.label) ? it.label.split(/: (.*)/s) : [it.label];
@@ -205,6 +205,7 @@
     keysBar.hidden = !!next || !Menu.active || menu.hidden || !(leave || page === 'folio' || page === 'chapter-selector');
     if (keysBar.hidden) return;
     const pause = () => { I.pressedSet.pause = true; };
+    keysBar.classList.toggle('no-codice', page === 'folio');
     keysBar.replaceChildren(...(page === 'folio' ? [hint('← →', T('Trocar aba', 'Switch tab')), hint('E', T('Abrir', 'Open')), hint('Esc', T('Voltar', 'Back'), pause)]
       : [hint('↑↓', T('Escolher', 'Choose')), hint('E', T('Confirmar', 'Confirm')), hint('Esc', leave ? T('Sair', 'Leave') : T('Voltar', 'Back'), pause)]));
   }
