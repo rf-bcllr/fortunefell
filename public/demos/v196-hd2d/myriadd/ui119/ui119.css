@@ -396,23 +396,6 @@
 #stage.arcana #menu.onTitle #menuItems > .tarot:active { scale: .96; }
 #stage.arcana #menu.onTitle #menuItems > .tarot:focus-visible { outline: 2px solid var(--ff-gold-hi); outline-offset: 3px; }
 
-/* ---------------- Ressonância de anel: quadro em resolução nativa ---------------- */
-#stage #ffCine { position: absolute; z-index: 4; pointer-events: none; overflow: hidden; }
-#stage #ffCine[hidden] { display: none; }
-#stage #ffCine canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-/* título dentro da área segura (14% acima da base), nunca sob as faixas de cinema */
-#stage #ffCine .ff-cine-cap {
-  position: absolute; left: 50%; bottom: 14%; translate: -50% 6px; width: max-content; max-width: 80%;
-  display: grid; justify-items: center; gap: .35em; text-align: center; text-wrap: balance;
-  opacity: 0; transition: opacity 600ms var(--ff-ease), translate 600ms var(--ff-ease);
-}
-#stage #ffCine .ff-cine-cap.in { opacity: 1; translate: -50% 0; }
-#stage #ffCine .ff-cine-cap b {
-  font: 600 clamp(20px, 2.6vw, 40px)/1.1 var(--ff-display); letter-spacing: .05em; color: #fff3dc;
-  text-shadow: 0 0 12px var(--ring, #f0d595), 0 2px 4px #0b070e;
-}
-#stage #ffCine .ff-cine-cap i { font: italic 500 clamp(14px, 1.6vw, 24px)/1.3 var(--ff-body); color: color-mix(in srgb, var(--ring, #f0d595) 45%, #fff3dc); text-shadow: 0 1px 3px #0b070e; }
-@media (prefers-reduced-motion: reduce) { #stage #ffCine .ff-cine-cap { transition: none; } }
 
 /* ---------------- Chancelaria: cartas sem foco legíveis ---------------- */
 /* A carta sem foco tem fundo noturno: o texto passa para creme e dourado (antes era marrom sobre escuro). */

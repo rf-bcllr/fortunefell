@@ -7,7 +7,7 @@
     const url = new URL(name + '.webp', directory);
     if(name==='atlas-core-singularity'||name==='atlas-dark-core') url.searchParams.set('v','166-indigo');
     if(name==='cary-broken') url.searchParams.set('v','138');
-    if(name==='atlas-eclipse'||name==='gravity-fx') url.searchParams.set('v','147');
+    if(name==='gravity-fx') url.searchParams.set('v','147');
     img.src = url;
     images[name] = img;
   });
@@ -24,11 +24,11 @@
     e: {name:'Nwyasách', title:['O Atlas das Nuvens','The Cloud Atlas'], height:219, maxHp:96, arrowDamage:3, warning:[60,54,38], clampHP:3, plateWindow:420}
   };
   const wheelNames = ['fortune-wheel-0','fortune-wheel-1','fortune-wheel-2'];
-  const shared = ['guardian-cores','guardian-markers','guardian-shards'];
+  const shared = ['guardian-cores','guardian-shards'];
   const imgNames = {
     g:['base','crown','past','past-front','present','present-side','future','future-front','cary-cap','cary-plinth','cary-cradle','glass-empty','cary-sands','cary-fill','cary-stream','cary-broken'],
     i:['hydra','hydra-motion','dwynara','dvernara','aelvara','fiadhra','morghara','jor-neck','mask-fx','jor-bolts','jor-incense','jor-leaves','jor-dust','jor-tornado'],
-    e:['atlas','atlas-open','atlas-portals','atlas-dark-core','atlas-core-singularity','chain','atlas-fissure','atlas-eclipse','atlas-anchor']
+    e:['atlas','atlas-open','atlas-portals','atlas-dark-core','atlas-core-singularity','chain','atlas-fissure','atlas-anchor']
   };
   const cueIndex={"stoneTurn":[0.0,0.8],"stoneLock":[0.85,0.25],"glassTurn":[1.15,0.89],"sandWarn":[2.09,0.32],"sandFall":[2.46,0.49],"woodTravel":[3.0,0.25],"maskLock":[3.3,0.25],"maskWarn":[3.6,0.43],"maskLunge":[4.08,0.33],"maskShot":[4.46,0.29],"maskBreak":[4.8,0.5],"chainLift":[5.35,0.55],"chainSweep":[5.95,0.51],"chainFall":[6.51,0.6],"gravityWarn":[7.16,0.66],"armorOpen":[7.87,0.49],"kingStep":[8.41,0.24],"kingJump":[8.7,0.33],"kingLand":[9.08,0.56],"kingStrike":[9.69,0.38],"claspBreak":[10.12,0.44]};
   let foleyData, foleyBuffer, foleyDecode;
@@ -217,38 +217,9 @@
     ctx.ellipse(Math.round(x),Math.round(y),rx,ry,rotation,start,end);
     ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
   }
-  function target(ctx,x,y,t,color='#ffda88',radius=12) {
-    const r=radius+Math.floor(Math.sin(t*.19)*2);
-    ctx.save();
-    for (const [a,b] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
-      const points=[[x+a*(r-4),y+b*r],[x+a*r,y+b*r],[x+a*r,y+b*(r-4)]];
-      path(ctx,points,'#211830',3); path(ctx,points,color,1);
-    }
-    ctx.restore();
-  }
-  function bar(ctx,x,y,width,fraction,color) {
-    rect(ctx,x-2,y-2,width+4,7,'#221a31');
-    rect(ctx,x-1,y-1,width+2,5,'#75628c');
-    rect(ctx,x,y,width,3,'#332047');
-    rect(ctx,x,y,width*limit(fraction,0,1),3,color);
-  }
-  function floorMark(ctx,x,y,width,t,kind,hot=false) {
-    const tiles=Math.ceil(width/45);
-    const w=Math.round(width/tiles);
-    for(let i=0;i<tiles;i++){
-      atlas(ctx,'guardian-markers',((t>>2)+i)%4+(hot?4:0),kind,36,11,
-        x-width/2+(i+.5)*w,y-4,w,11);
-    }
-  }
-  function sparkRing(ctx,x,y,r,t,alpha=1) {
-    ctx.save(); ctx.globalAlpha*=alpha;
-    arc(ctx,x,y,r,r*.79,0,0,Math.PI*2,'#71479b',2);
-    for(let i=0;i<12;i++) {
-      const a=i*Math.PI/6+t*.016;
-      rect(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r*.79,2,2,i%3===0?'#f7ceff':'#b790e1');
-    }
-    ctx.restore();
-  }
+  // Avisos de golpe, miras e barras: guardians/avisos.js
+  const clamp01=v=>Math.max(0,Math.min(1,v));
+  const {mira:target, barra:bar, chao:floorMark, choque:sparkRing, facho, sopro, veu, frente, areias}=window.FFAvisos;
   let hud, hudTitle, hudMeta, hudTrack, hudEscape, hudEscapeFill, hudEscapeLabel, hudHint, hudSegments=[];
   let lastHUD='',trackedBoss;
   const quietHits=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1033,10 +1004,10 @@
           target(ctx,x,coreY,this.tick,'#fff0af');
           bar(ctx,x-11,coreY+17,22,core.hp/spec.coreHP,'#f5bcff');
         }
-        if(this.remaining<72 || this.invert) sparkRing(ctx,x,y-100,64,this.tick);
+        if(this.remaining<72 || this.invert) areias(ctx,x,y-34,58,132,this.tick,this.invert?1:1-this.remaining/72);
         for(const lane of this.lanes){
           const lx=lane.x-api.G.cam.x;
-          floorMark(ctx,lx,y,lane.width,this.tick,0,lane.t<10);
+          if(lane.t>0) floorMark(ctx,lx,y,lane.width,this.tick,0,lane.t<10,1-lane.t/(lane.span??=Math.max(lane.t,1)));
           const impact=lane.t<=0, age=-lane.t;
           const frame=impact?8+Math.min(7,Math.floor(age/2)):(this.tick>>2)%8;
           ctx.globalAlpha=impact?limit(1-age/15,0,1):lane.t<14?.67:.32;
@@ -1321,42 +1292,20 @@
         }
         ctx.restore();
 
-        if(!active){
-          ctx.save();ctx.globalAlpha=.12+.88*ease(Math.min(1,this.wind/40));
-          const step=24;
-          const worldStart=Math.ceil((left+cam.x-windLeft)/step)*step+windLeft;
-          for(let world=worldStart;world-cam.x<right;world+=step){
-            const tip=world-cam.x+dir*((this.wind>>1)%step);
-            const arrow=[[tip-dir*4,dangerY-3],[tip,dangerY],[tip-dir*4,dangerY+3]];
-            path(ctx,arrow,'#492432',3.5);
-            path(ctx,arrow,'#ffdf90',1.5);
-          }
-          ctx.restore();
-        }
+        // O véu cobre exatamente a faixa que o vento varre; acima dele o jogador está a salvo.
+        const gather=ease(Math.min(1,this.wind/40)), tones=['#e39a4c','#ffe3a6'];
+        veu(ctx,left,right,y,safeHeight,active?strength*.7:gather*(.75+.25*Math.sin(this.wind*.16)),'#f0a24e');
+        sopro(ctx,left,right,y,safeHeight,dir,this.wind,active?strength*.8:gather*.9,tones,active?8:12);
 
-        if(active && this.wind<windEnd){
-          ctx.save();
-          ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
-          const trail=ctx.createLinearGradient(x-35,0,x+35,0);
-          trail.addColorStop(0,'#ff942600');trail.addColorStop(.5,'#ffcb67aa');trail.addColorStop(1,'#ff942600');
-          ctx.fillStyle=trail;ctx.fillRect(x-35,y-14,70,14);
-          rect(ctx,x-32,y-2,64,1,'#ffe7a1');
-          ctx.restore();
-        }
         // Register the authored loop to the floor, leaving room for its upper ring in frame.
         const frame=Math.floor(this.wind*2/5)%36;
         jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+1,144,221,
           active?strength:strength*.92,.93);
         if(active && this.wind<windEnd){
-          // A bright leading curl marks the damaging edge down to the floor.
+          // Lâminas de ar na borda do dano, do piso até a altura segura.
           ctx.save();
           ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
-          const edge=x+dir*32;
-          const curl=[[x+dir*8,dangerY+2],[edge-dir*9,dangerY+2],[edge-dir*3,dangerY+5],
-            [edge-dir,dangerY+10],[edge-dir,y-5],[edge-dir*4,y-2],[x-dir*30,y-2]];
-          path(ctx,curl,'#562733',5);
-          path(ctx,curl,'#ff9b38',3.5);
-          path(ctx,curl,'#fff6be',1.5);
+          frente(ctx,x,y,safeHeight,dir,32,this.wind,strength,tones);
           ctx.restore();
         }
       },
@@ -1682,20 +1631,13 @@
             effectFrame(ctx,'mask',Math.floor((1-m.time/spec.warning)*23),mx,my,52,.77);
             const tx=m.targetX-api.G.cam.x, ty=m.targetY-api.G.cam.y;
             if(lunges(m.i)) {
-              floorMark(ctx,tx,y,46,this.tick,1,m.time<18);
-              ctx.globalAlpha=.48;
-              path(ctx,[[mx,my],[tx,ty]],identity[m.i],1);
+              floorMark(ctx,tx,y,46,this.tick,1,m.time<18,1-m.time/spec.warning);
+              facho(ctx,mx,my,tx,ty,identity[m.i],1-m.time/spec.warning,this.tick);
             }else{
               const aim=Math.atan2(ty-my,tx-mx), distance=Math.hypot(tx-mx,ty-my);
-              ctx.globalAlpha=m.time<18?.79:.48;
               for(const offset of shotSpread[m.i]) {
-                const angle=aim+offset;
-                for(let t=17;t<Math.min(225,distance+60);t+=9) {
-                  const pulse=3+(Math.floor(m.time/4)%2)*2;
-                  const dx=mx+Math.cos(angle)*(t+pulse), dy=my+Math.sin(angle)*(t+pulse);
-                  rect(ctx,dx-1,dy-1,4,4,'#281c24');
-                  rect(ctx,dx,dy,2,2,identity[m.i]);
-                }
+                const angle=aim+offset, reach=Math.min(225,distance+60);
+                facho(ctx,mx,my,mx+Math.cos(angle)*reach,my+Math.sin(angle)*reach,identity[m.i],1-m.time/spec.warning,this.tick);
               }
               target(ctx,tx,ty,this.tick,identity[m.i],7);
             }
@@ -1982,11 +1924,8 @@
         const nearFloor=y-7, warning=frame<pullWarn;
         ctx.save();
         ctx.globalAlpha=warning?.67:.5+exert*.45;
-        for(let i=0;i<5;i++){
-          const px=x+side*(23+i*24+(warning?0:frame%12));
-          path(ctx,[[px-side*5,nearFloor-4],[px,nearFloor],[px-side*5,nearFloor+4]],'#372149',3);
-          path(ctx,[[px-side*5,nearFloor-4],[px,nearFloor],[px-side*5,nearFloor+4]],'#e2b1f1',1);
-        }
+        const near=x+side*14, far=x+side*146;
+        sopro(ctx,Math.min(near,far),Math.max(near,far),y,34,side,this.tick,1,['#a765d2','#f3d3ff'],8);
         if(!warning) for(let i=0;i<12;i++){
           const progress=((frame*1.7+i*29)%116)/116;
           const px=x+side*mix(-175,138,progress);
@@ -2087,14 +2026,6 @@
         }
         return true;
       },
-      drawBurden(ctx,x,y) {
-        const frame=Math.floor(api.G.playFrames/3)%24;
-        const bob=Math.round(Math.sin(api.G.playFrames*Math.PI/36)*3);
-        ctx.save();
-        ctx.imageSmoothingEnabled=false;
-        atlas(ctx,'atlas-eclipse',frame%6,Math.floor(frame/6),320,240,x,y+bob,160,120);
-        ctx.restore();
-      },
       drawCore(ctx,x,y) {
         const start=this.tick-this.coreBorn;
         const frame=this.coreDefeatAt!==null
@@ -2160,7 +2091,7 @@
           if(this.effect==='fury'){
             for(const lane of this.lanes){
               const ix=lane.x-api.G.cam.x, age=t-lane.impact;
-              if(age<9) floorMark(ctx,ix,y,lane.reach*2,this.tick,2,!warn&&age>=-6);
+              if(age<9) floorMark(ctx,ix,y,lane.reach*2,this.tick,2,!warn&&age>=-6,warn?.25*(1-this.clock/46):clamp01(1+age/Math.max(12,lane.impact)));
               if(!warn&&age>=-6&&age<11){
                 const side=lane.x<this.x?-1:1;
                 const drop=limit((age+6)/6,0,1)*(1-limit(age/11,0,1));
@@ -2175,12 +2106,8 @@
                 const reach=sweepSpeed*(this.sweepDuration-1)-3;
                 const left=Math.max(innerLeft,Math.min(this.x-side*45,this.x+side*reach))-api.G.cam.x;
                 const right=Math.min(innerRight,Math.max(this.x-side*45,this.x+side*reach))-api.G.cam.x;
-                floorMark(ctx,(left+right)/2,y,right-left,this.tick,2,warn?this.clock<17:age>=-12);
-                for(let i=23;i<280;i+=25){
-                  const px=x+side*i;
-                  if(px<left||px>right) continue;
-                  path(ctx,[[px-side*5,y-9],[px,y-6],[px-side*5,y-3]],'#edb1b7',1);
-                }
+                floorMark(ctx,(left+right)/2,y,right-left,this.tick,2,warn?this.clock<17:age>=-12,warn?1-this.clock/spec.warning[this.phase]:1+age/21);
+                sopro(ctx,left,right,y,20,side,this.tick,.85,['#d9607c','#ffe2b0'],7);
               }else if(!warn&&age>=0&&age<this.sweepDuration){
                 const front=x+side*(age*sweepSpeed-24),tail=x+side*(age*sweepSpeed*.56-13);
                 this.chainSegment(ctx,x,y-98,tail,y-29);
@@ -2195,14 +2122,14 @@
               const drawBack=ease(limit(age/19,0,1));
               const tip=warn?y-154:mix(y-160,y,drop*(1-drawBack*.79));
               if(warn||age<19){
-                if(warn||age<=0) floorMark(ctx,lx,y,36,this.tick,2,warn?this.clock<18:age>=-8);
+                if(warn||age<=0) floorMark(ctx,lx,y,36,this.tick,2,warn?this.clock<18:age>=-8,warn?.6*(1-this.clock/spec.warning[this.phase]):clamp01(1+age/40));
                 this.chainSegment(ctx,lx,y-209,lx,tip,12);
               }
             }
           }else if(this.effect==='portals'){
             for(const lane of this.lanes){
               const ix=lane.x-api.G.cam.x,age=t-lane.delay;
-              if(warn||(age>=-18&&age<30)) floorMark(ctx,ix,y,56,this.tick,2,!warn&&age>=22);
+              if(warn||(age>=-18&&age<30)) floorMark(ctx,ix,y,56,this.tick,2,!warn&&age>=22,warn?.35:clamp01((age+18)/44));
               if(!warn&&age>=0&&age<77){
                 const frame=age>>2;
                 ctx.save();
@@ -2230,7 +2157,6 @@
           this.chainSegment(ctx,x+side*78,y-105,anchor-side*17,mount-10,10);
           this.chainSegment(ctx,anchor-side*17,mount-10,anchor,mount,8);
         }
-        this.drawBurden(ctx,x+1,Math.max(58,y-169));
         // Both body renderers stop at the same paving edge as Idhrí’s feet.
         const lip=y;
         ctx.save();

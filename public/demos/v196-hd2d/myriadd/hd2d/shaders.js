@@ -31,6 +31,7 @@ uniform float uAir;
 #ifdef OVER
 uniform sampler2D uSolid; uniform vec2 uSize;
 float solid(float up){ return texture2D(uSolid,vec2(vP.x/uSize.x,1.+(vP.y+up)/uSize.y)).a; }
+float wall(float dx){ return texture2D(uSolid,vec2(clamp(vP.x+dx,1.,uSize.x-1.)/uSize.x,1.+vP.y/uSize.y)).a; }
 #endif
 ${LIGHTING}
 #ifdef BLOCK
@@ -68,6 +69,7 @@ void main(){
   vec4 t=texture2D(uMap,uv); if(t.a<uCut)discard;
 #ifdef OVER
   if(min(solid(0.),min(solid(6.),solid(11.)))<.6)discard;
+  { float w=1.; for(int i=1;i<=4;i++){ float d=float(i)*7.; w=min(w,min(wall(d),wall(-d))); } if(w<.6)discard; } // perto da quina seria só um pedaço da peça que está lá dentro
 #endif
   vec3 c=toLin(t.rgb/t.a), n=vec3(0.,0.,1.);
   if(uSoft>.5){ // volume: a silhueta e o próprio sombreado do sprite inclinam a normal
@@ -220,3 +222,14 @@ void main(){ float u=floor(vP.x/3.)*3., t=uTime*30., row=floor((13.-vP.z+floor(t
   vec3 c=pow(tone(k),vec3(2.2)); float g=sin(t*.075+u*1.91+row*2.7); if(g>.985&&mod(row,4.)<1.)c=vec3(.72,.78,.55);
   float edge=min(vP.x-272.,336.-vP.x); c*=mix(.55,1.,smoothstep(0.,7.,edge)); float sh; vec3 l=lightAt(vP,vec3(0.,1.,0.),.1,sh);
   gl_FragColor=vec4(fogged(c*mix(vec3(1.),l,.6),vP,1.),.94); }`;
+/* Boca do poço no piso do santuário de Iomadh: anel de pedras, água funda, a luz do dia que desce pela abertura e as ondas do balde. */
+export const WELL_F = `varying vec2 vUv; varying vec3 vP; uniform vec3 uWell; ${LIGHTING}
+void main(){ float X=floor((vP.x-uWell.x)*2.+.5)/2., Z=floor((vP.z-uWell.z)/1.5+.5)*1.5, t=uTime; vec2 q=vec2(X/16.5,Z/11.); float r=length(q), a=atan(q.y,q.x); if(r>1.)discard;
+  float sh; vec3 l=lightAt(vP,vec3(0.,1.,0.),.1,sh), c;
+  if(r>.76){ float s=(a+3.14159)/6.28318*13., n=floor(s), f=fract(s), k=fract(sin(n*41.3)*437.5); // pedras do anel, uma a uma
+    c=mix(vec3(.52,.43,.45),vec3(.76,.66,.60),k); if(r>.93)c*=.66; else if(r<.82)c*=.5; else if(q.y<0.)c*=1.16; if(f<.09)c=vec3(.21,.09,.08); c=pow(c,vec3(2.2))*l; }
+  else { float d=length(vec2(X,Z*1.25)), wv=sin(d*1.35-t*2.6)*exp(-d*.12), dp=.5+.5*sin(X*.42+Z*.6+t*.9);
+    c=mix(vec3(.05,.17,.24),vec3(.09,.33,.42),clamp(dp*.55+(1.-r)*.5,0.,1.)); if(q.y<-.34)c*=.55; // sombra da parede do poço ao fundo
+    float sky=1.-length(vec2(X-1.,Z-1.5)/vec2(6.5,4.2)); if(sky>0.)c=mix(c,vec3(.55,.78,.80),step(.16,sky+wv*.16)*.62); // recorte do céu refletido
+    if(wv>.42)c=mix(c,vec3(.80,.93,.92),.75); c=pow(c,vec3(2.2))*mix(vec3(1.),l,.35)*1.25; }
+  gl_FragColor=vec4(fogged(c,vP,1.),1.); }`;

@@ -6,7 +6,7 @@
 
 /* ---------- Mão de cartas ---------- */
 #stage#stage#stage#stage #dlg.mao {
-  left:50% !important; top:auto !important; right:auto; bottom:calc(var(--u)*3) !important;
+  left:var(--mao-x,50%) !important; transform:none !important; top:auto !important; right:auto; bottom:calc(var(--u)*3) !important;
   translate:-50% 0; width:max-content !important; min-width:0 !important; max-width:calc(100% - var(--u)*10) !important; min-height:0;
   display:flex; align-items:flex-end; gap:calc(var(--u)*3); padding:0 !important; margin:0;
   background:none !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; overflow:visible; text-align:left;
@@ -24,7 +24,7 @@
 #stage#stage#stage #dlg.mao #dlgBody { position:relative; display:block; flex:0 1 auto; min-width:0; margin:0; padding:0; }
 
 .mao-pergunta {
-  position:absolute; left:50%; bottom:100%; translate:-50% 0; isolation:isolate; display:flex; justify-content:center; align-items:baseline; gap:.7em; width:max-content; max-width:calc(var(--u)*300);
+  position:absolute; left:calc(50% + var(--faixa-x,0px)); bottom:100%; translate:-50% 0; isolation:isolate; display:flex; justify-content:center; align-items:baseline; gap:.7em; width:max-content; max-width:calc(var(--u)*300);
   margin:0 0 calc(var(--u)*5); padding:calc(var(--u)*1.4) calc(var(--u)*16);
   color:var(--mt-papel); font:italic 500 clamp(14px,calc(var(--u)*6),28px)/1.15 var(--ff-body); text-wrap:balance;
   background:linear-gradient(90deg,transparent,#12142aee 16% 84%,transparent); text-shadow:0 1px 2px #090714;

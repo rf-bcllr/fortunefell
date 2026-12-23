@@ -3,11 +3,12 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=41';
-import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=17';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=44';
+import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
 import {createArena} from './arena.js?v=4';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
+import * as pisos from './pisos.js?v=1';
 import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
@@ -71,7 +72,7 @@ function start() {
         g.setIndex([0,2,1,1,2,3]);
         p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = {aura:15.5, guardian:18, actors:20, front:30}[name] ?? z; // personagens nunca somem atrás do bloco
         scene.add(p.mesh);
-        if (name==='back'||name==='street') { // raios e brilhos translúcidos não contam como objeto próximo para o foco
+        if (['back','street','low'].includes(name)) { // raios e brilhos translúcidos não contam como objeto próximo para o foco
           mat.depthWrite = false; p.solid = new T.Mesh(g, surface(tex,{lit:0,cut:.6})); p.solid.material.colorWrite = false; p.solid.frustumCulled = false; p.solid.renderOrder = z+.5; scene.add(p.solid);
         }
         if (sharp && TRUE_SIZE.has(name)) { // o que está preso na parede maciça aparece sobre ela, como no desenho original
@@ -166,6 +167,10 @@ function start() {
           if (y1-y>2) bank(gx,s,true,gx,gx,y,y1,[gx,y,y1,2],[gx,y,y1,2]); }
       }
     }
+    const steps = m.id==='castle' ? E.treads : []; // degraus do estrado: mesmo mármore do piso, com espelho e lateral
+    for (const {x,y,w} of steps) { const f=m.h>12?12*TS:y;
+      face([[x,-y,FRONT],[x+w,-y,FRONT],[x+w,-y,BACK],[x,-y,BACK]],[[0,0],[w,0],[w,FRONT-BACK],[0,FRONT-BACK]],[0,1,0],[f,x,x+96,1]);
+      face([[x+w,-y,FRONT],[x+w,-y,BACK],[x+w,-y-6,BACK],[x+w,-y-6,FRONT]],[[0,y],[FRONT-BACK,y],[FRONT-BACK,y+6],[0,y+6]],[1,0,0],[13*TS,11*TS,12*TS,2]); }
     for (let i=0;i<=m.w;i++) for (let j=0;j<m.h;j++) { // laterais
       for (const s of [-1,1]) {
         const ii = s<0?i:i-1, oi = s<0?i-1:i;
@@ -219,9 +224,21 @@ function start() {
     if (m.id==='highwoods_river') { // vão da roda: a superfície da água vai da margem da frente à de trás
       const y=E.MILL_WATER, g=new T.PlaneGeometry(4*TS+48,FRONT-BACK); g.rotateX(-Math.PI/2); g.translate(19*TS,-y,(FRONT+BACK)/2);
       const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:false,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
+    const well = m.id==='id' && m.ents.find(e=>e.type==='door'&&e.label==='d_secret'); // boca do poço embaixo do balde
+    if (well) { const x=well.tx*TS+8, y=well.ty*TS, top=tops.find(t=>x>=t[0]&&x<=t[1]&&Math.abs(t[2]-y)<TS*2);
+      if (top) { const g=new T.PlaneGeometry(34,23); g.rotateX(-Math.PI/2); g.translate(x,-top[2]+.4,DEPTH.low+1);
+        const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:WELL_F,defines:{MAXL},uniforms:{...U,uWell:{value:new T.Vector3(x,0,DEPTH.low+1)}},side:T.DoubleSide})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); } }
     let spikes=null; if (thorns.i.length) { const g=spikes=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(thorns.p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(thorns.u,2)); g.setIndex(thorns.i);
       const s=surface(tTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/pw,.5/ph); const a=new T.Mesh(g,s); a.frustumCulled=false; a.renderOrder=-50; group.add(a);
       const b=new T.Mesh(g,caster(tTex)); b.frustumCulled=false; dark.add(b); }
+    let stepTex = null; const stepArt = steps.length && (E.art('myriadd_palace_treads_polish')||E.art('palace_step_2x'));
+    if (stepArt) { // espelho dos degraus: a peça original, na face da frente
+      const c=document.createElement('canvas'); c.width=stepArt.width; c.height=stepArt.height; c.getContext('2d').drawImage(stepArt,0,0);
+      stepTex=texture(c); stepTex.magFilter=stepTex.minFilter=T.LinearFilter;
+      const g=new T.PlaneGeometry(56,13); g.translate(steps[0].x-2+28,-steps[0].y-6.5,FRONT+.1);
+      const s=surface(stepTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(1/c.width,1/c.height);
+      const o=new T.Mesh(g,s); o.frustumCulled=false; o.renderOrder=FRONT+.1; group.add(o);
+    }
     let rugTex = null;
     if (m.id==='garden') { // medalhão da estrela à porta do palácio
       rugTex = texture(adro.piso(land)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
@@ -230,11 +247,21 @@ function start() {
       const mat = surface(rugTex,{defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(.5/(adro.X1-adro.X0),1/adro.ROWS);
       const floor = new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-54; group.add(floor);
     }
-    if (m.id==='castle'||m.id==='ic') { // passadeira real e tapete do conselho, à frente da mobília, por onde Idhrí caminha
+    let tileTex = null, weeds = null;
+    if (pisos.has(m.id)) { // lajes gastas e rachaduras sobre todos os chãos do lugar
+      tileTex = texture(pisos.lajes(m.id)); tileTex.wrapS=T.RepeatWrapping; tileTex.magFilter=tileTex.minFilter=T.LinearFilter;
+      const p=[],u=[],q=[]; for (const [x0,x1,y,el,er] of tops) { const b=p.length/3, a=x0-el, c=x1+er, yy=-y+.2; p.push(a,yy,BACK, c,yy,BACK, a,yy,FRONT, c,yy,FRONT); const s=y*3; u.push((a+s)*2/pisos.W,1,(c+s)*2/pisos.W,1,(a+s)*2/pisos.W,0,(c+s)*2/pisos.W,0); q.push(b,b+2,b+1,b+1,b+2,b+3); }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(u,2)); g.setIndex(q);
+      const mat=surface(tileTex,{depthWrite:false,defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(1/pisos.W,1/pisos.ROWS);
+      const floor=new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-55; group.add(floor);
+      if (m.id==='id') { weeds=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields:tops.map(([a,b,y])=>[a,b,y,false]),uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL},crevices:true}); if(weeds)group.add(weeds.group); } // brotos entre as lajes
+    }
+    const RUGS = {castle:tapete, ic:tapeteIomadh, gc:pisos.tapeteGilead, ga:pisos.tapeteGilead, ec:pisos.tapeteEhrein};
+    if (RUGS[m.id]) { // passadeiras das cortes, à frente da mobília, por onde Idhrí caminha
       const [x0,x1,y] = tops.filter(t=>t[2]>m.h*TS*.5).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0] || [0,0,0];
       const n = Math.floor((x1-x0-48)*2/RUG_MODULE);
       if (n>0) {
-        rugTex = texture((m.id==='ic'?tapeteIomadh:tapete)(n)); const w=(n*RUG_MODULE+RUG_FRINGE*2)/2, cx=(x0+x1)/2, zb=-22, zf=11, yy=-y+.35;
+        rugTex = texture(RUGS[m.id](n)); const w=(n*RUG_MODULE+RUG_FRINGE*2)/2, cx=(x0+x1)/2, zb=-22, zf=11, yy=-y+.35;
         const g = new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute([cx-w/2,yy,zb, cx+w/2,yy,zb, cx-w/2,yy,zf, cx+w/2,yy,zf],3));
         g.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,0,0,1,0],2)); g.setIndex([0,2,1,1,2,3]);
         rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
@@ -244,8 +271,8 @@ function start() {
     }
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
-    const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark);
-    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark); if(weeds)dark.add(weeds.dark);
+    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -393,5 +420,6 @@ function start() {
   const mouth = (gx0,gx1,level) => { const k=DIST/(DIST-FRONT), X=x=>W/2+(x-G.cam.x-W/2)*k, Y=y=>EYE+(y-G.cam.y-EYE)*k, back=sy=>(sy-EYE)/k+EYE+G.cam.y;
     const bank=(gx,s)=>sy=>{ const y=Math.floor(back(sy)*2)/2, c=Math.round(ragged(gx+s,y,Math.max(0,y-320))*2)/2; return X(gx+s*-c); };
     return {lip:Y(level), left:bank(gx0,1), right:bank(gx1,-1)}; };
-  const api = window.FFHD2D = {arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
+  const farShore = level => { const k=DIST/(DIST-BACK); return EYE+(level-G.cam.y-EYE)*k+G.cam.y; }; // onde a margem de trás de um tanque aparece, em coordenadas do mapa
+  const api = window.FFHD2D = {farShore, arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
 }

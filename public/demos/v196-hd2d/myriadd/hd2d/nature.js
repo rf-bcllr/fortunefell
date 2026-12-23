@@ -85,7 +85,14 @@ export function trim(ctx,fields,width,height,solid,sides,band){
   }
 }
 
-export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS}}){
+// interiores em ruína: brotos só nas juntas das lajes (as mesmas profundidades de pisos.js) e ao pé da parede
+const CREVICES=[
+  {z:-43, step:8, gate:.34,  kinds:[BAIXO,MEDIO,LARGO], dense:[MOITA,ALTO,FOLHAS,LARGO], bloom:[MARGARIDA,ESPIGA]},
+  {z:-26, step:8, gate:.46,  kinds:[MINI,BAIXO], dense:[MEDIO,BAIXO,MISTO], bloom:[CANTEIRO]},
+  {z:-6.5,step:9, gate:.54, kinds:[MINI,BAIXO], dense:[BAIXO,MEDIO], bloom:[CANTEIRO]},
+  {z:13.4,step:12,gate:.72, kinds:[PENDE,CIPO], dense:[PENDE,CIPO], bloom:[PENDE], sag:15},
+];
+export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS},crevices=false}){
   const R=REALMS[realm], group=new T.Group(), dark=new T.Group(), junk=[]; if(!R||!fields.length)return null;
   const atlas=sheet('tufos-'+realm), wake={value:new T.Vector2(-9999,0)}, own={...uniforms,uWake:wake,uWind:{value:R.wind}};
   const mat=(defines,extra,opt={})=>{const m=new T.ShaderMaterial({vertexShader:V,fragmentShader:F,side:T.DoubleSide,defines:{MAXL:LIGHTS,...defines},uniforms:{...own,...extra},
@@ -98,7 +105,7 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS}}
     slab(x0,x1,ga,gb,thin).forEach(([z,l,r],k)=>{ const b=pos.length/3, v=(FRONT-z)/DEEP; pos.push(l,-y+.15,z, r,-y+.15,z); uv.push(l*2/FLOOR_W,v, r*2/FLOOR_W,v); if(k)idx.push(b-2,b-1,b+1,b-2,b+1,b); });
     const f=pos.length/3, z=FRONT-.15; pos.push(x0,-y-F0,z, x1,-y-F0,z, x1,-y+.15,z, x0,-y+.15,z); uv.push(x0*2/FLOOR_W,.77, x1*2/FLOOR_W,.77, x1*2/FLOOR_W,1, x0*2/FLOOR_W,1); idx.push(f,f+1,f+2,f,f+2,f+3); } // dobra da relva atrás da franja pintada
   const lawn=new T.BufferGeometry(); lawn.setAttribute('position',new T.Float32BufferAttribute(pos,3)); lawn.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); lawn.setIndex(idx);
-  const ground=add(group,lawn,mat({LAWN:1},{uMap:{value:sheet('chao-'+realm,true)},uDeco:{value:deco},uMapSize:{value:size},uSheet:{value:new T.Vector2(FLOOR_W,FLOOR_H)}},{transparent:false,blending:T.NoBlending}),-61);
+  const ground=crevices?{}:add(group,lawn,mat({LAWN:1},{uMap:{value:sheet('chao-'+realm,true)},uDeco:{value:deco},uMapSize:{value:size},uSheet:{value:new T.Vector2(FLOOR_W,FLOOR_H)}},{transparent:false,blending:T.NoBlending}),-61);
   let last=0; ground.onBeforeRender=()=>{ // rastro de Idhrí: atrasa um pouco e se agita com a velocidade
     const h=uniforms.uHeroX.value.x, dx=h-wake.value.x; if(Math.abs(dx)>120)wake.value.set(h,0); else wake.value.x+=dx*.12;
     last+=(Math.min(1,Math.abs(dx)/12)-last)*.1; wake.value.y=last; };
@@ -125,7 +132,7 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS}}
   const cardMat=mat({CARD:1},{uMap:{value:atlas},uSheet:{value:new T.Vector2(CELL_W*FRAMES,CELL_H*KINDS)}});
   const castMat=new T.ShaderMaterial({vertexShader:V,fragmentShader:F,side:T.DoubleSide,defines:{MAXL:LIGHTS,CARD:1,CAST:1},uniforms:{...own,uMap:{value:atlas},uSheet:{value:new T.Vector2(CELL_W*FRAMES,CELL_H*KINDS)}}}); junk.push(castMat);
   const thick=fields.filter(f=>!f[3]), slim=fields.filter(f=>f[3]);
-  for(const [rows,list] of [[ROWS,thick],[THIN_ROWS,slim]])for(const row of rows){
+  for(const [rows,list] of crevices?[[CREVICES,thick]]:[[ROWS,thick],[THIN_ROWS,slim]])for(const row of rows){
     if(paved&&rows===ROWS&&row.z<PATH_Z[0]&&row.z>PATH_Z[1]-1)continue; // nada cresce sobre as pedras
     const {at,kind,box,n}=bed(row,list); if(!n)continue;
     const g=new T.InstancedBufferGeometry(); g.index=card.index; g.setAttribute('position',card.attributes.position); g.setAttribute('uv',card.attributes.uv); g.instanceCount=n;
@@ -133,8 +140,10 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS}}
     add(group,g,cardMat,row.z>0?25+row.z*.01:row.z); if(row.z<0)add(dark,g,castMat,0);
   }
   // folhas e pétalas soltas, presas ao espaço do mapa e repetidas em torno da câmera
-  const loose=new T.InstancedBufferGeometry(), bit=new T.PlaneGeometry(6,6), s=[]; loose.index=bit.index; loose.setAttribute('position',bit.attributes.position); loose.setAttribute('uv',bit.attributes.uv); loose.instanceCount=R.loose;
+  if(crevices)junk.push(lawn); else {
+  const loose=new T.InstancedBufferGeometry(), bit=new T.PlaneGeometry(6,6), s=[]; junk.push(bit); loose.index=bit.index; loose.setAttribute('position',bit.attributes.position); loose.setAttribute('uv',bit.attributes.uv); loose.instanceCount=R.loose;
   for(let i=0;i<R.loose;i++)s.push(hash(i,1),hash(i,2),hash(i,3),hash(i,4)); loose.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(s),4));
   add(group,loose,mat({LOOSE:1},{uMap:{value:sheet('folha-'+realm)},uSheet:{value:new T.Vector2(48,12)}},{depthWrite:false}),26);
-  return {group,dark,free(){for(const j of junk)j.dispose();card.dispose();bit.dispose();}};
+  }
+  return {group,dark,free(){for(const j of junk)j.dispose();card.dispose();}};
 }

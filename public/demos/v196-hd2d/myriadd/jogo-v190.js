@@ -557,9 +557,6 @@ const Art = {
   _fallbackSet: new Set(),
 
   async preload() {
-    for (const power of ['perc','tempo']) {
-      for (const count of [1,2]) ART_PNG[`resonance_${power}_${count}`] = `ressonancia/v136-${power}-${count}.webp`;
-    }
     // Fachada do palácio de Myriadd em pixel art (ff-048): topo + térreo em três fatias, 3× o tamanho no mundo.
     for (const [key,file] of [['palace_px_top','fachada_topo'],['palace_px_left','fachada_esq'],['palace_px_center','fachada_centro'],['palace_px_right','fachada_dir']]) {
       ART_PNG[key] = 'hib/spr/' + file + '.png';
@@ -574,6 +571,8 @@ const Art = {
     ASSET_SPEC.ercula_idle = {width:320,height:96,alpha:true,category:'sprite'};
     Object.assign(ART_PNG,{portrait_idhri_v:'ff177/face.png',portrait_idhri_v_up:'ff177/up.png',toy_coach_bedroom_v:'ff177/room.webp',toyOrange177:'ff177/toy-o.png',toyBoth177:'ff177/toy-ov.png',toy177:'ff177/toy.png',heroGilead177:'ff177/idhri.png'});
     Object.assign(ASSET_SPEC,{toyOrange177:ASSET_SPEC.toy_coach_prologue,toyBoth177:ASSET_SPEC.toy_coach_prologue,toy177:ASSET_SPEC.toy_coach_prologue,heroGilead177:{category:'hero',alpha:true,width:400,height:980}});
+    // Artes substituídas que ninguém mais desenha: a fachada antiga do palácio e o Rei Oco anterior ao de três quadros por ponto.
+    for (const key of ['palace_demo_left_hd','palace_demo_center_hd','palace_demo_right_hd','hollow_king_native_2x']) delete ART_PNG[key];
     const entries = Object.entries(ART_PNG), total = entries.length;
     let done = 0;
     const bar = document.getElementById('bootFill'), msg = document.getElementById('bootText');
@@ -3137,7 +3136,7 @@ function palaceActivate(category,id){
 function palaceTick(){
   const benefits=G.flags.palaceHome?.benefits;
   if(!benefits||document.hidden||G.lock||G.dead||Dlg.active||Script.gen||G.overlay||G.fade>0||G.fadeTo>0||
-      G.skippable||G.prologue)return;
+      G.skippable)return;
   if(timePaused153())return;
   for(const category of ['rest','food']){
     const effect=benefits[category];
@@ -5012,149 +5011,12 @@ const DOORS = {
 };
 
 /* ---------- PINTURAS DE CENA ---------- */
-function goldenBird(x, cx, cy, s, t) {
-  const f = (col, a0, a1, n, r0, r1) => { for (let i = 0; i < n; i++) { const a = lerp(a0, a1, i / (n - 1)), r = lerp(r0, r1, Math.sin(i / (n - 1) * Math.PI)); x.strokeStyle = col; x.lineWidth = s * .09; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r * s, cy + Math.sin(a) * r * s); x.stroke(); } };
-  const wob = Math.sin(t * .03) * .05;
-  f('#d9942c', -2.9 + wob, -1.7 + wob, 9, .9, 1.15); f('#f5cb55', -2.8 + wob, -1.85 + wob, 7, .7, .95);
-  f('#d9942c', -1.3 - wob, -.2 - wob, 9, .9, 1.15); f('#f5cb55', -1.2 - wob, -.35 - wob, 7, .7, .95);
-  f('#a9692a', 1.2, 2.1, 7, .9, 1.25); f('#f5cb55', 1.35, 1.95, 5, .7, 1);
-  x.fillStyle = '#fff1ae'; x.beginPath(); x.ellipse(cx, cy - s * .05, s * .17, s * .32, 0, 0, 7); x.fill();
-  x.fillStyle = '#f5cb55'; x.beginPath(); x.arc(cx + s * .03, cy - s * .42, s * .13, 0, 7); x.fill();
-  x.fillStyle = '#d9942c'; x.fillRect(cx + s * .13, cy - s * .43, s * .13, s * .05);
-}
-function drawShadow(x, cx, cy, s, t) {
-  // A sombra: massa de plumas e fumaça, sem forma definida. Aparência completa é spoiler (§29).
-  x.fillStyle = '#1c0f26';
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2 + t * .01, r = s * (.35 + .35 * Math.abs(Math.sin(i * 2.3 + t * .05)));
-    x.beginPath(); x.arc(cx + Math.cos(a) * r * 1.4, cy + Math.sin(a) * r * .6, s * .22, 0, 7); x.fill();
-  }
-  for (let i = 0; i < 9; i++) { const a = -2.6 + i * .25; x.strokeStyle = '#120918'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * s * (1.1 + .3 * Math.sin(t * .07 + i)), cy + Math.sin(a) * s * (.9 + .2 * Math.sin(t * .05 + i))); x.stroke(); }
-  x.fillStyle = '#d9c8ff'; x.fillRect(cx + s * .18, cy - s * .08, 3, 1);
-}
-const SLIDES = [
-  (x, t) => {
-    x.drawImage(_sky('iomadh'), 0, 0);
-    x.fillStyle = '#2a1830'; x.fillRect(0, 160, W, 65);
-    for (let i = 0; i < 26; i++) { const px = 20 + i * 15, b = (i % 3) * 3; x.fillStyle = '#1a0f22'; x.fillRect(px, 142 + b, 6, 20); x.fillRect(px + 2, 136 + b, 3, 6); x.fillStyle = '#c8bfd8'; x.fillRect(px + 3, 112 + b, 1, 28); }
-    x.fillStyle = '#1a0f22'; x.fillRect(190, 96, 22, 66); x.fillRect(195, 80, 12, 16);
-    x.fillStyle = '#f5cb55'; x.fillRect(195, 76, 12, 3); x.fillRect(195, 73, 2, 3); x.fillRect(200, 73, 2, 3); x.fillRect(205, 73, 2, 3);
-    x.strokeStyle = '#f5cb55'; x.lineWidth = 2; x.beginPath(); x.arc(216, 112, 22, -1.2, 1.2); x.stroke();
-    void t;
-  },
-  (x, t) => {
-    x.drawImage(_sky('myriadd'), 0, 0);
-    for (let i = 0; i < 6; i++) puff(x, 40 + i * 70, 180 + (i % 2) * 14, 18, THEMES.myriadd.clouds);
-    island(x, 330, 56, 34, ['#fff1ae', '#d9c8a0', '#8a7a9c'], castleDeco('#fff4e0', '#d9c8d0'));
-    const cx = 60 + (t % 500) * .25, cy = 128 - (t % 500) * .07;
-    x.fillStyle = OUTLINE; x.fillRect(cx - 34, cy - 12, 70, 14); x.fillStyle = '#ecb54a'; x.fillRect(cx - 33, cy - 11, 68, 12); x.fillStyle = '#5a2d7a'; x.fillRect(cx - 28, cy - 22, 30, 11);
-    for (let i = 0; i < 7; i++) { const wx = cx - 36 + i * 12; x.strokeStyle = '#2a1730'; x.lineWidth = 3; x.beginPath(); x.arc(wx, cy + 6, 7, 0, 7); x.stroke(); x.strokeStyle = '#f5cb55'; x.lineWidth = 1; x.beginPath(); x.arc(wx, cy + 6, 7, 0, 7); x.stroke(); }
-  },
-  (x, t) => {
-    x.drawImage(_sky('gilead'), 0, 0);
-    island(x, 200, 200, 130, ['#c8c2d8', '#6d6484', '#2c2542']);
-    goldenBird(x, 215, 100, 72, t);
-    const k = clamp((t - 40) / 30, 0, 1), ax = lerp(20, 205, k), ay = lerp(190, 104, k);
-    x.strokeStyle = '#fff1ae'; x.lineWidth = 2; x.beginPath(); x.moveTo(ax - 22, ay + 10); x.lineTo(ax, ay); x.stroke();
-  },
-  (x, t) => {
-    x.drawImage(_sky('ehrein'), 0, 0);
-    [[80, 40, 22, 0], [190, 20, 34, 40], [310, 50, 24, 90]].forEach(([px, py, s, d]) => island(x, px, py + Math.max(0, t - d) * .34, s, ['#c8c2d8', '#6d6484', '#2c2542'], castleDeco('#a79fbd', '#6d6484')));
-    x.fillStyle = '#6d7388'; for (let i = 0; i < 60; i++) { const px = (i * 47 + t * 3) % W, py = (i * 71 + t * 7) % H; x.fillRect(px, py, 1, 4); }
-    x.fillStyle = '#20223a'; x.fillRect(0, 196, W, 29);
-  },
-  (x, t) => {
-    x.drawImage(_sky('myriadd'), 0, 0);
-    const rise = Math.min(1, t / 120);
-    RING_ORDER.forEach((k, i) => { const c = KINGDOM_COL[k], px = 40 + i * 53, py = lerp(240, 90 + (i % 2) * 34, rise); island(x, px, py, 17, ['#7fb060', c[1], c[2]], castleDeco(c[0], c[1])); });
-    x.fillStyle = '#3a4a78'; x.fillRect(0, 205, W, 20); x.fillStyle = '#6a7ab0'; for (let i = 0; i < W; i += 14) x.fillRect(i + (t >> 2) % 14, 208, 7, 1);
-  },
-  (x, t) => drawArchipelago(x, t),
-];
-function setPaint(fn, resonance=false) { $('stage').classList.toggle('resonance',resonance); G.paint = fn; G.paintT = 0; if (fn) G.goldFlights = []; }
+function setPaint(fn) { G.paint = fn; G.paintT = 0; if (fn) G.goldFlights = []; }
 
-/* ---------- ABERTURA ---------- */
-const prologuePages = [
-  ['Na Primeira Era surgiu Mhóira, rainha dos Dwynara e deusa da soberania e do poder. À sua vontade se curvaram os povos da terra. Ela destronou seus reis, rompeu seus estandartes e uniu seus reinos sob uma só coroa.',
-   'In the First Age arose Mhóira, queen of the Dwynara and goddess of sovereignty and might. At her will the peoples of the land bowed. She unseated their kings, broke their banners, and bound their realms beneath her crown.'],
-  ['Nenhuma terra ou mar bastava à ambição de Mhóira. Mandou forjar uma carruagem como o mundo jamais vira, com sete rodas para os sete confins da terra. Nela subiu além dos céus, rumo às ilhas suspensas dos Adhara, o povo-alado.',
-   'No land or sea could bound Mhóira’s ambition. She had a chariot forged unlike any the world had seen, with seven wheels for the seven bounds of the earth. It bore her beyond the heavens to the skyborne isles of the Adhara, the winged folk.'],
-  ['Acima dos domínios dos Adhara voava a Grande Besta Celestial que tecia dias e noites, vidas mortais e o curso de todas as coisas. Ali Mhóira ergueu Myrdhórin e cometeu o sacrilégio. Sua flecha cortou os fios do tempo, detendo o curso do mundo.',
-   'Above the Adhara’s realms flew the Great Celestial Beast that wove days and nights, mortal lives, and the turning of all things. There Mhóira raised Myrdhórin and committed the sacrilege. Her arrow severed the threads of time, stilling the world.'],
-  ['A Besta Celestial tombou, transfigurada em ouro. Os teares do mundo se calaram. O tempo perdeu a medida, os caminhos se partiram e os pilares da criação cederam. As ilhas despencaram, a terra tremeu e reinos arderam na grande queda.',
-   'The Celestial Beast fell, transfigured into gold. The looms of the world fell silent. Time lost its measure, paths split, and the pillars of creation gave way. The islands plunged, the earth shook, and kingdoms burned in the great fall.'],
-  ['Após o Cataclisma, o mundo jazia ferido, seus povos dispersos e seu tempo à deriva. Então Mhoirín, filho de Mhóira, tomou para si a carruagem de sete rodas e o encargo de erguer de novo o que havia caído.',
-   'After the Cataclysm the world lay broken, its peoples scattered and its time adrift. Then Mhoirín, son of Mhóira, took up the seven-wheeled chariot and the charge of raising what had fallen.'],
-  ['Do ouro da Besta Celestial forjaram-se anéis que guardavam seu poder. Com eles, Mhoirín reuniu os sobreviventes e ergueu sete reinos aos céus. Começou então a longa reconstrução, para que a vida e a esperança voltassem a criar raízes.',
-   'From the Celestial Beast’s gold were forged rings that held its power. With them, Mhoirín gathered the survivors and lifted seven realms into the sky. So began the long work of renewal, so life and hope might take root again.'],
-  ['Hoje, para além dos céus dos mortais ficam as Ilhas da Fortuna, oito reinos suspensos nas alturas e unidos pelas Pontes de Arco-Íris. No coração delas está Myriadd, a Cidadela Luminosa, onde todos os reinos se encontram e gira o destino da Fortuna.',
-   'Beyond the mortal skies lie the Fortune Isles, eight realms suspended in the heavens and joined by the Rainbow Bridges. At their heart stands Myriadd, the Bright Citadel, where all realms converge and the fate of Fortune turns.'],
-];
-const prologueArt = prologuePages.map((_, index) => {
-  const id = 'prologue_' + (index + 1);
-  ART_PNG[id] = 'terrenos/prologo/livro_' + (index + 1) + '.webp';
-  ASSET_SPEC[id] = { width: 1536, height: 1024, alpha: false, required: true, category: 'cinematic' };
-  return id;
-});
-const prologueBook = {left:72.5, top:10, width:255, height:170};
-const prologueTurnFrames = 28;
-MOTES.prologue = {n:38, col:['#bc8972','#e7ba79','#ffe6ab'], vx:.1, vy:-.12};
-function drawPrologueSpread(ctx, image) {
-  const {left, top, width, height} = prologueBook;
-  ctx.save();
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(image, left, top, width, height);
-  ctx.restore();
-}
-function paintPrologue(ctx, index, previous) {
-  const image = Art.require(prologueArt[index], 'prologue');
-  if (!image) {
-    SLIDES[[0, 1, 2, 3, 4, 4, 5][index]](ctx, G.paintT);
-    return;
-  }
-  ctx.fillStyle = '#100c15';
-  ctx.fillRect(0, 0, W, H);
-  drawPrologueSpread(ctx, image);
-  if (previous && G.paintT < prologueTurnFrames) {
-    const {left, top, width, height} = prologueBook;
-    const phase = G.paintT / prologueTurnFrames;
-    const progress = phase * phase * (3 - 2 * phase);
-    const edge = left + Math.round(width * (1 - progress) * 4) / 4;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(left, top, edge - left, height);
-    ctx.clip();
-    drawPrologueSpread(ctx, previous);
-    ctx.restore();
-    const fold = ctx.createLinearGradient(edge - 4, 0, edge + 4, 0);
-    fold.addColorStop(0, '#1d102000');
-    fold.addColorStop(.45, '#ffe4a8cb');
-    fold.addColorStop(.5, '#ffe9beb0');
-    fold.addColorStop(.52, '#140a16b8');
-    fold.addColorStop(1, '#140a1600');
-    ctx.save();
-    ctx.globalAlpha = Math.sin(Math.PI * phase);
-    ctx.fillStyle = fold;
-    ctx.fillRect(edge - 4, top + 1, 8, height - 2);
-    ctx.restore();
-  }
-  if (quietWeather.matches) return;
-  const {left, top, width, height} = prologueBook;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 4, W, 181);
-  ctx.rect(left - 1, top - 1, width + 2, height + 2);
-  ctx.clip('evenodd');
-  ctx.globalAlpha = .68;
-  galleries177.sparks(ctx,G.tick);
-  ctx.restore();
-}
 /* ---------- CUTSCENES EM VITRAL ---------- */
-// Toca o vídeo em tela cheia até o fim ou até o Esc. Devolve false se ele não abrir; aí a cena antiga assume.
+// Toca o vídeo em tela cheia até o fim ou até o Esc. Se ele não abrir, o jogo segue para o que vem depois.
 function* playCutscene(name, chores = []) {
   const C = window.FFCutscene;
-  if (!C) return false;
   yield fadeTo(1, 12);
   Snd.music(null);
   setPaint(x => { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); });
@@ -5172,14 +5034,13 @@ function* playCutscene(name, chores = []) {
     try { chore(); } catch (e) { console.error('Preparação da cena seguinte', e); }
   }
   yield over;
-  const failed = C.state === 'failed' && !G.skip;
+  if (C.state === 'failed') console.error('Cutscene não abriu: ' + C.file);
   G.skippable = false; G.skip = false; $('skip').hidden = true;
   C.fade();
   yield () => C.done();
   C.stop();
   G.cutscene = null; setPaint(null); G.fade = G.fadeTo = 1;
   hush(G.opts.sound ? .5 : 0);
-  return !failed;
 }
 // Deixa a próxima cena carregando no título e nos mapas onde ela acontece.
 setInterval(() => {
@@ -5201,47 +5062,17 @@ function warmMap(id, spawn) {
   };
   return [
     () => visit(),
-    () => { if (G.opts.hd2d !== false && window.FFHD2D) hd2dMapParts(LEVELS[id]); },
-    () => visit(() => { if (G.opts.hd2d !== false) window.FFHD2D?.frame(mkc(1600, 900).getContext('2d')); }),
+    () => { if (window.FFHD2D) hd2dMapParts(LEVELS[id]); },
+    () => visit(() => { window.FFHD2D?.frame(mkc(1600, 900).getContext('2d')); }),
   ];
 }
 function* introScene() {
   G.state = 'play'; G.fade = 1; G.lock = true;
-  if (!(yield* playCutscene('prologo', warmMap('castle', 'throne')))) yield* bookPrologue();
+  yield* playCutscene('prologo', warmMap('castle', 'throne'));
   G.fade = 1;
   loadMap('castle', 'throne');
   Snd.music('court');
   yield* tail148(1,audience());
-}
-function* bookPrologue() {
-  G.prologue = true;
-  $('stage').classList.add('prologue');
-  Snd.music('history');
-  G.skippable = true; G.skip = false; $('skip').textContent = TR('Esc: pular', 'Esc: skip'); $('skip').hidden = false;
-  for (const [index, [pt, en]] of prologuePages.entries()) {
-    const previous = index && !quietWeather.matches ? Art.get(prologueArt[index - 1]) : null;
-    const paint = ctx => paintPrologue(ctx, index, previous);
-    paint.density = clamp(Math.ceil(VIEW.s * (window.devicePixelRatio || 1)), 4, 6);
-    setPaint(paint);
-    if (!index) {
-      const revealed = fadeTo(0, 24);
-      yield () => revealed() || G.skip;
-    } else if (previous) {
-      yield () => G.paintT >= prologueTurnFrames || G.skip;
-    }
-    if (G.skip) break;
-    if (index === 2) Snd.fx('gilded');
-    if (index === 3) Snd.fx('boom');
-    yield* sayAt148(0,null, pt, en);
-    if (G.skip) break;
-  }
-  if (!G.skip) {
-    const closed = fadeTo(1, 20);
-    yield () => closed() || G.skip;
-  }
-  G.prologue = false; G.skippable = false; G.skip = false;
-  $('stage').classList.remove('prologue'); $('skip').hidden = true;
-  setPaint(null); G.paintMotes = null;
 }
 function* audience() {
   const p = pl(); p.face = 1;
@@ -5472,15 +5303,7 @@ function* resonanceScene(k, boss) {
   G.cp = { map: G.map.id, x: sp[0] * TS + 8, y: sp[1] * TS };
   saveGame();
   Snd.fx('ring'); shake(4);
-  if (!(yield* playCutscene(ring === 'tempo' ? 'tempo' : 'percepcao'))) {
-    Snd.music('ring');
-    setPaint(x => paintResonance(x, G.paintT, ring),true);
-    G.flash = 0;
-    yield fadeTo(0, 8);
-    yield 418;
-    yield fadeTo(1, 22);
-    setPaint(null);
-  }
+  yield* playCutscene(ring === 'tempo' ? 'tempo' : 'percepcao');
   G.camFocus = null;
   yield fadeTo(0, 18);
   Snd.music(G.map.music);
@@ -5504,18 +5327,7 @@ function* cutBridge(e) {
   const k = e.k, other = K2[k];
   yield* sayAt148(0,'idhri', 'Aqui está a ponte. Do outro lado, Éhrein.', 'Here is the bridge. On the far side, Éhrein.');
   yield 20;
-  if (!(yield* playCutscene('ponte-' + k))) {
-    Snd.fx('boom'); shake(12); Snd.music('shadow');
-    setPaint(x => paintBridgeCut(x, G.paintT, k));
-    yield fadeTo(0, 12);
-    yield 56;
-    Snd.fx('boom'); shake(14); G.flash = .7;
-    yield 56;
-    Snd.fx('boom'); shake(10);
-    yield 56;
-    yield fadeTo(1, 22);
-    setPaint(null);
-  }
+  yield* playCutscene('ponte-' + k);
   setFlag('cut_' + k); logDiscovery(shadowPage); saveGame();
   yield fadeTo(0, 16);
   yield 20;
@@ -5538,10 +5350,7 @@ function* finaleScene(boss) {
   }
   const withLlewlas = llewPresentInScene();
   yield 38;
-  if (!(yield* playCutscene(withLlewlas ? 'queda-llewlas' : 'queda'))) {
-    Snd.music('fall');
-    yield* showEhreinFinale(withLlewlas);
-  }
+  yield* playCutscene(withLlewlas ? 'queda-llewlas' : 'queda');
   G.camFocus = null;
   clearSave();
   Snd.music('history');
@@ -5549,86 +5358,9 @@ function* finaleScene(boss) {
   yield fadeTo(0, 30);
 }
 
-const ehreinFinaleShots = [
-  {id:'guardian', sound:'boom',
-    idhri:['O fardo ainda está puxando as pedras!', 'The burden is still pulling the stones in!'],
-    llewlas:['Para trás, Majestade! O chão está cedendo!', 'Stand back, Your Majesty! The floor is giving way!']},
-  {id:'wheel', sound:'shatter',
-    idhri:['A Roda... não. Não, não.', 'The Wheel... no. No, no.']},
-  {id:'shrine', sound:'boom',
-    idhri:['As abóbadas estão desabando!', 'The vaults are collapsing!'],
-    llewlas:['Idhrí! Ficai longe das colunas!', 'Idhrí! Stay clear of the columns!']},
-  {id:'fall', sound:'boom',
-    idhri:['Éhrein... está caindo.', 'Éhrein... it’s falling.']},
-];
-for(const {id} of ehreinFinaleShots){
-  const key='ehrein_finale_'+id;
-  ART_PNG[key]='ff160/ehrein-final-'+id+'.webp';
-  ASSET_SPEC[key]={width:800,height:450,alpha:false,required:false,category:'cinematic'};
-}
-
-function paintEhreinFinale(shot){
-  const paint=ctx=>{
-    const t=G.paintT;
-    const image=Art.get('ehrein_finale_'+shot);
-    ctx.imageSmoothingEnabled=false;
-    if(image){
-      const drift=quietWeather.matches?0:Math.min(t/210,1);
-      const zoom=1+drift*(shot==='fall'?.052:.028);
-      const width=Math.round(W*zoom),height=Math.round(H*zoom);
-      const top=shot==='fall'?0:Math.round((H-height)/2);
-      ctx.drawImage(image,Math.round((W-width)/2),top,width,height);
-    }else if(shot==='fall')paintFall(ctx,t);
-    else {ctx.fillStyle='#18152b';ctx.fillRect(0,0,W,H);}
-    if(!quietWeather.matches){
-      const sky=shot==='fall', wheel=shot==='wheel';
-      ctx.save();
-      if(shot==='guardian'){
-        for(let i=0;i<15;i++){
-          const progress=((t*1.8+i*23)%135)/135;
-          const approach=progress*progress;
-          const startX=hash2(i,562)*276+66, startY=115+hash2(i,749)*105;
-          const x=Math.round(lerp(startX,325,approach)),y=Math.round(lerp(startY,55,approach));
-          ctx.globalAlpha=Math.sin(progress*Math.PI)*.46;
-          ctx.fillStyle=i%3?'#aab6df':'#ddd7f6';
-          ctx.fillRect(x,y,i%3?1:2,1);
-        }
-      }
-      if(!wheel)for(let i=0;i<(sky?27:16);i++){
-        const k=(t*(sky?1.7:.7)+i*(sky?37:51))%(H+18);
-        const x=Math.round(hash2(i,21)*W-((sky?25:7)*k/H));
-        const y=Math.round(sky?H+10-k:k-9);
-        ctx.globalAlpha=(i%4===0?.44:.22)*Math.min(1,k/32,(H+18-k)/38);
-        ctx.fillStyle=wheel?(i%3?'#fbe3b7':'#fff5da'):(i%3?'#b2bbeb':'#e0e8ff');
-        ctx.fillRect(x,y,1,sky?3+i%4:1+i%2);
-      }
-      ctx.restore();
-    }
-    if(shot==='wheel')galleries177.sparks(ctx,t,.75);
-    ctx.drawImage(VIG(),0,0);
-  };
-  paint.ehreinShot=shot;
-  paint.density=2;
-  paint.fullFrame=true;
-  return paint;
-}
-
-function* showEhreinFinale(withLlewlas){
-  yield fadeTo(1,22);
-  G.paintMotes=null;
-  for(const shot of ehreinFinaleShots){
-    if(shot.id!=='fall'&&!Art.get('ehrein_finale_'+shot.id))continue;
-    setPaint(paintEhreinFinale(shot.id));
-    Snd.fx(shot.sound);
-    yield fadeTo(0,shot.id==='fall'?30:17);
-    yield shot.id==='fall'?67:26;
-    if(withLlewlas&&shot.llewlas)yield* sayAt148(0,'llewlas',...shot.llewlas);
-    yield* sayAt148(0,'idhri',...shot.idhri);
-    yield shot.id==='fall'?105:25;
-    yield fadeTo(1,shot.id==='fall'?63:14);
-  }
-  setPaint(null);
-}
+// O encerramento usa o quadro da queda como fundo.
+ART_PNG.ehrein_finale_fall='ff160/ehrein-final-fall.webp';
+ASSET_SPEC.ehrein_finale_fall={width:800,height:450,alpha:false,required:false,category:'cinematic'};
 
 /* ---------- DIÁLOGOS DOS HUBS ---------- */
 const firstHere = k => G.route.first === k || !G.route.first;
@@ -5891,9 +5623,7 @@ const strip = (x, img, off, y = 0) => { const w = img.width, o = -(((off % w) + 
 const sky = k => _sky(k);
 const ridge = (k, col, base, amp, s) => memo('ridge' + k, () => { const c = mkc(W * 2, H), x = c.getContext('2d'); x.fillStyle = col; for (let i = 0; i < c.width; i++) { const a = i / c.width * Math.PI * 2, h = amp * (.55 + .3 * Math.sin(a * s) + .15 * Math.sin(a * s * 3 + 1)) + vnoise(i, s, 11) * amp * .3; x.fillRect(i, Math.round(H - base - h), 1, Math.round(base + h)); } return c; });
 const cloudStrip = (k, cols, y0, y1, r0, r1, n) => memo('cl' + k, () => { const c = mkc(W * 2, H), x = c.getContext('2d'), R = rng(k.length * 91 + 3); for (let i = 0; i < n; i++) { const px = R() * c.width, py = y0 + R() * (y1 - y0), r = r0 + R() * (r1 - r0); puff(x, px, py, r, cols); puff(x, px - c.width, py, r, cols); puff(x, px + c.width, py, r, cols); } return c; });
-function stars(x, t, n = 40) { for (let i = 0; i < n; i++) { const a = hash2(i, 4), b = hash2(i, 9); if (Math.sin(t * .04 + i) > -.3) { x.fillStyle = i % 5 ? '#e8d8f0' : '#fff1ae'; x.fillRect(Math.round(a * W), Math.round(b * 110), 1, 1); } } }
 function rainFx(x, t, n = 70, col = '#7f8aa8', vx = -2, vy = 7) { x.fillStyle = col; for (let i = 0; i < n; i++) { const px = (((hash2(i, 1) * W * 4 + t * vx) % W) + W) % W, py = (hash2(i, 2) * H * 4 + t * vy) % H; x.fillRect(Math.round(px), Math.round(py), 1, 4); } }
-function goldDust(x, cx, cy, t, n, spread, up = .5) { for (let i = 0; i < n; i++) { const k = ((t * (.4 + hash2(i, 3) * .6) + i * 19) % 90) / 90, px = cx + (hash2(i, 5) - .5) * spread * (1 + k), py = cy - k * spread * up + Math.sin(t * .05 + i) * 3; if (k < .9) { x.fillStyle = i % 3 ? '#f5cb55' : '#fff1ae'; x.fillRect(Math.round(px), Math.round(py), 1 + (i % 6 === 0 ? 1 : 0), 1); } } }
 function waves(x, y, t, a, b, sp) { x.fillStyle = a; x.fillRect(0, y, W, H - y); x.fillStyle = b; for (let i = -16; i < W + 16; i += 16) { const px = i + ((t * sp) % 16), py = y + Math.round(Math.sin((i + t * sp) * .05) * 2); x.fillRect(Math.round(px), py, 9, 1); x.fillRect(Math.round(px) + 5, py + 5, 7, 1); } }
 function silhouetteQueen(x, px, py, t, col = '#1a0f22') {
   x.fillStyle = col; x.fillRect(px - 6, py - 30, 13, 30); x.fillRect(px - 4, py - 42, 9, 12);
@@ -5903,86 +5633,6 @@ function silhouetteQueen(x, px, py, t, col = '#1a0f22') {
   x.strokeStyle = '#f5cb55'; x.lineWidth = 2; x.beginPath(); x.arc(px + 8, py - 24, 17, -1.2, 1.2); x.stroke(); x.strokeStyle = '#fff1ae'; x.lineWidth = 1; x.beginPath(); x.moveTo(px + 14, py - 40); x.lineTo(px + 14, py - 8); x.stroke();
 }
 
-SLIDES.splice(0, SLIDES.length,
-  // Mhóira e os povos conquistados
-  (x, t) => {
-    x.drawImage(sky('iomadh'), 0, 0); const p = t * .25;
-    x.globalCompositeOperation = 'lighter'; const g = glowSprite('#8a4a20', 80); x.drawImage(g, 300 - 80 - p * .04, 118 - 80); x.globalCompositeOperation = 'source-over';
-    x.fillStyle = '#ffe6a0'; x.beginPath(); x.arc(Math.round(300 - p * .04), 118, 18, 0, 7); x.fill();
-    strip(x, cloudStrip('s1', ['#ffd8a0', '#d88870', '#9a5468'], 30, 92, 6, 12, 7), p * .15);
-    strip(x, ridge('s1a', '#8a4a5a', 62, 62, 3), p * .25); strip(x, ridge('s1b', '#5a2e48', 52, 34, 5), p * .55);
-    const ar = memo('s1army', () => { const c = mkc(W * 2, H), a = c.getContext('2d'); for (let i = 0; i < c.width; i += 9) { const b = 158 + (i * 7 % 5); a.fillStyle = '#2a1830'; a.fillRect(i, b, 7, 40); a.fillRect(i + 1, b - 6, 5, 6); a.fillStyle = '#c8a890'; a.fillRect(i + 5, b - 24, 1, 24); } return c; });
-    strip(x, ar, p);
-    for (let i = 0; i < 4; i++) { const fx = (((i * 121 - p) % W) + W) % W, fy = 118; x.fillStyle = '#1a0f22'; x.fillRect(Math.round(fx), fy, 1, 38); for (let k = 0; k < 18; k++) { x.fillStyle = k % 6 < 2 ? '#f5cb55' : '#6b2a5e'; x.fillRect(Math.round(fx) + 1 + k, fy + Math.round(Math.sin(t * .1 + k * .6) * 2), 1, 10); } }
-    x.fillStyle = '#1a0f22'; x.beginPath(); x.moveTo(0, 225); x.lineTo(0, 188); x.quadraticCurveTo(136, 148, 262, 196); x.lineTo(400, 225); x.fill();
-    silhouetteQueen(x, Math.round(136 - p * .06), 170, t);
-    goldDust(x, 200, 150, t, 18, 260, .25);
-  },
-  // Carruagem de sete rodas
-  (x, t) => {
-    x.drawImage(sky('gilead'), 0, 0); stars(x, t); const p = t * 1.3;
-    strip(x, cloudStrip('s2a', ['#b89ac8', '#7f60a0', '#553f7c'], 40, 120, 6, 12, 9), p * .15);
-    const ix = 460 - t * .34; island(x, ix, 66, 40, ['#fff1ae', '#d9c8a0', '#6a5a84'], castleDeco('#fff4e0', '#d9c8d0'));
-    strip(x, cloudStrip('s2b', ['#d8c0e0', '#9a78b4', '#6a4f90'], 150, 215, 12, 20, 8), p * .45);
-    const cx = 160 + Math.sin(t * .02) * 14, cy = 118 + Math.sin(t * .035) * 6;
-    for (let i = 0; i < 26; i++) { const k = i / 26, px = cx - 76 - k * 90, py = cy + 8 + Math.sin(t * .1 + i) * 3 * k; if (hash2(i, t >> 2) > k) { x.fillStyle = i % 3 ? '#f5cb55' : '#fff1ae'; x.fillRect(Math.round(px), Math.round(py), 2, 1); } }
-    drawChariot(x, cx, cy, t);
-    strip(x, cloudStrip('s2c', ['#f0e0f0', '#c0a0cc', '#8a6ca8'], 205, 232, 16, 26, 7), p * 1.1);
-  },
-  // A Grande Besta Celestial
-  (x, t) => {
-    const hit = t > 70, T0 = hit ? 70 : t;
-    x.drawImage(sky('gilead'), 0, 0); stars(x, t, 30);
-    strip(x, memo('s3far', () => { const c = mkc(W * 2, H), a = c.getContext('2d'); for (let i = 0; i < c.width; i += 74) { a.fillStyle = '#463a60'; a.fillRect(i, 60, 14, 170); a.fillStyle = '#5e5573'; a.fillRect(i, 60, 4, 170); a.fillRect(i - 3, 56, 20, 5); } return c; }), t * .1);
-    x.save(); x.translate(216, 98); x.rotate(hit ? 0 : t * .006); x.strokeStyle = hit ? '#a9692a' : '#fff1ae'; x.lineWidth = 1; for (const r of [52, 60]) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); } for (let i = 0; i < 12; i++) { const a = i * .523; x.fillStyle = '#f5cb55'; x.fillRect(Math.round(Math.cos(a) * 60) - 1, Math.round(Math.sin(a) * 60) - 1, 3, 3); } x.restore();
-    x.globalCompositeOperation = 'lighter'; const g = glowSprite(hit ? '#5a3a10' : '#7a5a30', 74); x.drawImage(g, 216 - 74, 98 - 74); x.globalCompositeOperation = 'source-over';
-    island(x, 216, 196, 118, ['#c8c2d8', '#6d6484', '#2c2542']);
-    goldenBird(x, 216, 100, 70, T0 * 3);
-    if (hit) { x.fillStyle = '#a9692a'; for (let i = 0; i < 90; i++) { const a = hash2(i, 2) * 6.28, r = hash2(i, 7) * 70 * Math.min(1, (t - 70) / 40); x.fillRect(Math.round(216 + Math.cos(a) * r), Math.round(100 + Math.sin(a) * r * .8), 1, 1); } goldDust(x, 216, 100, t, 34, 150); }
-    silhouetteQueen(x, 52, 196, t);
-    if (!hit) { const k = clamp((t - 34) / 36, 0, 1); if (k > 0) { const ax = lerp(70, 206, k), ay = lerp(170, 106, k); x.strokeStyle = '#fff1ae'; x.lineWidth = 2; x.beginPath(); x.moveTo(ax - 20, ay + 9); x.lineTo(ax, ay); x.stroke(); goldDust(x, ax - 10, ay + 5, t, 6, 18, .1); } }
-    strip(x, cloudStrip('s3n', ['#7a6498', '#4e3a70', '#33264e'], 212, 236, 14, 22, 7), t * .5);
-  },
-  // O Cataclisma
-  (x, t) => {
-    x.drawImage(sky('ehrein'), 0, 0);
-    const bolt = (t % 96) < 7, shake2 = bolt ? (t % 2 ? 1 : -1) : 0;
-    if (bolt) { x.fillStyle = '#c8d0f0'; x.globalAlpha = .35; x.fillRect(0, 0, W, H); x.globalAlpha = 1; let bx = 70 + ((t / 96 | 0) * 113) % 260, by = 0; x.strokeStyle = '#f0f4ff'; x.lineWidth = 2; x.beginPath(); x.moveTo(bx, 0); while (by < 150) { by += 14; bx += hash2(by, t >> 3) * 22 - 11; x.lineTo(bx, by); } x.stroke(); }
-    strip(x, cloudStrip('s4a', ['#6d7388', '#454c66', '#2e3450'], 20, 90, 12, 22, 10), t * .35);
-    const isles = [[60, 16, 22, .18], [336, 34, 24, .22], [200, -2, 54, .44], [36, -74, 34, .56], [352, -86, 40, .66]];
-    for (const [ix, iy, s, sp] of isles) {
-      const y = ((iy + t * sp + 40) % 280) - 40, cols = s > 25 ? ['#c8c2d8', '#6d6484', '#2c2542'] : ['#918aa8', '#54486e', '#2c2542'];
-      for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#45405e' : '#6d6484'; x.fillRect(Math.round(ix + (hash2(i, s) - .5) * s * 2), Math.round(y - 4 - i * s * .4 - (t * .3 + i * 9) % 12), 2 + (i % 3), 2 + (i % 2)); }
-      island(x, ix + shake2, y, s, cols, castleDeco('#a79fbd', '#5e5573'));
-    }
-    rainFx(x, t, 90);
-    waves(x, 200, t, '#20223a', '#4a5a8a', 1.2);
-    strip(x, cloudStrip('s4n', ['#3a405a', '#262a44', '#181a30'], 190, 225, 16, 26, 7), t * .9);
-  },
-  // Mhoirín eleva os sete reinos; os sete anéis
-  (x, t) => {
-    x.drawImage(sky('myriadd'), 0, 0); const rise = Math.min(1, t / 170), ease = 1 - Math.pow(1 - rise, 3);
-    strip(x, cloudStrip('s5a', THEMES.myriadd.clouds, 24, 90, 6, 12, 8), t * .08);
-    RING_ORDER.forEach((k, i) => { const c = KINGDOM_COL[k], px = 38 + i * 54, base = 100 + (i % 2) * 30, py = lerp(250 + i * 6, base, Math.pow(ease, 1 + i * .08)); island(x, px, Math.round(py), 17, ['#7fb060', c[1], c[2]], castleDeco(c[0], c[1])); if (py > base + 4) { x.fillStyle = '#c0d8f0'; for (let j = 0; j < 8; j++) x.fillRect(px - 14 + j * 4, Math.round(py + 18 + (t * 2 + j * 7) % 28), 1, 3); } });
-    const rt = clamp((t - 90) / 50, 0, 1), cols = RING_ORDER.map(k => KINGDOM_COL[k][0]);
-    if (rt > 0) cols.forEach((c, i) => { const a = t * .02 + i * .897, px = 200 + Math.cos(a) * 58 * rt, py = 52 + Math.sin(a) * 18 * rt; x.strokeStyle = OUTLINE; x.lineWidth = 3; x.beginPath(); x.arc(Math.round(px), Math.round(py), 5, 0, 7); x.stroke(); x.strokeStyle = c; x.lineWidth = 2; x.beginPath(); x.arc(Math.round(px), Math.round(py), 5, 0, 7); x.stroke(); });
-    if (rt > 0) goldDust(x, 200, 58, t, 20, 130, .3);
-    waves(x, 192, t, '#3a4a78', '#8a9ad0', .5);
-    const by = 190 + Math.round(Math.sin(t * .04) * 2); x.fillStyle = '#1a0f22'; x.fillRect(50, by, 44, 5); x.fillRect(46, by - 1, 6, 3); x.fillRect(92, by - 1, 6, 3); for (const o of [56, 64, 74, 84]) { x.fillRect(o, by - 11, 5, 11); x.fillRect(o + 1, by - 15, 3, 4); }
-    strip(x, cloudStrip('s5n', ['#fff5f5', '#e0b8d0', '#b088b8'], 212, 234, 14, 24, 6), t * .32);
-  },
-  // Pontes de Arco-Íris
-  (x, t) => {
-    x.drawImage(sky('myriadd'), 0, 0);
-    strip(x, cloudStrip('s6a', THEMES.myriadd.clouds, 16, 100, 6, 13, 9), t * .09);
-    const pos = ringPositions(), c = [W / 2, 112], s1 = clamp(t / 90, 0, 1), s2 = clamp((t - 90) / 80, 0, 1);
-    RING_ORDER.forEach((k, i) => { const nx = RING_ORDER[(i + 1) % 7]; if (s2 > 0) rainbowArc(x, pos[k][0], pos[k][1], pos[nx][0], pos[nx][1], 8, .7, s2); rainbowArc(x, c[0], c[1], pos[k][0], pos[k][1], 10, .9, s1); });
-    RING_ORDER.forEach(k => { const col = KINGDOM_COL[k], [px, py] = pos[k]; island(x, px, py + Math.round(Math.sin(t * .02 + px) * 2), 17, ['#7fb060', col[1], col[2]], castleDeco(col[0], col[1])); });
-    island(x, c[0], c[1], 28, ['#a8d05a', '#8a6f62', '#4c3452'], castleDeco('#fff4e0', '#d8c0c0'));
-    if (s1 < 1) goldDust(x, c[0], c[1], t, 24, 200, .2);
-    strip(x, cloudStrip('s6n', ['#fff5f5', '#e8bcd8', '#b888c0'], 196, 232, 14, 26, 7), t * .3);
-  },
-);
 
 function paintMirante(x, t, drift) {
   x.drawImage(sky('myriadd'), 0, 0);
@@ -6025,105 +5675,6 @@ function paintBridgeRun(x, t) {
   const runner = paintBridgeRunner(x, t);
   for (let i = 0; i < 8; i++) { x.fillStyle = cols[i % 7]; const k = ((t * 2 + i * 9) % 44); x.fillRect(runner - 10 - k, 138 - (i % 3) - k * .1, 2, 1); }
   strip(x, cloudStrip('br', ['#fff5f5', '#e8bcd8', '#b888c0'], 186, 234, 14, 26, 7), p * .9);
-}
-function paintBridgeCut(x, t, k) {
-  const sk = k === 'gilead' ? 'gilead' : 'iomadh', cl = THEMES[sk].clouds, dim = Math.min(.6, Math.max(0, (t - 10) * .012));
-  x.drawImage(sky(sk), 0, 0); strip(x, cloudStrip('bc' + k, cl, 18, 110, 8, 15, 9), t * .4);
-  const eh = KINGDOM_COL.ehrein; island(x, 334, 96 + Math.round(Math.sin(t * .02) * 2), 30, ['#7fb060', eh[1], eh[2]], castleDeco(eh[0], eh[1]));
-  const front = 1 - clamp((t - 30) / 95, 0, 1), x1 = 66, y1 = 168, x2 = 306, y2 = 100;
-  rainbowArc(x, x1, y1, x2, y2, 48, 1, front);
-  for (let i = 0; i < 70; i++) { const s = hash2(i, 3); if (s < front) continue; const age = (s - front) * 95 * 2.2, bx = x1 + (x2 - x1) * s, by = y1 + (y2 - y1) * s - Math.sin(s * Math.PI) * 48; x.fillStyle = i % 3 ? '#f5cb55' : ['#ff6b6b', '#69db7c', '#7c7ff0'][i % 3 + (i % 2)] || '#fff1ae'; x.fillRect(Math.round(bx + Math.sin(i) * age * .2), Math.round(by + age * age * .012 + hash2(i, 5) * 8), 2, 2); }
-  if (dim) { x.fillStyle = '#120b1a'; x.globalAlpha = dim; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
-  if (t > 16) {
-    const f = clamp((t - 20) / 105, 0, 1), sx = lerp(x2 + 90, x1 - 90, f), sy = y2 + (y1 - y2) * f - Math.sin(f * Math.PI) * 48 - 20;
-    for (let i = 0; i < 24; i++) { const k2 = ((t * 1.5 + i * 9) % 60) / 60; x.fillStyle = '#1c0f26'; x.fillRect(Math.round(sx + k2 * 110 + (hash2(i, 2) - .5) * 24), Math.round(sy + (hash2(i, 8) - .5) * 42 * (1 + k2)), 2 + (i % 3), 1); }
-    drawShadow(x, sx, sy, 62, t);
-  }
-  // Primeiro plano: a cabeceira e Idhrí, pequenos diante da destruição
-  const pl0 = memo('bcHead', () => spr(80, 80, P => { P('#54486e', 0, 56, 80, 24); P('#8d84a0', 0, 54, 80, 3); P('#6d6484', 42, 10, 14, 46); P('#a79fbd', 42, 10, 4, 46); P('#3a3350', 52, 10, 4, 46); P('#ecb54a', 40, 6, 18, 4); }));
-  x.drawImage(pl0, 0, 148); x.drawImage(idhriSprite(t > 80 ? 'hurt' : 'idle0', G.rings)[0], 14, 165);
-}
-const RESONANCE_HUB = {tempo:[[.705,.383],[.751,.366]],perc:[[.670,.386],[.739,.369]]};
-function resonancePrecept(time) {
-  return time ? TR("Que tua Fortuna não pertença ao ontem, ao hoje ou ao amanhã, mas perdure para além do tempo.", "May your Fortune belong neither to yesterday, today, nor tomorrow, but endure beyond time itself.") : TR("Que tua Fortuna jamais te seja ocultada pelos véus daquilo que teus olhos não podem ver.", "May your Fortune never be concealed behind the veils of what your eyes cannot see.");
-}
-
-function paintResonance(x, t, ring) {
-  const time = ring === 'tempo', light = time ? '#a964ff' : '#ff842e';
-  const count = G.rings.length > 1 ? 2 : 1;
-  const plate = Art.get(`resonance_${ring}_${count}`);
-  x.save();
-  if (plate) {
-    x.drawImage(plate,0,0,W,H);
-    // Coordinates follow the hub and bow grip in each painted composition.
-    const [hubXF,hubYF] = RESONANCE_HUB[ring][count-1];
-    const hubX = hubXF*W, hubY = hubYF*H;
-    const gripX = (count === 1 ? .415 : .49)*W;
-    const gripY = (count === 1 ? .41 : .40)*H;
-    x.fillStyle = light;
-    for (let i=0;i<9;i++) {
-      const phase=(t/68+i/9)%1;
-      x.globalAlpha=.8*Math.sin(Math.PI*phase);
-      const y=lerp(gripY,hubY,phase)+Math.sin(phase*12+t*.05)*2;
-      x.fillRect(lerp(gripX,hubX,phase),y,1.4,1);
-    }
-    const pulse=(t%74)/74;
-    x.strokeStyle=light;x.lineWidth=.7;x.globalAlpha=.46*(1-pulse);
-    x.beginPath();x.arc(hubX,hubY,3+12*pulse,0,Math.PI*2);x.stroke();
-    x.globalAlpha=1;
-  } else {
-  const cx = 261, cy = 92, floor = 175;
-  const progress = clamp((t-38)/66,0,1);
-  const [column,row] = G.map.spawns.afterBoss;
-
-  x.imageSmoothingEnabled=false;
-  x.drawImage(G.bg[0].c,0,0);
-  for(const layer of G.bg.slice(1)) strip(x,layer.c,column*TS*layer.par,-24);
-  const scenery = G.mapCNative || G.mapC, scale = scenery.width/(G.map.w*TS);
-  x.drawImage(scenery,(column*TS-W/2)*scale,(row*TS-floor)*scale,W*scale,H*scale,0,0,W,H);
-  x.fillStyle='rgba(22,13,32,.38)';x.fillRect(0,0,W,H);
-  // Time slows the wheel to rest. Perception reveals successive radial echoes.
-  const rotation=time ? .32*(1-Math.exp(-t/32)) : .0018*t;
-  drawWheel(x,cx,cy,64,rotation,light);
-  const echo = clamp((t-32)/22,0,1);
-  x.lineWidth=1;
-  for(let i=0;i<3;i++){
-    const phase=((Math.max(0,t-32)+i*29)%88)/88;
-    x.globalAlpha=echo*(1-phase)*.48;
-    x.strokeStyle=light;x.beginPath();
-    x.arc(cx,cy,13+phase*(time?36:66),0,Math.PI*2);x.stroke();
-  }
-  x.globalAlpha=1;
-  const prior=G.rings.filter(power=>power!==ring);
-  const hero=idhriSprite('idle'+((t>>5)&1),progress<.85?prior:G.rings)[0];
-  x.save();x.translate(107,floor);x.scale(2,2);
-  paintSprite(x,hero,-Math.floor(hero.width/2),-hero.height);x.restore();
-  for(let i=0;i<20;i++){
-    const travel=(t-40-i*3)/52;
-    if(travel<=0||travel>=1)continue;
-    const px=lerp(cx,111,travel),py=lerp(cy,129,travel);
-    x.globalAlpha=Math.sin(travel*Math.PI);
-    x.fillStyle=i%3?light:'#fff6de';
-    x.fillRect(Math.round(px),Math.round(py+Math.sin(travel*6.28+i*.6)*10),2,2);
-  }
-  x.globalAlpha=1;
-  }
-  const shade=x.createLinearGradient(0,172,0,H);
-  shade.addColorStop(0,'rgba(16,9,23,0)');shade.addColorStop(.52,'rgba(16,9,23,.90)');
-  x.fillStyle=shade;x.fillRect(0,172,W,H-172);
-  const reveal=clamp((t-95)/20,0,1);
-  x.globalAlpha=reveal;x.textAlign='center';x.fillStyle='#fff1d9';x.font='bold 14px Georgia, serif';
-  x.fillText(time?TR('Ressonância do Tempo','Resonance of Time'):TR('Ressonância da Percepção','Resonance of Perception'),W/2,191);
-  x.font='italic 10px Alegreya, serif';x.fillStyle=light;
-  const text=resonancePrecept(time);
-  let split=0, width=Infinity;
-  for(let i=text.indexOf(' ');i>=0;i=text.indexOf(' ',i+1)){
-    const w=Math.max(x.measureText(text.slice(0,i)).width,x.measureText(text.slice(i+1)).width);
-    if(w<width){width=w;split=i;}
-  }
-  x.fillText(text.slice(0,split),W/2,205);
-  x.fillText(text.slice(split+1),W/2,217);
-  x.restore();
 }
 function paintFall(x, t) {
   x.drawImage(sky('ehrein'), 0, 0); const sp = t * 1.2 + t * t * .004;
@@ -6192,7 +5743,6 @@ const FA_oldNewArrow = newArrow;
 const FA_oldNewShot = newShot;
 const FA_oldNewStone = newStone;
 const FA_oldDrawWheel = drawWheel;
-const FA_oldSlides = SLIDES.slice();
 const FA_oldPaintMirante = paintMirante;
 const FA_oldPaintFall = paintFall;
 const FA_oldDrawArchipelago = drawArchipelago;
@@ -6371,12 +5921,35 @@ function FA_themeKingdom(theme) {
   return 'myriadd';
 }
 
+// Onde a arte de uma plataforma é firme: a primeira fileira quase toda opaca (tufos e musgo passam
+// acima dela) e as colunas da pedra, sem a margem vazia do quadro.
+const firmParts=new WeakMap();
+function firmPart(image) {
+  let part=firmParts.get(image);
+  if(part)return part;
+  const {width:w,height:h}=image,c=mkc(w,h),ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0);
+  const a=ctx.getImageData(0,0,w,h).data,solid=(x,y)=>a[(y*w+x)*4+3]>150;
+  const rows=Array.from({length:h},(_,y)=>{let n=0;for(let x=0;x<w;x++)n+=solid(x,y);return n;});
+  const top=Math.max(0,rows.findIndex(n=>n>=Math.max(...rows)*.8));
+  let left=0,right=w;
+  while(left<w-1&&!solid(left,top+1))left++;
+  while(right>left+1&&!solid(right-1,top+1))right--;
+  firmParts.set(image,part={top,left,right});
+  return part;
+}
+// Cobre a largura inteira em que se pisa: ponta esquerda, miolo repetido e ponta direita, sem esticar.
 function drawPlatformSpan(ctx, image, left, top, width, density = 1) {
-  const nativeWidth = image.width / density;
-  for (let offset = 0; offset < width; offset += nativeWidth) {
-    const segment = Math.min(nativeWidth, width - offset);
-    ctx.drawImage(image,0,0,segment*density,image.height,left+offset,top,segment,image.height/density);
+  const {top:row,left:l,right:r}=firmPart(image),span=(r-l)/density,y=top-Math.round(row/density),h=image.height/density;
+  const slice=(from,w,x)=>ctx.drawImage(image,l+from*density,0,w*density,image.height,x,y,w,h);
+  if(l===0&&r===image.width||width<=span){
+    for(let o=0;o<width;o+=span)slice(0,Math.min(span,width-o),left+o);
+    return;
   }
+  const cap=Math.min(Math.floor(span-4),Math.ceil(width/2)),core=span-8;
+  slice(0,cap,left);
+  for(let o=cap;o<width-cap;o+=core)slice(4,Math.min(core,width-cap-o),left+o);
+  slice(span-cap,cap,left+width-cap);
 }
 
 function kingdomBannerKey(kind, kingdom) {
@@ -6862,7 +6435,7 @@ function FA_installObjects() {
 
   FA_wrapEntity('fallb', o => { const old = o.draw; o.draw = function (x) {
     const img = Art.get(this.rainbow ? 'block_rainbow' : 'block'); if (!img) return old.call(this, x);
-    const px = Math.round(this.x - this.w / 2 - G.cam.x), py = Math.round(this.by - G.cam.y); x.drawImage(img, px, py, this.w, TS);
+    const px = Math.round(this.x - this.w / 2 - G.cam.x), py = Math.round(this.by - G.cam.y); drawPlatformSpan(x, img, px, py, this.w);
     if (this.frozenT > 0) frozenAura(x, px + this.w / 2, py + 8, this.w / 2 + 2);
   }; });
 
@@ -6909,7 +6482,7 @@ function FA_installObjects() {
       x.fillStyle='#d8b8ff'; x.globalAlpha=.7;
       for(let i=0;i<Math.max(3,this.pw/12);i++) x.fillRect(px+4+(i*11)%Math.max(8,this.pw-8),py-3-(i&1)*2,1,1);
       x.globalAlpha=1;
-    } else FA_repeatX(x,img,px,py,this.pw,8);
+    } else drawPlatformSpan(x,img,px,py,this.pw);
   }; });
 
   FA_wrapEntity('mplat', o => { const old = o.paint; o.paint = function (x) {
@@ -7001,11 +6574,6 @@ function FA_installBosses() {
 }
 
 function FA_installScenes() {
-  SLIDES.splice(0, SLIDES.length, ...['scene_1', 'scene_2', 'scene_3', 'scene_4', 'scene_5', 'scene_6'].map((name, i) => (x, t) => {
-    const img = Art.get(name); if (img) { x.drawImage(img, 0, 0, W, H); return; }
-    Art.noteFallback(name, 'opening scene'); const old = FA_oldSlides[i]; if (old) old(x, t);
-  }));
-
   paintMirante = function (x, t, drift) {
     const img = Art.get('scene_mirante'); if (!img) { Art.noteFallback('scene_mirante', 'cinematic'); return FA_oldPaintMirante(x, t, drift); }
     x.drawImage(img, 0, 0, W, H); const hero = idhriSprite('idle' + ((t >> 5) & 1), G.rings)[0]; x.drawImage(hero, 10, 113);
@@ -7033,7 +6601,7 @@ function installFinalArt() {
   // para que a avaliação automatizada chame exatamente a arte já instalada.
   installPolish();
   if (window.__ff) Object.assign(window.__ff, {
-    idhriSprite, npcSprite, enemySprite, portrait, paintMirante, paintFall, SLIDES,
+    idhriSprite, npcSprite, enemySprite, portrait, paintMirante, paintFall,
   });
 }
 
@@ -7135,7 +6703,6 @@ function saveOpts() { syncScreen178(); document.documentElement.lang = G.lang ==
 function resetRun() {
   discoveries.length=0;$('arcanaToasts')?.querySelector('.discovery')?.remove();
   clearResourceEffects();
-  G.prologue = false; $('stage').classList.remove('prologue');
   _capT = 0; $('caption').hidden = true;
   Script.gen = null; Script.wait = null; Script.queue = []; Dlg.close(); G.lock = false; G.fadeTo = G.fade; G.paintMotes = null; G.flash = 0; G.skippable = false; G.skip = false; $('skip').hidden = true; window.FFCutscene?.stop(); G.cutscene = null;
   Object.assign(G, { flags: {}, rings: [], res: 'gold', lastRing: null, gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0, route: { first: null }, quests: {}, cp: null, playFrames: 0, deaths: 0, dead: false, paint: null, overlay: null, camFocus: null });
@@ -7479,13 +7046,10 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
   const kind=(tab,entry,[key,pt]=entry)=>tab&&entry.fauna?TR('Criatura pacífica','Peaceful creature'):tab?(key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits')
     :(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian')))
     :entry.recipe?TR('Receita de ','Recipe from ')+PALACE_RECIPES[entry.recipe].origin:TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
-  const sealFile=pt=>pt==='Iomadh'?'iomadh':null;
   let tab=0, shown=null, watch=0, board=null;
   const noteOf=([key,pt])=>key==='p_ring'?null:log[pt]?.note;
   function figureInto(host,entry){
-    const file=sealFile(entry[1]);
-    if(file){const img=new Image();img.alt='';img.className='folio-dish';img.src='ui/selo-'+file+'@2x.png';host.append(img);}
-    else if(!folioFigure(host,tab,entry)){host.classList.add('folio-emblem');host.innerHTML=arcanaSvg(entry[5]||entry[0]||'d_star');}
+    if(!folioFigure(host,tab,entry)){host.classList.add('folio-emblem');host.innerHTML=arcanaSvg(entry[5]||entry[0]||'d_star');}
   }
   // À direita da lista fica só a prévia; o verbete inteiro abre na prancheta.
   function side(entry){
@@ -7587,8 +7151,6 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
         cards[i].append(tag);
       }
       const art=cards[i]?.querySelector('.tc-art');if(!art)return;
-      const file=sealFile(entry[1]);
-      if(file){const img=new Image();img.alt='';img.className='cookbook-thumb';img.src='ui/selo-'+file+'@2x.png';art.replaceWith(img);return;}
       const slot=document.createElement('span');
       if(folioFigure(slot,tab,entry,true))art.replaceWith(slot.firstChild);
     });
@@ -8187,7 +7749,7 @@ function tickWorld() {
   }
   for(let i=contacts171.length-1;i>=0;i--)if(++contacts171[i].age>=18)contacts171.splice(i,1);
   if(G.map.id==='highwoods_river'&&!G.lock)G.map.millClock=(G.map.millClock||0)+1;
-  G.near = null; G.signText = null;
+  if (G.near) G.lastNear = G.near; G.near = null; G.signText = null;
   G.solids = [];
   for (const e of G.ents) if (e.solid) { const s = e.solid(); if (s) G.solids.push(s); }
   const p = G.player;
@@ -8413,8 +7975,7 @@ const horizon171=(()=>{
       glow(x,220,99,55,41,warm,.20);
       glow(x,220,99,13,8,ivory,.14);
       glow(x,220,99,47,2,warm,.18);
-      shaft(x,234,-1,183,-.15,3,27,'#ffcb61',.42,11);
-      shaft(x,253,-1,144,-.15,1,6,ivory,.23,68);
+      // sem fachos: não há abertura no teto do santuário; a única luz do dia desce pelo poço
       for(const u of [83,357])glow(x,u,109,20,14,'#ff8a3a',.40);
     },
     gileadC(x){
@@ -8828,7 +8389,7 @@ function hd2dMapParts(m){ // terreno e cenário do mapa em 2×, montados uma vez
   hd2dParts.set(m.id,parts);
   return parts;
 }
-window.FFHD2DEngine={MILL_WATER,W,H,TS,G,T_SOLID,T_ONEWAY,planes:hd2dRun,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
+window.FFHD2DEngine={get treads(){return palaceTreads;},art:k=>Art.get(k),MILL_WATER,W,H,TS,G,T_SOLID,T_ONEWAY,planes:hd2dRun,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
 
 function drawWorld(x) { if(hd2dSink)hd2dView=drawWorldPlanes(hd2dSink); else drawWorldBase(x, false); }
 function drawWorldBase(x, capture) {
@@ -9064,7 +8625,7 @@ function render() {
     x.drawImage(VIG(),0,0);
   }
   else if(G.map){
-    const hd=G.opts.hd2d!==false&&window.FFHD2D?.frame(x);
+    const hd=window.FFHD2D?.frame(x);
     if(!hd)drawWorld(x);
     if(G.map.id===RIVER_WATER.map){
       drawRiverWater();if(hd)window.FFHD2D.overWater(x);
@@ -9087,7 +8648,7 @@ function render() {
   // Barras de cinema em toda cutscene, inclusive as que rodam dentro do mapa.
   const cine = G.state === 'play' && ((G.lock && !!Script.gen)||arenaStorm?.boss.cavingIn()); $('stage').classList.toggle('cinematic',!!(cine||G.paint));
   G.bar = clamp((G.bar || 0) + (cine ? .06 : -.08), 0, 1);
-  if (G.bar > 0 && !G.prologue && !fullFrame) { const narr = G.paint && Dlg.active && !Dlg.who, h = Math.round(G.bar * 15), hb = Math.round(G.bar * (narr ? 38 : 15)); const y0 = VIEW.y, y1 = H - VIEW.y; x.fillStyle = '#0d0813'; x.fillRect(0, 0, W, y0 + h); x.fillRect(0, y1 - hb, W, hb + VIEW.y); x.fillStyle = '#ecb54a'; x.globalAlpha = .35; x.fillRect(0, y0 + h, W, 1); x.fillRect(0, y1 - hb - 1, W, 1); x.globalAlpha = 1; }
+  if (G.bar > 0 && !fullFrame) { const narr = G.paint && Dlg.active && !Dlg.who, h = Math.round(G.bar * 15), hb = Math.round(G.bar * (narr ? 38 : 15)); const y0 = VIEW.y, y1 = H - VIEW.y; x.fillStyle = '#0d0813'; x.fillRect(0, 0, W, y0 + h); x.fillRect(0, y1 - hb, W, hb + VIEW.y); x.fillStyle = '#ecb54a'; x.globalAlpha = .35; x.fillRect(0, y0 + h, W, 1); x.fillRect(0, y1 - hb - 1, W, 1); x.globalAlpha = 1; }
   if (G.flash > 0) { x.fillStyle = '#fff5e0'; x.globalAlpha = Math.min(1, G.flash); x.fillRect(0, 0, W, H); x.globalAlpha = 1; G.flash -= .05; }
   if (G.fade > 0) { x.fillStyle = '#120b1a'; x.globalAlpha = G.fade; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
 }
@@ -9224,7 +8785,7 @@ $('dlgP').width = 128; $('dlgP').height = 192;
 })();
 
 // Ganchos de teste e avaliação: não alteram o jogo sem chamada explícita.
-window.__ff = { newArrow, tickWorld, stepScript, palaceHome, palaceActivate, palaceSeconds, palaceActiveFood, Art, portalArch, ENT, SLIDES, paintMirante, paintBridgeCut, paintResonance, paintBridgeRun, paintFall, idhriSprite, npcSprite, enemySprite, portrait, G, I, Dlg, Menu, Story, LEVELS, warp, loadMap, CHAPTERS, setFlag, update, render, run, Script };
+window.__ff = { newArrow, tickWorld, stepScript, palaceHome, palaceActivate, palaceSeconds, palaceActiveFood, Art, portalArch, ENT, paintMirante, paintBridgeRun, paintFall, idhriSprite, npcSprite, enemySprite, portrait, G, I, Dlg, Menu, Story, LEVELS, warp, loadMap, CHAPTERS, setFlag, update, render, run, Script };
 window.__ff.near=(...a)=>drawNearScenery(...a);
 
 
@@ -9838,7 +9399,11 @@ function shardTri(x, pts, col) { // triângulo rasterizado em pixels inteiros
   const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
   const [[ax, ay], [bx, by], [qx, qy]] = pts, e = (px, py, ux, uy, vx, vy) => (vx - ux) * (py - uy) - (vy - uy) * (px - ux), area = e(qx, qy, ax, ay, bx, by);
   if (Math.abs(area) < .5) return; x.fillStyle = col;
-  for (let y = y0; y <= y1; y++) for (let X = x0; X <= x1; X++) { const px = X + .5, py = y + .5, w0 = e(px, py, bx, by, qx, qy), w1 = e(px, py, qx, qy, ax, ay), w2 = e(px, py, ax, ay, bx, by); if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) x.fillRect(X, y, 1, 1); }
+  for (let y = y0; y <= y1; y++) {
+    let from = null, to = 0; // os pontos de uma linha são contíguos: um retângulo por linha, não um por ponto
+    for (let X = x0; X <= x1; X++) { const px = X + .5, py = y + .5, w0 = e(px, py, bx, by, qx, qy), w1 = e(px, py, qx, qy, ax, ay), w2 = e(px, py, ax, ay, bx, by); if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) { from ??= X; to = X; } }
+    if (from !== null) x.fillRect(from, y, to - from + 1, 1);
+  }
 }
 function drawSpiritBow(x, p, cx, cy, a, firing, pulse) { // arco espiritual: braços de penas-chama, lascas de cristal e floco no punho (referências do autor)
   const C = SPIRIT[G.res] || SPIRIT.gold, t = G.tick;
@@ -10786,37 +10351,6 @@ function spectralPatch(o) {
   };
 }
 
-/* ---------- CENA: a ponte de Éhrein se parte (portão inteiro, depois quebrado) ---------- */
-const _oldBridgeCut = paintBridgeCut;
-paintBridgeCut = function (x, t, k) {
-  const A = Art.get('portal_ehrein'), Bk = Art.get('portal_ehrein_broken'); if (!A || !Bk) return _oldBridgeCut(x, t, k);
-  const sk = k === 'gilead' ? 'gilead' : 'iomadh', BREAK = 124;
-  // Fundo: o parallax do próprio reino onde a cena acontece (o primeiro visitado, Gileád ou Iomadh).
-  const L = _bgCache[sk] || (_bgCache[sk] = finishBg(makeBackground(sk), sk));
-  x.drawImage(L[0].c, 0, 0); for (let i = 1; i < L.length; i++) strip(x, L[i].c, t * .15 * L[i].par * 4, -24 + (L[i].offsetY || 0));
-  const jit = (t > 66 && t < 78) || (t > BREAK - 2 && t < BREAK + 14) ? ((t >> 1) & 1) * 2 - 1 : 0;
-  const img = t < BREAK ? A : Bk, S = A.height * 2 > 205 ? 1 : 2 /* arte nova (143 px) já cabe inteira em 1× */, w = img.width * S, h = img.height * S, cx = W / 2 + jit, base = 215;
-  x.fillStyle = '#20152a'; x.fillRect(0, base, W, H - base); x.fillStyle = '#4a3a5a'; x.fillRect(0, base, W, 2);
-  x.imageSmoothingEnabled = false; x.drawImage(img, Math.round(cx - w / 2), base - h, w, h);
-  const top = base - h + Math.round(h * .64), RB = ['#f78399', '#ffbc72', '#ffe7a0', '#85e8b0', '#78d2ff', '#9da6ff', '#d49ef0'];
-  if (t < BREAK) { // a luz da ponte ainda sobe pelo arco
-    for (let i = 0; i < 9; i++) { const f = (t * .012 + i / 9) % 1; x.globalAlpha = (1 - f) * .8; x.fillStyle = RB[i % 7]; x.fillRect(Math.round(cx - 28 + ((i * 13) % 56)), Math.round(base - 8 - f * 70), 2, 2); }
-    if (t > 68) { x.globalAlpha = Math.min(1, (t - 68) / 30); x.fillStyle = '#140b1a'; let X = cx - 4, Y = base - h + 12; for (let s = 0; s < 40; s++) { X += ((s * 7) % 5) - 2; Y += 2; x.fillRect(Math.round(X), Math.round(Y), 2, 2); } }
-  } else { // pedaços do arco-íris caem no vão
-    const f = t - BREAK;
-    // o arco-íris de dentro do portão se parte em blocos que despencam (recortados da arte inteira)
-    if (!A._chunks) { const c = mkc(A.width, A.height), q = c.getContext('2d'); q.drawImage(A, 0, 0); const d = q.getImageData(0, 0, A.width, A.height).data, out = [];
-      for (let j = 0; j < A.height; j += 4) for (let i = 0; i < A.width; i += 4) { const k = ((j + 2) * A.width + i + 2) * 4, r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (d[k + 3] && mx > 170 && mx - mn > 90 && j > A.height * .45) out.push([i, j]); }
-      A._chunks = out; }
-    const x0 = Math.round(cx - w / 2), y0 = base - h;
-    for (const [i, j] of A._chunks) { const hv = hash2(i, j), dx = (hv - .5) * 1.4 * f, dy = f * f * (.025 + hash2(j, i) * .03) - f * .3 * hv; if (f > 100) break; x.globalAlpha = Math.max(0, 1 - f / 100); x.drawImage(A, i, j, 4, 4, Math.round(x0 + i * S + dx), Math.round(y0 + j * S + dy), 4 * S, 4 * S); }
-    x.globalAlpha = 1;
-    for (let i = 0; i < 48; i++) { const sx = cx - 40 + hash2(i, 3) * 80, sy = top - 60 + hash2(i, 5) * 60 + f * f * .02 * (1 + hash2(i, 7)) + f * .5; if (sy > H) continue; x.globalAlpha = Math.max(0, 1 - f / 120); x.fillStyle = RB[i % 7]; x.fillRect(Math.round(sx + Math.sin(i + f * .05) * 6), Math.round(sy), 2, 2); }
-    if (f < 10) { x.globalAlpha = 1 - f / 10; x.fillStyle = '#fff6e0'; x.fillRect(0, 0, W, H); }
-  }
-  x.globalAlpha = 1;
-};
-
 /* ---------- PORTAS DO PALÁCIO E PORTÕES QUE MOSTRAM O DESTINO ---------- */
 function bridgeDest(d) { return d.to === 'BRIDGE_BACK' ? (K2[brokenBridge()] || 'iomadh') : 'myriadd'; }
 
@@ -10862,7 +10396,7 @@ installFinalArt = function () {
   newArrow = (...args) => { const o = arrow0(...args), up = o.update; o.update = function () { up.call(this);
     if (this.dead && !this._tempoReveal && this.mode === 'tempo') { this._tempoReveal = 1; for (const r of G.reveals) if (Math.hypot(r.x - this.x, r.y - this.y) < r.r) { r.t = Math.max(r.t, REVEAL_FRAMES); r.held = 1; Snd.fx('tempo'); puffFx(this.x, this.y, 10, RING_COL.tempo, 1.2, 22, 0); } }
   }; return o; };
-  if (window.__ff) Object.assign(window.__ff, { paintMirante, paintBridgeCut, drawSpiritBow });
+  if (window.__ff) Object.assign(window.__ff, { paintMirante, drawSpiritBow });
 };
 
 /* ---------- SOMBRAS DE CONTATO: macias e em camadas, sem pontilhado ----------
@@ -11565,10 +11099,12 @@ installFinalArt = function () {
 
 /* ---------- Portões de arco-íris em alta resolução (132×143, do master) ----------
    O desenho de 77 tinha posições fixas para a arte antiga (96×112); aqui a luz, a ponte e as tábuas acompanham o tamanho da arte. */
+const OFFSCREEN = 200; // folga além da tela: os planos distantes do HD-2D mostram um pouco mais do que ela
 kingdomPortal = function (x, o, k, closed, broken) {
   const brokenArt = broken && Art.get('portal_' + k + '_broken'), img = brokenArt || Art.get('portal_' + k);
   if (!img) return genericPortal26(x, o, k, closed, broken);
   const sx = img.width / 96, sy = img.height / 112, px = Math.round(o.x - G.cam.x), py = Math.round(o.y - G.cam.y), fy = py - img.height;
+  if (px < -OFFSCREEN || px > W + OFFSCREEN) return true; // fora do quadro: nada a desenhar
   const Y = v => Math.round(fy + v * sy), R = v => Math.round(v * sx);
   x.save(); x.imageSmoothingEnabled = false;
   const paintedHead = o.type === "head" && window.HIB?.sprite("portal_" + k + (brokenArt ? "_broken" : ""));
@@ -11592,7 +11128,8 @@ kingdomPortal = function (x, o, k, closed, broken) {
     const span = py - top;
     for (let d = -span; d < span; d += 7) { // treliça de luz cobrindo o arco inteiro, dois sentidos, correndo devagar
       const o = (t * .25) % 7;
-      for (let k = 0; k <= span; k++) { const yy = top + k, near = 1 - Math.min(1, Math.abs(yy - cy) / span * 1.6); x.globalAlpha = .12 + .2 * near + .06 * Math.sin(t * .05 + d * .1); x.fillStyle = (k + d) % 21 < 3 ? '#ffd77a' : '#b48cff'; x.fillRect(px + d + o + k - (span >> 1), yy, 1, 1); x.fillRect(px + d - o - k + (span >> 1), yy, 1, 1); }
+      for (let k = 0; k <= span; k++) { const yy = top + k, near = 1 - Math.min(1, Math.abs(yy - cy) / span * 1.6); const a = d + o + k - (span >> 1), b = d - o - k + (span >> 1), inA = Math.abs(a) < rw + 2, inB = Math.abs(b) < rw + 2; if (!inA && !inB) continue; // o recorte do arco descartaria estes pontos
+        x.globalAlpha = .12 + .2 * near + .06 * Math.sin(t * .05 + d * .1); x.fillStyle = (k + d) % 21 < 3 ? '#ffd77a' : '#b48cff'; if (inA) x.fillRect(px + a, yy, 1, 1); if (inB) x.fillRect(px + b, yy, 1, 1); }
     }
     for (let r = 0; r < 3; r++) { // ondas que partem do selo
       const f = ((t * .012) + r / 3) % 1, rr = 4 + f * rw * 1.4; x.globalAlpha = (1 - f) * .45; x.fillStyle = '#ffd77a';
@@ -11746,7 +11283,7 @@ function drawWellRope(x, d) {
   for (let y = top; y < base; y++) { const f = (y - top) / (base - top), w = 6 + Math.round(f * 10); x.globalAlpha = .1 * (1 - f * .6) + .03 * Math.sin(G.tick * .04 + y * .2); x.fillStyle = '#ffe0a0'; x.fillRect(cx - w, y, w * 2, 1); }
   x.restore();
   x.fillStyle = '#2a1a14'; x.fillRect(cx + sway - 1, top, 3, by - top); x.fillStyle = '#b08850'; x.fillRect(cx + sway, top, 1, by - top); // corda
-  { // cavidade no chão com a água do poço, logo embaixo do balde
+  if (!window.FFHD2D) { // cavidade no chão com a água do poço, logo embaixo do balde (em profundidade, hd2d.js a deita no piso)
     const pw = 24, px0 = cx - pw / 2, py0 = base;
     if (waterArt) x.drawImage(waterArt, cx - 14, base - 2);
     else {
@@ -14612,17 +14149,24 @@ ENT.moorCompanion = e => Object.assign(e,{
     c.save();c.imageSmoothingEnabled=false;
     c.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));fn();c.restore();
   }
+  const offscreen=(x,w)=>x+w<G.cam.x-OFFSCREEN||x>G.cam.x+W+OFFSCREEN;
   function water(c,x,y,w,depth,t){
+    if(offscreen(x,w))return;
     c.save();c.beginPath();c.rect(x,y,w,depth);c.clip();
     const tones=['#375863','#406974','#508187','#699796','#81aaa0'];
     c.globalAlpha=.48;c.fillStyle=tones[0];c.fillRect(x,y,w,depth);c.globalAlpha=.61;
     for(let row=0;row<depth;row+=2){
       const phase=row*.29+t*.035;
+      let from=-4,tone=-1; // trechos seguidos do mesmo tom saem num retângulo só
       for(let u=-4;u<w;u+=3){
         const flow=Math.sin(u*.036+phase)+.48*Math.sin(u*.091-phase*1.6);
         const shade=Math.max(0,Math.min(4,Math.floor(2.5+flow-row/depth)));
-        c.fillStyle=tones[shade];c.fillRect(x+u,y+row,3,2);
+        if(shade!==tone){
+          if(tone>=0){c.fillStyle=tones[tone];c.fillRect(x+from,y+row,u-from,2);}
+          from=u;tone=shade;
+        }
       }
+      c.fillStyle=tones[tone];c.fillRect(x+from,y+row,w+3-from,2);
     }
     for(let i=0;i<w/4;i++){
       const f=(t*.38+i*29)%w,dy=(i*11)%depth;
@@ -14691,6 +14235,7 @@ ENT.moorCompanion = e => Object.assign(e,{
       c.fillStyle='#a5d9d4';c.fillRect(x+1,y+1,Math.ceil(23*(1-p.wetTicks/240)),2);
     }
   });
+  const wheelLine=()=>window.FFHD2D?.farShore?FFHD2D.farShore(MILL_WATER):MILL_WATER;
   river.drawBehindTerrain=c=>context(c,()=>{
     const painted=window.HIB?.map?.('highwoods_river');
     const house=art.moinho;
@@ -14699,6 +14244,7 @@ ENT.moorCompanion = e => Object.assign(e,{
 
     const wheel=painted?window.HIB.peca('rodaMoinho'):art.roda;
     if(wheel&&wheel.complete&&wheel.naturalWidth){
+      if(!offscreen(17*TS,4*TS))drawWheelCascade(c,axleX,axleY,wheelLine(),G.tick);
       c.save();c.translate(axleX,axleY);c.rotate((G.map.millClock||0)*Math.PI/270);
       const outer=radius+4;
       c.drawImage(wheel,-outer,-outer,outer*2,outer*2);c.restore();
@@ -14706,11 +14252,12 @@ ENT.moorCompanion = e => Object.assign(e,{
   });
   ENT.riverMill=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     const t=G.tick>>1;
-    const lip=G.opts.hd2d&&window.FFHD2D?MILL_WATER+4:MILL_WATER; // em HD-2D a superfície já vem deitada; aqui fica só o que está sob a borda
+    const lip=window.FFHD2D?MILL_WATER+4:MILL_WATER; // em HD-2D a superfície já vem deitada; aqui fica só o que está sob a borda
     water(c,17*TS,lip,4*TS,30,t);
     water(c,41*TS,deck+8,13*TS,40,t);
+    if(!offscreen(17*TS,4*TS))drawWheelFoam(c,19*TS,wheelLine(),30,G.tick);
     const mx=21*TS+3,my=deck-249,gear=art.engrenagem;
-    if(gear.complete&&gear.naturalWidth){
+    if(gear.complete&&gear.naturalWidth&&!offscreen(mx,90)){
       c.drawImage(gear,mx+47,my+184);
       const travel=(G.map.millClock||0)*.26;
 
@@ -14791,11 +14338,11 @@ ENT.moorCompanion = e => Object.assign(e,{
     const bridge=Art.get('highwoods_bridge_native_2x')||art.ponte;
     if(bridge.complete&&bridge.naturalWidth)c.drawImage(bridge,bridgeLeft,bridgeTop,bridgeW,bridgeH);
     const t=G.tick>>1, proximity=Math.min(1,Math.abs(G.player.x-caveX)/60);
-    waterVeil(c,17*TS,G.opts.hd2d&&window.FFHD2D?MILL_WATER+4:MILL_WATER,4*TS,30,t);
+    waterVeil(c,17*TS,window.FFHD2D?MILL_WATER+4:MILL_WATER,4*TS,30,t);
     waterVeil(c,41*TS,deck+8,13*TS,40,t);
     cavePool(c,t,waterVeil);
     const fall=Art.get('highwoods_waterfall');
-    if(!fall)return;
+    if(!fall||offscreen(caveX-80,220))return;
     const left=caveX-45,lip=caveFloor-101,base=deck+9;
     c.save();c.globalAlpha=.23+.77*proximity;
     // The painted lip bends over the rock, then separates into ribbons at the pool.
@@ -16517,7 +16064,7 @@ function arcanaShowEnding() {
   const secs = Math.round(G.playFrames / 60), min = Math.floor(secs / 60);
   const cards = arcanaEndingCards(), tilts = ['-1.5deg', '0deg', '1.5deg'];
   const end = document.createElement('section'); end.id = 'arcanaEnd'; end.setAttribute('aria-label', TR('Encerramento do Ato I', 'End of Act I'));
-  end.innerHTML = `<header><small>${TR('Fim do Ato I', 'End of Act I')}</small><h2>${TR('A queda de Éhrein', 'The fall of Éhrein')}</h2><p>${TR('A Roda se partiu e a ilha desceu às nuvens. Estas foram as escolhas de Idhrí.', 'The Wheel broke and the island sank into the clouds. These were Idhrí’s choices.')}</p><div class="stats"><span>${TR('Tempo', 'Time')}<b>${min} min ${secs % 60} s</b></span><span>${TR('Ouro', 'Gold')}<b>${G.gold}</b></span><span>${TR('Tesouro Real', 'Royal Treasury')}<b>${arcanaVaultBalance()}</b></span><span>${TR('Derrotas', 'Defeats')}<b>${G.deaths}</b></span></div></header>`
+  end.innerHTML = `<header><small>${TR('Fim do Ato I', 'End of Act I')}</small><h2>${TR('A queda de Éhrein', 'The fall of Éhrein')}</h2><p>${TR('A Roda se partiu e a ilha desceu às nuvens. Estas foram as escolhas de Idhrí.', 'The Wheel broke and the island sank into the clouds. These were Idhrí’s choices.')}</p><div class="stats"><span>${TR('Tempo', 'Time')}<b>${min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min ${secs % 60} s`}</b></span><span>${TR('Ouro', 'Gold')}<b>${G.gold}</b></span><span>${TR('Tesouro Real', 'Royal Treasury')}<b>${arcanaVaultBalance()}</b></span><span>${TR('Derrotas', 'Defeats')}<b>${G.deaths}</b></span></div></header>`
     + `<div class="spread">${cards.map((c, i) => `<article class="endcard" style="--tilt:${tilts[i]}; --kc:${c.color}"><span class="num">${ARCANA_ROMAN[i]}</span>${arcanaEmblem(c.icon)}<h3>${arcanaEsc(c.title)}</h3><span class="pick">${arcanaEsc(c.choice)}</span><p>${c.note ? `<em>${arcanaEsc(c.note)}</em>` : ''}${arcanaEsc(c.text)}</p></article>`).join('')}</div>`
 ;
   stage.appendChild(end);
@@ -16669,7 +16216,7 @@ function riverMask(reach, d) { // máscara de dither Bayer (aberta = opaca), cac
 /* Boca do vão da roda na tela: a borda por onde a água transborda e as duas margens, linha a linha. */
 function millMouth(top) {
   const x0 = 17 * TS - G.cam.x, x1 = 21 * TS - G.cam.x; if (x1 < -24 || x0 > W + 24) return null;
-  const hd = G.opts.hd2d && window.FFHD2D?.mouth?.(17 * TS, 21 * TS, MILL_WATER);
+  const hd = window.FFHD2D?.mouth?.(17 * TS, 21 * TS, MILL_WATER);
   return hd || { lip: Math.min(top - 4, MILL_WATER - G.cam.y), left: () => x0, right: () => x1 };
 }
 const fallHash = new Float32Array(4096).map((_, i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); });
@@ -16678,27 +16225,34 @@ function fallNoise(u, v) { // ruído de valor: u é a coluna, v corre com a qued
   return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g;
 }
 const FALL_TONES = ['#406974', '#508187', '#699796', '#81aaa0', '#aad5c7', '#d5e4d4', '#f1f7ec'].map(c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)));
-/* A água do vão dobra na borda, cai em fios, espuma ao tocar o rio e se espalha nele em ondas. Meio pixel lógico por ponto, como a arte. */
+/* A água do vão dobra na borda, salta à frente da margem e cai dentro do rio: fios que aceleram, colar de espuma
+   em arco no ponto da queda, ondas que se abrem dali e respingos. Meio pixel lógico por ponto, como a arte. */
+const FALL_REACH = 11; // quanto a queda avança para dentro do rio, em pixels lógicos
 function drawMillFall(x, d, mouth, top, t, holes) {
-  const X0 = Math.floor(17 * TS - G.cam.x) - 26, Y0 = Math.floor(mouth.lip) - 2, w = (4 * TS + 52) * 2, h = (top + 22 - Y0) * 2;
-  const c = river.fall = riverCanvas(river.fall, w, h), q = c.getContext('2d'), id = q.createImageData(w, h), px = id.data, drop = Math.max(2, top - mouth.lip);
-  const mid = (mouth.left(top) + mouth.right(top)) / 2, half = (mouth.right(top) - mouth.left(top)) / 2, wx = G.cam.x + X0;
+  const X0 = Math.floor(17 * TS - G.cam.x) - 30, Y0 = Math.floor(mouth.lip) - 3, land = top + FALL_REACH, w = (4 * TS + 60) * 2, h = (land + 26 - Y0) * 2;
+  const mid = (mouth.left(top) + mouth.right(top)) / 2, half = (mouth.right(top) - mouth.left(top)) / 2, wx = G.cam.x + X0, drop = Math.max(4, land - mouth.lip);
+  const c = river.fall = riverCanvas(river.fall, w, h), q = c.getContext('2d'), id = q.createImageData(w, h), px = id.data;
+  // o que só depende da coluna sai do laço dos pontos
+  const cols = Array.from({length: w}, (_, i) => {
+    const sx = X0 + i / 2, u = wx + i / 2, n = (sx - mid) / half, arc = Math.abs(n) < 1 ? Math.sqrt(1 - n * n) * 3.5 : 0; // a queda pousa em arco, mais perto de quem olha no meio
+    const near = 1 - Math.max(0, Math.abs(sx - mid) - half + 2) / 9;
+    return { sx, u, near, foot: land - 3.5 + arc, lip: mouth.lip + (fallNoise(u * .16, t * .02) - .5) * 1.6, foam: (2.2 + 4.2 * fallNoise(u * .27, t * .06)) * near, wide: fallNoise(u * .15, 7 + t * .012) };
+  });
   for (let j = 0; j < h; j++) {
-    const sy = Y0 + j / 2, below = sy - top, l = mouth.left(Math.min(sy, top)), r = mouth.right(Math.min(sy, top));
+    const sy = Y0 + j / 2, v = clamp((sy - mouth.lip) / drop, 0, 1), l = mouth.left(Math.min(sy, top)), r = mouth.right(Math.min(sy, top)), flare = v * v * 3;
     for (let i = 0; i < w; i++) {
-      const sx = X0 + i / 2, u = wx + i / 2, lip = mouth.lip + (fallNoise(u * .16, t * .02) - .5) * 1.6; let k = -1, a = 1;
-      const foam = 1 + 2.6 * fallNoise(u * .3, t * .07) * (1 - Math.max(0, Math.abs(sx - mid) - half + 3) / 9);
-      if (sy >= lip && below < 0) { // a queda
-        if (sx < l || sx >= r) continue;
-        const v = (sy - lip) / drop, run = fallNoise(u * .62, (sy - Y0) * .16 - t * (.05 + .035 * v)), wide = fallNoise(u * .13, 7 + t * .012);
-        k = v < .16 ? (run > .46 ? 4 : 3) : run > .78 ? 5 : run > .6 ? 4 : run + wide * .4 > .62 ? 3 : run > .26 ? 2 : 1;
+      const { sx, u, near, foot, lip, foam, wide } = cols[i]; let k = -1, a = 1;
+      if (sy >= lip && sy < foot && sx > l - flare && sx < r + flare + 3) {
+        const run = fallNoise(u * .62, v * (1 - .38 * v) * drop * .16 - t * .13);
+        if (Math.min(sx - l + flare, r + flare + 3 - sx) < 2.5 * v && run < .5) continue; // as beiradas se rasgam ao cair
+        k = v < .12 ? (run > .4 ? 5 : 4) : run > .74 ? 6 : run > .58 ? 5 : run + wide * .4 > .6 ? 4 : run > .3 ? 3 : 2;
       }
-      if (Math.abs(sx - mid) < half + 5 && below > -foam * .75 && below < foam) k = fallNoise(u * .75, t * .11 + sy * .5) > .4 ? 6 : 5; // espuma no encontro
-      else if (below >= 0) { // a corrente entra no rio e se desfaz
-        const e = Math.hypot((sx - mid) / (half + 9), below / 19); if (e > 1) continue;
-        const fade = 1 - e, ring = Math.sin(e * 15 - t * .11 + fallNoise(u * .2, below * .3) * 2.4), run = fallNoise(u * .34, below * .5 - t * .035);
-        if (fade * 1.5 < (RIVER_BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16) continue;
-        k = ring > .8 && fade > .12 ? 4 : run > .7 ? 3 : run > .42 ? 2 : 1; a = .35 + .5 * fade;
+      if (near > 0 && sy > foot - foam && sy < foot + foam * .55) { const b = fallNoise(u * .7, t * .1 + sy * .45); k = b > .52 ? 6 : b > .3 ? 5 : 4; }
+      else if (sy >= foot || (k < 0 && sy >= top)) {
+        const e = Math.hypot((sx - mid) / (half + 14), (sy - foot) / 24); if (e > 1) continue;
+        const fade = 1 - e; if (fade * 1.5 < (RIVER_BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16) continue;
+        const ring = Math.sin(e * 17 - t * .15 + fallNoise(u * .2, (sy - foot) * .3) * 2.4), run = fallNoise(u * .34, (sy - foot) * .5 - t * .05);
+        k = ring > .74 && fade > .1 ? 5 : run > .7 ? 4 : run > .42 ? 2 : 1; a = .35 + .5 * fade;
       }
       if (k < 0) continue; const o = (j * w + i) * 4, T = FALL_TONES[k]; px[o] = T[0]; px[o + 1] = T[1]; px[o + 2] = T[2]; px[o + 3] = 255 * a;
     }
@@ -16706,6 +16260,60 @@ function drawMillFall(x, d, mouth, top, t, holes) {
   q.putImageData(id, 0, 0); q.save(); q.globalCompositeOperation = 'destination-out'; q.imageSmoothingEnabled = false;
   for (const o of holes) if (o) { const m = riverMask(o.r, d), R = m.width / 2; q.globalAlpha = o.a; q.drawImage(m, (Math.round(o.x - R) - X0) * 2, (Math.round(o.y - R) - Y0) * 2, m.width * 2, m.height * 2); }
   q.restore(); x.drawImage(c, X0 * d, Y0 * d, w * d / 2, h * d / 2);
+  x.save(); x.scale(d, d); waterSpray(x, mid, land - 2, half, 15, 26, t); x.restore();
+}
+/* Névoa e gotas que saltam de onde a água bate. O ponto de cada gota é função do tempo: nada para guardar entre quadros. */
+function waterSpray(x, mid, y, half, rise, count, t) {
+  const still = quietWeather.matches; x.save();
+  for (let i = 0; i < 7; i++) { // névoa baixa, em discos quase transparentes
+    const a = still ? .5 : (t * .006 + i * .37) % 1, X = mid + (fallHash[i * 7 + 3] - .5) * half * 1.9, R = 5 + a * 8;
+    const g = x.createRadialGradient(X, y - a * rise * .8, 0, X, y - a * rise * .8, R); const o = Math.sin(a * Math.PI) * .2;
+    g.addColorStop(0, 'rgba(228,243,236,' + o + ')'); g.addColorStop(1, 'rgba(228,243,236,0)'); x.fillStyle = g; x.fillRect(X - R, y - a * rise * .8 - R, R * 2, R * 2);
+  }
+  for (let i = 0; i < count; i++) {
+    const life = 26 + i % 5 * 5, n = Math.floor((t + i * 11) / life), a = still ? .3 : ((t + i * 11) % life) / life, r = k => fallHash[(i * 31 + n * 17 + k * 101) & 4095];
+    const from = (r(1) - .5) * 2, X = mid + from * half + (from * 7 + (r(2) - .5) * 10) * a, Y = y - 4 * a * (1 - a) * rise * (.35 + r(3) * .75), size = r(4) > .75 ? 1.5 : r(4) > .35 ? 1 : .5;
+    x.globalAlpha = a > .75 ? (1 - a) * 4 : 1; x.fillStyle = r(5) > .4 ? '#f1f7ec' : '#aad5c7'; x.fillRect(Math.round(X * 2) / 2, Math.round(Y * 2) / 2, size, size);
+  }
+  x.restore();
+}
+/* A roda carrega a água nas pás e a derrama por dentro: uma segunda queda desce por trás dos raios até o tanque.
+   Em cima só pingos soltos; embaixo, os fios se juntam. Coordenadas do mapa. */
+function drawWheelCascade(c, axleX, axleY, base, t) {
+  const X0 = 17 * TS - 1, w = (4 * TS + 2) * 2, Y0 = axleY - 52, h = Math.ceil(base + 3 - Y0) * 2, step = t >> 1;
+  let o = river.cascade; if (!o || o.width !== w || o.height !== h) { o = river.cascade = riverCanvas(null, w, h); river.cascadeAt = -1; }
+  if (river.cascadeAt !== step) {
+    river.cascadeAt = step; const q = o.getContext('2d'), id = q.createImageData(w, h), px = id.data;
+    for (let i = 0; i < w; i++) {
+      const u = X0 + i / 2, dx = u - axleX, from = axleY - Math.sqrt(Math.max(0, 50 * 50 - dx * dx)), edge = Math.min(1, Math.min(i, w - i) / 14), col = fallNoise(u * .31 + 3, t * .006);
+      for (let j = Math.max(0, Math.floor((from - Y0) * 2)); j < h; j++) {
+        const y = Y0 + j / 2, v = clamp((y - from) / (base - from), 0, 1), run = fallNoise(u * .7, v * (1 - .38 * v) * (base - from) * .12 - t * .13);
+        if (col * edge < .66 - .5 * v || run < .4 - .22 * v) continue;
+        const T = FALL_TONES[run > .8 ? 6 : run > .66 ? 5 : run > .5 ? 4 : 3], k = (j * w + i) * 4; px[k] = T[0]; px[k + 1] = T[1]; px[k + 2] = T[2]; px[k + 3] = 255 * (.42 + .53 * v);
+      }
+    }
+    q.putImageData(id, 0, 0);
+  }
+  c.save(); c.imageSmoothingEnabled = false; c.drawImage(o, X0, Y0, w / 2, h / 2); c.restore();
+}
+/* Espuma revirada onde a roda e a queda entram no tanque, com as gotas que sobem. Coordenadas do mapa. */
+function drawWheelFoam(c, mid, base, half, t) {
+  const w = half * 4, h = 26, step = t >> 1, Y0 = Math.round(base * 2) / 2 - 10;
+  let o = river.foam; if (!o || o.width !== w) { o = river.foam = riverCanvas(null, w, h); river.foamAt = -1; }
+  if (river.foamAt !== step) {
+    river.foamAt = step; const q = o.getContext('2d'), id = q.createImageData(w, h);
+    for (let i = 0; i < w; i++) {
+      const u = mid - half + i / 2, n = i / (w / 2) - 1, body = Math.sqrt(Math.max(0, 1 - n * n)), top = body * (2.5 + 6.5 * fallNoise(u * .24, t * .055)), low = body * (1 + 2 * fallNoise(u * .4 + 9, t * .04));
+      for (let j = 0; j < h; j++) {
+        const y = j / 2 - 10; if (y < -top || y >= low) continue;
+        const b = fallNoise(u * .66, t * .09 + y * .5); if (y < -top + 1.5 && b < .42) continue;
+        const T = FALL_TONES[b > .55 ? 6 : b > .34 ? 5 : b > .2 ? 4 : 3], k = (j * w + i) * 4; id.data[k] = T[0]; id.data[k + 1] = T[1]; id.data[k + 2] = T[2]; id.data[k + 3] = 255;
+      }
+    }
+    q.putImageData(id, 0, 0);
+  }
+  c.save(); c.imageSmoothingEnabled = false; c.drawImage(o, mid - half, Y0, w / 2, h / 2); c.restore();
+  waterSpray(c, mid, base - 2, half * .92, 27, 30, t);
 }
 function drawRiverWater() {
   if (!G.map || G.map.id !== RIVER_WATER.map || G.paint || (G.state !== 'play' && G.state !== 'paused')) { river.flies = null; return; }
@@ -16890,14 +16498,11 @@ function drawBloom() {
     installBeforePost();
     const showBefore = Menu.show.bind(Menu);
     Menu.show = function (title, items, opt) {
-      if (title === TR('Pausa', 'Paused') && Array.isArray(items) && !items.some(i => i.post) && G.map) {
+      // opção da tela chapada; em HD-2D a luz é do renderizador e ela não teria efeito
+      if (!window.FFHD2D && title === TR('Pausa', 'Paused') && Array.isArray(items) && !items.some(i => i.post) && G.map) {
         const label = () => TR('Brilho e cor: ', 'Glow and colour: ') + (G.opts.post !== false ? TR('ligado', 'on') : TR('desligado', 'off'));
         const item = { post: true, label: label(), icon: 'x_candle', act: () => { G.opts.post = G.opts.post === false; try { saveOpts(); } catch (e) {} item.label = label(); const sel = Menu.sel; Menu.show(title, items, opt); Menu.sel = sel; Menu.mark(); } };
-        if (window.FFHD2D) { // relevo em três dimensões, ou a tela chapada de antes
-          const text = () => TR('Cenário em relevo: ', 'Scenery in depth: ') + (G.opts.hd2d !== false ? TR('ligado', 'on') : TR('desligado', 'off'));
-          const depth = { depth: true, label: text(), icon: item.icon, act: () => { G.opts.hd2d = G.opts.hd2d === false; try { saveOpts(); } catch (e) {} depth.label = text(); const sel = Menu.sel; Menu.show(title, items, opt); Menu.sel = sel; Menu.mark(); } };
-          items.splice(Math.max(0, items.length - 1), 0, item, depth);
-        } else items.splice(Math.max(0, items.length - 1), 0, item);
+        items.splice(Math.max(0, items.length - 1), 0, item);
       }
       return showBefore(title, items, opt);
     };
@@ -18417,7 +18022,7 @@ function* askDialogueTopics(speaker,topics,back=['Voltar à conversa','Back to c
     const labels=[...topics.map(([label])=>label),back];
     const first=visited.indexOf(false);
     yield Dlg.choice('idhri',TR('O que perguntar?','What should I ask?'),labels.map(label=>TR(...label)),
-      {visited:[...visited,false],selected:first<0?0:first});
+      {visited:[...visited,false],selected:first<0?0:first,direct:true});
     const topic=topics[Dlg.result];
     if(!topic)return;
     G.flags.dialogueTopics??={};
@@ -19439,12 +19044,7 @@ function drawGileadClock(ctx, core) {
   if(beat>=92)return;
   const x=Math.round(core.x-G.cam.x),y=Math.round(core.y-G.cam.y),radius=31;
   ctx.save();
-  ctx.strokeStyle='#362047';
-  ctx.lineWidth=4;
-  ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle='#e2a7ff';
-  ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
+  FFAvisos.mostrador(ctx,x,y,radius,'#e2a7ff','#fff2ce');
   for(let tick=0;tick<12;tick++){
     const angle=tick*Math.PI/6;
     const dx=Math.round(Math.cos(angle)*(radius-2)),dy=Math.round(Math.sin(angle)*(radius-2));
@@ -19465,19 +19065,7 @@ function drawGileadHandWarning(ctx, hand, floor, time) {
   const cx=Math.round(hand.x-G.cam.x),y=Math.round(floor-G.cam.y);
   const pulse=aiming?(.65+.35*Math.abs(Math.sin(time*.14))):1;
   ctx.save();
-  ctx.globalAlpha=pulse;
-  ctx.fillStyle='#532782';
-  ctx.fillRect(cx-22,y-4,44,4);
-  ctx.fillStyle='#c479fa';
-  ctx.fillRect(cx-22,y-3,44,2);
-  ctx.fillStyle='#ffe3ff';
-  ctx.fillRect(cx-23,y-6,2,6);ctx.fillRect(cx+21,y-6,2,6);
-  for(let g=0;g<9;g++){
-    const seed=hash2(g,24),age=(time*.048+g*.31)%1;
-    ctx.globalAlpha=(1-age)*.88*pulse;
-    ctx.fillStyle=g%3===0?'#f7cbff':'#c186f3';
-    ctx.fillRect(cx-20+Math.round(seed*39),y-5-Math.round(age*18),g%3?2:3,2);
-  }
+  FFAvisos.chao(ctx,cx,y,44,time,0,!aiming,aiming?1-hand.t/54:1);
   if(!quietWeather.matches){
     const atlas=pixelFxAtlases.pixelfx_gilead_hand_mist,scale=.46;
     ctx.globalAlpha=impact?Math.max(.15,(hand.t-101)/29):pulse;
@@ -20535,9 +20123,8 @@ function roomDoorNotices(id){
     if(npc.podhraicAt&&npc.podhraicAt!==(flag('podhraic_returned')?'castle':'river'))continue;
     const marker=npcMarker(npc.id,id);
     if(marker&&marker!=='news')notices.add(marker);
-    if(hasDialogueNews(npc.id,id))notices.add('news');
   }
-  return ['offer','active','ready','news'].filter(notice=>notices.has(notice));
+  return ['offer','active','ready'].filter(notice=>notices.has(notice)) /* conversa nova não aparece na porta: lá dentro não dá para saber com quem é */;
 }
 function royalDestinations(map){
   const departed=firstRouteDeparted();
@@ -22297,9 +21884,10 @@ function installV118() {
       const x = light.x - cam.x, y = light.y - cam.y;
       if (x < -90 || x > W + 90 || y < -90 || y > H + 90) continue;
       const seed = light.x * .46 + light.y * .21, f = flicker(seed);
-      drawLocalBloom(ctx, x, y, Math.round(light.r * (.95 + .07 * f)), light.color, light.power * f * .9);
+      const flat = !hd2dSink || light.kind !== 'torch'; // em HD-2D a luz da tocha já banha a parede; o halo chapado saía cortado nela
+      if (flat) drawLocalBloom(ctx, x, y, Math.round(light.r * (.95 + .07 * f)), light.color, light.power * f * .9);
       // Halo leve (halation): um anel largo, suave e fraco em volta da chama.
-      drawLocalBloom(ctx, x, y, Math.round(light.r * 1.7), light.color, (.07 + .08 * dark) * f);
+      if (flat) drawLocalBloom(ctx, x, y, Math.round(light.r * 1.7), light.color, (.07 + .08 * dark) * f);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       // Poça de luz no chão logo abaixo da chama.
       const gy = dark > 0 ? floorBelow(light) : null, dist = gy === null ? 999 : gy - light.y;
@@ -22447,25 +22035,6 @@ function installV118() {
     if (b2 && b2.getContext) attachSpriteDetail(pair, shifted(b2, dx2));
     idleFixed.set(name, pair); stats.idleFix = (stats.idleFix || 0) + 1;
     return pair;
-  };
-
-  /* ---------- Plataformas: pontas do bloco e miolo repetido, sem bloco partido ---------- */
-  // Uma plataforma de 4 tiles (64 px) com um bloco de 48 px desenhava um bloco inteiro e metade de outro.
-  const spanBeforeSlices = drawPlatformSpan;
-  drawPlatformSpan = function (ctx, image, left, top, width, density = 1) {
-    const nw = image.width / density, nh = image.height / density;
-    if (!nw || width % nw === 0) return spanBeforeSlices(ctx, image, left, top, width, density);
-    const cap = Math.max(2, Math.round(nw / 3));
-    if (width <= cap * 2) {
-      const lw = Math.ceil(width / 2), rw = width - lw;
-      ctx.drawImage(image, 0, 0, lw * density, image.height, left, top, lw, nh);
-      if (rw > 0) ctx.drawImage(image, (nw - rw) * density, 0, rw * density, image.height, left + lw, top, rw, nh);
-      return;
-    }
-    ctx.drawImage(image, 0, 0, cap * density, image.height, left, top, cap, nh);
-    ctx.drawImage(image, (nw - cap) * density, 0, cap * density, image.height, left + width - cap, top, cap, nh);
-    const midW = nw - 2 * cap, end = left + width - cap;
-    for (let x = left + cap; x < end;) { const seg = Math.min(midW, end - x); ctx.drawImage(image, cap * density, 0, seg * density, image.height, x, top, seg, nh); x += seg; }
   };
 
   /* ---------- Chancelaria: cartas abertas sobre a mesa ---------- */
@@ -22834,7 +22403,7 @@ function installV119() {
 
   // Folha de estilo e fontes locais (sem CDN).
   const sheet = document.createElement('link');
-  sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=133';
+  sheet.rel = 'stylesheet'; sheet.href = 'ui119/ui119.css?v=134';
   document.body.appendChild(sheet);
 
   /* ---------- Balões: fala e grito, contorno calculado no tamanho real ---------- */
@@ -23050,10 +22619,8 @@ function installV119() {
   const PAUSE_GROUPS = [
     { id: 'sound', icon: 'm_sound_on', name: ['Som e texto', 'Sound and text'], sub: ['Som, velocidade do texto e idioma', 'Sound, text speed and language'],
       test: it => /^(Som|Sound): |^(Velocidade do texto|Text speed): |Idioma|Language/.test(it.label || '') },
-    { id: 'image', icon: 'x_candle', name: ['Imagem', 'Display'], sub: ['Relevo, brilho e tremor de tela', 'Depth, glow and screen shake'],
-      test: it => it.post || it.depth || /^(Tremor de tela|Screen shake): /.test(it.label || '') },
     { id: 'access', icon: 'm_assist', name: ['Acessibilidade e controles', 'Accessibility and controls'], sub: ['Modo assistido e teclas', 'Assist mode and keys'],
-      test: it => /^(Modo assistido|Assist mode): |^(Controles|Controls)$/.test(it.label || '') },
+      test: it => it.post || /^(Tremor de tela|Screen shake): /.test(it.label || '') || /^(Modo assistido|Assist mode): |^(Controles|Controls)$/.test(it.label || '') },
   ];
   let reopen = null;
   const showChain = Menu.show;
@@ -23087,79 +22654,6 @@ function installV119() {
   };
   const closeChain = Menu.close;
   Menu.close = function (...a) { const r = closeChain.apply(this, a); if (!Menu.active) reopen = null; return r; };
-  /* ---------- Ressonância: quadro pintado em resolução nativa, título dentro da área segura ----------
-     A arte tem 800×450, mas o canvas do jogo tem 400×225: ela perdia metade dos pixels. Aqui ela é
-     desenhada 1:1 numa camada própria (ampliada sem suavização) e o título vira texto de interface. */
-  const cine = document.createElement('div');
-  cine.id = 'ffCine'; cine.hidden = true;
-  cine.innerHTML = '<canvas width="800" height="450"></canvas><div class="ff-cine-cap"><b></b><i></i></div>';
-  stage.appendChild(cine);
-  const cctx = cine.querySelector('canvas').getContext('2d');
-  let cineSeen = 0;
-  const paintResonanceBase = paintResonance;
-  paintResonance = function (x, t, ring) {
-    paintResonanceBase.call(this, x, t, ring); // o canvas do jogo continua como reserva
-    const time = ring === 'tempo', count = G.rings.length > 1 ? 2 : 1, plate = Art.get(`resonance_${ring}_${count}`);
-    if (!plate) return;
-    const CW2 = 800, CH2 = 450, light = time ? '#a964ff' : '#ff842e';
-    cctx.imageSmoothingEnabled = false;
-    cctx.globalAlpha = 1; cctx.drawImage(plate, 0, 0, CW2, CH2);
-    const [hubXF,hubYF] = RESONANCE_HUB[ring][count-1];
-    const hubX = hubXF*CW2, hubY = hubYF*CH2;
-    const gripX = (count === 1 ? .415 : .49) * CW2, gripY = (count === 1 ? .41 : .40) * CH2;
-    cctx.fillStyle = light;
-    for (let i = 0; i < 9; i++) {
-      const phase = (t / 68 + i / 9) % 1;
-      cctx.globalAlpha = .8 * Math.sin(Math.PI * phase);
-      cctx.fillRect(Math.round(lerp(gripX, hubX, phase)), Math.round(lerp(gripY, hubY, phase) + Math.sin(phase * 12 + t * .05) * 4), 3, 2);
-    }
-    const pulse = (t % 74) / 74;
-    cctx.strokeStyle = light; cctx.lineWidth = 1.4; cctx.globalAlpha = .46 * (1 - pulse);
-    cctx.beginPath(); cctx.arc(hubX, hubY, 6 + 24 * pulse, 0, Math.PI * 2); cctx.stroke();
-    // Partículas: poeira luminosa na cor do anel subindo devagar, faíscas douradas e um anel de centelhas na Roda.
-    const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-    for (let i = 0; i < 70; i++) {
-      const speed = .18 + rnd(i, 1) * .45, life = CH2 + 40, y = CH2 + 20 - ((t * speed * 2 + rnd(i, 2) * life) % life);
-      const x0 = rnd(i, 3) * CW2 + Math.sin(t * .02 + i) * (6 + rnd(i, 4) * 10);
-      const size = rnd(i, 5) < .7 ? 2 : 3, gold = i % 4 === 0;
-      cctx.globalAlpha = (.35 + .55 * rnd(i, 6)) * (.6 + .4 * Math.sin(t * .09 + i * 1.7)) * Math.min(1, (CH2 - y) / 80 + .2);
-      cctx.fillStyle = gold ? '#f0d595' : (i % 3 ? light : '#fff1dc');
-      cctx.fillRect(Math.round(x0), Math.round(y), size, size);
-    }
-    for (let i = 0; i < 16; i++) {
-      const a = t * (time ? .012 : .03) + i * Math.PI * 2 / 16, r = 46 + 6 * Math.sin(t * .05 + i);
-      cctx.globalAlpha = .45 + .45 * Math.sin(t * .12 + i * 2.1);
-      cctx.fillStyle = i % 2 ? light : '#fff1dc';
-      cctx.fillRect(Math.round(hubX + Math.cos(a) * r), Math.round(hubY + Math.sin(a) * r * .92), 2, 2);
-    }
-    for (let i = 0; i < 6; i++) { // centelhas que piscam em cruz perto do anel
-      const k = ((t + i * 23) % 60) / 60, gx = hubX + (rnd(i, 7) - .5) * 160, gy = hubY + (rnd(i, 8) - .5) * 120;
-      const g = Math.sin(Math.PI * k);
-      cctx.globalAlpha = g; cctx.fillStyle = '#fff6e2';
-      cctx.fillRect(Math.round(gx) - 1, Math.round(gy), 3, 1); cctx.fillRect(Math.round(gx), Math.round(gy) - 1, 1, 3);
-    }
-    cctx.globalAlpha = 1;
-    const shade = cctx.createLinearGradient(0, CH2 * .7, 0, CH2);
-    shade.addColorStop(0, 'rgba(16,9,23,0)'); shade.addColorStop(1, 'rgba(16,9,23,.82)');
-    cctx.globalAlpha = 1; cctx.fillStyle = shade; cctx.fillRect(0, CH2 * .7, CW2, CH2 * .3);
-    const cap = cine.querySelector('.ff-cine-cap');
-    cap.querySelector('b').textContent = time ? TR('Ressonância do Tempo', 'Resonance of Time') : TR('Ressonância da Percepção', 'Resonance of Perception');
-    cap.querySelector('i').textContent = resonancePrecept(time);
-    cap.style.setProperty('--ring', light);
-    cap.classList.toggle('in', t >= 95);
-    cineSeen = performance.now();
-    if (cine.hidden) placeCine();
-    cine.hidden = false;
-  };
-  // a camada cobre exatamente a vista do jogo
-  function placeCine() {
-    const view = [...stage.querySelectorAll(':scope > canvas, canvas#game')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
-    if (!view) return;
-    const sr = stage.getBoundingClientRect(), r = view.getBoundingClientRect();
-    Object.assign(cine.style, { left: r.left - sr.left + 'px', top: r.top - sr.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  }
-  addEventListener('resize', () => { if (!cine.hidden) placeCine(); });
-  (function cineTick() { if (!cine.hidden && performance.now() - cineSeen > 120) { cine.hidden = true; cine.querySelector('.ff-cine-cap').classList.remove('in'); } requestAnimationFrame(cineTick); })();
   /* ---------- Andando nas Nuvens: frenagem no ar perceptível ----------
      Medido no jogo: com fator 2, soltar a direção no ar deixava 2,8 px de deriva contra 6,4 px sem o buff
      (3,6 px a menos numa tela de 400 px); difícil de sentir. Com fator 3 a deriva cai para 1,6 px e a virada
@@ -23866,7 +23360,6 @@ function installV119() {
   const closeCredits = Menu.close;
   Menu.close = function (...a) { $('menu').classList.remove('ff-credits'); return closeCredits.apply(this, a); };
 
-  if (window.__ff) window.__ff.v119.resonance = ring => setPaint(ring ? (x => paintResonance(x, G.paintT, ring)) : null, !!ring); // gancho de teste
 }
 
 
@@ -25118,9 +24611,12 @@ function escChoice148() {
 
           const bow=Art.get('bow_detail');
           if(!bow)return;
-          const w=17,h=w*bow.height/bow.width, bob=Math.sin(G.tick*.055)*1.1;
-          const x=vaultBowShelf154.x-G.cam.x,bottom=vaultBowShelf154.top-G.cam.y-5+bob;
-          ctx.drawImage(bow,Math.round(x-w/2),Math.round(bottom-h),w,h);
+          // O arco enche o nicho, do altar ao fecho do arco de pedra: cada pixel da arte vale 3/4 de unidade
+          // (três pixels inteiros na tela em 4x), só com a parte pintada do quadro.
+          const {x:sx,y:sy,w:sw,h:sh}=FA_bounds(bow),w=sw*.75,h=sh*.75,bob=Math.round(Math.sin(G.tick*.045)*2-1)/4;
+          const x=vaultBowShelf154.x-G.cam.x,bottom=vaultBowShelf154.top-G.cam.y+1.5+bob;
+          ctx.imageSmoothingEnabled=false;
+          ctx.drawImage(bow,sx,sy,sw,sh,Math.round((x-w/2)*4)/4,bottom-h,w,h);
         };
       });
     };
@@ -25153,16 +24649,25 @@ function escChoice148() {
       solid() { return stairOn(STAIRS_148[this.si]) ? { x: this.wx, y: this.wy, w: this.pw, h: 5, oneway: true } : null; },
     });
     STAIRS_148.forEach((s, si) => { for (const [x, y, w] of s.land) ent(LEVELS.ga, 'archiveStairLanding148', 0, 0, { wx: x, wy: y, pw: w, si }); });
+    // Pisada em degrau de madeira: batida seca do calcanhar e o rangido curto da tábua.
+    const stairStep = (n, up, at = 0, power = 1) => {
+      if (!G.opts.sound || !Snd.ctx) return;
+      const pitch = (n & 1 ? 172 : 148) + (up ? n : -n) * 3;
+      Snd.tone(pitch, .075, 'triangle', .11 * power, -pitch * .45, at);
+      Snd.tone(pitch * 3.4, .028, 'square', .022 * power, -160, at);
+      Snd.tone(pitch * 1.9, .05, 'sine', .035 * power, -70, at + .022);
+    };
     // Espiral: uma interação no pé e outra no alto, como as portas, com o mesmo escurecer da tela.
     ENT.archiveSpiral148 = e => Object.assign(e, {
       update() { if (!G.lock && near(this, 16)) G.near = this; },
       label() { return this.up ? TR('Subir a escada', 'Climb the stair') : TR('Descer a escada', 'Go down the stair'); },
       interact() {
-        const to = this.to;
+        const to = this.to, up = this.up;
         run(function* () {
+          for (let i = 0; i < 7; i++) stairStep(i, up, i * .135, 1 - Math.abs(i - 2) * .1); // sobe ou desce enquanto a tela está escura
           yield fadeTo(1, 14);
           const p = pl(); p.x = to[0]; p.y = to[1]; p.vx = p.vy = 0; p.onGround = true; p.ramp148 = p.climb148 = null;
-          yield 4; yield fadeTo(0, 14);
+          yield 28; yield fadeTo(0, 14);
         }());
       },
     });
@@ -25172,7 +24677,7 @@ function escChoice148() {
     }
     delete _mapCache.ga;
 
-    const RUNG_149 = 12, STEP_FRAMES_149 = 9;
+    const RUNG_149 = 12, STEP_FRAMES_149 = 9, TOWER_DROP_148 = 190; // a torre tem 223 px; as galerias de baixo, até 147
     // Pose na escada: passo com pé alternado enquanto sobe, parada firme no degrau.
     const playerFrameBeforeClimb149 = playerFrame;
     playerFrame = function (p) {
@@ -25186,7 +24691,15 @@ function escChoice148() {
     updatePlayer = function (p) {
       const wasGround = p.onGround, y0 = p.y;
       updatePlayerBefore148.apply(this, arguments);
-      if (G.map?.id !== 'ga' || G.dead) { p.ramp148 = p.climb148 = null; return; }
+      if (G.map?.id !== 'ga' || G.dead) { p.ramp148 = p.climb148 = p.fallFrom148 = null; return; }
+      // Quem salta do alto da torre de estantes até o chão perde um coração (meio, se Bem Descansado).
+      // Parar numa prateleira ou agarrar uma borda recomeça a conta.
+      if (p.climb148 || p.grip || G.lock) p.fallFrom148 = null;
+      else if (!p.onGround) p.fallFrom148 = Math.min(p.fallFrom148 ?? y0, p.y);
+      else if (p.fallFrom148 != null) {
+        const drop = p.y - p.fallFrom148; p.fallFrom148 = null;
+        if (drop >= TOWER_DROP_148) hurtPlayer(G.flags.palaceHome?.benefits.rest ? PALACE_BENEFITS.rest.damageFactor : 1);
+      }
       // Escadas de subir (A e B): "cima" junto ao pé, ou "baixo" junto ao topo, prende Idhrí à escada.
       if (!p.climb148 && wasGround && !G.lock) for (const s of STAIRS_148) {
         if (!s.climb || !stairOn(s)) continue;
@@ -25202,7 +24715,7 @@ function escChoice148() {
         if (c.step == null) { c.rung = Math.round(at); c.step = 0; c.dir = 0; }
         if (!c.dir) {
           const want = I.down('up') ? 1 : I.down('down') ? -1 : 0;
-          if (want && (c.rest || 0) <= 0) { c.dir = want; c.step = 0; c.from = c.rung; c.rung += want; c.stride = (c.stride || 0) + 1; c.moved = true; if (G.opts.sound && Snd.ctx) Snd.tone(want > 0 ? 180 : 150, .05, 'triangle', .018, -40); }
+          if (want && (c.rest || 0) <= 0) { c.dir = want; c.step = 0; c.from = c.rung; c.rung += want; c.stride = (c.stride || 0) + 1; c.moved = true; stairStep(c.stride, want > 0); }
           else if (c.rest > 0) c.rest--;
         }
         if (c.dir) {
@@ -25294,14 +24807,8 @@ function escChoice148() {
   // Plataformas móveis (a do templo de Éhrein e as que o Tempo congela): a pedra 'block' tem 2 px
   // vazios no topo e era desenhada a partir da linha de colisão, então Idhrí parecia flutuar uns
   // 4 px acima dela. O desenho sobe 3 px; a colisão não muda.
-  const liftPaint149 = e => {
-    if (e.type !== 'mplat' || typeof e.paint !== 'function' || e.paint.lift149) return;
-    const paint = e.paint;
-    e.paint = function () { const py = this.py; this.py = py - 3; try { return paint.apply(this, arguments); } finally { this.py = py; } };
-    e.paint.lift149 = true;
-  };
   drawWorld = function (x) {
-    for (const e of G.ents) { liftPaint149(e); guardDraw148(e, 'draw'); guardDraw148(e, 'drawHidden'); }
+    for (const e of G.ents) { guardDraw148(e, 'draw'); guardDraw148(e, 'drawHidden'); }
     return drawWorldBefore148.apply(this, arguments);
   };
   if (window.__ff && window.__ff.v148) window.__ff.v148.drawErrors = drawErrors148;
@@ -26153,8 +25660,10 @@ const beans150 = (() => {
       index=scheduled=0;failed=false;retry.hidden=true;
       staff.replaceChildren();
       status.textContent=TR('Aperte cada seta quando ela ficar dourada.','Press each arrow when it turns gold.');
-      keys=Array.from(peaks,()=>Math.floor(Math.random()*4));
-      if(keys.every(k=>k===keys[0]))keys[2]=(keys[2]+1)%4;
+      if(!keys.length){ // a nova tentativa repete a sequência: dá para aprendê-la
+        keys=Array.from(peaks,()=>Math.floor(Math.random()*4));
+        if(keys.every(k=>k===keys[0]))keys[2]=(keys[2]+1)%4;
+      }
       notes=keys.map((dir,i)=>{
         const button=document.createElement('button');
         button.dataset.key='Arrow'+['Up','Right','Down','Left'][dir];
@@ -26175,7 +25684,7 @@ const beans150 = (() => {
       retry.hidden=false;
       if(sound)Snd.tone(210,.25,'triangle',.12,-80);
     }
-    const early=.16,late=.36;
+    const early=.22,late=.46;
     function strike(dir){
       if(failed||done||index===keys.length)return;
       const offset=clock()-start-beats[index];
@@ -26440,31 +25949,63 @@ function endingStats151() {
     : golden==='executed' ? TR('Executado','Executed')
     : G.flags.goldenNuvelhoSeen ? TR('Encontrado','Encountered')
     : TR('Não encontrado','Not encountered');
-  const count = (items,predicate) => [...items].filter(predicate).length+' / '+items.size;
+  const tally = (icon,label,items,predicate) => {
+    const total=items.size, done=[...items].filter(predicate).length;
+    return {icon,label,done,total,state:done===total?'feito':done?'visto':'',value:done===total?TR('Tudo encontrado','All found'):''};
+  };
+  const bean = G.flags.beanStory, seenNuvelho = golden||G.flags.goldenNuvelhoSeen;
   return [
-    ['quest_hunt',TR('Rei Oco','Hollow King'),defeated ? TR('Encontrado e derrotado','Encountered and defeated')
-      : encountered ? TR('Encontrado','Encountered') : TR('Sem encontro registrado','No encounter recorded')],
-    ['s_goose',TR('Gansa dos ovos de ouro','Golden-egg goose'),G.flags.beanStory?.inVault ? TR('Resgatada','Rescued')
-      : G.flags.beanStory?.metGoose ? TR('Deixada na nuvem','Left in the cloud') : TR('Não resgatada','Not rescued')],
-    ['quest_hunt',TR('Nuvelho de Ouro','Golden Cloudcattle'),nuvelhoResult],
-    ['t_chest',TR('Baús encontrados','Treasure chests found'),count(chestIds,id=>!!G.flags[id])],
-    [palaceServiceIcons.kitchen,TR('Receitas descobertas','Recipes discovered'),count(new Set(recipes),id=>!!(home?.found?.[id]||home?.learned?.[id]))],
-    ['c_scroll',TR('Pedidos concluídos','Requests completed'),count(new Set(questIds),id=>
-      G.quests[id]?.state==='done'||(id==='golden_nuvelho_hunt'&&!!golden)||(id==='hollow_king_hunt'&&defeated&&G.quests[id]?.state!=='declined'))],
+    {beast:'Rei Oco',label:TR('Rei Oco','Hollow King'),state:defeated?'feito':encountered?'visto':'',value:defeated ? TR('Derrotado','Defeated')
+      : encountered ? TR('Encontrado','Encountered') : TR('Sem encontro','Not encountered')},
+    {beast:'Gansa dos ovos de ouro',label:TR('Gansa dos ovos de ouro','Golden-egg goose'),state:bean?.inVault?'feito':bean?.metGoose?'visto':'',value:bean?.inVault ? TR('Resgatada','Rescued')
+      : bean?.metGoose ? TR('Deixada na nuvem','Left in the cloud') : TR('Não resgatada','Not rescued')},
+    {beast:'Nuvelho de Ouro',label:TR('Nuvelho de Ouro','Golden Cloudcattle'),state:golden?'feito':seenNuvelho?'visto':'',value:nuvelhoResult},
+    tally('t_chest',TR('Baús','Treasure chests'),chestIds,id=>!!G.flags[id]),
+    tally(palaceServiceIcons.kitchen,TR('Receitas','Recipes'),new Set(recipes),id=>!!(home?.found?.[id]||home?.learned?.[id])),
+    tally('c_scroll',TR('Pedidos','Requests'),new Set(questIds),id=>
+      G.quests[id]?.state==='done'||(id==='golden_nuvelho_hunt'&&!!golden)||(id==='hollow_king_hunt'&&defeated&&G.quests[id]?.state!=='declined')),
   ];
+}
+// Um arco dourado por item encontrado, à volta do emblema.
+function endingRing(done,total) {
+  const point=a=>(50+44*Math.sin(a)).toFixed(2)+' '+(50-44*Math.cos(a)).toFixed(2), step=2*Math.PI/total, gap=Math.min(.07,step*.16);
+  return '<svg class="anel" viewBox="0 0 100 100" aria-hidden="true">'+Array.from({length:total},(_,i)=>
+    '<path d="M'+point(i*step+gap)+'A44 44 0 0 1 '+point((i+1)*step-gap)+'"'+(i<done?' class="on" style="--i:'+i+'"':'')+'/>').join('')+'</svg>';
+}
+function endingCard(item,i) {
+  const art=item.beast?'<div class="figura"><canvas aria-hidden="true"></canvas></div>'
+    : '<div class="figura">'+endingRing(item.done,item.total)+arcanaEmblem(item.icon)+'</div>';
+  const value=item.beast?arcanaEsc(item.value):'<b>'+item.done+'</b> / '+item.total;
+  return '<div class="feito-carta '+item.state+'" style="--i:'+i+'">'+art+'<dt>'+arcanaEsc(item.label)+'</dt><dd>'+value+'</dd></div>';
+}
+// A criatura como o jogo a desenha; quem não foi encontrado aparece só em silhueta.
+function endingFigure(canvas,item) {
+  const {cells,x:left,y:top,w,h}=folioCells('beasts',[null,item.beast]);
+  if(!cells?.length)return;
+  canvas.width=w;canvas.height=h;
+  if(h>150)canvas.style.imageRendering='auto'; // arte maior que a carta: reduz suave, sem pontos desiguais
+  const x=canvas.getContext('2d');x.drawImage(cells[0],-left,-top);
+  if(!item.state){x.globalCompositeOperation='source-in';x.fillStyle='#6b5f8e';x.fillRect(0,0,canvas.width,canvas.height);}
+}
+function countUp(node) { // os números sobem de zero ao valor
+  const text=node.textContent, parts=text.split(/(\d+)/), t0=performance.now();
+  (function step(now){
+    const k=Math.min(1,Math.max(0,(now-t0)/1100)), e=1-(1-k)**3;
+    node.textContent=k<1?parts.map((v,i)=>i%2?Math.round(v*e):v).join(''):text;
+    if(k<1&&node.isConnected)requestAnimationFrame(step);
+  })(t0);
 }
 function ending151(end,leave) {
   Menu.close();
-  const choices=[...end.children];
+  const choices=[...end.children], items=endingStats151();
   const mainStats=end.querySelector('.stats');
   const stats=document.createElement('section');
   stats.className='end-stats-151';
   stats.id='end-stats-151';
   stats.hidden=true;
-  stats.innerHTML='<header><h2>'+TR('Estatísticas da partida','Run statistics')+'</h2></header>'+
-    '<dl>'+endingStats151().map(([icon,label,value])=>
-      '<div>'+arcanaEmblem(icon)+'<dt>'+arcanaEsc(label)+'</dt><dd>'+arcanaEsc(value)+'</dd></div>').join('')+'</dl>';
+  stats.innerHTML='<header><h2>'+TR('Estatísticas da partida','Run statistics')+'</h2></header><dl>'+items.map(endingCard).join('')+'</dl>';
   if(mainStats) stats.insertBefore(mainStats,stats.querySelector('dl'));
+  stats.querySelectorAll('canvas').forEach((canvas,i)=>endingFigure(canvas,items.filter(item=>item.beast)[i]));
   const next=document.createElement('button');
   next.type='button';next.className='ending-continue-154';
   next.textContent=TR('Continuar','Continue');
@@ -26476,6 +26017,7 @@ function ending151(end,leave) {
       for(const item of choices)item.hidden=true;
       stats.hidden=false;
       end.classList.add('stats-open-151');
+      if(!quietWeather.matches)stats.querySelectorAll('.stats b').forEach(countUp);
       next.setAttribute('aria-controls','vault-epilogue-152');
       return;
     }
@@ -26892,7 +26434,7 @@ const hubs153=new Set([...PALACE_INTERIORS,'mir','gh','gc','ih','ic','eh','ec','
 const timePaused153=()=>hubs153.has(G.map?.id);
 const wetRain153=()=>!!(G.map?.outdoor&&G.map.theme==='ehrein'&&G.theme?.rain);
 const wetActive153=()=>wetRain153()||Number(G.flags.wetFrames153)>0;
-const wetPlaying153=()=>!document.hidden&&!G.lock&&!G.dead&&!Dlg.active&&!Script.gen&&!G.overlay&&!G.fade&&!G.fadeTo&&!G.skippable&&!G.prologue;
+const wetPlaying153=()=>!document.hidden&&!G.lock&&!G.dead&&!Dlg.active&&!Script.gen&&!G.overlay&&!G.fade&&!G.fadeTo&&!G.skippable;
 
 function fallContact153(map,p){
   if(map.id!=='out'||!p) return null;
@@ -27258,11 +26800,7 @@ ENT.stormspawn=e=>{
       if(this.wind&&!this.frozenT){
         const tx=this.wind.x-G.cam.x,ty=this.wind.y-G.cam.y;
         ctx.save();
-        ctx.strokeStyle='#b9dbff';
-        ctx.globalAlpha=.42;
-        ctx.lineWidth=1;
-        ctx.setLineDash([2,5]);
-        ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(tx,ty);ctx.stroke();
+        FFAvisos.facho(ctx,px,py,tx,ty,'#b9dbff',1-(this.wind.fire-this.modeAge)/40,G.tick);
         ctx.restore();
       }
       ctx.drawImage(paint,px-20,py-20,40,40);
@@ -28358,8 +27896,7 @@ function drawArenaImpact(ctx,camera){
       arenaGlow(ctx,x,y-40,32,166,'#fff7da',energy**4*.8);
       const reach=5+dt*5;
       ctx.globalAlpha=energy;
-      ctx.lineWidth=1+energy*2;ctx.strokeStyle='#ffbc6a';
-      ctx.beginPath();ctx.ellipse(x,y-5,reach,reach*.23,0,0,Math.PI*2);ctx.stroke();
+      FFAvisos.choque(ctx,x,y-5,reach,dt,energy,1);
       for(let i=0;i<23;i++){
         const a=(i+.5)*Math.PI/23,d=5+dt*(1.2+i*17%13*.43);
         const x0=x+Math.cos(a)*d,y0=y-Math.sin(a)*d+.075*dt*dt;

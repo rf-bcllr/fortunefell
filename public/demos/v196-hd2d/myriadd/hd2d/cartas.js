@@ -18,7 +18,28 @@
     const faces = [G.player, G.ents.find(e => e.id === Dlg.who)].filter(Boolean)
       .map(e => e.y - G.cam.y - FACE).filter(y => y > 0 && y < GROUND);
     dlg.classList.toggle('mao-alta', !G.paint && faces.some(y => y > GROUND - hand));
+    center();
   }
+
+  // Com quem ou com o quê é a conversa. Sem alvo claro (ou numa ilustração de tela cheia), vale o centro da tela.
+  let target = null;
+  function findTarget() {
+    if (G.paint || !G.player || !G.map) return null;
+    const near = (a, b) => Math.abs(a.x - G.player.x) - Math.abs(b.x - G.player.x), seen = e => e.x > G.cam.x && e.x < G.cam.x + 400;
+    const who = Dlg.who && Dlg.who !== 'idhri' && G.ents.filter(e => e.id === Dlg.who && seen(e)).sort(near)[0];
+    const it = who || (G.lastNear && G.ents.includes(G.lastNear) && seen(G.lastNear) && Math.abs(G.lastNear.x - G.player.x) < 64 ? G.lastNear : null);
+    return it ? (it.x - G.cam.x) / 400 : null;
+  }
+  // As cartas (não o conjunto com o retrato) ficam centradas no alvo; só cedem o necessário para nada sair da tela.
+  function center() {
+    const W = stage.clientWidth, hand = dlg.offsetWidth, body = document.getElementById('dlgBody'), gap = Math.min(16, W * .015);
+    const inner = body.offsetLeft + body.offsetWidth / 2 - hand / 2;                    // quanto as cartas ficam à direita do meio do conjunto
+    const clamp = (v, half) => half * 2 + gap * 2 >= W ? W / 2 : Math.max(half + gap, Math.min(W - half - gap, v));
+    const x = clamp((target ?? .5) * W - inner, hand / 2), cards = x + inner;
+    dlg.style.setProperty('--mao-x', x / W * 100 + '%');
+    banner.style.setProperty('--faixa-x', clamp(cards, banner.offsetWidth / 2) - cards + 'px'); // a pergunta também cabe inteira
+  }
+  addEventListener('resize', () => { if (dlg.classList.contains('mao')) place(); });
 
   const show = Dlg.showChoices;
   Dlg.showChoices = function (...args) {
@@ -48,6 +69,7 @@
     box.style.setProperty('--n', cards.length);
     banner.firstChild.textContent = this.who ? document.getElementById('dlgName').textContent : '';
     banner.lastChild.textContent = this.full || '';
+    target = findTarget(); // fixo enquanto a escolha estiver aberta
     place();
     return out;
   };
@@ -62,6 +84,15 @@
     if (i >= 0 && i !== Dlg.sel) { Dlg.sel = i; Dlg.mark(); }
   }, true);
   box.addEventListener('pointerenter', e => { if (!moved(e)) e.stopPropagation(); }, true);
+
+  // De uma carta para a lista seguinte sem fala no meio: a pergunta já aparece na faixa sobre as cartas.
+  const choice = Dlg.choice, pick = Dlg.pick; let picked = -9;
+  Dlg.pick = function (...args) { const out = pick.apply(this, args); picked = G.tick; return out; };
+  Dlg.choice = function (who, text, opts, style) {
+    const wait = choice.apply(this, arguments);
+    if (style?.direct || Math.abs(G.tick - picked) < 4) { this.shown = this.full.length; this.showChoices(); }
+    return wait;
+  };
 
   const open = Dlg.open, close = Dlg.close;
   Dlg.open = function (...args) { dlg.classList.remove('mao', 'mao-alta'); return open.apply(this, args); };
