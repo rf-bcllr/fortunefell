@@ -5152,7 +5152,7 @@ function paintPrologue(ctx, index, previous) {
 }
 /* ---------- CUTSCENES EM VITRAL ---------- */
 // Toca o vídeo em tela cheia até o fim ou até o Esc. Devolve false se ele não abrir; aí a cena antiga assume.
-function* playCutscene(name) {
+function* playCutscene(name, chores = []) {
   const C = window.FFCutscene;
   if (!C) return false;
   yield fadeTo(1, 12);
@@ -5164,7 +5164,14 @@ function* playCutscene(name) {
   G.cutscene = name; G.skippable = true; G.skip = false;
   $('skip').textContent = TR('Esc: pular', 'Esc: skip'); $('skip').hidden = false;
   C.start(name + (G.lang === 'en' ? '-en' : '-pt'), G.opts.sound);
-  yield () => G.skip || C.state === 'ended' || C.state === 'failed';
+  const over = () => G.skip || C.state === 'ended' || C.state === 'failed';
+  // Trabalho pesado do que vem depois, feito com o vídeo já na tela.
+  for (const [i, chore] of chores.entries()) {
+    yield () => over() || C.state === 'playing' && C.video.currentTime > .2 + i * .5;
+    if (over()) break;
+    try { chore(); } catch (e) { console.error('Preparação da cena seguinte', e); }
+  }
+  yield over;
   const failed = C.state === 'failed' && !G.skip;
   G.skippable = false; G.skip = false; $('skip').hidden = true;
   C.fade();
@@ -5183,9 +5190,24 @@ setInterval(() => {
     : m === 'ed' && !flag('e_won') ? (llewPresentInScene() ? 'queda-llewlas' : 'queda') : null;
   C.prepare(next && next + (G.lang === 'en' ? '-en' : '-pt'));
 }, 1500);
+// Monta o mapa e o primeiro quadro em HD-2D sem ninguém ver, e desfaz a visita: sem salvar,
+// sem descobrir verbete e sem anunciar o lugar. Quando o vídeo acaba, o mapa abre na hora.
+function warmMap(id, spawn) {
+  const visit = then => {
+    const {state, map, player, ents, cp} = G, [sx, sy] = LEVELS[id].spawns[spawn];
+    G.state = 'title';
+    try { loadMap(id, spawn, sx * TS + 8, sy * TS); then?.(); }
+    finally { Object.assign(G, {state, map, player, ents, cp}); Snd.music(null); }
+  };
+  return [
+    () => visit(),
+    () => { if (G.opts.hd2d !== false && window.FFHD2D) hd2dMapParts(LEVELS[id]); },
+    () => visit(() => { if (G.opts.hd2d !== false) window.FFHD2D?.frame(mkc(1600, 900).getContext('2d')); }),
+  ];
+}
 function* introScene() {
   G.state = 'play'; G.fade = 1; G.lock = true;
-  if (!(yield* playCutscene('prologo'))) yield* bookPrologue();
+  if (!(yield* playCutscene('prologo', warmMap('castle', 'throne')))) yield* bookPrologue();
   G.fade = 1;
   loadMap('castle', 'throne');
   Snd.music('court');
