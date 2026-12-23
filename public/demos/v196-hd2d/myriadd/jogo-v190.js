@@ -20360,7 +20360,7 @@ function paintRefinedPalace(ctx,map,surface,native) {
   x.drawImage(surface,0,0,tile.width,tile.height);
   x.globalCompositeOperation='source-atop';
   const solid=(col,row)=>map.t[row*map.w+col]===T_SOLID;
-  const polishedMarble = map.id === 'castle' && Art.get('myriadd_palace_marble_polish');
+  const polishedMarble = map.id === 'castle' && window.FFMarmore.parede();
   const polarFrieze = map.id === 'castle' && Art.get('myriadd_palace_polar_frieze');
   if (polishedMarble) stone[2] = polishedMarble;
   const tone=()=>2;
@@ -20671,7 +20671,7 @@ for(const item of palace.deco){
   else if(item.kind==='candelabrum'&&item.x===76.5)item.x=74.5;
 }
 palace.drawBehindTerrain=function(ctx,cam){
-  const image=Art.get('myriadd_palace_treads_polish');
+  const image=window.FFMarmore.degraus();
   if(image)ctx.drawImage(image,PALACE_DAIS_END-2-cam.x,180-cam.y,40,13);
 };
 ENT.palaceDaisStep=e=>Object.assign(e,{solid(){return palaceTreads[this.tread];}});

@@ -8,7 +8,7 @@ import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19'
 import {createArena} from './arena.js?v=4';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
-import * as pisos from './pisos.js?v=6';
+import * as pisos from './pisos.js?v=7';
 import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
@@ -231,7 +231,7 @@ function start() {
     let spikes=null; if (thorns.i.length) { const g=spikes=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(thorns.p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(thorns.u,2)); g.setIndex(thorns.i);
       const s=surface(tTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/pw,.5/ph); const a=new T.Mesh(g,s); a.frustumCulled=false; a.renderOrder=-50; group.add(a);
       const b=new T.Mesh(g,caster(tTex)); b.frustumCulled=false; dark.add(b); }
-    let stepTex = null; const stepArt = steps.length && E.art('myriadd_palace_treads_polish');
+    let stepTex = null; const stepArt = steps.length && window.FFMarmore.degraus();
     if (stepArt) { // espelho dos degraus: a peça original, na face da frente
       const c=document.createElement('canvas'); c.width=stepArt.width; c.height=stepArt.height; c.getContext('2d').drawImage(stepArt,0,0);
       stepTex=texture(c); stepTex.magFilter=stepTex.minFilter=T.LinearFilter;
@@ -250,7 +250,7 @@ function start() {
     let tileTex = null, weeds = null;
     if (pisos.has(m.id)) { // lajes gastas e rachaduras sobre todos os chãos do lugar
       tileTex = texture(pisos.lajes(m.id)); tileTex.wrapS=T.RepeatWrapping; tileTex.magFilter=tileTex.minFilter=T.LinearFilter;
-      const p=[],u=[],q=[]; for (const [x0,x1,y,el,er] of tops) { const b=p.length/3, a=x0-el, c=x1+er, yy=-y+.2; p.push(a,yy,BACK, c,yy,BACK, a,yy,FRONT, c,yy,FRONT); const s=pisos.desenho(m.id)?16-(a+c)/2:y*3; u.push((a+s)*2/pisos.W,1,(c+s)*2/pisos.W,1,(a+s)*2/pisos.W,0,(c+s)*2/pisos.W,0); q.push(b,b+2,b+1,b+1,b+2,b+3); }
+      const p=[],u=[],q=[]; for (const [x0,x1,y,el,er] of [...tops,...steps.map(s=>[s.x,s.x+s.w,s.y,0,0])]) { const b=p.length/3, a=x0-el, c=x1+er, yy=-y+.2; p.push(a,yy,BACK, c,yy,BACK, a,yy,FRONT, c,yy,FRONT); const s=pisos.desenho(m.id)?16-(a+c)/2:y*3; u.push((a+s)*2/pisos.W,1,(c+s)*2/pisos.W,1,(a+s)*2/pisos.W,0,(c+s)*2/pisos.W,0); q.push(b,b+2,b+1,b+1,b+2,b+3); }
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(u,2)); g.setIndex(q);
       const mat=surface(tileTex,{depthWrite:false,defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(1/pisos.W,1/pisos.ROWS);
       const floor=new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-55; group.add(floor);
