@@ -5120,7 +5120,7 @@ function* audience() {
   setFlag('audienceDone');
   G.cp = { map: 'castle', x: 59 * TS, y: 12 * TS };
   saveGame();
-  caption(TR('Vá até o cofre, à direita', 'Go to the vault, to the right'), 180);
+  caption(TR('Vá até o cofre, à direita', 'Go to the vault, to the right'), 330, TR('Segure Shift para correr.', 'Hold Shift to run.'));
 }
 
 /* ---------- HISTÓRIA PRINCIPAL ---------- */
@@ -6584,7 +6584,9 @@ function FA_installScenes() {
   };
   drawArchipelago = function (x, t, o = {}) {
     const img = Art.get('title'); if (!img) { Art.noteFallback('title', 'title'); return FA_oldDrawArchipelago(x, t, o); }
-    x.drawImage(img, 0, 0, W, H);
+    if (G.state !== 'title') { x.drawImage(img, 0, 0, W, H); return; }
+    x.fillStyle = '#110c22'; x.fillRect(0, 0, W, H);
+    x.drawImage(img, -64, 0, W, H); // tamanho nativo, com o castelo no eixo da tela; as bordas se perdem no escuro das laterais
   };
 }
 
@@ -7625,7 +7627,7 @@ function openWorkshop(abilitiesClosed = false) {
     for (const [id, room] of Object.entries(PALACE_ROOMS)) {
       const current = home.levels[id];
       const levelName = TR('Nível ', 'Level ') + ARCANA_ROMAN[current - 1];
-      items.push({label:TR(...room.name), sub:levelName + ' · ' + palaceSeconds(room.category) / 60 + ' min', act:()=>commission(id)});
+      items.push({label:TR(...room.name), sub:levelName + ' · ' + palaceSeconds(room.category) / 60 + ' min', icon:id==='bed'?'r_bedroom':undefined, act:()=>commission(id)});
     }
     items.push({label:TR('Sair da oficina','Leave the workshop'), act:()=>Menu.close()});
     Menu.show(title,items,{palacePage:'quarters',sub:balance()});
@@ -8617,7 +8619,7 @@ function render() {
   x.setTransform(density, 0, 0, density, 0, 0);
   if (G.state === 'title' || G.state === 'end') {
     drawArchipelago(x, G.tick, { gone: G.state === 'end' ? { ehrein: 1 } : null, cut: { } });
-    x.fillStyle = '#1c1023'; x.globalAlpha = .55; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+    x.fillStyle = '#1c1023'; x.globalAlpha = G.state === 'title' ? .16 : .55; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
 
   } else if (G.paint) {
     const sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
@@ -16122,7 +16124,7 @@ installFinalArt = function () {
   };
   syncHud = function (...a) { const r = syncBefore(...a); arcanaStoryTick(); if (G.tick % 6 === 0) { occlude(document.getElementById('arcanaDial')); occlude(document.getElementById('obj')); occlude(document.querySelector('#arcanaHud .hearts')); } return r; };
 };
-if (window.__ff) Object.assign(window.__ff, { arcanaShowEnding, objectiveNow: () => objectiveNow(), arcanaTreasuryFlow });
+if (window.__ff) Object.assign(window.__ff, { arcanaShowEnding, objectiveNow: () => objectiveNow(), arcanaTreasuryFlow, arcanaSvg });
 
 // ---- 99_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_arcana_d_world.js ----
 /* ---------- ARCANA D: ajustes de mundo (jogo 21) ----------
@@ -18532,7 +18534,7 @@ function showFortuneOutcome() {
   NAMES.gileadCourtier=['Cortesã de Gileád','Gileád courtier'];
   NAMES.gileadScholar=['Guardião das Crônicas','Keeper of the Chronicles'];
   Talk.gileadCourtier=function*(){yield* sayAt148(1,'gileadCourtier','Na corte de Niobhán, uma testemunha fala antes de uma carta receber o selo. O que ouvimos hoje há de ficar nos Arquivos amanhã.','In Niobhán’s court, a witness speaks before the letter is sealed. What we hear today will sit in the Archives tomorrow.');};
-  Talk.gileadScholar=function*(){yield* sayAt148(1,'gileadScholar','Vim de Gileád com cópias das crônicas das pontes. A de Éhrein termina numa linha em branco. Estou esperando notícia para completá-la.','I brought copies of the bridge chronicles from Gileád. Éhrein’s ends with a blank line. I am waiting for news to fill it.');};
+  Talk.gileadScholar=function*(){yield* sayAt148(1,'gileadScholar','Guardo as crônicas das pontes neste palácio. A de Éhrein termina numa linha em branco. Estou esperando notícia para completá-la.','I keep the bridge chronicles here in the palace. Éhrein’s ends with a blank line. I am waiting for news to fill it.');};
   const base=installFinalArt;
   installFinalArt=function(){
     base();
@@ -20440,8 +20442,8 @@ Art.preload=async function(){
   ASSET_SPEC.myriadd_palace_marble_polish = {width:640,height:256,alpha:false,category:'terrain'};
   ART_PNG.myriadd_palace_polar_frieze = 'terrenos/polimento-palacio/myriadd-friso-polar.png';
   ASSET_SPEC.myriadd_palace_polar_frieze = {width:156,height:32,alpha:false,category:'terrain'};
-  ART_PNG.myriadd_palace_treads_polish = 'terrenos/polimento-palacio/myriadd-degrau.png';
-  ASSET_SPEC.myriadd_palace_treads_polish = {width:112,height:26,alpha:true,category:'terrain'};
+  ART_PNG.myriadd_palace_treads_polish = 'terrenos/polimento-palacio/myriadd-degrau-curto.png';
+  ASSET_SPEC.myriadd_palace_treads_polish = {width:80,height:26,alpha:true,category:'terrain'};
   await preloadBeforeRenovation.call(this);
   for(const realm of ['myriadd','gilead','iomadh','ehrein']){
     const hall=Art.get('hall28_'+realm),detail=Art.get('hall28_'+realm+'_master_2x');
@@ -20635,12 +20637,12 @@ for(const [x,y,offset,scale] of [[173.1,130.6,2,0.52],[175.25,127.6,17,0.75],[17
 
 const palaceLowerLanding=PALACE_DAIS_END+86;
 const palaceTreads=[
-  {x:PALACE_DAIS_END,y:180,w:28,h:12,oneway:true},
-  {x:PALACE_DAIS_END+28,y:186,w:26,h:6,oneway:true},
+  {x:PALACE_DAIS_END,y:180,w:20,h:12,oneway:true},
+  {x:PALACE_DAIS_END+20,y:186,w:18,h:6,oneway:true},
 ];
 const palaceAscent=[
-  {x:PALACE_DAIS_END+54,from:192,to:186},
-  {x:PALACE_DAIS_END+28,from:186,to:180},
+  {x:PALACE_DAIS_END+38,from:192,to:186},
+  {x:PALACE_DAIS_END+20,from:186,to:180},
   {x:PALACE_DAIS_END,from:180,to:176},
 ];
 
@@ -20675,8 +20677,8 @@ for(const item of palace.deco){
   else if(item.kind==='candelabrum'&&item.x===76.5)item.x=74.5;
 }
 palace.drawBehindTerrain=function(ctx,cam){
-  const image=Art.get('myriadd_palace_treads_polish')||Art.get('palace_step_2x');
-  if(image)ctx.drawImage(image,PALACE_DAIS_END-2-cam.x,180-cam.y,56,13);
+  const image=Art.get('myriadd_palace_treads_polish');
+  if(image)ctx.drawImage(image,PALACE_DAIS_END-2-cam.x,180-cam.y,40,13);
 };
 ENT.palaceDaisStep=e=>Object.assign(e,{solid(){return palaceTreads[this.tread];}});
 for(const [tread,surface] of palaceTreads.entries())ent(palace,'palaceDaisStep',(surface.x-8)/TS,surface.y/TS,{tread});
@@ -21587,8 +21589,8 @@ function installV118() {
 
   const speakerRealms = {};
   for (const [realm, people] of Object.entries({
-    myriadd:'idhri inys irlyn podhraic brygdel ercula courtHerald courtierA courtierB chronicler vaultkeeper commander soldier bridgeKeeper artificer',
-    gilead:'oracle queen archivist officer keeper apprentice citizenG1 citizenG2 gateGuardG gileadScholar',
+    myriadd:'idhri inys irlyn podhraic brygdel ercula courtHerald courtierA courtierB chronicler vaultkeeper commander soldier bridgeKeeper artificer gileadScholar',
+    gilead:'oracle queen archivist officer keeper apprentice citizenG1 citizenG2 gateGuardG',
     iomadh:'governor explorer councilA councilB councilC citizenI gateGuardI merchA merchB dwellerA dwellerB childI',
     ehrein:'king marshal heir llewlas healer witch witta fisher sailor messenger gateGuardE',
   })) for (const id of people.split(' ')) speakerRealms[id] = realm;
@@ -23345,8 +23347,8 @@ function installV119() {
     Menu.show = function (title, items, opt) {
       if (title === '' && Array.isArray(items)) {
         items = items.filter(it => it.label !== lang && it.label !== sound);
-        items.push({ label: TR('Opções', 'Options'), act: () => openOptions() });
-        items.push({ label: TR('Créditos', 'Credits'), act: () => openCredits() });
+        items.push({ label: TR('Opções', 'Options'), icon: 'm_options', act: () => openOptions() });
+        items.push({ label: TR('Créditos', 'Credits'), icon: 'c_quill', act: () => openCredits() });
       }
       return show.call(this, title, items, opt);
     };
@@ -27186,7 +27188,10 @@ const dashTune = {
   apply(){}
 };
 UPGRADES.push(dashTune);
-ARCANA_ICONS.u_dashTune=ARCANA_ICONS.r_perc;
+// game-icons.net (Lorc e Delapouite, CC BY 3.0): investida envolta em chama e cama
+ARCANA_ICONS.u_dashTune='M273.857 21.904c-24.193.012-51.198 5.552-81.1 17.467 143.7 12.608 150.35 129.263 84.032 132.814-85.27 4.565-53.232-57.217-133.34-103.03C200.445 201.48 94.44 190.33 21.054 59.23c12.805 85.755 24.28 116.942 78.26 153.596C261.996 323.294 94.618 347.8 36.82 245.53c14.568 93.454 68.364 132.803 131.707 139.93-42.753 24.49-99.452 32.49-143.01 25.556 51.025 42.317 131.606 40.94 193.515 8.576-37.137 36.123-97.446 70.644-116.803 74.728H276.36C517 405.563 530.305 232.45 454.827 124.492c-2.433 26.21-10.08 49.507-25.545 70.23-18.48-102.394-69.02-172.86-155.426-172.818zm2.82 184.666l141.384 52.155c.286-3.207.86-6.495 1.747-9.807 5.62-20.973 21.605-34.913 35.705-31.135 14.1 3.778 20.973 23.842 15.353 44.815-5.62 20.974-21.603 34.914-35.703 31.136-.725-.194-1.427-.442-2.113-.72l-60.58 49.394 70.637 19.584-140.023 84.71 65.848-68.866-31.32-7.006-150.335 122.58 158.06-196.89-137.39-41.137 137.006 5.654-68.275-54.467z';
+ARCANA_ICONS.m_options='M234.875 18.78c-26.087 2.367-51.557 8.56-74.875 18.782 15.37 32.763 14.222 66.706-6.72 82.407-20.835 15.617-54.055 7.965-81.124-15.69-16.246 19.452-29.336 41.36-38.875 65.626 33.83 12.333 56.635 37.665 52.94 63.5-3.698 25.835-32.697 43.74-68.626 46.094 2.338 25.796 8.91 50.778 18.937 73.875 17.81-8.182 35.793-11.09 51.095-8.938 13.032 1.87 23.927 7.015 31.156 16.657 15.817 21.097 7.603 54.713-16.78 81.97 19.516 16.35 42.216 29.444 66.594 39.03 12.33-33.828 37.655-56.634 63.5-52.938 25.844 3.697 43.74 32.696 46.094 68.625 26.087-2.365 51.557-8.555 74.875-18.78-15.766-32.997-14.26-67.588 6.843-83.406 9.64-7.23 22.568-9.022 35.594-7.125 15.112 2.16 31.19 10.25 45.563 22.78 16.088-19.345 29.4-41.51 38.875-65.594-33.83-12.332-56.635-37.653-52.938-63.5 3.697-25.846 32.665-43.772 68.594-46.125-2.36-25.944-8.774-50.663-18.906-73.874-32.612 15.117-66.66 13.145-82.282-7.687-15.696-20.944-7.252-53.86 16.688-81-19.52-16.352-42.248-29.447-66.625-39.032-12.332 33.828-37.657 56.66-63.5 52.968-25.846-3.693-43.744-32.696-46.095-68.625zm21.656 95.126c79.626 0 144.376 64.752 144.376 144.375 0 79.626-64.75 144.376-144.375 144.376-79.624 0-144.374-64.75-144.374-144.375 0-79.624 64.75-144.374 144.375-144.374zm0 18.688c-69.524 0-125.686 56.162-125.686 125.687 0 69.526 56.162 125.69 125.687 125.69 69.526 0 125.69-56.164 125.69-125.69 0-69.522-56.164-125.686-125.69-125.686zm.033 15.125c61.094 0 110.625 49.53 110.625 110.624 0 61.095-49.53 110.625-110.625 110.625s-110.625-49.53-110.625-110.626c0-61.095 49.53-110.625 110.625-110.625z';
+ARCANA_ICONS.r_bedroom='M239.802 74.44v.19h12.275v29.433h.004v31.265c-3.326-.562-6.698-.92-10.095-1.084-26.8-1.293-55.033 8.738-73.23 13.36l-7.545 1.92.582 5.564c-.46-.176-.917-.356-1.387-.525l-.705-.256-.74-.135c-4.097-.747-8.27-1.193-12.48-1.39-29.477-1.372-60.834 9.463-81.174 14.523l-7.612 1.892.836 7.8c.605 5.644 1.218 11.59 2.774 17.493-10.642 13.072-10.078 18.35-8.417 27.184l211.14 73.916v74.053C184.03 336.45 106.252 295.828 25.582 264.49v-170h18v.125h12.374v34.77l165.848-21.414V74.44zm-2.088 77.845c1.203-.013 2.39 0 3.564.04 2.818.095 5.505.396 8.09.84 13.548 5.197 20.296 12.637 24.25 21.462-23.255 9.644-44.174 13.507-62.515 15.736-5.277-1.15-9.503-2.466-12.944-3.894-3.802-7.298-9.183-14.244-16.522-20.16-.21-1.08-.405-2.186-.584-3.33 17.414-4.63 38.614-10.504 56.66-10.695zm-94.35 18.528c1.38-.014 2.743 0 4.09.046 3.218.11 6.296.446 9.26.95 15.757 5.89 23.546 14.435 28.002 24.526-26.44 10.85-50.22 15.162-70.965 17.62-17.42-3.692-25.116-8.99-29.17-14.665-3.072-4.302-4.524-9.753-5.53-16.518 19.495-5.077 43.62-11.753 64.314-11.96zM291.8 186.295l26.406 7.453c-59.194 10.41-125.095 28.732-165.18 45.766l-27.443-9.17c21.235-3.146 45.785-8.753 72.568-20.846l5.29-2.39c1.72.44 3.5.853 5.35 1.232l1.42.29 1.44-.17c21.562-2.54 47.905-7.294 77.15-20.782zm68.797 19.418l51.336 14.49-147.905 38.377v17.6l-82.517-27.147-1.77-.59c49.176-17.717 124.438-36.303 180.857-42.73zm127.79 13.68v90.57L283.69 372.127v-99.62zM23.613 282.45L60.837 299v14.674L39.98 322.13l-16.366-10.57zm463.26 49.243v34.995l-21.91 9.515-16.367-7.4v-25.487zm-234.453 52.49l11.608 5.16 9.442 4.196 19.342-6.87v40.848l-22.704 10.043-17.687-12.685z';
 
 let dashTimeImpact = null;
 function dashTimeTarget(e) {

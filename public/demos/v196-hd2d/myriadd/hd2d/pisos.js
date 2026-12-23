@@ -7,29 +7,48 @@ const SEAMS = [0,13,26,39], CELL = [[96,88,120,80,104,92,112,100,120,112],[112,1
 // junta, filete de luz, quantas rachaduras, e o que cresce ou cai ali
 const PLACES = {
   id:{seam:'54,20,14', lip:'255,176,104', k:1, cracks:15, moss:['110,106,34','146,134,40','84,84,30'], leaf:['226,152,42','190,96,36','244,196,86']},
-  gd:{seam:'44,26,84', lip:'226,204,255', k:1, cracks:12, gold:1, dust:'214,190,255'},
-  ga:{seam:'70,42,112', lip:'240,222,255', k:.8, cracks:5, pages:9},
+  gd:{seam:'44,26,84', lip:'226,204,255', k:1, cracks:9, glass:1, dust:'214,190,255'},
+  ga:{seam:'70,42,112', lip:'240,222,255', k:.8, cracks:2, pages:9, glass:1},
   ed:{seam:'14,20,44', lip:'176,196,240', k:1, cracks:12, moss:['62,92,78','84,118,92','48,74,72'], wet:'168,192,240'},
   gc:{seam:'74,44,118', lip:'244,226,255', k:.7, cracks:4},
   ec:{seam:'16,24,50', lip:'170,190,236', k:.8, cracks:6},
   castle:{seam:'150,104,96', lip:'255,252,238', k:.6, cracks:3},
 };
 export const has = id => id in PLACES;
+export const desenho = id => 'glass' in PLACES[id];   // o desenho se centra em cada piso
+
+/* Ampulhetas entalhadas na pedra, nos dois pisos de Gileád. Nenhuma cor nova: cada peça é a própria laje,
+   um nada mais clara ou mais escura, separada por sulco e filete de luz como as outras juntas do chão. */
+const TILE = 64, MID = 19;
+function ampulhetas(dot,P,R) {
+  const at = (i,j) => { // em que peça do desenho cai cada ponto: [peça, tom]
+    const n=Math.floor(i/TILE), u=((i%TILE)+TILE)%TILE-TILE/2+.5, d=Math.abs(u), v=j-MID, y=Math.abs(v), side=v<0?0:1;
+    if (y>=16) return ['b'+side+Math.floor((i+side*48)/96), .2];                       // barra de lajes compridas
+    if (d>=30) return ['p'+Math.floor((i+TILE/2)/TILE), .5];                            // régua entre um painel e outro
+    if (y>=11.5&&y<14.5&&d<23) return ['t'+side+n, 1.3];                                // tampas
+    if (y<11.5&&d<2.5+17*Math.pow(y/11.5,1.15)) return ['g'+n, 1.1];                    // o vidro, inteiro
+    return ['f'+n,-1.5];                                                                // fundo rebaixado
+  };
+  for (let j=0;j<ROWS;j++) for (let i=0;i<W;i++) {
+    const [k,t]=at(i,j), worn=R(i>>4,(j>>2)+90)<.1*P.k?.45:1, tone=t*.15+(R(k.charCodeAt(0)+(i>>6)*7,3)-.5)*.1;
+    dot(i,j,tone<0?P.seam:P.lip,Math.abs(tone));
+    if (at(i,j-1)[0]!==k||at(i-1,j)[0]!==k) dot(i,j,P.seam,.6*P.k*worn);
+    else if (at(i,j-2)[0]!==k||at(i-2,j)[0]!==k) dot(i,j,P.lip,.24*P.k*worn);
+  }
+}
 export function lajes(id) {
   const P = PLACES[id], c = document.createElement('canvas'); c.width = W; c.height = ROWS; const x = c.getContext('2d'), salt = id.charCodeAt(0)*3+id.charCodeAt(1);
   const dot = (i,j,rgb,a,w=1) => { if (j<0||j>=ROWS) return; x.fillStyle = `rgba(${rgb},${a})`; i=((i%W)+W)%W; x.fillRect(i,j,w,1); if (i+w>W) x.fillRect(i-W,j,w,1); };
   const R = (n,s=0) => hash(n,s,salt);
   // lajes: tom próprio, junta escura e o filete claro da aresta
   const joints = [];
-  SEAMS.slice(0,3).forEach((top,r) => { let i = r*37, n = 0; const h = SEAMS[r+1]-top;
+  if ('glass' in P) ampulhetas(dot,P,R);
+  else SEAMS.slice(0,3).forEach((top,r) => { let i = r*37, n = 0; const h = SEAMS[r+1]-top;
     for (const w of CELL[r]) { const tone = R(n,r)-.5; for (let j=top; j<top+h; j++) dot(i,j,tone<0?P.seam:P.lip,Math.abs(tone)*.2*P.k,w);
       for (let j=top; j<top+h; j++) { dot(i,j,P.seam,.62*P.k); dot(i+1,j,P.lip,.2*P.k); }
       if (R(n,r+9)<.4) for (let q=0;q<4;q++) dot(i+1,top+1+q,P.seam,.4*P.k,5-q);                    // quina lascada
       joints.push([i,top,h]); i += w; n++; }
     if (r) for (let k=0;k<W;k+=2) { const gap = R(k>>3,r+40)<.12; dot(k,top,P.seam,gap?.3*P.k:.62*P.k,2); dot(k,top+1,P.lip,gap?.08:.22*P.k,2); } });
-  // fio de latão embutido na pedra, com losangos; falha onde o chão rachou
-  if (P.gold) for (const top of [13,26]) for (let k=0;k<W;k+=2) { if (R(k>>4,top)<.26) continue; const u=k%64; dot(k,top,u%8<2?'255,226,150':'206,152,70',.9,2);
-    const l=6-Math.abs(u-32); if (l>0) { dot(k,top-1,'206,152,70',.9,2); dot(k,top+1,'150,98,52',.9,2); if (l>3) { dot(k,top-2,'240,200,110',.9,2); dot(k,top+2,'150,98,52',.9,2); } } }
   // rachaduras: caminham de junta em junta, bifurcam e afinam
   for (let n=0;n<P.cracks;n++) { let i=R(n,1)*W, j=SEAMS[Math.floor(R(n,2)*3)]+1, dx=R(n,3)<.5?-1:1; const len=12+R(n,4)*18; let fork=0;
     const walk=(i,j,dx,len,s,thick)=>{ for (let k=0;k<len;k++) { const step=1+Math.floor(R(n*50+k,s)*4); for (let q=0;q<step;q++) { dot(Math.round(i),j,P.seam,(thick?.78:.52)*(1-k/len*.45)); if (thick&&k<len*.6) dot(Math.round(i),j+1,P.lip,.24); i+=dx; }

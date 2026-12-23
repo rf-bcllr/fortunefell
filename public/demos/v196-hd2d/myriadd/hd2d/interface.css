@@ -121,7 +121,7 @@
 @keyframes tela-dir { from { opacity:0; transform:translateX(calc(var(--u)*6)); } }
 
 /* ---------- HUD: sem caixas, legível pela sombra ---------- */
-#stage#stage#stage#stage :is(#arcanaHud .hearts,#gold.ui,#arcanaVault,#arcanaHud .palace-buffs span,#obj#obj .oc) { background:none !important; border:0 !important; box-shadow:none !important; padding-inline:0 !important; }
+#stage#stage#stage#stage :is(#arcanaHud .hearts,#gold.ui,#arcanaVault,#obj#obj .oc) { background:none !important; border:0 !important; box-shadow:none !important; padding-inline:0 !important; }
 #stage#stage#stage#stage #arcanaHud .hearts { gap:calc(var(--u)*1.8) !important; }
 #stage#stage#stage#stage #arcanaHud .hearts .gi { width:calc(var(--u)*11.5) !important; height:calc(var(--u)*11.5) !important; font-size:calc(var(--u)*11.5) !important; stroke:#2a1420 !important; stroke-width:44 !important; paint-order:stroke; overflow:visible; filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) #0a0714b3) !important; }
 #stage#stage#stage#stage #arcanaHud .hearts .gi path { stroke:#2a1420 !important; }

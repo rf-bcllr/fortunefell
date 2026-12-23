@@ -85,12 +85,11 @@
   }, true);
   box.addEventListener('pointerenter', e => { if (!moved(e)) e.stopPropagation(); }, true);
 
-  // De uma carta para a lista seguinte sem fala no meio: a pergunta já aparece na faixa sobre as cartas.
-  const choice = Dlg.choice, pick = Dlg.pick; let picked = -9;
-  Dlg.pick = function (...args) { const out = pick.apply(this, args); picked = G.tick; return out; };
-  Dlg.choice = function (who, text, opts, style) {
-    const wait = choice.apply(this, arguments);
-    if (style?.direct || Math.abs(G.tick - picked) < 4) { this.shown = this.full.length; this.showChoices(); }
+  // A pergunta que abre uma lista de escolhas nunca vira fala: ela vai na faixa sobre as cartas, que já surgem prontas.
+  const choice = Dlg.choice;
+  Dlg.choice = function (...args) {
+    const wait = choice.apply(this, args);
+    if (!this.choices) { this.shown = this.full.length; this.showChoices(); }
     return wait;
   };
 

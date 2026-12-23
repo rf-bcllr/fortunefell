@@ -82,35 +82,11 @@
 #stage#stage#stage#stage #menu#menu.treasuryMenu .treasury-close kbd { display:none; }
 #stage#stage#stage#stage #arcanaVeil.soft { opacity:1; }
 
-/* ---------- Diálogo: o painel fica, o filete e a placa do emblema saem ---------- */
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-shape path.paper { stroke:none !important; fill:#120d1ef2 !important; }
-#stage#stage#stage#stage #dlg.speech:not(.mao,[data-tone=shout]) .speech-shape path.paper { fill:none !important; }
-#stage#stage#stage#stage #dlg.speech:not(.mao,[data-tone=shout]) #dlgBody { background:#120d1ef0; border-radius:calc(var(--u)*3); }
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-shape :is(.ff-rule,.speech-accent) { display:none; }
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-heading { background:none; padding:calc(var(--u)*4.5) calc(var(--u)*9) 0; margin:0; gap:calc(var(--u)*2.4); min-height:0; height:auto; align-items:center; }
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-heading + .speech-paper { padding-top:calc(var(--u)*3); }
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-sigil { position:static; border:0; background:none; box-shadow:none; rotate:none; transform:none; translate:none; margin:0; width:calc(var(--u)*8); height:calc(var(--u)*8); color:var(--i-ouro); }
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-sigil .gi { width:100%; height:100%; rotate:none; transform:none; }
-#stage#stage#stage#stage #dlg.speech:not(.mao) .speech-sigil .gi { filter:drop-shadow(0 0 1px #120b1a) drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) #0a0714); }
-#stage#stage#stage#stage #dlg.speech:not(.mao) :is(#dlgName,.speech-allegiance) { text-shadow:0 0 calc(var(--u)*.7) #120b1a,0 calc(var(--u)*.6) calc(var(--u)*2.4) #0a0714; }
-
 /* ---------- Avisos ---------- */
 #stage#stage#stage#stage :is(.atoast,#prompt.ui,#sign.ui) { border:0 !important; border-image:none !important; outline:0 !important; box-shadow:none !important; border-radius:calc(var(--u)*2.4) !important; background:#120d1ee0 !important; color:var(--i-papel); }
 #stage#stage#stage#stage :is(.atoast,#prompt.ui,#sign.ui)::before, #stage#stage#stage#stage :is(.atoast,#sign.ui)::after { border:0 !important; box-shadow:none !important; }
 
-/* ---------- HUD de chefe: nome e barra sobre a cena ---------- */
-#stage#stage#stage #guardian-hud#guardian-hud { border:0; box-shadow:none; background:radial-gradient(closest-side,#0e0a18b8 30%,#0e0a1880 66%,transparent); padding:calc(var(--u)*4) calc(var(--u)*14) calc(var(--u)*5); width:clamp(260px,48%,600px); text-shadow:0 0 calc(var(--u)*.7) #0a0714,0 calc(var(--u)*.6) calc(var(--u)*2) #0a0714; }
-#stage#stage#stage #guardian-hud .guardian-heading::before, #stage#stage#stage #guardian-hud .guardian-heading::after, #stage#stage#stage #guardian-hud .guardian-health::before, #stage#stage#stage #guardian-hud .guardian-health::after { content:none; }
-#stage#stage#stage #guardian-hud .guardian-health > span, #stage#stage#stage #guardian-stasis > b { border:0; border-radius:calc(var(--u)*.8); background:#0c0815d9; box-shadow:0 0 0 max(1px,calc(var(--u)*.5)) #0c0815b3; height:clamp(6px,calc(var(--u)*3.4),12px); }
-#stage#stage#stage #guardian-hud .guardian-health i, #stage#stage#stage #guardian-stasis i { background:linear-gradient(var(--guardian-hi),var(--guardian-track)); }
-#stage#stage#stage #guardian-hud .guardian-health [data-state=active] { box-shadow:0 0 0 max(1px,calc(var(--u)*.5)) #0c0815b3,0 0 calc(var(--u)*4) color-mix(in srgb,var(--guardian-track) 60%,transparent); }
-#stage#stage#stage #guardian-stasis#guardian-stasis { border:0; border-radius:calc(var(--u)*2); background:#120d1ee0; }
-#stage#stage#stage #guardian-stasis#guardian-stasis::after { border-top-color:#120d1ee0; }
-
-/* ---------- Título ---------- */
-#stage#stage#stage#stage #menu#menu.onTitle .tarot { background:radial-gradient(closest-side,#f6d58d00,transparent) !important; border:0 !important; box-shadow:none !important; clip-path:none; }
-#stage#stage#stage#stage #menu#menu.onTitle .tarot.on { background:linear-gradient(90deg,transparent,#f6d58d3d 34% 66%,transparent) !important; color:#fff8e8 !important; }
-#stage#stage#stage#stage #menu#menu.onTitle .tarot::before, #stage#stage#stage#stage #menu#menu.onTitle .tarot::after { content:none !important; }
+/* ---------- Tela cheia ---------- */
 #stage#stage#stage #screen178 { border:0; background:none; box-shadow:none; color:var(--i-calmo); } #stage#stage#stage #screen178:is(:hover,:focus-visible) { color:#fff8e8; background:none; }
 
 /* ---------- Capítulos ---------- */
@@ -123,7 +99,6 @@
 #stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-view img { border:0; outline:0; box-shadow:none; background:none; padding:0; }
 #stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-view figcaption small { color:var(--i-ouro); }
 #stage#stage#stage#stage #arcanaHero { border:0; box-shadow:none; }
-#stage#stage#stage#stage #menu#menu.onTitle .tarot.on { background:linear-gradient(90deg,transparent,#f6d58d5c 34% 66%,transparent) !important; }
 
 /* ---------- Fim do Ato I ---------- */
 #stage#stage#stage#stage #arcanaEnd .endcard { border:0 !important; border-image:none !important; outline:0; background:none !important; box-shadow:none !important; rotate:none !important; transform:none; border-radius:0; }
@@ -146,6 +121,3 @@
 #stage#stage#stage#stage #arcanaEnd .end-stats-151 dl > div::before, #stage#stage#stage#stage #arcanaEnd .end-stats-151 dl > div::after { content:none; }
 #stage#stage#stage#stage #menu#menu.ending { background:radial-gradient(closest-side,#0e0a18d9 40%,transparent) !important; }
 #stage#stage#stage#stage #menu#menu.ending .tarot { color:var(--i-papel) !important; }
-#stage#stage#stage#stage #menu#menu.onTitle .tarot { width:100% !important; min-width:0; max-width:none; margin:0 !important; color:#e6dcef !important; }
-#stage#stage#stage#stage #menu#menu.onTitle .tarot.on, #stage#stage#stage#stage #menu#menu.onTitle .tarot.on .tc-name { color:#ffe9b5 !important; }
-#stage#stage#stage#stage #menu#menu.onTitle { width:calc(var(--u)*150) !important; max-width:none; }

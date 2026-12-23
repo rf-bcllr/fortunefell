@@ -220,7 +220,7 @@
   // Avisos de golpe, miras e barras: guardians/avisos.js
   const clamp01=v=>Math.max(0,Math.min(1,v));
   const {mira:target, barra:bar, chao:floorMark, choque:sparkRing, facho, sopro, veu, frente, areias}=window.FFAvisos;
-  let hud, hudTitle, hudMeta, hudTrack, hudEscape, hudEscapeFill, hudEscapeLabel, hudHint, hudSegments=[];
+  let hud, hudTitle,hudCrest, hudMeta, hudTrack, hudEscape, hudEscapeFill, hudEscapeLabel, hudHint, hudSegments=[];
   let lastHUD='',trackedBoss;
   const quietHits=window.matchMedia('(prefers-reduced-motion: reduce)');
   function syncHud(game,translate,actionKey) {
@@ -228,6 +228,7 @@
       hud=document.getElementById('guardian-hud');
       if(!hud) return;
       hudTitle=hud.querySelector('strong');
+      hudCrest=hud.querySelector('.guardian-crest');
       hudMeta=hud.querySelector('.guardian-meta');
       hudTrack=hud.querySelector('.guardian-health');
       hudHint=hud.querySelector('.guardian-hint');
@@ -273,6 +274,8 @@
     if(lastHUD===key) return;
     lastHUD=key;
     hud.dataset.realm=b.kind;
+    const crest={g:'k_gilead',i:'k_iomadh',e:'k_ehrein'}[b.kind]||'x_crown';
+    if(hudCrest.dataset.icon!==crest){hudCrest.dataset.icon=crest;hudCrest.innerHTML=window.__ff.arcanaSvg(crest);}
     hudTitle.textContent=king?translate(...king.name):b.spec.name;
     hudMeta.textContent=cary?['I','II','III'][b.phase]:translate(...(king?.title||b.spec.title));
     const transition=notice==='open'&&guidance==='perc'?translate('Parede rompida · use Percepção no peito','Wall breached · use Perception on the chest'):
