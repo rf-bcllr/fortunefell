@@ -1,4 +1,4 @@
-// Interface: apresentação da pausa e da oficina em tela inteira.
+// Interface: pausa, opções, pedidos, controles e oficina em tela inteira. As demais telas recebem o mesmo sistema por menus.css.
 // Itens, textos, preços e ações continuam em jogo-v190.js; esta camada lê Menu.items e o DOM do menu e desenha por cima.
 (function interfaceJogo() {
   const ff = window.__ff, stage = document.getElementById('stage'), menu = document.getElementById('menu');
@@ -12,6 +12,7 @@
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const icon = i => menu.querySelector(`[data-menu-index="${i}"] .tc-art svg`)?.outerHTML || '';
+  const art = i => { const a = menu.querySelector(`[data-menu-index="${i}"] :is(.tc-art,.cookbook-thumb)`); const pic = a?.matches('img') ? a : a?.querySelector('img,svg'); return pic ? `<i class="marca">${pic.outerHTML}</i>` : ''; };
   const coin = () => document.querySelector('#gold .gi')?.outerHTML || '';
   const hint = (key, text, act) => { const b = el('button', 'dica', `<kbd>${key}</kbd>${esc(text)}`); b.type = 'button'; b.tabIndex = -1; if (act) b.addEventListener('click', act); return b; };
 
@@ -19,7 +20,10 @@
     if (!Menu.active || menu.hidden) return '';
     const page = menu.dataset.palacePage;
     if (menu.classList.contains('workshop-159')) return page === 'abilities' ? 'forja' : page === 'quarters' ? 'aposentos' : '';
-    return G.state === 'paused' && Menu.items.grouped ? 'pausa' : '';
+    if (page === 'recipes' || page === 'rooms') return 'pausa';
+    if (page) return '';
+    if (G.state === 'paused') return 'pausa';
+    return G.state === 'title' && Menu.items.length && !menu.matches('.onTitle,.ending') ? 'pausa' : '';
   }
 
   /* ---------- Peças comuns ---------- */
@@ -40,17 +44,30 @@
   /* ---------- Pausa ---------- */
   function drawPause() {
     ui.append(el('h2', 'tela-titulo', esc($('menuTitle').textContent)));
-    const list = el('nav', 'lista');
+    const scene = G.state === 'play';           // livro de receitas e aposentos, abertos dentro da cena
+    const list = el('nav', 'lista'), note = $('menuSub');
+    const keys = [...note.querySelectorAll('span')].filter(row => row.querySelector('kbd'));
+    if (keys.length) {
+      const table = el('dl', 'teclas');
+      for (const row of keys) table.append(el('dt', '', esc(row.firstChild.textContent)), el('dd', '', row.querySelector('kbd').textContent.split(' / ').map(k => `<kbd>${esc(k)}</kbd>`).join('')));
+      ui.append(table);
+    } else if (!note.hidden && note.textContent && !Menu.items.grouped) list.append(el('p', 'vazio', esc(note.textContent)));
     Menu.items.forEach((it, i) => {
-      const [name, value] = /: /.test(it.label) ? it.label.split(/: (.*)/s) : [it.label];
+      if (it.disabled || it.credit) {          // pedidos e créditos: para ler, não para escolher
+        list.append(el('div', 'leitura', `${it.disabled ? icon(i) : ''}<div><b>${esc(it.label)}</b>${it.sub ? `<p>${esc(it.sub)}</p>` : ''}</div>`));
+        return;
+      }
+      const [name, value] = scene && it.sub ? [it.label, it.sub] : /: /.test(it.label) ? it.label.split(/: (.*)/s) : [it.label];
       const b = entry(i, 'linha');
-      b.innerHTML = `<span>${esc(name)}</span>${value ? `<em>${esc(value)}</em>` : ''}`;
+      b.innerHTML = `${scene ? art(i) : ''}<span>${esc(name)}</span>${value ? `<em>${esc(value)}</em>` : ''}`;
       b.addEventListener('click', () => { Snd.unlock(); Menu.sel = i; Menu.activate(); });
       list.append(b);
     });
+    if (keys.length) list.classList.add('so-voltar');
+    if (Menu.items.some(it => it.credit)) Menu.sel = Menu.items.length - 1;
     ui.append(list);
     const cards = [...$('arcanaSide').querySelectorAll('.side-card')];
-    if (cards.length >= 4) {
+    if (G.state === 'paused' && cards.length >= 4 && !keys.length) {
       const [goal, requests, realm, stats] = cards, side = el('aside', 'resumo');
       side.innerHTML = `<section class="meta"><h3>${esc(goal.querySelector('h4').textContent)}</h3><p>${goal.querySelector('p').innerHTML}</p></section>
         <section><h3>${esc(requests.querySelector('h4').textContent)}</h3><p>${requests.querySelector('p').innerHTML}</p></section>
@@ -58,11 +75,10 @@
         <section class="contas">${stats.querySelector('.stats').innerHTML}</section>`;
       ui.append(side);
     }
-    const root = menu.classList.contains('pause-root'), back = Menu.items.length - 1;
+    const root = menu.classList.contains('pause-root');
     foot(hint('↑↓', T('Escolher', 'Choose')), hint('E', T('Confirmar', 'Confirm')),
-      hint('Esc', T('Continuar', 'Resume'), () => { I.pressedSet.pause = true; }));
-    ui.classList.toggle('raiz', root);
-    if (!root) ui.dataset.volta = back;
+      hint('Esc', root ? T('Continuar', 'Resume') : T('Voltar', 'Back'), () => { I.pressedSet.pause = true; }));
+    ui.classList.toggle('raiz', root); ui.classList.toggle('titulo', G.state === 'title'); ui.classList.toggle('cena', scene);
   }
   const foot = (...hints) => { const f = el('footer', 'dicas'); f.append(...hints); ui.append(f); };
 
@@ -168,19 +184,29 @@
   function sync() {
     if (busy) return;
     const next = screenOf();
+    keysFor(next);
     if (!next) { if (mode) { mode = ''; shown = null; entered = ''; ui.hidden = true; ui.replaceChildren(); stage.classList.remove('com-tela'); } return; }
     if (shown !== Menu.items) {
       if (next === 'aposentos') { busy = true; readRooms(); busy = false; }
       mode = next; shown = Menu.items; armed = holding = false; hold = 0;
       const key = next + $('menuTitle').textContent;
       ui.className = next; ui.classList.toggle('entra', key !== entered); entered = key;
-      delete ui.dataset.volta;
       ui.replaceChildren(); ui.hidden = false; stage.classList.add('com-tela');
       if (next === 'pausa') drawPause(); else drawWorkshop();
     }
     ui.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('foco', +b.dataset.i === Menu.sel));
-    ui.querySelector('.foco')?.focus({ preventScroll: true });
+    const now = ui.querySelector('.foco'); now?.focus({ preventScroll: true }); if (now?.closest('.lista')) now.scrollIntoView({ block: 'nearest' });
     if (mode !== 'pausa') { setHold(0); drawDetail(); }
+  }
+  // Rodapé de comandos das telas que continuam no menu do jogo.
+  const keysBar = document.createElement('footer'); keysBar.id = 'tela-dicas'; keysBar.className = 'dicas'; keysBar.hidden = true; stage.append(keysBar);
+  function keysFor(next) {
+    const page = menu.dataset.palacePage, leave = menu.matches('.treasuryMenu,.chancery,.letterView,.desk-detail,[data-palace-page=recipes],[data-palace-page=recipe]');
+    keysBar.hidden = !!next || !Menu.active || menu.hidden || !(leave || page === 'folio' || page === 'chapter-selector');
+    if (keysBar.hidden) return;
+    const pause = () => { I.pressedSet.pause = true; };
+    keysBar.replaceChildren(...(page === 'folio' ? [hint('← →', T('Trocar aba', 'Switch tab')), hint('E', T('Abrir', 'Open')), hint('Esc', T('Voltar', 'Back'), pause)]
+      : [hint('↑↓', T('Escolher', 'Choose')), hint('E', T('Confirmar', 'Confirm')), hint('Esc', leave ? T('Sair', 'Leave') : T('Voltar', 'Back'), pause)]));
   }
   let queued = false;
   const later = () => { if (busy || queued) return; queued = true; queueMicrotask(() => { queued = false; sync(); }); };

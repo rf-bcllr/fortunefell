@@ -7278,7 +7278,7 @@ function openPause() {
         [TR('Arco','Bow'),'1'], [TR('Anéis','Rings'),'2 / 3'],
         [TR('Alternar','Swap'),'Q'], [TR('Correr','Run'),'Shift'],
         [TR('Nadar','Swim'),'↑ / ↓'], [TR('Interagir','Interact'),'E'],
-        [TR('Dash (Oficina)','Dash (Workshop)'),TR('Shift ×2 + direção','Shift ×2 + direction')]
+        [TR('Investida (Oficina)','Dash (Workshop)'),TR('Shift ×2 + direção','Shift ×2 + direction')]
       ];
       const el=$('menuSub');
       el.hidden=false;
@@ -7308,7 +7308,7 @@ ART_PNG.idhri_grip154='ff156/idhri-iron-grip.webp';
 ASSET_SPEC.idhri_grip154={width:288,height:700,alpha:true,required:true,category:'sprite'};
 const ironGripRows=['idhri_0','idhri_v','idhri_o','idhri_vo','idhri_ov'];
 const ironGripSprites=new Map();
-const ironGripKeys = { pt: 'Iron Grip', en: 'Iron Grip' };
+const ironGripKeys = { pt: 'Garra de Ferro', en: 'Iron Grip' };
 UPGRADES.push({
   k: 'ironGrip', max: 2, cost: level => 25 + level * 20, ...ironGripKeys,
   dpt: 'Mais tempo para se agarrar às bordas.', den: 'Hold onto ledges for longer.',
@@ -7434,7 +7434,7 @@ function drawIronGrip(ctx,p) {
 }
 
 UPGRADES.push({
-  k:'dash',max:1,cost:()=>35,pt:'Dash',en:'Dash',
+  k:'dash',max:1,cost:()=>35,pt:'Investida',en:'Dash',
   dpt:'Toque Shift duas vezes com uma direção para avançar rapidamente.',
   den:'Tap Shift twice with a direction to dash.',apply(){}
 });
@@ -7690,12 +7690,13 @@ function update() {
   if (I.pressed('pause') && (beans150.cancelHarp() || (!Menu.active && escChoice148()))) I.pressedSet.pause = false;
   if (I.pressed('pause') && !WMAP.active) {
     if (G.state==='title' && Menu.active && Menu.titleBack) { I.pressedSet.pause=false; Menu.titleBack(); }
-    else if (Menu.active && $('menu').matches('.workshop-159,.treasuryMenu,.chancery,.letterView,.desk-detail,[data-palace-page=recipes],[data-palace-page=recipe]')) { Menu.close(); I.pressedSet.pause=false; }
+    else if (Menu.active && $('menu').matches('.workshop-159,.treasuryMenu,.chancery,.letterView,.desk-detail,[data-palace-page=recipes],[data-palace-page=recipe],[data-palace-page=rooms]')) { Menu.close(); I.pressedSet.pause=false; }
     else if (G.state==='end'&&Menu.active&&$('vault-epilogue-152')) menuButtons159().at(-1)?.click();
     else if (G.state==='end'&&!Dlg.active) document.querySelector('.ending-continue-154')?.click();
     else if (G.state === 'play') openPause();
     else if (G.state === 'paused' && Menu.active) {
-      Menu.close();
+      // Submenus voltam um nível; na raiz, Esc continua o jogo.
+      if (!$('menu').classList.contains('pause-root')) Menu.items.at(-1).act(); else Menu.close();
       I.flush();
       return;
     }
@@ -20156,7 +20157,7 @@ function openRoyalRooms() {
     })());
   }}));
   items.push({label:TR('Voltar','Back'),act:()=>Menu.close()});
-  Menu.show(TR('Aposentos do palácio','Palace apartments'),items);
+  Menu.show(TR('Aposentos do palácio','Palace apartments'),items,{palacePage:'rooms'});
   destinations.forEach(({id},index)=>{
     const card=$('menuItems').children[index],notices=roomDoorNotices(id);
     if(!card||!notices.length)return;
@@ -23324,7 +23325,7 @@ function installV119() {
   function openCredits() {
     const items = CREDITS.map(c => ({ label: c.label, sub: c.sub, credit: true, act: () => {} }));
     items.push({ label: TR('Voltar', 'Back'), act: () => openTitle(TR('Créditos', 'Credits')) });
-    Menu.show(TR('Créditos', 'Credits'), items);
+    Menu.show(TR('Créditos', 'Credits'), items, {titleBack: items.at(-1).act});
     $('menu').classList.add('ff-credits');
   }
   /* Som e idioma saem da lista principal e vão para "Opções"; ao voltar, o foco fica no item de onde se saiu. */
@@ -27179,8 +27180,8 @@ function stomp159(p,previousFeet){
 const dashTune = {
   k:'dashTune', max:1, cost:()=>55,
   available:()=>G.up.dash>0 && G.rings.some(ring=>ring==='tempo'||ring==='perc'),
-  pt:'Dash Tunado', en:'Resonant Dash',
-  dpt:'O dash carrega o anel ativo. Tempo paralisa o que você atravessa. Percepção revela o trajeto.',
+  pt:'Investida Tunada', en:'Resonant Dash',
+  dpt:'A investida carrega o anel ativo. Tempo paralisa o que você atravessa. Percepção revela o trajeto.',
   den:'Dash with the active ring. Time freezes what you cross. Perception reveals your path.',
   apply(){}
 };
@@ -27260,7 +27261,7 @@ Object.assign(forgeApprentice,{type:'npc',id:'forgeApprentice',face:-1});
 Talk.forgeApprentice=function*(){
   if(G.quests.hides?.state==='done' && bellowsAvailable()){
     yield* sayAt148(0,'forgeApprentice',
-      'Os foles novos vão deixar a forja bem mais forte. Já pensou, Majestade, se depois disso até o Dash Tunado der para usar no ar?',
+      'Os foles novos vão deixar a forja bem mais forte. Já pensou, Majestade, se depois disso até a Investida Tunada der para usar no ar?',
       'The new bellows will make the forge much stronger. Imagine, Your Majesty, what if we could make the Resonant Dash work in midair after that?');
     return;
   }
@@ -27357,7 +27358,7 @@ Talk.forgeApprentice=function*(){
         const image=new Image(), caption=document.createElement('figcaption'), index=document.createElement('small');
         image.alt='';
         image.src='chapter-views/'+CHAPTERS.indexOf(chapter)+'.webp';
-        index.textContent=realmName+'   ·   '+i<10?String((i+1)%10):''+' / '+String(chapters.length).padStart(2,'0');
+        index.textContent=realmName+' · '+(i+1)+' / '+chapters.length;
         caption.append(index,TR(...chapter.n));
         card.replaceChildren(image,caption);
       };

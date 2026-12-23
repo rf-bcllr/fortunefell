@@ -15,10 +15,10 @@
 #tela .tela-titulo { font:600 calc(var(--u)*15)/1 var(--ff-display); color:var(--papel); letter-spacing:.01em; }
 
 /* Rodapé de comandos */
-#tela .dicas { position:absolute; right:calc(var(--u)*24); bottom:calc(var(--u)*11); display:flex; gap:calc(var(--u)*9); }
-#tela .dica { display:flex; align-items:center; gap:calc(var(--u)*2.4); color:#d9cfe4; font-size:calc(var(--u)*6); }
-#tela kbd { display:inline-grid; place-items:center; min-width:calc(var(--u)*8.4); height:calc(var(--u)*8.4); padding:0 calc(var(--u)*1.8); border-radius:calc(var(--u)*2); background:#fbf1de; color:#1b1628; font:700 calc(var(--u)*5)/1 var(--ff-body); }
-#tela button.dica:hover { color:#fff; }
+#tela .dicas, #tela-dicas:not([hidden]) { position:absolute; right:calc(var(--u)*24); bottom:calc(var(--u)*11); display:flex; gap:calc(var(--u)*9); }
+:is(#tela,#tela-dicas) .dica { display:flex; align-items:center; gap:calc(var(--u)*2.4); color:#d9cfe4; font-size:calc(var(--u)*6); }
+:is(#tela,#tela-dicas) kbd { display:inline-grid; place-items:center; min-width:calc(var(--u)*8.4); height:calc(var(--u)*8.4); padding:0 calc(var(--u)*1.8); border-radius:calc(var(--u)*2); background:#fbf1de; color:#1b1628; font:700 calc(var(--u)*5)/1 var(--ff-body); }
+:is(#tela,#tela-dicas) button.dica:hover { color:#fff; }
 
 /* ---------- Pausa ---------- */
 #tela.pausa .tela-titulo { position:absolute; left:calc(var(--u)*34); top:calc(var(--u)*34); }
@@ -134,3 +134,27 @@
 #stage#stage#stage#stage #obj#obj .oc::before { content:'' !important; position:absolute; inset:calc(var(--u)*-9) calc(var(--u)*-8) calc(var(--u)*-9) calc(var(--u)*-60); z-index:-1; background:radial-gradient(closest-side,#100b1cd9 20%,#100b1c8c 58%,transparent); }
 #stage#stage#stage#stage #obj#obj .oc:not(.side) b { display:none; }
 #stage#stage#stage#stage #obj#obj .oc .ot { font-size:calc(var(--u)*7.2); }
+
+/* ---------- Submenus: pedidos, controles, opções e créditos ---------- */
+#tela.pausa.titulo { background:radial-gradient(90% 100% at 34% 56%,#1a142ab8,#0b0916eb 78%); }
+#tela.pausa:not(.raiz) .lista { max-height:calc(var(--u)*128); overflow:hidden auto; scrollbar-width:none; }
+#tela .leitura { display:flex; gap:calc(var(--u)*5); align-items:flex-start; padding:calc(var(--u)*3.4) calc(var(--u)*12); }
+#tela .leitura > .gi { flex:none; font-size:calc(var(--u)*12); color:var(--ouro); }
+#tela .leitura b { font:600 calc(var(--u)*8)/1.15 var(--ff-display); color:var(--papel); }
+#tela .leitura p, #tela .vazio { font-size:calc(var(--u)*7); line-height:1.32; color:#d9cfe4; text-wrap:pretty; }
+#tela .leitura p { margin-top:calc(var(--u)*.8); }
+#tela .vazio { padding:0 calc(var(--u)*12) calc(var(--u)*6); }
+#tela .teclas { position:absolute; left:calc(var(--u)*34); right:calc(var(--u)*60); top:calc(var(--u)*62); margin:0; display:grid; grid-template-columns:1fr auto 1fr auto; gap:calc(var(--u)*4.6) calc(var(--u)*8); align-items:center; font-size:calc(var(--u)*7.4); }
+#tela .teclas dt { color:#e8dcea; } #tela .teclas dt:nth-of-type(even) { padding-left:calc(var(--u)*16); }
+#tela .teclas dd { margin:0; display:flex; gap:calc(var(--u)*1.6); }
+#tela .lista.so-voltar { top:auto; bottom:calc(var(--u)*28); }
+#tela-dicas { z-index:7; } #tela-dicas[hidden], #stage.folio-reading #tela-dicas { display:none; } #tela-dicas button { appearance:none; border:0; background:none; font-family:var(--ff-body); padding:0; cursor:pointer; }
+#tela.pausa.cena { background:linear-gradient(90deg,#0c0a18f7,#0c0a18d1 52%,#0c0a1866); }
+#tela.cena .lista { width:calc(var(--u)*232); }
+#tela.cena .linha { align-items:center; justify-content:flex-start; } #tela.cena .linha em { margin-left:auto; white-space:nowrap; }
+#tela .marca { display:grid; place-items:center; width:calc(var(--u)*14); height:calc(var(--u)*14); flex:none; color:var(--calmo); }
+#tela .marca img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; } #tela .marca .gi { font-size:calc(var(--u)*10); }
+#tela .foco .marca { color:var(--ouro); }
+#stage#stage#stage#stage #arcanaHud .hearts .gi.half path:first-child { fill:#1a1226cc !important; filter:drop-shadow(0 0 calc(var(--u)*.35) #e6d6ee) drop-shadow(0 0 calc(var(--u)*.35) #e6d6eeb3); }
+#tela :is(.requestRow172,.leitura p) { font-variant-numeric:lining-nums; }
+#tela .leitura + button { margin-top:calc(var(--u)*5); }
