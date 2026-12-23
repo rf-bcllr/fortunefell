@@ -105,7 +105,8 @@
     "commit": "4a814f059468924a1c6d6cc5d5bba38750289afe",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v161-revisada.zip",
     "summary": "Revisão da v161: Caryaxis em 3D na luta, Dash Tunado na oficina (55 pepitas, com Anel do Tempo ou da Percepção), áreas de revelação e seletor de capítulos ajustado. O Nwyasách 3D continua.",
-    "checks": "Chromium: código novo revisado; luta da Caryaxis aberta pelos Capítulos com 3D e com ?sem3d=1, sem erros no console. Ritmo de quadros nessa luta igual ao da v161. Sem run completa."
+    "checks": "Chromium: código novo revisado; luta da Caryaxis aberta pelos Capítulos com 3D e com ?sem3d=1, sem erros no console. Ritmo de quadros nessa luta igual ao da v161. Sem run completa.",
+    "archive_only": true
   },
   {
     "version": "v162",
@@ -212,7 +213,8 @@
     "commit": "9c0712c536958b2d68031195ab808f29be27d295",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v194.zip",
     "summary": "Silhuetas de primeiro plano em pixel art com vegetação animada; Vila de Éhrein, Capital de Gileád e Arquivo Real sem primeiro plano; fachada do castelo de Éhrein em pedra cinza; Vila Murada rente ao chão; Érculla e a gansa liberadas no momento certo; Írlyn e o Arauto da Fortuna na roda de diálogo; moedas do Rei Oco coletáveis; nuvem acima de Éhrein só com céu.",
-    "checks": "Chromium sem erros de console nem arquivos faltando. Troca de silhuetas em 17 mapas. Érculla antes e depois do arco, dica de mira, gansa antes e depois da harpa, objetivo da gansa, moedas do Rei Oco (coleta e saída da clareira) e fundo da nuvem testados. Sem partida completa."
+    "checks": "Chromium sem erros de console nem arquivos faltando. Troca de silhuetas em 17 mapas. Érculla antes e depois do arco, dica de mira, gansa antes e depois da harpa, objetivo da gansa, moedas do Rei Oco (coleta e saída da clareira) e fundo da nuvem testados. Sem partida completa.",
+    "archive_only": true
   },
   {
     "version": "v195",
@@ -220,7 +222,8 @@
     "commit": "334916ebc96017fa54d5360cf42941164ed266c0",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v195.zip",
     "summary": "Códice e Bestiário com descobertas, diálogos por assunto, cartas de interação, sombras de contato e iluminação em camadas.",
-    "checks": "Chromium em 29 mapas, 16 interações de cinco NPCs, notificações e persistência após recarregar. ZIP verificado. Sem partida completa."
+    "checks": "Chromium em 29 mapas, 16 interações de cinco NPCs, notificações e persistência após recarregar. ZIP verificado. Sem partida completa.",
+    "archive_only": true
   },
   {
     "version": "v196",
@@ -229,5 +232,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196.zip",
     "summary": "Nome de Mhóira corrigido no Códice e nos diálogos. Sete anéis descritos sem revelar mecânicas. Códice com descobertas por diálogos, livros e cartas. Códice e Bestiário em ordem alfabética com marca de leitura. Atalhos numéricos nas respostas e nova conversa com Halberk sobre seu irmão gêmeo Halberd. Idhrí e Llewlás respiram e piscam em repouso. Códice e Bestiário com abas, verbete no painel da direita e sprites do jogo na mesma escala; Gansa dos ovos de ouro e Nuvelho no Bestiário; Oráculo de Gileád com retrato; verbetes reescritos conforme a Bíblia v1.4; guardiões com captura do jogo e Voltar sempre à vista; biscoitos de argila lavanda novos na cena e no livro de receitas.",
     "checks": "Chromium em português e inglês, migração de save simulada, carta de coroação, leitura por foco e seleção de respostas com teclado. Chromium em 360 ticks de repouso e 34 comparações de poses nas duas direções. Sem partida completa."
+  },
+  {
+    "version": "v196-hd2d",
+    "entry": "demos/v196-hd2d/myriadd/jogo.html",
+    "commit": "f5ad242c9b0cdace763f24f1dc6945996f7f70c3",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v196-hd2d.zip",
+    "summary": "Versão HD-2D: cenário em camadas com profundidade, relva e água vivas, luz e desfoque por distância. Sete cutscenes em vitral narradas por Idhrí, em português e inglês, em tela cheia com Esc para pular. Roda de diálogo em cartas, conselho de Iomadh com arquibancada e público das cinco raças, e nova fala da residente Morghara sobre a água de Morgwang.",
+    "checks": "Chromium: as 14 versões das cutscenes exibidas em jogo (arquivo certo por idioma, tela cheia, sem controles, Esc e fim natural, volta ao jogo), som desligado sem áudio, sem erros de console. O áudio foi medido, não ouvido. Sem partida completa."
   }
 ]
