@@ -119,3 +119,7 @@
   display: flex;
   margin-block: calc(var(--u) * 2);
 }
+
+/* Epílogo no cofre: só o ornamento acima dos botões, sem a faixa escura do cabeçalho. */
+#stage#stage#stage#stage#stage #menu#menu.ending.end-actions-151 { background:none !important; box-shadow:none !important; }
+#stage#stage#stage#stage#stage #menu#menu.ending.end-actions-151 #menuTitle { background:none !important; box-shadow:none !important; }

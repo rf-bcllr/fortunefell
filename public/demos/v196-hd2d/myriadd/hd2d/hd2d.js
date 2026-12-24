@@ -229,7 +229,9 @@ function start() {
     // contorno real da arte junto à quina do bloco: ilhas e degraus são curvos, e o volume acompanha a curva
     const rim = (gx,s,y) => { for (let d=-3; d<=30; d+=.5) if (alpha(gx-s*d,y)>150) return gx-s*d; return null; };
     const tip = (gx,s,y) => { let e=0; if (alpha(gx-s*2,y)>150) while (e<18&&alpha(gx+s*(e+.5),y)>150) e+=.5; return gx+s*e; }; // ponta de relva que avança além do bloco
-    const cloud = (i,j) => m.deco.some(d=>d.kind==='cloudplat'&&Math.abs(d.y-j)<2&&d.x>=i-7&&d.x<=i+7); // nuvem é macia: fica como foi desenhada
+    const boughs = m.id==='im' ? [] : null; // os galhos do carvalho das Matas Altas são planos, como a própria árvore
+    if (boughs) for (let j=0;j<m.h;j++) for (let i=0;i<m.w;i++) if (at(i,j)===T_ONEWAY&&i>m.canopyStart&&i<=m.canopyStart+47) { const i0=i; while (at(i+1,j)===T_ONEWAY) i++; boughs.push([i0*TS,j*TS,(i-i0+1)*TS]); }
+    const cloud = (i,j) => boughs?.some(([x,y,w])=>y===j*TS&&i*TS>=x&&i*TS<x+w) || m.deco.some(d=>d.kind==='cloudplat'&&Math.abs(d.y-j)<2&&d.x>=i-7&&d.x<=i+7); // nuvem é macia: fica como foi desenhada
     for (let j=0;j<m.h;j++) {
       for (let i=0;i<m.w;i++) {
         const thin = at(i,j)===T_ONEWAY; if (thin&&cloud(i,j)) continue;
@@ -278,6 +280,11 @@ function start() {
           c2.drawImage(parts.deco,X,Y-140,w,164,X,Y-140,w,164); dx.clearRect(X,Y-140,w,164); c2.drawImage(land,X,Y-32,w,110,X,Y-32,w,110); fx.clearRect(X,Y-32,w,110); }
         puffs=texture(cc); decoTex=texture(decoCopy); for (const t of [puffs,decoTex]) t.magFilter=t.minFilter=T.LinearFilter;
       }
+      if (boughs?.length) { // saem da frente do terreno e vão para o plano de Idhrí
+        const cc=document.createElement('canvas'); cc.width=front.width; cc.height=front.height; const c2=cc.getContext('2d');
+        for (const [x,y,w] of boughs) { const h=w>100?58:28; c2.drawImage(land,x*2,y*2,w*2,h,x*2,y*2,w*2,h); fx.clearRect(x*2,y*2,w*2,h); }
+        puffs=texture(cc); puffs.magFilter=puffs.minFilter=T.LinearFilter;
+      }
       fTex=texture(front); fTex.magFilter=fTex.minFilter=T.LinearFilter;
     }
     // fosso de espinhos: fileiras alternadas até a parede do fundo, com a mesma arte da fileira da frente
@@ -302,7 +309,7 @@ function start() {
     const turf=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields,uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL}}); if(turf)group.add(turf.group);
     if (m.id==='highwoods_river') { // vão da roda: a superfície da água vai da margem da frente à de trás
       const y=E.MILL_WATER, g=new T.PlaneGeometry(4*TS+48,FRONT-BACK); g.rotateX(-Math.PI/2); g.translate(19*TS,-y,(FRONT+BACK)/2);
-      const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:false,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
+      const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:true,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
     const well = m.id==='id' && m.ents.find(e=>e.type==='door'&&e.label==='d_secret'); // boca do poço embaixo do balde
     if (well) { const x=well.tx*TS+8, y=well.ty*TS, top=tops.find(t=>x>=t[0]&&x<=t[1]&&Math.abs(t[2]-y)<TS*2);
       if (top) { const g=new T.PlaneGeometry(34,23); g.rotateX(-Math.PI/2); g.translate(x,-top[2]+.4,DEPTH.low+1);
@@ -513,5 +520,7 @@ function start() {
     const bank=(gx,s)=>sy=>{ const y=Math.floor(back(sy)*2)/2, c=Math.round(ragged(gx+s,y,Math.max(0,y-320))*2)/2; return X(gx+s*-c); };
     return {lip:Y(level), left:bank(gx0,1), right:bank(gx1,-1)}; };
   const farShore = level => { const k=DIST/(DIST-BACK); return EYE+(level-G.cam.y-EYE)*k+G.cam.y; }; // onde a margem de trás de um tanque aparece, em coordenadas do mapa
-  const api = window.FFHD2D = {farShore, arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
+  // ponto da superfície de um tanque visto na tela: f vai da margem de trás (0) à da frente (1)
+  const pond = (gx,level,f) => { const z=BACK+(FRONT-BACK)*f, k=DIST/(DIST-z); return [W/2+(gx-G.cam.x-W/2)*k, EYE+(level-G.cam.y-EYE)*k, k]; };
+  const api = window.FFHD2D = {farShore, pond, arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
 }

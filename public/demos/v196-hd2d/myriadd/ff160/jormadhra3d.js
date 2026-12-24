@@ -330,7 +330,7 @@ export async function makeJormadhraModel() {
           const direction = Math.sign(head.x - head.rootX) || boss.facing;
           const { form, impulse, strike, warning, docking } = pose;
           const yoked = seated ? 0 : 1 - docking;
-          const yaw = yoked * (direction * (warning * -.34 + impulse * form.yaw) + pose.still * .12);
+          const yaw = yoked * (direction * (warning * -.34 + impulse * form.yaw) * (head.i >= 2 ? .3 : 1) + pose.still * .12);
           const pitch = yoked * (warning * -.14 + impulse * form.dip);
           const roll = yoked * direction * (warning * form.bank - strike * .24);
           const shell = baked[head.i];

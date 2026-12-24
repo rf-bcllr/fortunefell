@@ -19,7 +19,7 @@
   const lavender = ['#553b7b','#af75e7','#f5bcff','#fff1ff'];
   const gold = ['#694532','#c67a39','#ffcc74','#fff4ae'];
   const tune = {
-    g: {name:'Caryaxis', title:['A Roda do Tempo','The Wheel of Time'], height:211, life:[11.5,10.35,11.5], supportHP:[3.45,4.6,3.45], sand:[470,425,380], rebuild:126, stasis:128, coreHP:8, coreDamage:1},
+    g: {name:'Caryaxis', title:['A Roda do Tempo','The Wheel of Time'], height:211, life:[11.5,10.35,11.5], supportHP:[3.45,4.6,3.45], sand:[470,425,380], rebuild:126, stasis:180, coreHP:8, coreDamage:1},
     i: {name:'Jörmadhra', title:['A Serpente do Mundo','The World Serpent'], height:195, life:[3.45,4.6,3.45,4.6,3.45], central:174, rotate:45, warning:48, lunge:32},
     e: {name:'Nwyasách', title:['O Atlas das Nuvens','The Cloud Atlas'], height:219, maxHp:96, arrowDamage:3, warning:[60,54,38], clampHP:3, plateWindow:420}
   };
@@ -209,7 +209,7 @@
   }
   // Avisos de golpe, miras e barras: guardians/avisos.js
   const clamp01=v=>Math.max(0,Math.min(1,v));
-  const {mira:target, barra:bar, chao:floorMark, choque:sparkRing, facho, sopro, veu, frente, areias}=window.FFAvisos;
+  const {mira:target, barra:bar, chao:floorMark, choque:sparkRing, facho, trilha, rasteira, cerco, frente, areias}=window.FFAvisos;
   let hud, hudTitle,hudCrest, hudMeta, hudTrack, hudEscape, hudEscapeFill, hudEscapeLabel, hudHint, hudSegments=[];
   let lastHUD='',trackedBoss;
   const quietHits=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1059,59 +1059,50 @@
     ctx.restore();
   }
 
-  /* O funil de vento: argolas vazadas que sobem girando, gordas na frente e finas atrás, estreitas no piso e largas na boca. */
-  function drawFunnel(c,x,y,h,t,dir) {
-    if(quietHits.matches)t=30;
-    const pose=Math.floor(t/3)*3, base=c.globalAlpha, TAU=Math.PI*2;
-    const half=f=>10+26*f+34*f**2.2, flat=f=>3+f*12, axis=f=>x+Math.sin(pose*.085-f*3.6)*(2+f*7), up=f=>y-f*h;
-    // meia-lua: elipse de fora menos uma de dentro deslocada; a parte gorda gira em torno do funil
-    const loop=(cx,cy,rx,ry,fat,turn,color,grow=0)=>{
-      const a=Math.cos(turn)*fat*.55, b=.5*fat+Math.abs(Math.sin(turn))*fat*.3;
-      c.fillStyle=color;c.beginPath();
-      c.ellipse(cx,cy,rx+grow,ry+grow,0,0,TAU);
-      c.ellipse(cx-a,cy-b,Math.max(1,rx-fat*.62-grow),Math.max(.5,ry-b*.94-grow),0,0,TAU);
-      c.fill('evenodd');
-    };
-    c.save();
-    // véu de poeira: deixa a sala aparecer por trás
-    const veu=c.createLinearGradient(0,y-h,0,y);veu.addColorStop(0,'#e6ae6800');veu.addColorStop(.35,'#e6ae6838');veu.addColorStop(.8,'#e6ae6838');veu.addColorStop(1,'#e6ae6800');c.fillStyle=veu;c.beginPath();
-    for(let i=0;i<=24;i++){const f=i/24;c.lineTo(axis(f)-half(f)*.9,up(f));}
-    for(let i=24;i>=0;i--){const f=i/24;c.lineTo(axis(f)+half(f)*.9,up(f));}
-    c.fill();
-    const rings=[];
-    for(let i=0;i<11;i++)rings.push((i/11+pose*.0045)%1);
-    rings.sort((a,b)=>b-a);
-    for(const f of rings){
-      const n=Math.round(f*97), r=half(f)*(1+.07*Math.sin(n*2.3)), ry=flat(f), fat=2.2+f*5.2, turn=pose*.21*dir+f*9, cx=axis(f), cy=up(f);
-      c.globalAlpha=base*Math.min(1,f*9,(1-f)*7);
-      loop(cx,cy,r,ry,fat,turn,'#8a5029',.7);
-      loop(cx,cy,r,ry,fat,turn,'#e6ae68');
-      loop(cx,cy+.5,r-.6,ry-.4,fat*.5,turn,'#ffeec4');
+  /* O que o vendaval arranca da arena: lascas do piso e folhas das trepadeiras. Uma volta larga em torno da coluna, subindo; metade passa por trás. */
+  function detritos(ctx,x,y,t,dir,forca,frente){
+    if(quietHits.matches)return;const sorte=n=>{const v=Math.sin(n*91.7+3)*43758.5453;return v-Math.floor(v);};
+    for(let i=0;i<26;i++){
+      const vida=70+sorte(i)*50,T=t+sorte(i+40)*vida,f=(T%vida)/vida,volta=Math.floor(T/vida),a=i*2.4+volta*1.7+T*(.11+.05*sorte(i+9))*dir,perto=Math.sin(a);if((perto>0)!==frente)continue;
+      const folha=i%5<2,alto=(1-(1-f)**1.5)*(folha?196:150)*(.55+.45*sorte(i+17)),raio=(34+alto*.24+22*sorte(i+23))*(.35+.65*Math.min(1,f*4)),some=Math.min(1,f*9,(1-f)*5);
+      const tam=(folha?19:17+12*sorte(i+31))*(1+.28*perto),q=folha?4+Math.floor(T/5+i)%4:i%4;
+      const c=ctx.globalAlpha;ctx.globalAlpha=c*forca*some;
+      FFVfx.laco(ctx,'detrito',x+Math.cos(a)*raio,y-6-alto+perto*8,0,{size:tam,rot:(T*(.06+.09*sorte(i+3))+i)*(i%2?1:-1),seq:[q],tom:folha?'folhagem':'pedra'});ctx.globalAlpha=c;
     }
-    // boca: argolas para dentro, como a espiral vista de baixo
-    for(let i=1;i<4;i++){
-      c.globalAlpha=base*(1-i*.2);
-      loop(axis(1)+i*1.5*dir,up(1)-i*.8,half(1)*(1-i*.23),flat(1)*(1-i*.23),4.6-i,pose*.21*dir+i*2,i===1?'#e6ae68':'#ffeec4');
-    }
-    for(let i=0;i<12;i++){ // ciscos que orbitam por fora
-      const f=(i*.383+pose*.004)%1,a=pose*.16+i*2.4,near=Math.sin(a);if(near<-.2)continue;
-      c.globalAlpha=base*Math.min(1,f*8,(1-f)*8);c.fillStyle=i%3?'#e6ae68':'#ffeec4';
-      c.beginPath();FFVfx.gota(c,axis(f)+Math.cos(a)*(half(f)+9),up(f)+near*5,Math.sin(a)*8*dir,2,1.1+f*.8);c.fill();
-    }
-    c.restore();
   }
+  /* Quanto o vento custa a cada altura, do piso ao último patamar (as plataformas ficam a 48, 96 e 144). */
+  // coração por altura; Bem Descansado: metade em cada uma, e a do meio coração passa a nada
+  const windCost=(h,rest)=>{const n=h<42?2:h<90?1:h<138?.5:0;return rest?n>.5?n/2:0:n;};
   const poeira=['#6b3a1e','#c07f42','#ffe3a8',null];
-  function jorBolt(api,m,angle,color) {
-    const shot=api.newShot(m.x,m.y,Math.cos(angle)*3.1,Math.sin(angle)*3.1,0,color,3,'boss');
+  /* Cada máscara atira o que ela é: voo em quatro poses seguradas e um choque próprio no chão. */
+  const jorTiro=[
+    {voo:'sopro',tam:74,vel:3.5,raio:5,bate:104,dura:34},     // Dwynara: rajada de vento
+    {voo:'brasa',tam:62,vel:3.1,raio:4,bate:92,dura:36},      // Dvernara: fogo
+    {voo:'centelha',tam:76,vel:4.1,raio:4,bate:104,dura:26},  // Aelvara: raio
+    {voo:'presas',chao:'racha',tam:60,vel:3.1,raio:4,bate:104,dura:84},    // Fiadhra: presas que racham o piso
+    {voo:'mare',tam:70,vel:2.9,raio:5,bate:104,dura:40}       // Morghara: água
+  ];
+  function jorBolt(api,m,angle,color,floor) {
+    const tiro=jorTiro[m.i], v=tiro.vel;
+    const shot=api.newShot(m.x,m.y,Math.cos(angle)*v,Math.sin(angle)*v,0,color,tiro.raio,'boss');
     shot.jorBolt=true;
+    // A água de Morghara encharca; sobre quem já está molhado, o raio de Aelvara paralisa.
+    if(m.i===4)shot.onDamage=p=>api.molha(p);
+    if(m.i===2){shot.electric159=true;shot.onDamage=p=>api.eletriza(p);}
+    const move=shot.update;let vida=0;
+    shot.update=function(){
+      if(!(this.frozenT>0))vida++;
+      const antes=api.G.fx.length;move.call(this);
+      if(!this.dead||!FFVfx.clips[tiro.voo+'-bate'])return;
+      if(api.G.fx.length>antes&&this.life>0)api.G.fx.length=antes; // o choque desenhado ocupa o lugar do pozinho
+      const rente=Math.abs(this.y-floor)<16;
+      if(this.life>0)FFVfx.solta(tiro.voo+'-bate',this.x,rente?floor+1:this.y+tiro.bate*.18,api.G.tick,{size:tiro.bate,tom:tiro.chao||tiro.voo,dur:rente?tiro.dura:Math.min(26,tiro.dura),flip:this.vx<0?-1:1});
+    };
     shot.draw=function(ctx){
-      const x=this.x-api.G.cam.x,y=this.y-api.G.cam.y;
-      ctx.save();
-      ctx.translate(Math.round(x),Math.round(y));
-      ctx.rotate(Math.atan2(this.vy,this.vx));
-      const frozen=this.frozenT>0;
-      FFVfx.agulha(ctx,7,0,0,30,8.5,240-this.life,{tom:frozen?'tempo':tinta(color)});
-      ctx.restore();
+      const x=this.x-api.G.cam.x,y=this.y-api.G.cam.y,frozen=this.frozenT>0,a=Math.atan2(this.vy,this.vx),tom=frozen?'tempo':tiro.voo;
+      FFVfx.clareia(ctx,x,y,tiro.tam*.62,FFVfx.TONS[tom][3],.8);
+      if(!FFVfx.clips[tiro.voo]){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(a);FFVfx.agulha(ctx,7,0,0,30,8.5,vida,{tom:frozen?'tempo':tinta(color)});ctx.restore();} // até a folha da máscara chegar
+      else FFVfx.laco(ctx,tiro.voo,x-Math.cos(a)*tiro.tam*.17,y-Math.sin(a)*tiro.tam*.17,vida,{size:tiro.tam,rot:a,flip:1,sy:this.vx<0?-1:1,seq:[0,1,2,3],passo:4,tom});
       if(frozen) api.frozenAura(ctx,x,y,8,shot);
     };
     return shot;
@@ -1158,19 +1149,21 @@
     const home=b.x, left=e.ax*16+105, right=(e.ax+37)*16-105;
     const masks=names.map((art,i)=>({
       art, i, x:home, y:b.y-120, hp:spec.life[i], state:'orbit', time:0,
-      frozenT:0, hit:0, dead:false, guardian:b, fromX:home, fromY:b.y-135, poseTick:0
+      frozenT:0, hit:0, dead:false, guardian:b, fromX:home, fromY:b.y-135, poseTick:0,
+      olha:1, avanca:i%2===0 // já trocado no primeiro aviso: metade abre atirando, metade avançando
     }));
     const stations=[[-83,-117],[-62,-155],[14,-167],[71,-142],[94,-99]];
     // These attachment points lie inside the body across all eighteen animation frames.
     const roots=[[-8,-112],[-7,-126],[4,-135],[8,-120],[9,-101]];
     const chins=[[-1,12],[0,13],[-4,12],[0,13],[6,12]];
     masks.forEach((mask,i)=>{mask.x=home+stations[i][0]; mask.y=b.y+stations[i][1];});
-    const identity=['#ffcd82','#c9b99e','#d4e5a4','#ff9e58','#7ef9df'];
-    const lunges=i=>i===0||i===4;
+    const identity=['#eef2ff','#ff4a2c','#ffd52e','#5fd06a','#3f9bff']; // branco, vermelho, amarelo, verde e azul: a cor de cada reino
+    // Toda máscara atira e toda máscara avança, uma ação de cada vez. Nas duas ela se materializa e pode ser ferida.
+    const lunges=m=>m.avanca;
     const pitch=[.88,.75,1.14,.94,1.06];
-    const windup=80, windEnd=183, windSettle=210, safeHeight=35;
+    const windup=80, windEnd=183, windSettle=210, safeHeight=138;
     const windLeft=e.ax*16, windRight=(e.ax+37)*16;
-    const shotSpread=[[],[-.15,0,.15],[0],[-.08,.08],[]];
+    const shotSpread=[[0],[-.15,0,.15],[0],[-.08,.08],[0]];
     // Project the five necks around the vertical axis of the funnel. Only the
     // artwork moves; the seated mask stays over its target while it can be hit.
     function windPose(boss,x,y,sx,sy){
@@ -1241,7 +1234,7 @@
           this.windDirection=this.x<=home?1:-1;
           this.turn=0;this.velocity=0;
           this.sound('windGather',this.windX());
-          api.caption(this.returnGale?api.TR('Vendaval duplo · fique no alto!','Double gale · stay high!'):api.TR('Vendaval · suba nas plataformas!','Gale · get onto the platforms!'),windup);
+          api.caption(this.returnGale?api.TR('Vendaval duplo · quanto mais alto, menos dano','Double gale · the higher you are, the less it hurts'):api.TR('Vendaval · quanto mais alto, menos dano','Gale · the higher you are, the less it hurts'),windup);
         }
         this.wind++;
         const front=this.windX(), dir=this.windDirection;
@@ -1255,9 +1248,9 @@
         if(this.wind>=windup&&this.wind<windEnd){
           if((this.wind-windup)%14===0)this.stir(front-dir*11,.48);
           if(!this.windHit && Math.abs(p.x-front)<=32+(p.w||12)/2 &&
-            p.x>=windLeft && p.x<=windRight && p.y>this.y-safeHeight && p.y<=this.y+3){
+            p.x>=windLeft && p.x<=windRight && p.y<=this.y+3 && windCost(this.y-p.y,api.G.flags.palaceHome?.benefits?.rest)){
             const oldHP=api.G.hp, oldInv=p.inv;
-            api.hurtPlayer(1,p.x-dir*18,'boss');
+            api.hurtPlayer(windCost(this.y-p.y,api.G.flags.palaceHome?.benefits?.rest),p.x-dir*18,'boss');
             this.windHit=api.G.hp<oldHP||p.inv>oldInv;
           }
         }
@@ -1282,62 +1275,32 @@
       drawWind(ctx,x,y) {
         if(this.wind<0)return;
         const strength=this.windStrength(), active=this.wind>=windup;
-        const rush=active?Math.max(0,1-(this.wind-windup)/24):0;
         const {cam}=api.G;
         const front=this.windX(),dir=this.windDirection;
         x=front-cam.x;
         const left=Math.max(0,windLeft-cam.x), right=Math.min(400,windRight-cam.x);
         if(right<=left)return;
-        const dangerY=y-safeHeight;
-        ctx.save();
-        ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
-        // Broken bands of grit feed the same funnel, at different heights and speeds.
-        const span=Math.max(1,windRight-windLeft);
         const elapsed=Math.max(0,this.wind-windup);
-        const gustTravel=elapsed*3+Math.min(elapsed,24)*4;
-        const wind=this.wind;
-        FFVfx.liso(ctx,c=>{
-          c.beginPath();c.rect(left,dangerY,right-left,safeHeight);c.clip();
-          for(let i=0;i<56;i++){
-            const band=i%4, side=(i>>2)%2?-1:1;
-            const travel=wind*(3+band)+gustTravel;
-            const phase=((i*79+travel)%span)/span;
-            const reach=side<0?front-windLeft:windRight-front;
-            if(reach<=0)continue;
-            const px=x+side*reach*(1-phase), py=y-4-band*6-Math.sin(phase*7+i)*3;
-            const length=11+(i*7)%23+rush*10, taper=Math.min(1,phase*8,(1-phase)*7);
-            c.globalAlpha=.8*strength*taper;
-            c.fillStyle=band>1?'#bd8560':'#e8ae72';
-            c.beginPath();FFVfx.gota(c,px,py,-side*length,Math.cos(phase*7+i)*1.4,band<2?.95:.6);c.fill();
-            c.fillStyle='#fff0c4';FFVfx.ponto(c, px,py,band<2?.6:.4);
-          }
-        });
-        // A poeira fica abaixo da altura segura.
-        ctx.globalAlpha=strength*.95;FFVfx.laco(ctx,'espuma',x,y-6,this.wind,{size:118,tom:poeira});
-        for(const side of [-1,1]){
-          const range=side<0?front-windLeft:windRight-front;
-          const wave=((this.wind*.016+side*.25+1)%1), drift=.16+.74*(1-wave);
-          const opacity=strength*Math.sin(wave*Math.PI)*(.77+rush*.18);
-          ctx.globalAlpha=limit(opacity,0,1);FFVfx.toca(ctx,'nevoa',x+side*range*drift,y-9,wave*50+4,{size:84,flip:side,tom:poeira,dur:60});
+
+        // O perigo é uma escada: vermelho cheio no piso, mais ralo a cada plataforma, nada na última.
+        const gather=ease(Math.min(1,this.wind/40)), aviso=active?strength:gather*(.8+.2*Math.sin(this.wind*.16));
+        for(const [de,ate,a] of [[0,42,.44],[42,90,.23],[90,138,.1]])FFVfx.liso(FFVfx.sob(ctx),c=>{c.globalAlpha*=aviso;const g=c.createLinearGradient(0,y-ate,0,y-de);g.addColorStop(0,'#ff4a22'+Math.round(a*150).toString(16).padStart(2,'0'));g.addColorStop(1,'#ff4a22'+Math.round(a*255).toString(16).padStart(2,'0'));c.fillStyle=g;const base=c.globalAlpha,ini=windLeft-cam.x,fim=windRight-cam.x;for(let k=0;k<8;k++){c.globalAlpha=base/6.4;c.fillRect(Math.max(left,ini+k*5),y-ate,Math.min(right,fim-k*5)-Math.max(left,ini+k*5),ate-de);}c.globalAlpha=base;
+          c.fillStyle='#ffd9a8';c.globalAlpha*=.75;for(let px=left-left%14+((this.wind*dir)%14);px<right;px+=14){c.beginPath();c.roundRect(px,y-ate-.45,7,.9,.45);c.fill();}});
+        // Rajadas rentes ao piso, no sentido em que o vendaval vai andar: mostram o caminho dele antes de ele vir.
+        if(this.wind>14)for(let i=0;i<4;i++){
+          const passo=active?26:38,dura=active?30:38,T=this.wind-14+i*passo*.55,volta=Math.floor(T/(passo*2.2)),k=T%(passo*2.2);if(k>=dura)continue;
+          const u=(i*.27+volta*.381)%1,comp=[190,150,220,170][i],px=windLeft-cam.x+comp/2+u*(windRight-windLeft-comp)+dir*k*1.3;
+          FFVfx.rasteira(i===3?ctx:FFVfx.sob(ctx),px,y+(i===3?7:i%2?3:0),comp,k,{dir,dur:dura,forca:Math.min(1,aviso*(active?.95:.85))});
         }
-        ctx.restore();
-
-        // O véu cobre exatamente a faixa que o vento varre; acima dele o jogador está a salvo.
-        const gather=ease(Math.min(1,this.wind/40)), tones=['#e39a4c','#ffe3a6'];
-        veu(ctx,left,right,y,safeHeight,active?strength*.7:gather*(.75+.25*Math.sin(this.wind*.16)),'#f0a24e');
-        sopro(ctx,left,right,y,safeHeight,dir,this.wind,active?strength*.8:gather*.9,tones,active?8:12);
-
-        const funil=FFVfx.sob(ctx);
-        funil.save();funil.globalAlpha*=active?strength:strength*.92;
-        FFVfx.liso(funil,c=>drawFunnel(c,x,y+1,206,this.wind,dir));
+        const funil=FFVfx.sob(ctx), forca=active?strength:strength*.8;
+        funil.save();
+        detritos(funil,x,y,this.wind,dir,forca,false);
+        FFVfx.clareia(ctx,x,y-96,150,'#ffb066',forca*.55);
+        FFVfx.vendaval(funil,x,y+3,214,this.wind,{dir,forca});
         funil.restore();
-        if(active && this.wind<windEnd){
-          // Lâminas de ar na borda do dano, do piso até a altura segura.
-          ctx.save();
-          ctx.beginPath();ctx.rect(left,dangerY,right-left,safeHeight);ctx.clip();
-          frente(ctx,x,y,safeHeight,dir,32,this.wind,strength,tones);
-          ctx.restore();
-        }
+        detritos(ctx,x,y,this.wind,dir,forca,true);
+        // Rajadas que cruzam a lente enquanto ele passa: uma atrás da outra, em alturas diferentes.
+        if(active&&this.wind<windSettle){const volta=Math.floor(elapsed/31);FFVfx.rajada(ctx,elapsed%31,{dir,dur:28,sobe:[-34,30,-8][volta%3],forca:.46*strength});}
       },
       sound(key,x,rate,fallback) { return jorSound(api,key,x,rate,fallback); },
       stir(x,opacity=1) {
@@ -1429,9 +1392,9 @@
           const m=masks[index];
           if(m.dead||m.state!=='orbit'||m.i===this.center) continue;
           this.attackCursor=(index+1)%masks.length;
-          m.state='warn'; m.time=spec.warning;
+          m.state='warn'; m.time=spec.warning; m.avanca=!m.avanca;
           m.targetX=limit(api.G.player.x,left-58,right+58);
-          m.targetY=this.y-19-(m.i===2?34:0);
+          m.targetY=this.y-19-(m.i===2&&!m.avanca?34:0);
           this.sound('warn',m.x,pitch[m.i],'maskWarn');
           break;
         }
@@ -1493,6 +1456,9 @@
           m.hit=Math.max(0,m.hit-1);
           if(m.frozenT>0){m.frozenT--; continue;}
           m.poseTick=this.tick;
+          // As máscaras de perfil (Aelvara, Fiadhra, Morghara) foram desenhadas olhando para a direita: viram o rosto para Idhrí.
+          // No avanço o lado fica travado, e a folga evita que elas pisquem quando ele passa por baixo.
+          if(m.i>=2&&m.state!=='strike'&&Math.abs(p.x-m.x)>10)m.olha=p.x<m.x?-1:1;
           const [ox,oy]=this.orbit(m);
           if(m.state==='orbit'){
             m.x=mix(m.x,ox,.12); m.y=mix(m.y,oy,.12);
@@ -1509,28 +1475,28 @@
             if(--this.centralClock<=0) this.nextCentral();
           }else if(m.state==='warn'){
             const charge=ease(1-m.time/spec.warning);
-            const reach=lunges(m.i)?14:7;
+            const reach=lunges(m)?14:7;
             m.x=mix(m.x,ox-Math.sign(m.targetX-ox)*charge*reach,.18);
             m.y=mix(m.y,oy-(m.i===2?15:8)*charge,.18);
             if(--m.time===0){
               m.state='strike'; m.time=spec.lunge;
               m.fromX=m.x; m.fromY=m.y;
-              if(lunges(m.i)) this.sound('lunge',m.x,pitch[m.i],'maskLunge');
+              if(lunges(m)) this.sound('lunge',m.x,pitch[m.i],'maskLunge');
             }
           }else if(m.state==='strike'){
             const progress=ease(1-m.time/spec.lunge);
-            if(lunges(m.i)){
+            if(lunges(m)){
               m.x=mix(m.fromX,m.targetX,progress);
               m.y=mix(m.fromY,m.targetY,progress)-Math.sin(progress*Math.PI)*18;
               if(near({x:p.x,y:p.y-p.h/2},m.x,m.y,23,22)) api.hurtPlayer(1,m.x,'boss');
             }else if(m.time===spec.lunge-6 || (m.i===3 && m.time===spec.lunge-16)){
               const angle=Math.atan2(m.targetY-m.y,m.targetX-m.x);
               this.sound('shot',m.x,pitch[m.i],'maskShot');
-              for(const a of shotSpread[m.i]) api.G.ents.push(jorBolt(api,m,angle+a,identity[m.i]));
+              for(const a of shotSpread[m.i]) api.G.ents.push(jorBolt(api,m,angle+a,identity[m.i],this.y));
             }
             if(--m.time<=0){
               m.state='recover'; m.time=36;
-              if(lunges(m.i)){
+              if(lunges(m)){
                 this.sound('land',m.x,pitch[m.i],'woodTravel');
                 this.stir(m.x,1);
                 this.burst(m.x,this.y-2,6,[identity[m.i],...gold]);
@@ -1616,9 +1582,9 @@
           const [ox,oy]=roots[m.i], [cx,cy]=chins[m.i];
           const mx=headX(m)+offset, my=headY(m);
           return {i:m.i,state:m.state,tangible:this.tangible(m),hit:m.hit,time:m.time,
-            frozen:m.frozenT>0,lunge:lunges(m.i),poseTick:m.poseTick,
+            frozen:m.frozenT>0,lunge:lunges(m),poseTick:m.poseTick,
             x:Math.round(mx),y:Math.round(my),rootX:x+offset+ox*bodyScale,rootY:y+1+oy,
-            chinX:mx+cx,chinY:my+cy};
+            chinX:mx+cx*m.olha,olha:m.olha,chinY:my+cy};
         }) : null;
         if(offset)ctx.translate(-offset,0);
         const painted=heads && paintJormadhra(ctx,{
@@ -1631,7 +1597,7 @@
             const [offset,anchorY]=roots[m.i];
             const [chinX,chinY]=chins[m.i];
             const rootX=x+offset*bodyScale;
-            const endX=headX(m)+chinX,endY=headY(m)+chinY;
+            const endX=headX(m)+chinX*m.olha,endY=headY(m)+chinY;
             neck(ctx,rootX,y+1+anchorY,endX,endY,Math.sign(endX-rootX),this.tick+m.i*17,this.tangible(m)?1:.83);
           }
           ctx.save();
@@ -1653,7 +1619,7 @@
           ctx.restore();
           if(spin)for(const m of masks){
             if(m.dead)continue;
-            sprite(ctx,m.art,headX(m),headY(m)+19,0,0,this.tangible(m)?1:.58);
+            ctx.save();ctx.translate(headX(m),0);ctx.scale(m.olha,1);sprite(ctx,m.art,0,headY(m)+19,0,0,this.tangible(m)?1:.58);ctx.restore();
           }
         }
         ctx.restore();
@@ -1668,18 +1634,17 @@
           const center=m.state==='center';
           const tangible=this.tangible(m);
           if(m.state==='warn'){
-            FFVfx.aro(ctx,mx,my,23,(1-m.time/spec.warning)*spec.warning,{tom:tinta(identity[m.i])});
+            cerco(ctx,mx,my,23,this.tick,1-m.time/spec.warning);
             const tx=m.targetX-api.G.cam.x, ty=m.targetY-api.G.cam.y;
-            if(lunges(m.i)) {
+            if(lunges(m)) {
               floorMark(ctx,tx,y,46,this.tick,1,m.time<18,1-m.time/spec.warning);
-              facho(ctx,mx,my,tx,ty,identity[m.i],1-m.time/spec.warning,this.tick);
+              trilha(ctx,mx,my,tx,ty,13,1-m.time/spec.warning,this.tick,18);
             }else{
               const aim=Math.atan2(ty-my,tx-mx), distance=Math.hypot(tx-mx,ty-my);
               for(const offset of shotSpread[m.i]) {
                 const angle=aim+offset, reach=Math.min(225,distance+60);
-                facho(ctx,mx,my,mx+Math.cos(angle)*reach,my+Math.sin(angle)*reach,identity[m.i],1-m.time/spec.warning,this.tick);
+                trilha(ctx,mx,my,mx+Math.cos(angle)*reach,my+Math.sin(angle)*reach,8,1-m.time/spec.warning,this.tick);
               }
-              target(ctx,tx,ty,this.tick,identity[m.i],7);
             }
             ctx.globalAlpha=1;
           }
@@ -1689,12 +1654,12 @@
           }
           if(tangible && m.hit>0) FFVfx.toca(ctx,'golpe',mx,my,12-m.hit,{size:92,rot:m.i*1.3,tom:tinta(identity[m.i]),dur:13});
           if(tangible){
-            target(ctx,mx,my,this.tick,identity[m.i]);
+            if(m.state!=='strike'||m.frozenT>0) target(ctx,mx,my,this.tick); // dourado = acerte aqui; quem ataca não leva mira
             if(m.frozenT>0) api.frozenAura(ctx,mx,my,23,m);
           }
           if(!painted&&!spin){
             ctx.filter=tangible?(m.hit>5?'brightness(1.38) saturate(.83)':'none'):'saturate(.48) brightness(.82)';
-            sprite(ctx,m.art,mx,my+19,0,0,vanish*(tangible?1:.43));
+            ctx.save();ctx.translate(mx,0);ctx.scale(m.olha,1);sprite(ctx,m.art,0,my+19,0,0,vanish*(tangible?1:.43));ctx.restore();
             ctx.filter='none';
           }
           if(tangible){
@@ -1709,6 +1674,101 @@
     });
   }
 
+  /* Magia de Éhrein: índigo anil. [borda, corpo, luz] */
+  const ANIL=['#141a5c','#3f62f0','#eaf2ff'], anilLuz='#5b7cff';
+  /* Núcleo: buraco negro com a luz dobrada em volta, em oito poses desenhadas. fim 0..1 = colapso. */
+  const NUCLEO=96, FARDO=146, SUGA=['#141a5c','#3553dc','#a9bcff','#5b7cff'];
+  /* O miolo é preto no desenho: a célula perde o preto ao virar vetor, então ele volta por baixo da tinta. */
+  const miolo=(ctx,x,y,rx,ry=rx,a=1)=>FFVfx.liso(ctx,c=>{c.globalAlpha*=a;c.fillStyle='#070820';c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,7);c.fill()});
+  function drawNucleus(ctx,x,y,t,fim=0) {
+    if(quietHits.matches)t=30;
+    const escala=(fim<.35?1-fim*1.9:.33*(1-fim)/.65)*(1+.03*Math.sin(t*.11));if(escala<.04)return;
+    FFVfx.clareia(ctx,x,y,fim?70*(1-fim)+20:62,anilLuz,.8+.2*Math.sin(t*.13));
+    miolo(ctx,x,y,NUCLEO*.115*escala);
+    FFVfx.laco(ctx,'nucleo',x,y,t,{size:NUCLEO,passo:5,tom:'anil',sx:escala,sy:escala});
+  }
+  /* Buraco no piso que dá para o espaço: galáxia girando, em 24 quadros de pixel art (vfx/portal.webp, feita por .qa/portal.cjs), 2 px por unidade.
+     abre 0..1; dentro() desenha o que sai dele: some atrás da borda da frente, como quem vem de baixo. */
+  const portal=new Image();portal.src=new URL('../vfx/portal.webp?v=1',directory);
+  const PORTAL={w:124,h:42,rx:30,ry:9.5};
+  function drawPortal(ctx,x,y,t,abre,fecha,dentro) {
+    if(abre<=.02)return;const {w,h,rx,ry}=PORTAL, parado=quietHits.matches;
+    const pose=abre<.98?(fecha?(abre>.4?6:7):(abre<.4?0:1)):2+Math.floor((parado?0:t)/6)%4, k=ease(limit(abre*1.9,0,1));
+    const anel=()=>FFVfx.largo(ctx,'boca',pose,x,y-2.2,pose===0||pose>5?104:92,{tom:'anil',sy:1.75});
+    FFVfx.clareia(ctx,x,y-6,58,anilLuz,abre*.9);
+    if(ready(portal))FFVfx.liso(ctx,c=>{
+      const q=parado?0:Math.floor(t/5)%24;c.globalAlpha*=Math.min(1,abre*1.6);c.imageSmoothingEnabled=false;
+      c.drawImage(portal,q%4*w,Math.floor(q/4)*h,w,h,x-w/4*k,y-h/4*k,w/2*k,h/2*k);
+    });
+    anel();
+    if(dentro){
+      FFVfx.recorta(x,y,s=>{s.rect(-200,-300,400,300);s.ellipse(0,0,rx,ry,0,0,Math.PI)},dentro);
+      FFVfx.recorta(x,y,s=>s.rect(-200,ry*.45,400,60),anel);
+    }
+  }
+  /* O fardo: 90 quadros. Nasce de uma centelha, incha numa esfera carregada que engole vento, energia e destroços, e implode num estouro.
+     q = quadro do ciclo; aviso, ativo = durações; lado = para onde puxa. */
+  /* Enquanto a armadura aguenta, o fardo repousa à frente da roda, entre as mãos erguidas, enlaçado por correntes douradas
+     (vfx/corr-*.webp: elos em three.js pixelizados pelo Codixel, .qa/ajudantes/_correntes.js). Quando ela se parte, ele força os elos,
+     as correntes arrebentam e ele desce até o primeiro fosso. solta = quadros desde a ruptura; -1 = ainda preso. */
+  const elos=['laco','rompe'].map(n=>{const i=new Image();i.src=new URL('../vfx/corr-'+n+'.webp?v=1',directory);return i;});
+  const LIVRE=14, DESCE=36, CHEGA=68;
+  const corrente=(ctx,img,lado,q,x,y,a=1)=>{if(ready(img))FFVfx.liso(ctx,c=>{c.globalAlpha*=a;c.imageSmoothingEnabled=false;c.drawImage(img,q%4*lado*2,Math.floor(q/4)*lado*2,lado*2,lado*2,x-lado/2,y-lado/2,lado,lado)})};
+  function drawHeldBurden(ctx,x,y,t,solta=-1) {
+    if(solta>=CHEGA+16)return;
+    const parado=quietHits.matches, tt=parado?30:t, livre=solta>=LIVRE, tremor=solta>=0&&!livre&&!parado?Math.sin(solta*2.4)*(.5+solta*.12):0;
+    let cx=x+tremor, cy=y-186+(solta<0?Math.sin(tt*.035)*1.4:0), k=.85*(1+.02*Math.sin(tt*.07));
+    if(solta>=0&&!livre)k*=1+.05*solta/LIVRE;
+    if(livre){
+      const u=ease(limit((solta-LIVRE)/10,0,1)), d=limit((solta-DESCE)/(CHEGA-DESCE),0,1)**2;k=(.89+.2*u)*(1-.8*d);
+      cx=mix(x,x-136,limit((solta-DESCE)/(CHEGA-DESCE),0,1)**1.3);cy=mix(y-186,y-45,d);
+    }
+    if(solta<CHEGA){
+      FFVfx.clareia(ctx,cx,cy,84*Math.max(.5,k),anilLuz,livre?.95:.55+.12*Math.sin(tt*.07));
+      miolo(ctx,cx,cy,FARDO*.2*k);
+      FFVfx.laco(ctx,'fardo',cx,cy,tt,{size:FARDO,passo:livre?4:7,tom:'anil',sx:k,sy:k});
+    }else FFVfx.toca(ctx,'choque',x-136,y-45,solta-CHEGA,{size:110,tom:'anil',dur:16});
+    if(!livre)corrente(ctx,elos[0],68,parado?0:Math.floor(tt/(solta<0?8:3))%16,cx,cy);
+    else{
+      const q=Math.floor((solta-LIVRE)/3);if(q<12)corrente(ctx,elos[1],230,q,x,y-186,limit((12-q)/3,0,1));
+      if(solta-LIVRE<18)FFVfx.toca(ctx,'choque',x,y-186,solta-LIVRE,{size:150,tom:'anil',dur:18});
+    }
+  }
+  /* O templo rui: depois que os dois abismos se abrem, de tempos em tempos a arena treme de leve e caem lascas em primeiro plano, fora de foco.
+     As grandes passam pelas beiradas da tela; pelo meio só as miúdas, para não esconder a luta. */
+  const RUINA=['#0e1238','#2b3680','#8396ea',null], RUIR=235;
+  const sorteio=n=>{const v=Math.sin(n*127.1+3.7)*43758.5453;return v-Math.floor(v)};
+  const abalo=idade=>{if(idade<0)return null;const k=Math.floor(idade/RUIR);return {k,t:idade-k*RUIR-Math.floor(sorteio(k)*70)}};
+  function drawRuin(ctx,idade) {
+    const a=abalo(idade);if(!a||a.t<0||quietHits.matches)return;const c=FFVfx.frente(ctx), n=4+Math.floor(sorteio(a.k+40)*3);
+    for(let i=0;i<n;i++){
+      const s=j=>sorteio(a.k*17+i*5+j), grande=i<2, t=a.t-8-s(1)*46;if(t<0)continue;
+      const size=grande?165+s(2)*85:44+s(2)*34, py=-size*.3+t*(grande?3.1:2.2)+t*t*(grande?.075:.055);if(py>225+size*.3)continue;
+      const lado=(i+a.k)%2, px=grande?(lado?322+s(3)*70:8+s(3)*70):40+s(3)*320;
+      FFVfx.laco(c,'detrito',px+(s(4)-.5)*t*.5,py,0,{size,rot:s(0)*6.3+t*(s(5)-.5)*(grande?.045:.1),seq:[grande?Math.floor(s(6)*3):i%2?3:0],tom:RUINA,desfoque:grande?1.5:.5});
+    }
+  }
+  function drawBurden(ctx,poco,y,lado,q,aviso,ativo,forca,t) {
+    if(quietHits.matches)t=30;
+    const fim=aviso+ativo, cy=y-45, morre=q-(fim-5);
+    if(q<aviso){ // centelha, disco, casca oca, esfera cheia
+      const i=q<5?0:q<11?1:q<18?2:3;
+      FFVfx.clareia(ctx,poco,cy,40+q*1.8,anilLuz,.5+q/aviso*.6);
+      if(i>1)miolo(ctx,poco,cy,FARDO*(i===2?.185:.205));
+      FFVfx.laco(ctx,'fardovida',poco,cy,0,{size:FARDO,seq:[i],tom:'anil'});
+    }else if(morre<0){
+      const pulso=1+.035*Math.sin(t*.42);
+      if(forca>.05)FFVfx.largo(FFVfx.sob(ctx),'fardovento',Math.floor(t/5)%4,poco-lado*56,cy,240,{tom:SUGA,flip:lado,brilho:12});
+      FFVfx.clareia(ctx,poco,cy,96,anilLuz,.55+forca*.6);
+      miolo(ctx,poco,cy,FARDO*.2*pulso);
+      FFVfx.laco(ctx,'fardo',poco,cy,t,{size:FARDO,passo:4,tom:'anil',sx:pulso,sy:pulso});
+      if(q-aviso<16)FFVfx.toca(ctx,'choque',poco,cy,q-aviso,{size:120,tom:'anil',dur:16});
+    }else{ // esmaga, estoura, abre em anel, sobra em lascas
+      const i=morre<4?4:morre<9?5:morre<15?6:7;if(morre>=22)return;
+      FFVfx.clareia(ctx,poco,cy,i===5?150:96,anilLuz,Math.max(0,1.3-morre/18));
+      FFVfx.laco(ctx,'fardovida',poco,cy,0,{size:i>4?200:FARDO,seq:[i],tom:'anil'});
+    }
+  }
   function nwyasach(e,api) {
     const b=bossBase(e,api), {spec}=b;
     const plateBreakHp=spec.maxHp/2;
@@ -1960,18 +2020,14 @@
         api.moveX(p,side*Math.min(room,force));
       },
       drawBurdenPull(ctx,x,y,side,frame,exert) {
-        if(frame>=pullWarn+pullActive) return;
-        const nearFloor=y-7, warning=frame<pullWarn;
+        const warning=frame<pullWarn;
         ctx.save();
         ctx.globalAlpha=warning?.67:.5+exert*.45;
-        const near=x+side*14, far=x+side*146;
-        sopro(ctx,Math.min(near,far),Math.max(near,far),y,34,side,this.tick,1,['#a765d2','#f3d3ff'],8);
-        if(!warning) for(let i=0;i<12;i++){
-          const progress=((frame*1.7+i*29)%116)/116;
-          const px=x+side*mix(-175,138,progress);
-          const py=y-12-i%4*12-Math.sin(progress*Math.PI)*(12+i%3*4);
-          atlas(ctx,'guardian-shards',((this.tick>>2)+i)%8,2,13,13,px,py,7,7);
-        }
+        ctx.globalAlpha=1;
+        const poco=x+side*136, t=quietHits.matches?30:this.tick;
+        if(warning)rasteira(ctx,x-side*30,y-15,poco-side*8,y-6,18,frame/pullWarn,this.tick);
+        drawBurden(ctx,poco,y,side,frame,pullWarn,pullActive,exert,t);
+        if(exert>0)for(let i=0;i<9;i++){const u=((frame*1.7+i*23)%104)/104,k=u*u,px=mix(-130+i%3*26,136,k),py=mix(8+(i%5)*24,43,Math.min(1,k*1.15));if(u>.96)continue;ctx.save();ctx.globalAlpha*=Math.min(1,u*7)*exert;FFVfx.laco(ctx,'detrito',x+side*px,y-py,0,{size:(13+i%3*5)*(1-k*.45),rot:(t*.09+i)*(i%2?1:-1),seq:[i%4],tom:'e'});ctx.restore();}
         ctx.restore();
       },
       update() {
@@ -2006,6 +2062,8 @@
         if(this.phase===2){
           this.ruinAge++;
           if(this.pitsOpen())this.pullPlayer();
+          const treme=abalo(this.ruinAge-resumeAt-40);
+          if(treme&&treme.t>=0&&treme.t<44&&treme.t%4===0&&!quietHits.matches)api.shake(1.9*Math.sin((treme.t+4)/48*Math.PI));
         }
         if(this.mode==='attack'){this.clock++;this.attack();}
         else if(--this.clock<=0){
@@ -2067,15 +2125,9 @@
         return true;
       },
       drawCore(ctx,x,y) {
-        const start=this.tick-this.coreBorn;
-        const frame=this.coreDefeatAt!==null
-          ? 44+Math.min(11,Math.floor((api.G.tick-this.coreDefeatAt)*12/43))
-          : 10+Math.floor(start/3)%24;
-        const shown=atlas(ctx,'atlas-core-singularity',frame%8,Math.floor(frame/8),156,120,x,y);
-        if(!shown&&this.revealed()){
-          const fallback=6+(Math.floor(start/5)%8);
-          atlas(ctx,'atlas-dark-core',fallback%6,Math.floor(fallback/6),78,78,x,y);
-        }
+        const fim=this.coreDefeatAt!==null?api.G.tick-this.coreDefeatAt:-1;
+        drawNucleus(ctx,x,y,this.tick-this.coreBorn,fim<0?0:Math.min(1,fim/43));
+        if(fim>=12)FFVfx.toca(ctx,'golpe',x,y,fim-12,{size:150,tom:'anil',dur:30});
       },
       chainSegment(ctx,ax,ay,bx,by,width=13) {
         const angle=Math.atan2(by-ay,bx-ax), length=Math.hypot(bx-ax,by-ay);
@@ -2104,18 +2156,8 @@
           ctx.save();
           ctx.globalAlpha=Math.min(1,t/9,(17-dt)/8);
           if(dt<0){
-            const shine=limit(t/31,0,1);
-            const light=ctx.createLinearGradient(0,y,0,floor);
-            light.addColorStop(0,'rgba(250,179,84,0)');
-            light.addColorStop(1,'rgba(255,188,99,'+(.38*shine)+')');
-            ctx.fillStyle=light;
-            ctx.fillRect(x-24,y,48,floor-y);
-            for(const side of [-1,1]){
-              for(let k=0;k<3;k++){
-                const h=36+(t*4+k*45)%122;
-                rect(ctx,x+side*(12+k*6),floor-h,1,9,'#fbc483');
-              }
-            }
+            trilha(ctx,x,y+4,x,floor-2,34,limit(t/(collapseAt-4),0,1),this.tick);
+            floorMark(ctx,x,floor,64,this.tick,2,dt>-10,limit(t/collapseAt,0,1));
           }
           this.chainSegment(ctx,x,-36,x,y-25,19);
           if(!quietHits.matches&&drop>0&&dt<1){
@@ -2131,28 +2173,29 @@
           if(this.effect==='fury'){
             for(const lane of this.lanes){
               const ix=lane.x-api.G.cam.x, age=t-lane.impact;
-              if(age<9) floorMark(ctx,ix,y,lane.reach*2,this.tick,2,!warn&&age>=-6,warn?.25*(1-this.clock/46):clamp01(1+age/Math.max(12,lane.impact)));
+              if(age<9) floorMark(ctx,ix,y,lane.reach*2,this.tick,2,!warn&&age>=-6,warn?.25*(1-this.clock/46):.25+.75*clamp01(1+age/Math.max(12,lane.impact)));
+              if(age<0) trilha(ctx,ix,y-118,ix,y-34,15,warn?.3*(1-this.clock/46):.3+.7*clamp01(1+age/Math.max(12,lane.impact)),this.tick);
               if(!warn&&age>=-6&&age<11){
                 const side=lane.x<this.x?-1:1;
                 const drop=limit((age+6)/6,0,1)*(1-limit(age/11,0,1));
                 this.chainSegment(ctx,x+side*63,y-155,ix,y-79+drop*77,12);
                 if(age>=0) sparkRing(ctx,ix,y-3,9+age*2,this.tick,1-age/11);
+                if(age>=0) FFVfx.toca(ctx,'baque',ix,y,age,{size:110,tom:'e',dur:26});
               }
             }
           }else if(this.effect==='sweep'){
+            const ida=(at,age)=>warn?1-this.clock/spec.warning[this.phase]:clamp01(1+age/21);
             for(const wave of this.sweepWaves){
               const age=t-wave.at, side=wave.side;
               if((warn&&wave.at===0)||(!warn&&age>=-21&&age<0)){
                 const reach=sweepSpeed*(this.sweepDuration-1)-3;
                 const left=Math.max(innerLeft,Math.min(this.x-side*45,this.x+side*reach))-api.G.cam.x;
                 const right=Math.min(innerRight,Math.max(this.x-side*45,this.x+side*reach))-api.G.cam.x;
-                floorMark(ctx,(left+right)/2,y,right-left,this.tick,2,warn?this.clock<17:age>=-12,warn?1-this.clock/spec.warning[this.phase]:1+age/21);
-                sopro(ctx,left,right,y,20,side,this.tick,.85,['#d9607c','#ffe2b0'],7);
+                rasteira(ctx,side>0?left:right,y-6,side>0?right:left,y-6,15,ida(wave.at,age),this.tick);
               }else if(!warn&&age>=0&&age<this.sweepDuration){
                 const front=x+side*(age*sweepSpeed-24),tail=x+side*(age*sweepSpeed*.56-13);
                 this.chainSegment(ctx,x,y-98,tail,y-29);
                 this.chainSegment(ctx,tail,y-29,front,y-9);
-                sparkRing(ctx,front,y-10,12,this.tick,.75);
               }
             }
           }else if(this.effect==='fall'){
@@ -2162,8 +2205,10 @@
               const drawBack=ease(limit(age/19,0,1));
               const tip=warn?y-154:mix(y-160,y,drop*(1-drawBack*.79));
               if(warn||age<19){
-                if(warn||age<=0) floorMark(ctx,lx,y,36,this.tick,2,warn?this.clock<18:age>=-8,warn?.6*(1-this.clock/spec.warning[this.phase]):clamp01(1+age/40));
+                if(warn||age<=0) floorMark(ctx,lx,y,36,this.tick,2,warn?this.clock<18:age>=-8,warn?.6*(1-this.clock/spec.warning[this.phase]):Math.max(.6,clamp01(1+age/40)));
+                if(warn||age<-4) trilha(ctx,lx,y-128,lx,y-3,17,warn?.6*(1-this.clock/spec.warning[this.phase]):Math.max(.6,clamp01(1+age/40)),this.tick);
                 this.chainSegment(ctx,lx,y-209,lx,tip,12);
+                if(!warn&&age>=0) FFVfx.toca(ctx,'baque',lx,y,age,{size:92,tom:'e',dur:19});
               }
             }
           }else if(this.effect==='portals'){
@@ -2172,10 +2217,10 @@
               if(warn||(age>=-18&&age<30)) floorMark(ctx,ix,y,56,this.tick,2,!warn&&age>=22,warn?.35:clamp01((age+18)/44));
               if(!warn&&age>=0&&age<77){
                 const open=ease(limit(age/12,0,1))*ease(limit((77-age)/12,0,1));
-                ctx.save();
-                FFVfx.laco(ctx,'vortice',ix,y-6,age,{size:104,tom:['#2a1450','#8661ff','#eef0ff','#8f78ff'],sx:open,sy:open*.34});
-                if(age>=18)FFVfx.toca(ctx,'golpe',ix,y-24,age-20,{size:120,rot:-Math.PI/2,tom:['#2a1450','#8661ff','#eef0ff','#8f78ff'],dur:30});
-                ctx.restore();
+                drawPortal(ctx,ix,y-1,age,open,age>40,()=>{ if(age>=16){ // a manopla agarra: pontas dos dedos, punho que sobe no quadro do dano, abre, fecha e se desfaz
+                  FFVfx.clareia(ctx,ix,y-28,58,anilLuz,limit((age-20)/10,0,1)*limit((77-age)/16,0,1));
+                  FFVfx.toca(ctx,'manopla',ix,y+7,age-16,{size:104,flip:lane.x<this.x?1:-1,tom:'manopla'});
+                } });
               }
             }
           }
@@ -2186,6 +2231,7 @@
         const px=Math.round(core.x-api.G.cam.x), py=Math.round(core.y-api.G.cam.y);
         if(this.defeatAge==null) api.drawWheel(ctx,x,y-149,65,api.G.playFrames*.009,this.done?'#7c667b':'#b38362');
         if(this.hideBody) return;
+        if(!this.done&&this.active)drawHeldBurden(ctx,x,y,this.tick,this.phase===2?this.ruinAge:-1);
         ctx.save();
         const strain=this.phase===0&&(this.mode==='warning'||this.mode==='attack') ? Math.round(Math.sin(this.tick*.16)*1.5) : 0;
         for(const clamp of clamps){
@@ -2250,6 +2296,7 @@
         if(this.cavingIn())this.drawCounterweights(ctx,y);
         this.drawAttack(ctx,x,y);
         this.drawDebris(ctx);
+        if(this.phase===2&&!this.done)drawRuin(ctx,this.ruinAge-resumeAt-40);
         ctx.restore();
 
       }

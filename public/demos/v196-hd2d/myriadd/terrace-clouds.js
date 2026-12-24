@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  /* Mar de nuvens dos terraços, em vetor. Quatro fileiras de lóbulos redondos em cor chapada, cada um com um crescente
-     de luz que se parte num ponto e um crescente de sombra do outro lado; tufos que se soltam da crista e brotos que o vento dobra.
-     Sem contorno nenhum. O respiro dos lóbulos é seguro em doze poses por segundo, como desenho animado; a deriva é contínua. */
+  /* Mar de nuvens dos terraços, em vetor. Quatro fileiras de cúmulos: cada nuvem é um amontoado de bolas grandes e pequenas,
+     pintado em três massas chapadas que se encaixam — luz em cima, corpo e sombra embaixo —, todas com a mesma beirada fofa.
+     Sem contorno nenhum. O respiro é seguro em doze poses por segundo, como desenho animado; a deriva é contínua. */
   const height = 132, density = 4, TAU = Math.PI * 2;
   const hash = n => { const v = Math.sin(n * 131.37 + .31) * 43758.5453; return v - Math.floor(v); };
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -11,17 +11,19 @@
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), css = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
   const LAYERS = [[0, 52, 13, 5, .13], [16, 66, 27, 8, .48], [36, 86, 42, 11, .77], [61, 106, 76, 14, 1]].map(([down, spread, seed, speed, depth]) => {
     const body = mix([.84, .79, .97], [1, .88, .88], depth), lit = mix([.98, .95, .99], [1, .985, .94], depth);
-    return { down, spread, seed, speed, depth, body: css(body), face: css(mix(body, lit, .3)), lit: css(lit), shade: css(mix([.66, .58, .86], [.86, .70, .86], depth)) };
+    return { down, spread, seed, speed, depth, body: css(body), lit: css(lit), shade: css(mix([.72, .66, .9], [.93, .78, .86], depth)) };
   });
   const STEM = '#78a35c', LEAF = '#78a35c', GLOW = '#ccde85';
 
-  // Lóbulo k de uma célula, em coordenadas do mapa: [x, y, raio].
-  function lobe(L, col, k, left, beat) {
-    const { spread, seed } = L, a = hash(col * 3.7 + k * 17.3 + seed), b = hash(col * 5.1 + k * 9.7 + seed * 1.7);
-    let [x, y, r] = k === 0 ? [.5 + .1 * (a - .5), .13, .315 + .075 * b] : k === 1 ? [.1 + .1 * (a - .5), .15, .2 + .07 * b] : k === 2 ? [.86 + .08 * (a - .5), .2, .215 + .06 * b] : [.3 + .4 * a, .36, .21 + .06 * b];
-    r *= spread * (1 + .045 * Math.sin(beat * (.9 + .5 * b) + a * TAU));
-    x = (x + .012 * Math.sin(beat * .7 + b * TAU)) * spread + left; y = (y + .02 * Math.sin(beat * .9 + a * TAU)) * spread;
-    return [x, y + curve(x) + L.down + (hash(col * 2.7 + seed) - .5) * 9, r];
+  // Nuvem de uma coluna: bolas [x, y, raio] em coordenadas do mapa; a primeira é a do alto, onde o broto nasce.
+  function cumulus(L, col, left, beat) {
+    const { spread, seed } = L, a = hash(col * 3.7 + seed), b = hash(col * 5.1 + seed * 1.7), pico = (a - .5) * .5, alto = spread * (L.depth > .2 ? .2 + .27 * b : .17 + .17 * b), balls = [];
+    const cx = left + spread * (.5 + .12 * (b - .5)), chao = curve(cx) + L.down + spread * .3 + (hash(col * 2.7 + seed) - .5) * 9;
+    for (const [i, t] of [pico, -.78, -.42, .36, .74, pico - .3, pico + .32].entries()) {
+      const h = hash(col * 7.9 + i * 13.1 + seed), v = Math.max(0, 1 - ((t - pico) / 1.15) ** 2), r = spread * (i ? .15 + .11 * h : .2 + .05 * h) * (1 + .05 * Math.sin(beat * (.8 + .6 * h) + h * TAU));
+      balls.push([cx + t * spread * .68 + spread * .008 * Math.sin(beat * .7 + i), chao - spread * .16 - alto * v * (i > 4 ? .82 : 1) + spread * .012 * Math.sin(beat * .9 + i * 2), r]);
+    }
+    balls.push([cx, chao, spread * .36]); return balls;
   }
 
   // Crescente: o que sobra de um círculo quando outro, deslocado (dx, dy) e de raio q, passa por cima.
@@ -53,27 +55,27 @@
   }
 
   function paint(g, L, x0, width, top, time, beat) {
-    const { spread, seed, depth } = L, drift = time * L.speed + seed * 13, first = Math.floor((x0 + drift) / spread) - 1, end = Math.floor((x0 + width + drift) / spread) + 1, lobes = [];
+    const { spread, seed, depth } = L, drift = time * L.speed + seed * 13, first = Math.floor((x0 + drift) / spread) - 1, end = Math.floor((x0 + width + drift) / spread) + 1, nuvens = [];
     for (let col = first; col <= end; col++) {
-      const left = col * spread - drift, own = [0, 1, 2, 3].map(k => lobe(L, col, k, left, beat)), [x, y, r] = own[0]; lobes.push(...own);
+      const balls = cumulus(L, col, col * spread - drift, beat), [x, y, r] = balls[0]; nuvens.push([balls, hash(col * 6.3 + seed)]);
       if (depth > .35 && hash(col + seed) > .43) sprout(g, x, y - r + 1.6, col + seed, time);
       if (hash(col * 4.1 + seed) > .45) for (let k = 0; k < 2; k++) { // tufos: gota cheia que se esvazia em crescente e some
-        const h = hash(col * 7.3 + k * 3.1 + seed), t = beat * (.13 + .05 * h) + h * 7, age = t - Math.floor(t), side = k ? 1 : -1, q = (k ? 1.3 : 2.6) * (.8 + .5 * h) * smooth(0, .12, age) * (1 - age) ** .7; if (q < .15) continue;
-        const X = x + side * r * (.45 + .5 * age), Y = y - r * (.86 + .12 * h) + 1 - 11 * age, bite = q * (age - .12) * 1.5; g.fillStyle = L.lit;
+        const h = hash(col * 7.3 + k * 3.1 + seed), t = beat * (.13 + .05 * h) + h * 7, age = t - Math.floor(t), side = k ? 1 : -1, q = (k ? 1.5 : 3) * (.8 + .5 * h) * smooth(0, .12, age) * (1 - age) ** .7; if (q < .15) continue;
+        const X = x + side * r * (.6 + .7 * age), Y = y - r * (.86 + .12 * h) + 1 - 12 * age, bite = q * (age - .12) * 1.5; g.fillStyle = L.lit;
         if (bite < q * .2) { g.beginPath(); g.arc(X, Y, q, 0, TAU); g.fill(); } else crescent(g, X, Y, q, -side * .5 * q, .65 * q, bite);
       }
     }
-    g.fillStyle = L.body; g.beginPath(); g.moveTo(x0 - 4, top + height + 4); for (let x = x0 - 4; x <= x0 + width + 8; x += 12) g.lineTo(x, curve(x) + L.down + spread * .22); g.lineTo(x0 + width + 8, top + height + 4); g.closePath(); g.fill();
-    lobes.sort((a, b) => a[1] - b[1]); g.lineCap = 'round';
-    for (const [x, y, r] of lobes) {
-      if (x + r < x0 || x - r > x0 + width) continue;
-      g.fillStyle = L.face; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-      g.fillStyle = L.shade; crescent(g, x, y, r, -.17 * r, -.22 * r, .95 * r);
-      // a luz vem do alto, à esquerda
-      g.fillStyle = L.lit; g.beginPath(); const N = 10, a0 = -2.2, from = -.72, to = .95;
-      for (let i = 0; i <= N; i++) { const f = i / N, a = a0 + from + (to - from) * f, w = .115 * Math.sin(Math.PI * f) ** .6; g.lineTo(x + Math.cos(a) * r * (.735 + w), y + Math.sin(a) * r * (.735 + w)); }
-      for (let i = N; i >= 0; i--) { const f = i / N, a = a0 + from + (to - from) * f, w = .115 * Math.sin(Math.PI * f) ** .6; g.lineTo(x + Math.cos(a) * r * (.735 - w), y + Math.sin(a) * r * (.735 - w)); }
-      g.closePath(); g.moveTo(x + Math.cos(-.85) * r * .735 + r * .08, y + Math.sin(-.85) * r * .735); g.arc(x + Math.cos(-.85) * r * .735, y + Math.sin(-.85) * r * .735, r * .08, 0, TAU); g.fill();
+    g.fillStyle = L.shade; g.beginPath(); g.moveTo(x0 - 4, top + height + 4); for (let x = x0 - 4; x <= x0 + width + 8; x += 12) g.lineTo(x, curve(x) + L.down + spread * .3); g.lineTo(x0 + width + 8, top + height + 4); g.closePath(); g.fill();
+    // a luz vem do alto, à esquerda: a mesma nuvem, deslocada para baixo e para a direita dentro da própria silhueta, faz o corpo e a sombra
+    const massa = (balls, dx, dy, k) => { g.beginPath(); for (const [x, y, r] of balls) { g.moveTo(x + dx + r * k, y + dy); g.arc(x + dx, y + dy, r * k, 0, TAU); } };
+    nuvens.sort((a, b) => a[1] - b[1]);
+    for (const [balls, h] of nuvens) {
+      g.save(); massa(balls, 0, 0, 1); g.fillStyle = L.lit; g.fill(); g.clip();
+      massa(balls, spread * .045, spread * .085, 1); g.fillStyle = L.body; g.fill();
+      massa(balls, spread * .1, spread * .25, 1.02); g.fillStyle = L.shade; g.fill();
+      // volutas: poucas luas de luz soltas no corpo, cada uma de um tamanho, onde uma bola passa à frente da outra
+      g.fillStyle = L.lit; for (const i of h > .5 ? [2, 5] : [3, 6, 1]) { const [x, y, r] = balls[i], q = r * (.62 + .3 * hash(h * 91 + i)); crescent(g, x + r * .22, y + r * (.62 + .3 * hash(h * 57 + i)), q, q * .2, q * .3, q * .93); }
+      g.restore();
     }
   }
 

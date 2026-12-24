@@ -562,7 +562,9 @@ const Art = {
       ART_PNG[key] = 'hib/spr/' + file + '.png';
       ASSET_SPEC[key] = {alpha:true,category:'architecture-detail'};
     }
-    ART_PNG.highwoodsOak = 'terrenos/carvalho-mata.webp';
+    ART_PNG.highwoodsOak = 'terrenos/carvalho-mata-2.webp';
+    // Fachadas dos santuários: 2 px de arte por unidade do mundo.
+    for (const reino of ['gilead','iomadh','ehrein']) { ART_PNG['santuario_' + reino] = `terrenos/santuarios/${reino}.webp`; ASSET_SPEC['santuario_' + reino] = {alpha:true,category:'architecture-detail'}; }
     ART_PNG.highwoodsBough = 'terrenos/galho-mata.webp';
     ART_PNG.highwoodsTwig = 'terrenos/galho-curto-mata.webp';
     ART_PNG.portrait_vaultkeeper_new = 'retratos/ercula.webp';
@@ -637,7 +639,7 @@ const Art = {
     if (sx + w > img.naturalWidth || sy + h > img.naturalHeight) {
       this.noteFallback(name, `frame ${i}`); return null;
     }
-    const c = mkc(w, h), x = c.getContext('2d');
+    const c = mkRead(w, h), x = c.getContext('2d');
     x.imageSmoothingEnabled = false;
     x.drawImage(img, sx, sy, w, h, 0, 0, w, h);
     return (this.frames[key] = c);
@@ -663,6 +665,8 @@ const Art = {
 // luz quente vinda do alto à esquerda, sombras com matiz deslocado para o violeta.
 const OUTLINE = '#1a0f22';
 const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+// Sprite fixo que será medido ou dourado: fica na memória comum, e a leitura não espera a placa de vídeo.
+const mkRead = (w, h) => { const c = mkc(w, h); c.getContext('2d', { willReadFrequently: true }); return c; };
 const rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
@@ -690,7 +694,7 @@ const gildRanks=Uint8Array.from(atob("//////////////////////////////////////////
 const gildSteps=12;
 const gildDrawCache=new WeakMap();
 function goldify(src,part=1) {
-  const w=src.width,h=src.height,c=mkc(w,h),ctx=c.getContext('2d');
+  const w=src.width,h=src.height,c=mkRead(w,h),ctx=c.getContext('2d');
   ctx.drawImage(src,0,0);
   if(part<=0) return c;
   const d=ctx.getImageData(0,0,w,h),pixels=d.data;
@@ -747,13 +751,13 @@ function enemyGildFrame(set,face,enemy,threshold) {
   return levels.get(step)[face];
 }
 function flipped(src) {
-  const c = mkc(src.width, src.height), x = c.getContext('2d');
+  const c = mkRead(src.width, src.height), x = c.getContext('2d');
   x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0);
   return c;
 }
 
 /* ---------- IDHRÍ ---------- */
-const RING_COL = { tempo: ['#b98cf5', '#7d45c4'], perc: ['#ffc27a', '#f4882f'] };
+const RING_COL = { tempo: ['#b98cf5', '#7d45c4'], perc: ['#ff9a4a', '#f0551a'] };
 const IDLOOK = { skin: '#f2b583', skinS: '#c7795f', tun: '#2f7040', tunS: '#1d4a3a', tunH: '#4f9a55', gold: '#ecb54a', goldS: '#a9692a', cape: '#22563a', capeS: '#143a33', fur: '#f6e9dc', furS: '#c7a7bb', boot: '#6e3f24', bootS: '#472636' };
 const HAIR = { white: ['#f6f1f2', '#c3b5cf', '#8f7fa8'], red: ['#f6a24a', '#e36a2a', '#a53c26'] };
 function hairKey(rings) { return rings.join('+') || 'none'; }
@@ -2090,7 +2094,7 @@ function mapLights(map) {
     const {left,top,index,style,face}=bounds;
     const points=fixtureThemes[item.kind][index].lights;
     for(const [dx,dy] of points){
-      lights.push({kind:item.kind,x:left+(face<0?style.w-dx:dx),y:top+dy,r:style.r,color:style.color,power:style.power/Math.sqrt(points.length)});
+      lights.push({kind:item.kind,index,x:left+(face<0?style.w-dx:dx),y:top+dy,r:style.r,color:style.color,power:style.power/Math.sqrt(points.length)});
     }
   }
   return lights;
@@ -3404,14 +3408,21 @@ function updatePlayer(p) {
   if (inStasis && !G.lock && !G.dead) {
     const tapped = I.pressed('interact'), held = G.opts.assist && I.down('interact');
     p.stasisPulse=tapped?9:Math.max(0,(p.stasisPulse||0)-1);
-    p.guardianStasis = Math.max(0, p.guardianStasis - 1 - (tapped ? 18 : held ? 3 : 0));
+    p.guardianStasis = Math.max(0, p.guardianStasis - 1 - (tapped ? 30 : held ? 3 : 0));
     if(p.guardianStasis===0){
       p.guardianTimeTail={x:p.x,y:p.y-23,t:22};
       Snd.fx('shatter');
     }
     p.buffer = 0;
   }
-  const free = !G.lock && !G.dead && !inStasis;
+  const paralisado = p.paralisia > 0;
+  if (paralisado) {
+    // Preso pela corrente: solta sozinho, sem botão que encurte.
+    if (!G.lock && !G.dead) p.paralisia = Math.max(0, p.paralisia - 1);
+    p.electricUntil = G.tick + p.paralisia;
+    p.buffer = 0; p.dashLeft = 0; p.jumpHeld = false;
+  }
+  const free = !G.lock && !G.dead && !inStasis && !paralisado;
   const dir = free ? (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0) : 0;
   if(free)selectWeapons155();
   if(holdIronGrip(p,free,dir)){p.sprinting=false;p.sprintPhase=null;p.dashLeft=0;p.dashTap=null;return;}
@@ -3468,8 +3479,7 @@ function updatePlayer(p) {
   p.x = clamp(p.x, 6, G.map.w * TS - 6);
   if(wasDashing&&!quietWeather.matches&&Math.abs(p.x-oldX)>.1){
     if(p.wake171?.serial!==p.dashSerial){
-      p.wake171={serial:p.dashSerial,start:oldX,dir:p.dashDir,mode:p.dashTune?.mode,phase:0};
-      footContact171(p,'dash',-p.dashDir,1.04,oldX,oldY);
+      p.wake171={serial:p.dashSerial,start:oldX,dir:p.dashDir,mode:p.dashTune?.mode,phase:0,material:surface171(p)};
     }
     const wake=p.wake171;wake.last=G.tick;wake.end=p.x;wake.y=p.y;wake.phase++;
   }
@@ -3541,7 +3551,7 @@ function cycleRes() {
 }
 /* O arco de luz fica à altura do peito; a linha física do tiro passa 11 px abaixo (é ela que encontra alvos e vãos baixos).
    O que se vê sai do centro do arco e se junta a essa linha durante o voo, antes do primeiro obstáculo. */
-const ARCO_ALTO = 11;
+const ARCO_ALTO = 5;
 const subidaDaFlecha = (andou, alcance) => { const k = Math.min(1, andou / alcance); return ARCO_ALTO * (1 - k * k * (3 - 2 * k)); };
 const alcanceDoArco = (p, hit) => hit ? Math.max(14, Math.min(120, Math.hypot(hit[0] - p.x, hit[1] - (p.y - 14)) * .8)) : 120;
 let flechaDoArco = 0; // alcance da subida enquanto a flecha de Idhrí é criada
@@ -3688,7 +3698,7 @@ function playerFrame(p) {
   let frame = window.HIB?.on && window.HIB.sprite('idhri_idle8_2x') ? 'idle' + (Math.floor(G.tick / 12) % 8) : 'idle' + ((G.tick >> 5) & 1);
   if (!p.onGround) frame = p.vy < 0 ? 'jump' : 'fall';
   else if (Math.abs(p.vx) > .3) frame = 'run' + (Math.floor(p.anim) % 4);
-  if (p.inv > 45) frame = 'hurt';
+  if (p.inv > 45 || p.paralisia > 0) frame = 'hurt';
   else if (p.melee > 0 && p.onGround) frame = 'melee' + (p.melee > 13 ? 0 : p.melee > 7 ? 1 : 2);
   if(p.inv<=45&&!p.melee){
     if(p.dashLeft>0)return 'dash';
@@ -3748,7 +3758,7 @@ function drawPlayer(x,p) {
     if(!clock) frozenAura(x,px,py-img.height*.48,Math.max(img.width,img.height)*.47,p);
   }else paintSprite(x,img,left,top);
   x.restore();
-  drawElectricActor(x,p,img,left,top,img.width,img.height);
+  drawElectricActor(x,p,img,left,top,img.width,img.height,p.paralisia>0?.82:0); // a mesma força da Cria da tempestade, do começo ao fim
   if(p.guardianStasis>0||p.swimming) return;
   drawAim(x, p);
   // O Myrdhórin físico só aparece no disparo e no golpe; no resto do tempo, a mira de luz mostra a direção.
@@ -4116,7 +4126,7 @@ function newShot(x, y, vx, vy, g, col, r = 3, source = 'enemy') {
 /* ---------- MECANISMOS ---------- */
 
 // Poderes dos anéis: a mesma magia, cada anel numa só cor (Tempo violeta, Percepção laranja, sem anel ouro).
-const ringTone=mode=>mode==='tempo'?'tempo':mode==='perc'?'fogo':'ouro';
+const ringTone=mode=>mode==='tempo'?'tempo':mode==='perc'?'laranja':'dourado';
 function magicLine(x,mode,alpha,from,to,y,thick){ // linha de luz que corre de um ponto a outro
   if(alpha<=0||Math.abs(to-from)<2)return;
   x.save();x.globalAlpha*=alpha;
@@ -4153,7 +4163,7 @@ ENT.fallb = e => Object.assign(e, {
     if (this.frozenT > 0) { this.frozenT--; this.dy = 0; return; }
     if (this.wait > 0) { this.wait--; return; }
     this.vy = Math.min(this.vmax || 1.5, this.vy + .03); this.by += this.vy; // vmax: blocos mais lentos onde o desafio pede
-    if (this.by > this.botY) { this.by = this.topY; this.vy = Math.min(.7, this.vmax || .7); this.wait = 20; puffFx(this.x, this.botY, 6, this.rainbow ? '#c78bff' : '#a79fbd', 1, 14); }
+    if (this.by > this.botY) { this.by = this.topY; this.vy = Math.min(.7, this.vmax || .7); this.wait = 20; if (!this.groundBelow?.()) puffFx(this.x, this.botY, 6, this.rainbow ? '#c78bff' : '#a79fbd', 1, 14); }
   },
   solid() { return this.frozenT > 0 ? { x: this.x - this.w / 2, y: this.by, w: this.w, h: this.h } : null; },
   arrowAt(a) { if (!pointIn(a, { x: this.x - this.w / 2, y: this.by - 2, w: this.w, h: this.h + 6 })) return false; if (a.mode === 'tempo') { freeze(this, a); return true; } Snd.fx('tink'); return true; },
@@ -4768,7 +4778,7 @@ function bossE(e) {
 const guardianEngine = {
   G, TR, Snd, Story: null, isRevealed, revealContains, freeze, frozenAura,
   drawWheel: (...args) => drawWheel(...args),
-  shake, hurtPlayer: (...args) => hurtPlayer(...args), newShot, caption, moveX,
+  shake, hurtPlayer: (...args) => hurtPlayer(...args), newShot, caption, moveX, molha: p => encharca153(p), eletriza: p => eletriza(p),
   actionKey: () => BIND.interact[0].replace(/^Key/, ''),
 };
 ENT.boss = e => {
@@ -4919,7 +4929,7 @@ function* audience() {
   a.walkTo = hearingX; a.walkSp = .8;
   yield fadeTo(0, 28);
   yield 30;
-  yield* sayAt148(0,'courtHerald', 'Majestade, a audiência está aberta. O primeiro súdito subiu desde os terraços para ser ouvido.', 'Your Majesty, the audience is open. The first subject has climbed all the way from the terraces to be heard.');
+  yield* sayAt148(0,'courtHerald', 'Majestade, a audiência está aberta. O primeiro súdito veio dos terraços para ser ouvido.', 'Your Majesty, the audience is open. The first subject has come all the way from the terraces to be heard.');
   yield* sayAt148(0,'petitioner', 'A tempestade arrancou o algodão-nuvem dos Terraços uma semana antes da ceifa, Majestade. O que sobrou mal enche o armazém. Não temos como pagar o tributo deste ano.', 'The storm tore the cloud-cotton from the Terraces a week before harvest, Your Majesty. What is left barely fills the warehouse. We cannot pay this year’s tribute.');
   const r = yield* tail148(0,choose('idhri', 'O que Idhrí responde?', 'What does Idhrí answer?', [
     ['Perdoo o tributo deste ano.', 'This year’s tribute is forgiven.'],
@@ -4929,7 +4939,7 @@ function* audience() {
   setFlag('petition', r + 1);
   applyMyriaddPetition(r + 1);
   const replies = [
-    ['Vou contar lá embaixo o que a coroa fez hoje. Os terraços vão lembrar, Majestade.', 'I will tell them down below what the crown did today. The terraces will remember, Your Majesty.'],
+    ['Vou contar lá em cima o que a coroa fez hoje. Os terraços vão lembrar, Majestade.', 'I will tell them up there what the crown did today. The terraces will remember, Your Majesty.'],
     ['É justo. Trabalharemos para isso, Majestade.', 'That is fair. We will work for it, Your Majesty.'],
     ['Grãos hoje e dívida amanhã. Agradeço assim mesmo, Majestade.', 'Grain today and debt tomorrow. My thanks all the same, Your Majesty.'],
   ][r];
@@ -5127,7 +5137,10 @@ function* resonanceScene(k, boss) {
   Snd.music(null);
   if(boss.drawDefeat) yield* guardianDefeat(boss);
   else yield 50;
-  G.camFocus = { x: boss.kind==='i'&&boss.homeX!=null ? boss.homeX : boss.x, y: boss.y - 80 };
+  { // o guardião vencido no quadro, mas sem perder de vista quem fala
+    const p = G.player, x = boss.kind==='i'&&boss.homeX!=null ? boss.homeX : boss.x;
+    G.camFocus = { x: clamp(x, p.x - W / 2 + 70, p.x + W / 2 - 70), y: clamp(boss.y - 80, p.y - H / 2 + 24, p.y + H / 2 - 150) };
+  }
   yield 50;
   yield* sayAt148(0,'idhri', 'O anel continua no centro da Roda. Não vou retirá-lo. Basta ressoar.', 'The ring stays at the center of the Wheel. I will not take it. Resonance is enough.');
   setFlag(k + '_won');
@@ -5140,7 +5153,7 @@ function* resonanceScene(k, boss) {
   saveGame();
   Snd.fx('ring'); shake(4);
   yield* playCutscene(ring === 'tempo' ? 'tempo' : 'percepcao');
-  G.camFocus = null;
+  G.camFocus = null; G.camSnap = true; // ainda no escuro: a câmera já volta a Idhrí, e a fala nasce sobre a cabeça dele
   yield fadeTo(0, 18);
   Snd.music(G.map.music);
   if (G.rings.length >= 2) {
@@ -5319,7 +5332,7 @@ const VILLAGERS = {
   courtierB: [['Sua resposta ao súdito já correu o castelo inteiro, Majestade.', 'Your answer to the petitioner has already gone around the castle, Your Majesty.'], ['Na cozinha dizem que a sombra é castigo. Perguntei castigo de quem, e todo mundo voltou a descascar batata.', 'In the kitchen they say the shadow is a punishment. I asked whose, and everyone went back to peeling potatoes.']],
   cook: [['Coma alguma coisa antes de sair, Majestade. Seu pai também saía sem comer e voltava pedindo sopa. Ninguém salva reino com fome.', 'Eat something before you go, Your Majesty. Your father also left without eating and came back asking for soup. No one saves a kingdom on an empty stomach.'], ['Com a ponte de Éhrein destruída, os peixes de lá não chegam mais. Vamos ter sopa de legumes todo dia.', 'With Éhrein’s bridge destroyed, their fish no longer reach us. We will have vegetable soup every day.']],
   smith: [['Me mandaram não tocar no seu arco. Eu não toquei. Quase.', 'I was told not to touch your bow. I did not. Almost.'], ['As pepitas que você traz vão para a forja. Não me pergunte o que acontece depois.', 'The nuggets you bring go to the forge. Do not ask me what happens next.']],
-  bridgeKeeper: [['Cuido destas pontes há quarenta anos. Eu estava na cabeceira quando a de Éhrein caiu: primeiro um frio de doer os dentes, depois uma sombra de asas por cima, e o arco foi se apagando como vela. Não vi a cara do bicho. Nem quero ver.', 'I have tended these bridges for forty years. I was at the bridgehead when Éhrein’s fell: first a cold that made my teeth ache, then a winged shadow overhead, and the arch went out like a candle. I did not see the creature’s face. Nor do I want to.'], ['Cada ponte tem a cor do seu reino. Decorei todas quando era menino, da de Gileád à de Morgwang. Hoje só duas ainda acendem.', 'Each bridge wears the color of its realm. I learned them all as a boy, from Gileád’s to Morgwang’s. Today only two still light.']],
+  bridgeKeeper: [['Cuido destas pontes há quarenta anos. Eu estava na cabeceira quando a de Éhrein caiu: primeiro um frio de doer os dentes, depois uma sombra de asas por cima, e o arco foi se apagando como vela. Não vi a cara do bicho. Nem quero ver.', 'I have tended these bridges for forty years. I was at the bridgehead when Éhrein’s fell: first a cold that made my teeth ache, then a winged shadow overhead, and the arch went out like a candle. I did not see the creature’s face. Nor do I want to.'], ['Majestade, já se perguntou por que Myriadd não tem uma Roda? Dizem os eruditos que são as pontes dos outros reinos que nos seguram no céu. Se estiverem certos e todas elas caírem, Myriadd cai junto.', 'Your Majesty, have you ever wondered why Myriadd has no Wheel? Scholars say it is the bridges of the other realms that hold us in the sky. If they are right and every one of them falls, Myriadd falls too.']],
   farmer: [['A tempestade levou o algodão-nuvem uma semana antes da ceifa. O tributo deste ano vai ter de sair do que ainda nem plantamos.', 'The storm took the cloud-cotton a week before the harvest. This year’s tribute will have to come out of what we have not even planted yet.'], ['Se for lá em cima, cuidado com os javalis. Eles comem tudo.', 'If you go up there, watch out for the boars. They eat everything.']],
   child: [['Você é o rei? Achei que fosse mais alto.', 'Are you the king? I thought you would be taller.'], ['Tem um baú lá em cima. Eu vi. Ninguém acredita em mim.', 'There is a chest up there. I saw it. No one believes me.']],
   keeper: [['Cada pedra deste reino tem um nome gravado. Eu sei quase todos.', 'Every stone in this kingdom has a name carved on it. I know almost all of them.'], ['Há nomes no Campo dos Monumentos que ninguém mais sabe ler. Eu tento.', 'There are names in the Field of Monuments no one can read anymore. I try.']],
@@ -5684,7 +5697,7 @@ function optionalPixels(ctx,x,y,w,h) {
 function FA_bounds(img) {
   if (FA_boundsCache.has(img)) return FA_boundsCache.get(img);
   const w = (img.naturalWidth || img.width) || img.width, h = (img.naturalHeight || img.height) || img.height;
-  const c = mkc(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
+  const c = mkRead(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
   const sample = optionalPixels(x,0,0,w,h);
   if (!sample) {
     const bounds = {x:0,y:0,w,h};
@@ -6271,8 +6284,21 @@ function FA_installObjects() {
 
   FA_wrapEntity('fallb', o => { const old = o.draw; o.draw = function (x) {
     const img = Art.get(this.rainbow ? 'block_rainbow' : 'block'); if (!img) return old.call(this, x);
-    const px = Math.round(this.x - this.w / 2 - G.cam.x), py = Math.round(this.by - G.cam.y); drawPlatformSpan(x, img, px, py, this.w);
-    if (this.frozenT > 0) frozenAura(x, px + this.w / 2, py + 8, this.w / 2 + 2, this);
+    const px = Math.round(this.x - this.w / 2 - G.cam.x), py = Math.round(this.by - G.cam.y);
+    const paint = g => { drawPlatformSpan(g, img, px, py, this.w); if (this.frozenT > 0) frozenAura(g, px + this.w / 2, py + 8, this.w / 2 + 2, this); };
+    const ground = hd2dSink && this.groundBelow();
+    if (!ground || !window.FFHD2D?.farShore) return paint(x);
+    // Em HD-2D o chão tem profundidade: a pedra desce por trás dele e da relva, em vez de cortá-los pela frente.
+    const line = Math.round(FFHD2D.farShore(ground) - G.cam.y) - 16;
+    if (py < line) { x.save(); x.beginPath(); x.rect(-40, -40, W + 80, line + 40); x.clip(); paint(x); x.restore(); }
+    if (py + this.h + 2 > line) { const back = hd2dSink('back'); back.save(); back.beginPath(); back.rect(-40, line, W + 80, H + 80); back.clip(); paint(back); back.restore(); }
+  };
+  o.groundBelow = function () { // altura do chão que ela atravessa no caminho, ou 0
+    if (this._ground === undefined) {
+      const m = G.map, col = Math.floor(this.x / TS); this._ground = 0;
+      for (let row = Math.ceil(this.topY / TS) + 1; row * TS < this.botY + this.h - 1; row++) if (m.t[row * m.w + col] === T_SOLID && m.t[(row - 1) * m.w + col] !== T_SOLID) { this._ground = row * TS; break; }
+    }
+    return this._ground;
   }; });
 
   FA_wrapEntity('cw', o => { const old = o.draw; o.draw = function (x) {
@@ -6446,7 +6472,9 @@ function installFinalArt() {
 
 // ---- 70_main.js ----
 // Fortune Fell · laço principal, desenho, menus e salvamento.
-const SAVE_KEY = 'fortune-fell-myriadd-terreno-previa-v1';
+// ?teste abre um estado de teste com save próprio: o save de verdade não é lido nem escrito.
+const TESTE = new URLSearchParams(location.search).has('teste');
+const SAVE_KEY = 'fortune-fell-myriadd-terreno-previa-v1' + (TESTE ? '-teste' : '');
 const canvas = $('game'), ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const _mapCache = {}, _bgCache = {};
@@ -6532,7 +6560,7 @@ function announceBoss(name,title) {
 
 /* ---------- SALVAMENTO ---------- */
 function saveGame() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ visualLayoutVersion: 5, flags: G.flags, rings: G.rings, res: G.res, lastRing: G.lastRing, gold: G.gold, maxHp: G.maxHp, up: G.up, route: G.route, cp: G.cp, playFrames: G.playFrames, deaths: G.deaths, picked: G.picked, quests: G.quests })); } catch (e) { /* armazenamento indisponível */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ visualLayoutVersion: 6, flags: G.flags, rings: G.rings, res: G.res, lastRing: G.lastRing, gold: G.gold, maxHp: G.maxHp, up: G.up, route: G.route, cp: G.cp, playFrames: G.playFrames, deaths: G.deaths, picked: G.picked, quests: G.quests })); } catch (e) { /* armazenamento indisponível */ }
 }
 function loadSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* sem efeito */ } }
@@ -6613,6 +6641,13 @@ function startGuardianChapter(flags, rings, map) {
 }
 function openChapters() {
   Menu.show(TR('Capítulos', 'Chapters'), [...CHAPTERS.map(c => ({ label: TR(c.n[0], c.n[1]), act: () => { Menu.close(); c.go(); } })), { label: TR('Voltar', 'Back'), act: openTitle }], { sub: TR('Atalhos para avaliar cada trecho.', 'Shortcuts to review each section.') });
+}
+/* Estado de teste em Éhrein: três anéis, todas as melhorias no máximo, a chave do Santuário e ouro de sobra. */
+function startEhreinTest() {
+  warp({ audienceDone: 1, auth_gilead: 1, auth_iomadh: 1, auth_ehrein: 1, credential_gilead: 1, credential_iomadh: 1, g_won: 1, i_won: 1, hasBow: 1, mirante: 1, cut_gilead: 1, crossed: 1 }, ['tempo', 'perc'], 'em', 'hub');
+  G.route.first = 'gilead';
+  for (const u of UPGRADES) for (let level = G.up[u.k] || 0; level < u.max; level++) { G.up[u.k] = level + 1; u.apply(); }
+  G.gold = 999; G.hp = G.maxHp; saveGame();
 }
 const discoveries=[];
 const guardians={g:'Caryaxis, a Roda do Tempo',i:'Jörmadhra, a Serpente do Mundo',e:'Nwyasách, o Atlas das Nuvens'};
@@ -7609,7 +7644,7 @@ function tickWorld() {
     }
   }
   if (G.inputCD > 0) G.inputCD--;
-  if (!G.lock && !G.dead && !(p?.guardianStasis > 0) && !G.inputCD && I.pressed('interact') && G.near && G.near.interact) G.near.interact();
+  if (!G.lock && !G.dead && !(p?.guardianStasis > 0) && !(p?.paralisia > 0) && !G.inputCD && I.pressed('interact') && G.near && G.near.interact) G.near.interact();
   G.ents = G.ents.filter(e => !e.dead);
   tickMoorStorm();
   tickArenaStorm();
@@ -7688,6 +7723,7 @@ function tickWorld() {
         tx = clamp(lerp(p.x,center,.58)-W/2,0,maxX);
       }
     }
+    if (G.camSnap && !G.camFocus) { G.cam.x = tx; G.cam.y = ty; G.camSnap = false; }
     G.cam.x = lerp(G.cam.x, tx, .1); G.cam.y = lerp(G.cam.y, ty, .08);
   }
 }
@@ -8158,6 +8194,8 @@ function drawWorldPlanes(plane) {
       if(id==='mir')drawLookoutRail(deco,c);
       drawRegionalFacade(deco,G.map,c);
       drawWallBanners(deco,G.map,c);
+      G.map.drawOnGround?.(deco,c);
+      drawRunningFountains(deco,G.map,c);
       drawDetailedProps(deco,G.map,c);
       drawRegionalFixtures(deco,G.map,c);
       if(G.map.drawRaisedTerrain)G.map.drawRaisedTerrain(plane('actors'),c);
@@ -8210,7 +8248,7 @@ function drawRevealPlanes(x,c){
     else{x.moveTo(r.x-c.x+r.r,r.y-c.y);x.arc(r.x-c.x,r.y-c.y,r.r,0,7);}
   }
   x.clip();
-  x.fillStyle='#ffb36a';x.globalAlpha=.13;x.fillRect(0,0,W,H);x.globalAlpha=1;
+  x.fillStyle='#ffb36a';x.globalAlpha=.13;for(const r of G.reveals)if(r.startX==null){if(r.area)x.fillRect(r.area.x-c.x,r.area.y-c.y,r.area.w,r.area.h);else x.fillRect(r.x-c.x-r.r,r.y-c.y-r.r,r.r*2,r.r*2);}x.globalAlpha=1;
   for(const e of G.ents)if(e.drawHidden)e.drawHidden(x);
   x.restore();
   for(const r of G.reveals){
@@ -8220,7 +8258,7 @@ function drawRevealPlanes(x,c){
       if(right>=-10&&bottom>=-10&&left<W+10&&top<H+10){
         const dir=r.dir||1;
         const at=r.startX!=null?[r.startX-c.x,r.startX-c.x+dir*Math.abs(r.endX-r.startX)]:dir>0?[left,right]:[right,left];
-        magicLine(x,'perc',Math.min(1,r.t/30),at[0],at[1],bottom-3,9);
+        FFVfx.rastro(FFVfx.sob(x),'ressonancia',at[0],at[1],bottom+1,REVEAL_FRAMES-r.t,{tom:'ecoperc',vivo:r.t});
       }
     }else{revealSparks(x,r,c);}
     x.globalAlpha=1;
@@ -8350,7 +8388,7 @@ function drawWorldBase(x, capture) {
       else{x.moveTo(r.x-c.x+r.r,r.y-c.y);x.arc(r.x-c.x,r.y-c.y,r.r,0,7);}
     }
     x.clip();
-    x.fillStyle = '#ffb36a'; x.globalAlpha = .13; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+    x.fillStyle='#ffb36a';x.globalAlpha=.13;for(const r of G.reveals)if(r.startX==null){if(r.area)x.fillRect(r.area.x-c.x,r.area.y-c.y,r.area.w,r.area.h);else x.fillRect(r.x-c.x-r.r,r.y-c.y-r.r,r.r*2,r.r*2);}x.globalAlpha=1;
     for (const e of G.ents) if (e.drawHidden) e.drawHidden(x);
     x.restore();
     for(const r of G.reveals){
@@ -8361,7 +8399,7 @@ function drawWorldBase(x, capture) {
         if(right>=-10&&bottom>=-10&&left<W+10&&top<H+10){
           const dir=r.dir||1;
           const at=r.startX!=null?[r.startX-c.x,r.startX-c.x+dir*Math.abs(r.endX-r.startX)]:dir>0?[left,right]:[right,left];
-          magicLine(x,'perc',Math.min(1,r.t/30),at[0],at[1],bottom-3,9);
+          FFVfx.rastro(FFVfx.sob(x),'ressonancia',at[0],at[1],bottom+1,REVEAL_FRAMES-r.t,{tom:'ecoperc',vivo:r.t});
         }
       }else{
         
@@ -8651,7 +8689,7 @@ window.__ff.arrow=(...a)=>newArrow(...a);
 // installPolish() roda logo depois de installFinalArt(), quando a arte já carregou.
 
 // Cor da mira e da flecha: branco e dourado no modo normal; a cor do anel quando ele ressoa.
-const MODE_COL = m => (m === 'gold' ? ['#ffffff', '#ffe08a', '#e0a83a'] : m === 'tempo' ? ['#efe0ff', RING_COL.tempo[0], RING_COL.tempo[1]] : ['#fff1d6', RING_COL.perc[0], RING_COL.perc[1]]);
+const MODE_COL = m => (m === 'gold' ? ['#ffffff', '#ffecb0', '#e6bd62'] : m === 'tempo' ? ['#efe0ff', RING_COL.tempo[0], RING_COL.tempo[1]] : ['#fff1d6', RING_COL.perc[0], RING_COL.perc[1]]);
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /* ---------- NPCs: o mesmo ciclo de respiração para todos ---------- */
@@ -8716,7 +8754,7 @@ function kingdomPortal(x, o, k, closed, broken) { // Portal de arco-íris com a 
 /* ---------- MIRA DE LUZ DO MYRDHÓRIN ---------- */
 function predictShot(p) { // Mesma física da flecha: trajeto até a parede, o inimigo ou o alcance.
   const a = p.aim, pts = []; let x = p.x + Math.cos(a) * 8, y = p.y - 14 + Math.sin(a) * 6, vx = Math.cos(a) * 6, vy = Math.sin(a) * 6, dist = 0, hit = null, enemy = null;
-  const boxes = []; for (const e of G.ents) if (e.type === 'enemy' && !e.dead && e.box && !(e.camo && e.camo())) boxes.push([e, e.hitBox ? e.hitBox() : e.box()]); // uma caixa por inimigo por quadro
+  const boxes = []; for (const e of G.ents) if ((e.type === 'enemy' && !e.dead && e.box && !(e.camo && e.camo())) || (e.type === 'millSack' && !flag('mill_sack_open'))) boxes.push([e, e.hitBox ? e.hitBox() : e.box()]); // uma caixa por inimigo por quadro
   for (let n = 0; n < 150 && !hit; n++) for (let s = 0; s < 2; s++) {
     x += vx / 2; y += vy / 2; dist += 3;
     if (G.res === 'gold') vy += .012;
@@ -8864,16 +8902,16 @@ function drawTread171(ctx,p){
   const trail=p.wake171;
   if(!trail)return;
   const dt=G.tick-trail.last;
-  if(dt<0||dt>=34)return;
+  if(dt<0||dt>=46)return;
   const length=Math.abs(trail.end-trail.start);
   const age=dt/34,dir=trail.dir,angle=dir>0?0:Math.PI;
   if(trail.mode==='perc')return; // The persistent reveal paints this line.
   if(trail.mode==='tempo'){
-    magicLine(ctx,'tempo',1-age**1.5,trail.start-G.cam.x,trail.start-G.cam.x+dir*length,trail.y-G.cam.y-3,9*(1-age*.6));
+    FFVfx.rastro(FFVfx.sob(ctx),'ressonancia',trail.start-G.cam.x,trail.start-G.cam.x+dir*length,trail.y-G.cam.y+1,trail.phase+dt,{tom:'ecotempo',dur:60,indo:dt?0:64});
     return;
   }
-  const start=trail.start-G.cam.x+dir*length*age*.33;
-  magicLine(ctx,trail.mode,1-age**1.5,start,trail.start-G.cam.x+dir*length,trail.y-G.cam.y-p.h*.5-age*age*9,16*(1-age*.6));
+  const ink=tread171[trail.material??='stone'];
+  FFVfx.rastro(ctx,'poeira',trail.start-G.cam.x,trail.start-G.cam.x+dir*length,trail.y-G.cam.y+1,trail.phase+dt,{tom:[ink[0],ink[1],ink[3],null],dur:58,indo:dt?0:64});
 }
 const GRADE = { // gradação de cor por reino, aplicada em luz suave
   myriadd: ['#ffd9a8', '#5a3a7a'], gilead: ['#e8d8ff', '#2a1a52'], iomadh: ['#ffc070', '#5a2a3a'], ehrein: ['#b8c8e8', '#1a2238'],
@@ -9032,8 +9070,8 @@ function drawRain(x, c) {
   }
   x.restore();
   if (stormSky(G.map)) return;
-  if (--_nextBolt <= 0) { _nextBolt = 700 + Math.floor(Math.random() * 900); _flash = 6; Snd.thunder && Snd.thunder(); }
-  if (_flash > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = _flash / 6 * .22; x.fillStyle = '#c8d4ff'; x.fillRect(0, 0, W, H); x.restore(); _flash--; }
+  if (--_nextBolt <= 0) { _nextBolt = 700 + Math.floor(Math.random() * 900); _flash = 20; Snd.thunder && Snd.thunder(); }
+  if (_flash > 0) FFVfx.relampago(x, 60 + _nextBolt % 280, 10, 20 - _flash--, { forca: .7 });
 }
 // Som de chuva: ruído filtrado em laço, baixo e contínuo, só onde chove e só com o som ligado.
 Snd.rain = function (on) {
@@ -9205,7 +9243,7 @@ function halfLayer(img) {
    Estilhaços de energia tentando formar um arco em volta de Idhrí, sem desenhá-lo literalmente. Fica fora do
    sprite (centro a ~28 px), mede ~76 px de ponta a ponta e troca de cor com um clarão quando o anel muda. */
 const SPIRIT = { // núcleo, corpo, sombra e brilho de cada modo
-  gold: ['#ffffff', '#ffe58a', '#b8741e', '#6a4a14'], tempo: ['#ffffff', '#c9a3ff', '#5a2ab0', '#3a1a70'], perc: ['#ffffff', '#ffb25a', '#b0381e', '#6a2a10'],
+  gold: ['#ffffff', '#fff0b8', '#c08a34', '#6a4a14'], tempo: ['#ffffff', '#c9a3ff', '#5a2ab0', '#3a1a70'], perc: ['#ffffff', '#ff7a2c', '#a8260e', '#6a1f0a'],
 };
 let _bowRes = null, _bowFlash = 0;
 function shardTri(x, pts, col) { // triângulo rasterizado em pixels inteiros
@@ -10003,8 +10041,8 @@ function bowSigil(x, cx, cy, a, C, o) { // o: { lit, pulse, flash, t, arma }
   cy -= ARCO_ALTO;
   const spine = s => [BOW * (1 - s * s), s * L];
   const nrm = s => { const dx = -2 * BOW * s, dy = L, m = Math.hypot(dx, dy); return [dy / m, -dx / m]; }; // aponta para fora (para o alvo)
-  const VIVA = { [SPIRIT.gold[1]]: '#ffbf45', [SPIRIT.tempo[1]]: '#a566ff', [SPIRIT.perc[1]]: '#ff8a2a' }[C[1]] || C[1];
-  const BRANCO = '#fffdf4', claro = o.lit ? FFVfx.mistura(C[1], BRANCO, .55) : C[0];
+  const VIVA = { [SPIRIT.gold[1]]: '#ffd66e', [SPIRIT.tempo[1]]: '#a566ff', [SPIRIT.perc[1]]: '#ff4f0f' }[C[1]] || C[1];
+  const BRANCO = '#fffdf4', claro = o.lit ? FFVfx.mistura(C[1], BRANCO, C === SPIRIT.perc ? .3 : .55) : C[0];
   const sopra = o.lit ? 1 + (vivo ? Math.sin(t * .11) * .06 + Math.sin(t * .29) * .03 : 0) : 1;
   const RAIOS = [[0, 12, 3.4], [-.38, 7.5, 2.6], [.38, 7.5, 2.6], [-.74, 5.4, 2], [.74, 5.4, 2]].map(([s0, len, wid]) => { // em repouso uma onda sai do punho e corre para as pontas; no disparo todos se armam juntos
     const onda = vivo ? Math.sin(t * .085 - Math.abs(s0) * 4.6 + (s0 < 0 ? .7 : 0)) * .7 + Math.sin(t * .053 + s0 * 9) * .3 : 0, k = 1 + onda * (s0 ? .42 : .2) * (1 - o.arma) + o.arma * .4; return [s0, len * k, wid * (1 + (k - 1) * .3)]; });
@@ -11849,7 +11887,7 @@ if (typeof installFinalArt === 'function') {
     const world = drawWorld;
     drawWorld = function (x) {
       world(x);
-      if (G.map?.id !== 'garden') return;
+      if (G.map?.id !== 'garden' || window.FFAguas) return; // a água da fonte vem de aguas.js
       const img = Art.get('fountain_myriadd');
       if (!img) return;
       x.save(); x.imageSmoothingEnabled = false;
@@ -12034,7 +12072,7 @@ installFinalArt=function(){
   const fountains=drawFountains;
   drawFountains=function(x,c){
     fountains(x,c);
-    if(G.map?.id!=='gh')return;
+    if(G.map?.id!=='gh'||window.FFAguas)return;
     const img=Art.get('fountain_gilead'),points=typeof ASSET_SPEC!=='undefined'?ASSET_SPEC.fountain_gilead?.waterPoints:null;
     if(!img||!points?.length)return;
     x.save();x.fillStyle='#e3fcff';x.globalAlpha=.65;
@@ -12105,12 +12143,11 @@ installFinalArt=function(){
   FA_wrapEntity('door',o=>{
     const previous=o.draw;
     o.draw=function(x){
-      const img=G.map?.id==='gm'&&this.to==='gd'&&this.label0==='d_shrine'?Art.get('shrine_gilead'):null;
+      const img=G.map?.id==='gm'&&this.to==='gd'&&this.label0==='d_shrine'?Art.get('santuario_gilead'):null;
       if(!img)return previous.call(this,x);
       const cx=Math.round(this.x-G.cam.x),base=Math.round(this.y-G.cam.y);
       x.save();x.imageSmoothingEnabled=false;
-      const source=Art.get('shrine_gilead_2x')||img;
-      x.drawImage(source,cx-Math.floor(img.width/2),base-img.height,img.width,img.height);
+      x.drawImage(img,cx-Math.round(img.width/4),base-img.height/2,img.width/2,img.height/2);
       // The inset floor is painted opaque in the asset. Only a subtle
       // threshold highlight is added when this same existing door is near.
       if(G.near===this){x.globalCompositeOperation='lighter';x.globalAlpha=.3;x.fillStyle='#ffd77a';x.fillRect(cx-13,base-3,26,1);}
@@ -12165,40 +12202,28 @@ installFinalArt=function(){
  const light=drawRealmLight,stamp=stampDeco;
  drawRealmLight=function(x){
   light(x);
-  const img=G.map?.id==='im'?Art.get('shrine_iomadh'):null;
+  const img=G.map?.id==='im'?Art.get('santuario_iomadh'):null;
   if(!img)return;
   const door=G.map.ents.find(e=>e.type==='door'&&e.to==='id'&&e.label==='d_shrine');
   if(!door)return;
   x.save();x.imageSmoothingEnabled=false;
-  x.drawImage(window.HIB?.sprite('shrine_iomadh')||img,Math.round(door.tx*TS+8-img.width/2-G.cam.x),Math.round(door.ty*TS-img.height-G.cam.y),img.width,img.height);
+  x.drawImage(img,Math.round(door.tx*TS+8-img.width/4-G.cam.x),Math.round(door.ty*TS-img.height/2-G.cam.y),img.width/2,img.height/2);
   x.restore();
  };
  stampDeco=function(x,d,theme,m){
-  if(m?.id==='im'&&d.kind==='rootarch'&&d.x===113&&d.y===15&&Art.get('shrine_iomadh'))return;
+  if(m?.id==='im'&&d.kind==='rootarch'&&d.x===113&&d.y===15&&Art.get('santuario_iomadh'))return;
   return stamp(x,d,theme,m);
  };
  FA_wrapEntity('door',o=>{
   const previous=o.draw;
   o.draw=function(x){
-   if(G.map?.id!=='im'||this.to!=='id'||this.label0!=='d_shrine'||!Art.get('shrine_iomadh'))return previous.call(this,x);
+   if(G.map?.id!=='im'||this.to!=='id'||this.label0!=='d_shrine'||!Art.get('santuario_iomadh'))return previous.call(this,x);
    if(G.near===this){
     x.save();x.globalCompositeOperation='lighter';x.globalAlpha=.3;x.fillStyle='#ffd77a';
     x.fillRect(Math.round(this.x-G.cam.x)-13,Math.round(this.y-G.cam.y)-3,26,1);x.restore();
    }
   };
  });
- const previousUpdate=update;
- update=function(){
-  const p=G.player,img=G.map?.id==='im'?Art.get('shrine_iomadh'):null;
-  let focus=null;
-  if(img&&p?.onGround&&!G.lock&&!G.paint&&!G.camFocus){
-   const d=G.map.ents.find(e=>e.type==='door'&&e.to==='id'&&e.label==='d_shrine');
-   if(d&&Math.abs(p.x-(d.tx*TS+8))<130&&Math.abs(p.y-d.ty*TS)<4){
-    focus={x:p.x+p.face*22,y:d.ty*TS-img.height+H/2+2};G.camFocus=focus;
-   }
-  }
-  try{return previousUpdate();}finally{if(focus&&G.camFocus===focus)G.camFocus=null;}
- };
 };
 
 // ---- 99_zzzzzzzzzzzzzzzzzzzzz_ehrein_banners.js ----
@@ -12243,11 +12268,11 @@ installFinalArt=function(){
  FA_wrapEntity('door',o=>{
   const previous=o.draw;
   o.draw=function(x){
-   const img=G.map?.id==='em'&&this.to==='ed'&&this.label0==='d_fort'?Art.get('shrine_ehrein'):null;
+   const img=G.map?.id==='em'&&this.to==='ed'&&this.label0==='d_fort'?Art.get('santuario_ehrein'):null;
    if(!img)return previous.call(this,x);
    const cx=Math.round(this.x-G.cam.x),base=Math.round(this.y-G.cam.y);
    x.save();x.imageSmoothingEnabled=false;
-   x.drawImage(img,cx-Math.floor(img.width/2),base-img.height);
+   x.drawImage(img,cx-Math.round(img.width/4),base-img.height/2,img.width/2,img.height/2);
    if(G.near===this){x.globalCompositeOperation='lighter';x.globalAlpha=.3;x.fillStyle='#ffd77a';x.fillRect(cx-13,base-3,26,1);}
    x.restore();
   };
@@ -14035,6 +14060,7 @@ ENT.moorCompanion = e => Object.assign(e,{
     }
   });
   const wheelLine=()=>window.FFHD2D?.farShore?FFHD2D.farShore(MILL_WATER):MILL_WATER;
+  const wheelBanks=()=>[17*TS,21*TS];
   river.drawBehindTerrain=c=>context(c,()=>{
     const painted=window.HIB?.map?.('highwoods_river');
     const house=art.moinho;
@@ -14052,9 +14078,10 @@ ENT.moorCompanion = e => Object.assign(e,{
   ENT.riverMill=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     const t=G.tick>>1;
     const lip=window.FFHD2D?MILL_WATER+4:MILL_WATER; // em HD-2D a superfície já vem deitada; aqui fica só o que está sob a borda
-    water(c,17*TS,lip,4*TS,30,t);
-    water(c,41*TS,deck+8,13*TS,40,t);
-    if(!offscreen(17*TS,4*TS))drawWheelFoam(c,19*TS,wheelLine(),30,G.tick);
+    if(!window.FFHD2D)water(c,17*TS,lip,4*TS,30,t);
+    else if(!offscreen(17*TS,4*TS)){c.fillStyle='#699796';c.fillRect(17*TS,lip-1,4*TS,5);} // só o fio de terra entre a superfície e a queda
+    if(!window.FFHD2D)water(c,41*TS,deck+8,13*TS,40,t); // sob a ponte, em HD-2D, quem desenha a água é o próprio rio
+    if(!offscreen(17*TS,4*TS))drawWheelFoam(c,...wheelBanks(),wheelLine(),G.tick);
     const mx=21*TS+3,my=deck-249,gear=art.engrenagem;
     if(gear.complete&&gear.naturalWidth&&!offscreen(mx,90)){
       c.drawImage(gear,mx+47,my+184);
@@ -16085,11 +16112,14 @@ function drawWheelCascade(c, axleX, axleY, base, t) {
   }
   c.save(); c.imageSmoothingEnabled = false; c.drawImage(o, X0, Y0, w / 2, h / 2); c.restore();
 }
-/* Espuma onde a roda e a queda entram no tanque. Coordenadas do mapa. */
-function drawWheelFoam(c, mid, base, half, t) {
-  const g = FFVfx.sob(c); g.save(); if (g !== c) g.translate(-Math.round(G.cam.x), -Math.round(G.cam.y));
-  for (let i = 0; i < 4; i++) FFVfx.laco(g, 'espuma', mid + (i - 1.5) * half * .5, base + (i % 2 ? 6.5 : 4), t + i * 11, { size: 34 + i % 2 * 8, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 });
-  FFAgua.borrifo(g, mid, base + 4, half * .92, 30, 24, t); g.restore();
+/* Espuma onde a roda e a queda entram no tanque: uma fileira na linha de cima da água, entre a roda e o corpo d'água, de margem a margem.
+   A altura é a da linha d'água; na horizontal, o centro segue o vão entre as margens como a câmera o mostra. */
+function drawWheelFoam(c, left, right, base, t) {
+  const g = FFVfx.sob(c), hd = g !== c && window.FFHD2D?.pond, half = (right - left) / 2, mid = (left + right) / 2; g.save();
+  const cx = Math.round(G.cam.x), cy = Math.round(G.cam.y); if (g !== c) g.translate(-cx, -cy);
+  const [X, , k] = hd ? hd(mid, MILL_WATER, 0) : [mid - cx, 0, 1], meio = hd ? X + cx : mid, vao = half * k;
+  for (let i = 0; i < 8; i++) { const n = i / 3.5 - 1, size = 40 - Math.abs(n) * 8; FFVfx.laco(g, 'espuma', meio + n * (vao - 3), base + Math.sqrt(1 - n * n) * 1.5, t + i * 11, { size, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 }); }
+  FFAgua.borrifo(g, meio, base + 4, vao * .9, 30, 24, t); g.restore();
 }
 function drawRiverRipples(ctx, x, y, width, depth, tick) {
   ctx.save();
@@ -16336,8 +16366,9 @@ function facadeFrameAnchor() {
   const d=map.deco.find(entry=>entry.kind===deco);
   return d&&{x:d.x*TS+8,y:d.y*TS};
  }
- if(map.id==='gm'&&player.x<map.bridgeClimb.left*TS-96)
-  return G.ents.find(e=>e.type==='door'&&e.to==='gd'&&e.label0==='d_shrine');
+ const shrine={gm:'gd',im:'id',em:'ed'}[map.id];
+ if(shrine&&(map.id!=='gm'||player.x<map.bridgeClimb.left*TS-96))
+  return G.ents.find(e=>e.type==='door'&&e.to===shrine&&['d_shrine','d_fort'].includes(e.label0));
  return null;
 }
 const updateBeforeFacadeFrame=update;
@@ -16867,6 +16898,8 @@ Talk.podhraic=function* (...args) {
 
 /* Regional fixtures share the same world coordinates for the body and the flame. */
 const fixtureThemes = {"torch":[{"top":0.5,"lights":[[10.0,6.0]]},{"top":0.5,"lights":[[10.5,7.5]]},{"top":0.5,"lights":[[10.5,7.5]]},{"top":0.5,"lights":[[10.0,7.0]]}],"candelabrum":[{"top":0.5,"lights":[[6.5,6.5],[13.5,3.0],[20.0,6.5]]},{"top":0.5,"lights":[[7.5,5.0],[13.0,2.0],[18.5,5.5]]},{"top":0.5,"lights":[[7.0,6.5],[13.0,3.5],[19.0,6.5]]},{"top":0.5,"lights":[[7.0,6.5],[13.5,3.0],[20.0,6.5]]}],"chandelier":[{"top":3.0,"lights":[[8.5,31.5],[20.5,31.5],[34.0,31.5],[45.5,31.5]]},{"top":2.5,"lights":[[5.5,34.0],[18.5,33.0],[35.0,33.0],[47.5,33.0]]},{"top":12.5,"lights":[[6.0,40.0],[19.0,40.0],[34.5,39.5],[47.5,40.0]]},{"top":3.5,"lights":[[6.5,35.5],[18.5,35.5],[35.0,35.5],[46.5,35.5]]}],"lamp":[{"top":0.5,"lights":[[9.5,10.0]]},{"top":0.5,"lights":[[10.0,10.5]]},{"top":0.5,"lights":[[9.5,10.0]]},{"top":0.5,"lights":[[9.5,10.0]]}],"hearth":[{"top":9.5,"lights":[[27.5,33.5]]},{"top":6.0,"lights":[[27.5,33.5]]},{"top":9.5,"lights":[[27.5,35.0]]},{"top":7.5,"lights":[[28.0,33.5]]}]};
+// Onde a chama nasce, abaixo do ponto de luz, em cada reino: na boca da tocha e no pavio da vela, sem cobrir a peça.
+const peDaChama = {torch:[-.4,-2.5,-1.5,-2.5],candelabrum:[-1.2,-1,-1.2,-1.2],chandelier:[-.8,.6,-1.4,-.4]};
 const fixtureArt = {
   torch:{w:18,h:25,r:25,color:'#dc882e',power:.50},
   candelabrum:{w:27,h:41,r:19,color:'#df923c',power:.31},
@@ -16921,8 +16954,12 @@ function drawRegionalFixtures(context,map,cam) {
     }
     const boca=quieta&&item.kind==='torch'?[8.5,8,9,7.5][index]:0; // da tocha entra só o suporte, da boca para baixo
     if(boca){context.save();context.beginPath();context.rect(left-cam.x-1,top-cam.y+boca,style.w+2,style.h-boca+1);context.clip();}
+    const velas=quieta&&(item.kind==='candelabrum'||item.kind==='chandelier'); // das velas também sai a chaminha pintada, do pavio para cima
+    if(velas){context.save();context.beginPath();context.rect(left-cam.x-1,top-cam.y-1,style.w+2,style.h+2);
+      for(const [vx,vy] of fixtureThemes[item.kind][index].lights)context.rect(left-cam.x+vx-1.75,top-cam.y+vy-3.5,3.5,5+peDaChama[item.kind][index]);
+      context.clip('evenodd');}
     drawFixtureSprite(context,image,left-cam.x,top-cam.y,style.w,style.h,face);
-    if(boca)context.restore();
+    if(boca||velas)context.restore();
   }
   context.restore();
 }
@@ -16948,9 +16985,9 @@ function drawLocalBloom(ctx,x,y,r,color,amount) {
   ctx.drawImage(localBloomImage(color,r),Math.round(x-r),Math.round(y-r));
   ctx.restore();
 }
-function drawFlame(ctx,kind,x,y,seed){
+function drawFlame(ctx,kind,x,y,seed,index=0){
   const hearth=kind==='hearth';
-  FFVfx.fogo(ctx,hearth?'lareira':kind==='torch'?'tocha':'vela',x,y+(hearth?3.5:kind==='torch'?2.5:1.6),G.tick,{seed,escala:hearth?.82:1});
+  FFVfx.fogo(ctx,hearth?'lareira':kind==='torch'?'tocha':'vela',x,y+(hearth?3.5:peDaChama[kind]?.[index]??-1.2),G.tick,{seed,escala:hearth?.82:1});
 }
 function drawRegionalFlames(ctx,cam,fogo=ctx) {
   for (const light of G.lights) {
@@ -16961,9 +16998,9 @@ function drawRegionalFlames(ctx,cam,fogo=ctx) {
     const core=light.kind==='hearth'?12:5;
     drawLocalBloom(ctx,x,y,core,'#ffbb62',.54*pulse);
     const hearth = light.kind === 'hearth';
-    const candle = light.kind === 'candle' || light.kind === 'chandelier';
+    const candle = light.kind === 'candelabrum' || light.kind === 'chandelier';
     if (light.kind === 'torch' || hearth || candle) {
-      drawFlame(fogo,light.kind,x,y,seed);
+      drawFlame(fogo,light.kind,x,y,seed,light.index);
     }
   }
 }
@@ -17120,10 +17157,11 @@ ENT.witchTotem=e=>Object.assign(e,{
     if(arrow.mode!=='tempo'||!pointIn(arrow,this.box()))return false;
     if(this.protected())return true;
     const request=syncWitchRequest();
+    if(!request)return false; // antes do pedido da Bruxa a flecha passa direto
     setFlag(witchTotemKeys[this.index]);
     puffFx(this.x,this.y-27,20,RING_COL.tempo,1,35,.01);
     Snd.fx('tempo');
-    if(request?.state==='active')questProgress('witch_scarecrows');
+    if(request.state==='active')questProgress('witch_scarecrows');
     else caption(TR('Ervas protegidas','Herbs protected')+' · '+witchTotemsDone()+'/3',120);
     saveGame();
     return true;
@@ -18956,7 +18994,7 @@ function newTimeSandShot(x, y, angle) {
       ctx.fillRect(Math.round(dx), Math.round(dy), i < 4 ? 2 : 1, 1);
     }
     const tom = frozen ? 'tempo' : 'areia', turn = Math.atan2(this.vy, this.vx); // punhado de areia com cauda de grãos
-    FFVfx.agulha(ctx, x + Math.cos(turn) * 4, y + Math.sin(turn) * 4, turn, 24, 7, this.sandAge, {tom});
+    if (!FFVfx.clips.punhado) FFVfx.agulha(ctx, x + Math.cos(turn) * 4, y + Math.sin(turn) * 4, turn, 24, 7, this.sandAge, {tom}); else FFVfx.laco(ctx, 'punhado', x - Math.cos(turn) * 6, y - Math.sin(turn) * 6, this.sandAge, { size: 44, rot: turn, seq: [0, 1, 2, 3], passo: 4, tom });
     FFVfx.liso(ctx, c => { const base = c.globalAlpha; for (let i = 0; i < 7; i++) { const back = 6 + i * 3.1, v = Math.sin(this.sandAge * .2 + i * 2.1) * (1 + i * .32); c.globalAlpha = base * (1 - i / 8); c.fillStyle = grains[i % 3]; FFVfx.ponto(c, x - Math.cos(turn) * back - Math.sin(turn) * v, y - Math.sin(turn) * back + Math.cos(turn) * v, .95 - i * .07); } });
     ctx.restore();
   };
@@ -19062,10 +19100,16 @@ function hudAnchor(element, screen) {
   };
 }
 
+// A bolsa quase nunca muda de lugar: medir a página a cada quadro obrigava o navegador a refazer o painel inteiro.
+let purseSpot = null;
+function purseAnchor(icon, screen) {
+  if (purseSpot && purseSpot.icon === icon && G.tick >= purseSpot.at && G.tick - purseSpot.at < 40 && purseSpot.w === canvas.width) return purseSpot.goal;
+  const goal = hudAnchor(icon, screen()); purseSpot = goal && {icon, goal, at: G.tick, w: canvas.width}; return goal;
+}
 function drawGoldPickups(ctx, screen) {
   const gold = $('gold');
   const icon = !gold.hidden && gold.querySelector('i');
-  const goal = icon && hudAnchor(icon, screen);
+  const goal = icon && purseAnchor(icon, screen);
   if (!goal) return;
   const {x: gx, y: gy} = goal;
   let arrivalFrame = Infinity;
@@ -19076,14 +19120,14 @@ function drawGoldPickups(ctx, screen) {
       arrivalFrame = Math.min(arrivalFrame, Math.floor((age - goldFlightTicks) / 2));
       continue;
     }
-    FFVfx.toca(ctx, 'clarao', sx, sy, age, {size: 34, tom: 'ouro', dur: 22});
+    FFVfx.toca(ctx, 'clarao', sx, sy, age, {size: 34, tom: 'ouro', dur: 22, leve: true});
     const mx = lerp(sx, gx, .43);
     const my = Math.max(7, Math.min(sy, gy) - 26);
     const at = when => { const t = clamp(when / goldFlightTicks, 0, 1), u = t*t*(3-2*t), inv = 1 - u; return [inv * inv * sx + 2 * inv * u * mx + u * u * gx, inv * inv * sy + 2 * inv * u * my + u * u * gy]; };
     const [px, py] = at(age), [qx, qy] = at(age - 3), run = Math.hypot(px - qx, py - qy); // agulha de luz que voa até a bolsa
-    FFVfx.agulha(ctx, px, py, Math.atan2(py - qy, px - qx), clamp(run * 1.7, 9, 40), 4.2, age, {tom: 'ouro'});
+    FFVfx.agulha(ctx, px, py, Math.atan2(py - qy, px - qx), clamp(run * 1.7, 9, 40), 4.2, age, {tom: 'ouro', leve: true});
   }
-  FFVfx.toca(ctx, 'clarao', gx, gy, arrivalFrame * 2, {size: 44, tom: 'ouro', dur: 26});
+  FFVfx.toca(ctx, 'clarao', gx, gy, arrivalFrame * 2, {size: 44, tom: 'ouro', dur: 26, leve: true});
 }
 
 // Coração perdido: racha ao meio e as metades caem, com um clarão vermelho na hora da quebra.
@@ -19132,9 +19176,9 @@ function drawResourceEffects(ctx) {
   G.heartBreaks = G.heartBreaks.filter(effect =>
     effect.index >= G.hp && (G.tick - effect.start) * .75 + 4 < pixelFxAtlases.pixelfx_heart_lost.count);
   if (G.goldFlights.length || hadHeartEffects) {
-    const screen = canvas.getBoundingClientRect();
+    let area; const screen = () => area ||= canvas.getBoundingClientRect();
     if (G.goldFlights.length) drawGoldPickups(ctx, screen);
-    if (hadHeartEffects) drawHeartBreaks(ctx, screen);
+    if (hadHeartEffects) drawHeartBreaks(ctx, screen());
   }
 }
 
@@ -19155,8 +19199,10 @@ function drawEhreinLightning(ctx, map, camera) {
   if (quietWeather.matches) return;
   const point = W * (.25 + .55 * hash2(cycle, 19)) + Math.sin(camera.x / 280) * 24, foot = H * .56;
   ctx.save(); ctx.globalAlpha *= .82;
-  FFVfx.raio(ctx, point + 16, foot - 168, point, foot, age - 18, {larg:.2,dur:30,seed:cycle});
-  FFVfx.raio(ctx, point + 30, foot - 168, point - 26, foot - 34, age - 44, {larg:.11,dur:24,seed:cycle+1}); // segundo clarão, mais fraco e ao lado
+  FFVfx.raio(ctx, point + 16, foot - 168, point, foot, age - 18, {larg:.3,dur:30,seed:cycle});
+  if (age >= 20 && age < 40) FFVfx.relampago(ctx, point + 8, foot - 120, age - 20, {forca:.8});
+  if (age >= 45 && age < 60) FFVfx.relampago(ctx, point, foot - 100, age - 45, {forca:.45});
+  FFVfx.raio(ctx, point + 30, foot - 168, point - 26, foot - 34, age - 44, {larg:.17,dur:24,seed:cycle+1}); // segundo clarão, mais fraco e ao lado
   ctx.restore();
 }
 
@@ -19197,7 +19243,7 @@ function drawMyriaddPanorama(ctx, map, camera) {
   const width = 520, height = Math.round(art.height * width / art.width);
   ctx.drawImage(art, -Math.round((width - W) * travel), -Math.round((height - H) * vertical), width, height);
   drawMyriaddCloudLayer(ctx, 'myriadd_cloud_wisps', camera, 48, .15, 268, .34, 41);
-  drawDistantWater(ctx,map,width,height,-Math.round((width-W)*travel),-Math.round((height-H)*vertical));
+  drawDistantWater(ctx,map,width,height,-Math.round((width-W)*travel),-Math.round((height-H)*vertical),art);
   if(map.id!=='terr') drawMyriaddCloudLayer(ctx, 'myriadd_cloud_bank', camera, 198, .37, 272, .79, 137);
   return true;
 }
@@ -19641,9 +19687,23 @@ function drawTerraceCloudCurrent(ctx,map,camera){
   ctx.restore();
 }
 
+// Fontes de Myriadd e de Mnemona: a água corre sobre a própria arte, no mesmo plano dela.
+function drawRunningFountains(ctx,map,c){
+  if(!window.FFAguas||quietWeather.matches)return;
+  for(const d of map.deco){
+    const key=d.kind==='fountain_myriadd'?'fountain_myriadd_2x':d.kind==='fountain_gilead'?'fountain_gilead':null, img=key&&Art.get(key);
+    if(!img)continue;
+    const two=key.endsWith('_2x'), h=two?img.height/2:img.height;
+    const x=Math.round(d.x*TS)-c.x, y=Math.round(d.y*TS+(two?0:1)-h)-c.y;
+    if(x>W+80||x+120<-80)continue;
+    ctx.save();ctx.imageSmoothingEnabled=false;FFAguas.fonte(ctx,key,img,x,y,G.tick);ctx.restore();
+  }
+}
+
 const distantStreams={garden:[[.613,.54,.24],[.915,.49,.16]],out:[[.736,.54,.19],[.901,.47,.17]],terr:[[.248,.54,.1],[.872,.56,.09]]};
-function drawDistantWater(ctx,map,w,h,x,y){
+function drawDistantWater(ctx,map,w,h,x,y,art){
   if(quietWeather.matches)return;
+  if(art&&window.FFAguas?.fundo(ctx,map.id,art,x,y,w,G.tick))return; // as quedas pintadas correm de verdade
   ctx.save();
   ctx.fillStyle='#f2ffff';
   for(const [u,v,length] of distantStreams[map.id]){
@@ -20214,8 +20274,11 @@ installFinalArt=function(){
       door.update=function(){
         if(!Art.get('palace_vault_stairhall_2x'))return update.call(this);
         const player=pl();
-        if(!G.lock&&player&&Math.abs(player.x-this.x-22)<43&&Math.abs(player.y-this.y)<14)
-          G.near=this;
+        if(!G.lock&&player&&Math.abs(player.y-this.y)<14){
+          // toda a frente da fachada abre o cofre; quem estiver mais perto dentro dela continua com a vez
+          const inicio=this.x-vaultStairhall.axis, dentro=player.x-inicio, perto=Math.abs(dentro-vaultStairhall.axis-22)<43;
+          if(dentro>0&&dentro<Art.get('palace_vault_stairhall_2x').width/2&&(perto||!G.near))G.near=this;
+        }
       };
     }
     door.draw=function(ctx){
@@ -20504,6 +20567,26 @@ loadSave=function(){
   return save;
 };
 
+/* Os santuários novos são mais largos: o piso deles cresce para os lados da porta, e tudo o que vem depois anda junto.
+   Vãos, plataformas e saltos ficam com as mesmas medidas. [coluna, quantas] na contagem antiga, da direita para a esquerda. */
+const SHRINE_GROUND={gm:[[104,4],[92,2]],im:[[122,3]],em:[[157,4]]};
+for(const [id,cuts] of Object.entries(SHRINE_GROUND)){
+  const map=LEVELS[id];
+  for(const [cut,extra] of cuts){
+    expandVisualLayout(map,cut,extra,cut);
+    if(map.bridgeClimb?.left>=cut){map.bridgeClimb.left+=extra;map.bridgeClimb.right+=extra;}
+  }
+}
+const readBeforeShrineGround=loadSave;
+loadSave=function(){
+  const save=readBeforeShrineGround();
+  if(!save||save.visualLayoutVersion>=6)return save;
+  const cp=save.cp;
+  for(const [cut,extra] of SHRINE_GROUND[cp?.map]||[])if(cp.x>=cut*TS)cp.x+=extra*TS;
+  save.visualLayoutVersion=6;
+  return save;
+};
+
 ENT.treasuryDisplay=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
@@ -20724,7 +20807,7 @@ LEVELS.ih.deco.unshift({kind:'iomadhCivicArchitecture',x:0,y:13});
 const iomadhWindTrees={
   ih:[[7,13,'oak'],[34,13,'maple']],
   im:[[6,20,'ancient0'],[15,20,'maple'],[28,20,'oak'],[42,20,'ancient1'],
-      [54,20,'ancient0'],[80,20,'oak'],[107,15,'ancient1'],[140,6,'rowan']],
+      [54,20,'ancient0'],[80,20,'oak'],[107,15,'ancient1'],[143,6,'rowan']],
   highwoods_river:[[11,20,'oak'],[57,20,'rowan'],[62,19,'riverbank'],[70,18,'maple'],[79,20,'rowan']],
 };
 const treeCanopies={"oak":[["iomadh_wind_oak_0",2,59],["iomadh_wind_oak_1",65,19],["iomadh_wind_oak_2",102,1],["iomadh_wind_oak_3",158,1],["iomadh_wind_oak_4",193,24],["iomadh_wind_oak_5",213,48],["iomadh_wind_oak_6",105,55]],"maple":[["iomadh_wind_maple_0",1,68],["iomadh_wind_maple_1",37,21],["iomadh_wind_maple_2",56,0],["iomadh_wind_maple_3",103,2],["iomadh_wind_maple_4",117,33],["iomadh_wind_maple_5",139,80],["iomadh_wind_maple_6",65,64]],"rowan":[["iomadh_wind_rowan_0",3,47],["iomadh_wind_rowan_1",40,22],["iomadh_wind_rowan_2",79,1],["iomadh_wind_rowan_3",122,2],["iomadh_wind_rowan_4",149,17],["iomadh_wind_rowan_5",164,49],["iomadh_wind_rowan_6",82,50]]};
@@ -20750,7 +20833,7 @@ function drawIomadhTrees(ctx,map,cam){
     const left=(map.canopyStart-1)*TS-cam.x;
     const width=51*TS, height=360;
     if(left<W && left+width>0)
-      ctx.drawImage(oak,left,20*TS+13-height-cam.y,width,height);
+      ctx.drawImage(quietWeather.matches||!window.FFFarfalhar?oak:FFFarfalhar.arvore(oak,G.tick,-left*2-40,(W-left)*2+40),left,20*TS+13-height-cam.y,width,height);
   }
   for(const [tx,ty,variant] of placements){
     if(oak && tx>=28 && tx<=54)continue;
@@ -21637,9 +21720,9 @@ function installV118() {
       ctx.restore();
       const core = light.kind === 'hearth' ? 12 : 5;
       drawLocalBloom(ctx, x, y, core, '#ffbb62', .54 * f);
-      const hearth = light.kind === 'hearth', candle = light.kind === 'candle' || light.kind === 'chandelier';
+      const hearth = light.kind === 'hearth', candle = light.kind === 'candelabrum' || light.kind === 'chandelier';
       if (light.kind === 'torch' || hearth || candle)
-        drawFlame(fogo, light.kind, x, y, seed);
+        drawFlame(fogo, light.kind, x, y, seed, light.index);
     }
   };
   void flamesBeforeFinish;
@@ -22634,7 +22717,7 @@ function installV119() {
   const cuts179=new Map();
   function cut179(key,w,h,draw){
     if(!cuts179.has(key)){
-      const sheet=mkc(w*2,h*2),b=sheet.getContext('2d');
+      const sheet=mkRead(w*2,h*2),b=sheet.getContext('2d');
       b.scale(2,2);b.fillStyle=b.strokeStyle='#fff';draw(b);
       // Resolve contour coverage once, before the local player reveal.
       const pixels=b.getImageData(0,0,sheet.width,sheet.height);
@@ -23034,7 +23117,7 @@ function installV119() {
       if(!ground)return;
       const step={im:474,garden:510,out:585,em:407,gm:432,witchclearing:430,id:532,highwoods_river:380}[id]||501;
       for(let n=0;n*step<span;n++){
-        const x=n*step+Math.round(53*Math.sin(n*9));
+        const x=id==='im'&&n===4?1625:n*step+Math.round(53*Math.sin(n*9)); // a quarta árvore da mata fica à esquerda do santuário, sem tapar a fachada
         if(x<left-160||x>left+W+160||id==='id'&&x>span-780)continue;
         let floor=ground,dist=Infinity;
         for(let j=-3;j<=3;j++){
@@ -23431,7 +23514,7 @@ function tickMoorStorm() {
   if (Math.abs(player.x - bolt.x) <= MOOR_HIT_RADIUS &&
       player.y >= bolt.y - 48 && player.y <= bolt.y + 7 &&
       !moorSheltered(player.x, player.y, shelters)) {
-    hitWithWeatherLightning(player);
+    if (hitWithWeatherLightning(player)) eletriza(player, CHANCE_RAIO_PARALISA);
   } else spawnStorm153(bolt);
 }
 function drawMoorStorm(ctx, camera) {
@@ -23460,35 +23543,16 @@ function drawWeatherStrike(ctx,camera,bolt,entry){
   }
   const still = quietWeather.matches;
   if (age < 0 && !entry?.behind) {
-    const pulse = still ? 1 : .67 + .33 * Math.cos(bolt.age * .16);
-    if(entry){
-      // Keep the marker legible against the bow's bright edge.
-      ctx.globalAlpha=.94;ctx.fillStyle='#111027';
-      ctx.fillRect(x-MOOR_HIT_RADIUS-1,y-4,MOOR_HIT_RADIUS*2+3,4);
-      for(const side of [-1,1])ctx.fillRect(x+side*(MOOR_HIT_RADIUS-1)-2,y-9,5,9);
-      // Thicken the bracket inward, preserving the exact marked width.
-      ctx.globalAlpha=.78+.22*pulse;ctx.fillStyle='#96ceff';
-      ctx.fillRect(x-MOOR_HIT_RADIUS,y-3,MOOR_HIT_RADIUS*2+1,2);
-      ctx.fillRect(x-MOOR_HIT_RADIUS,y-8,2,6);
-      ctx.fillRect(x+MOOR_HIT_RADIUS-1,y-8,2,6);
-    }
-    // Marca do lugar da queda: a mesma largura de sempre, em traço liso.
-    ctx.globalAlpha = entry ? .72+.28*pulse : pulse;
-    FFVfx.liso(ctx, c => {
-      c.strokeStyle = entry ? '#f2fbff' : '#bed7ff'; c.lineWidth = 1; c.lineCap = c.lineJoin = 'round'; c.beginPath();
-      c.moveTo(x-MOOR_HIT_RADIUS+.5,y-6.5); c.lineTo(x-MOOR_HIT_RADIUS+.5,y-1.5); c.lineTo(x+MOOR_HIT_RADIUS+.5,y-1.5); c.lineTo(x+MOOR_HIT_RADIUS+.5,y-6.5);
-      for (const side of [-1, 1]) { c.moveTo(x+side*3+.5,y-10.5); c.lineTo(x+side*3+.5,y-9.5); }
-      c.stroke();
-    });
+    // O lugar da queda, com a largura exata do dano: aro no piso, atrás dos personagens, e uma ponta que desce até ele.
+    FFAvisos.queda(ctx,x,y,MOOR_HIT_RADIUS*2+2,G.tick,bolt.age/MOOR_WARNING);
   }
   const t = age + 4; // o fio-guia aparece um instante antes do golpe
   if (t >= 0) {
     ctx.globalAlpha = 1;
     if (entry) {
-      const cut = Math.min(entry.y+14,y-24);
-      if (entry.behind) { ctx.beginPath(); ctx.rect(-40,-40,W+80,cut+40); ctx.clip(); }
-      FFVfx.raio(ctx,entry.x,entry.y,x+.5,y,t,{larg:.3,dur:29,seed:bolt.variant,de:entry.behind?null:cut});
-    } else FFVfx.raio(ctx,x+.5+(bolt.variant-1.5)*9,bolt.top===undefined?-14:bolt.top-camera.y,x+.5,y,t,{larg:.34,dur:29,seed:bolt.variant});
+      FFVfx.brecha(ctx,entry.x,entry.y,x+.5,y,t,{dur:29,seed:bolt.variant});
+    } else FFVfx.raio(ctx,x+.5+(bolt.variant-1.5)*9,bolt.top===undefined?-14:bolt.top-camera.y,x+.5,y,t,{larg:.38,dur:29,seed:bolt.variant,chao:true});
+    if (!entry?.behind) FFVfx.relampago(ctx,x,y-60,t-4,{forca:.8});
   }
   ctx.restore();
 }
@@ -23916,9 +23980,15 @@ function escChoice148() {
     if (gazebo) {
       T.deco.splice(T.deco.indexOf(gazebo), 1);
       const before = T.drawBehindTerrain, cx = 49.2 * TS + 8, base = 16 * TS + 4;
+      // Em HD-2D a grama tem volume e cobria o pedestal: o coreto fica no plano dos adereços, de pé no gramado.
+      T.drawOnGround = (ctx, c) => {
+        const art = Art.get('myriadd_coreto'); if (!art) return;
+        const w = art.width * gazebo.scale, h = art.height * gazebo.scale;
+        ctx.drawImage(art, Math.round(cx - c.x - w / 2), Math.round(16 * TS + 1 - c.y - h), w, h);
+      };
       T.drawBehindTerrain = function (ctx, c) {
         before?.call(this, ctx, c);
-        if(window.HIB?.map('terr'))return;
+        if(hd2dSink||window.HIB?.map('terr'))return;
         const art = Art.get('myriadd_coreto'); if (!art) return;
         const w = art.width * gazebo.scale, h = art.height * gazebo.scale;
         ctx.drawImage(art, Math.round(cx - c.x - w / 2), Math.round(base - c.y - h), w, h);
@@ -25733,6 +25803,7 @@ const artPreview151=true;
 function endingStats151() {
   const chestIds = new Set(Object.values(LEVELS).flatMap(map =>
     map.ents.filter(entity=>entity.type==='stash'&&entity.id).map(entity=>entity.id)));
+  chestIds.add('mill_sack_open'); // a sacola do moinho também é tesouro
   const recipes = Object.keys(PALACE_RECIPES).filter(id=>id!=='cloud');
   const home = G.flags.palaceHome;
   const questIds = Object.keys(QUESTS);
@@ -25754,7 +25825,7 @@ function endingStats151() {
     {beast:'Gansa dos ovos de ouro',label:TR('Gansa dos ovos de ouro','Golden-egg goose'),state:bean?.inVault?'feito':bean?.metGoose?'visto':'',value:bean?.inVault ? TR('Resgatada','Rescued')
       : bean?.metGoose ? TR('Deixada na nuvem','Left in the cloud') : TR('Não resgatada','Not rescued')},
     {beast:'Nuvelho de Ouro',label:TR('Nuvelho de Ouro','Golden Cloudcattle'),state:golden?'feito':seenNuvelho?'visto':'',value:nuvelhoResult},
-    tally('t_chest',TR('Baús','Treasure chests'),chestIds,id=>!!G.flags[id]),
+    tally('t_chest',TR('Tesouros','Treasures'),chestIds,id=>!!G.flags[id]),
     tally(palaceServiceIcons.kitchen,TR('Receitas','Recipes'),new Set(recipes),id=>!!(home?.found?.[id]||home?.learned?.[id])),
     tally('c_scroll',TR('Pedidos','Requests'),new Set(questIds),id=>
       G.quests[id]?.state==='done'||(id==='golden_nuvelho_hunt'&&!!golden)||(id==='hollow_king_hunt'&&defeated&&G.quests[id]?.state!=='declined')),
@@ -26217,6 +26288,18 @@ const hubs153=new Set([...PALACE_INTERIORS,'mir','gh','gc','ih','ic','eh','ec','
 const timePaused153=()=>hubs153.has(G.map?.id);
 const wetRain153=()=>!!(G.map?.outdoor&&G.map.theme==='ehrein'&&G.theme?.rain);
 const wetActive153=()=>wetRain153()||Number(G.flags.wetFrames153)>0;
+// Eletrificado: molhado e atingido por um raio, Idhrí fica preso no lugar por 2 s e continua vulnerável.
+const PARALISIA=120, CHANCE_RAIO_PARALISA=.35;
+function eletriza(p,chance=1,random=Math.random){
+  if(!p||G.dead||G.hp<=0||!wetActive153()||p.paralisia>0||random()>=chance)return false;
+  p.paralisia=PARALISIA;p.electricUntil=G.tick+PARALISIA;
+  return true;
+}
+function encharca153(p){ // jato de água: o mesmo Molhado de quem entra no rio
+  if(!p||G.dead||wetRain153())return;
+  G.flags.wetFrames153=wetDuration153;
+  if(G.tick-(p.soakedAt??-999)>90){Snd.soaked(true);p.soakedAt=G.tick;}
+}
 const wetPlaying153=()=>!document.hidden&&!G.lock&&!G.dead&&!Dlg.active&&!Script.gen&&!G.overlay&&!G.fade&&!G.fadeTo&&!G.skippable;
 
 function fallContact153(map,p){
@@ -26266,13 +26349,21 @@ drawMyriaddSpillways=function(ctx,map,camera){
 };
 function wetHud153(hud){
   const buffs=hud.querySelector('.palace-buffs');
-  let slot=buffs.querySelector('.wet-153');
+  let slot=buffs.querySelector('.wet-153:not(.choque-153)');
   if(!slot){
     slot=document.createElement('span');slot.className='wet-153';slot.dataset.category='wet';
     slot.innerHTML='<img src="ui/benefits/wet.svg" alt="" aria-hidden="true"><b></b><time></time>';
     buffs.appendChild(slot);
   }
   slot.hidden=!wetActive153();
+  let choque=buffs.querySelector('.choque-153');
+  if(!choque){
+    choque=document.createElement('span');choque.className='wet-153 choque-153';choque.dataset.category='wet';choque.dataset.id='choque';
+    choque.innerHTML='<img src="ui/benefits/choque.svg" alt="" aria-hidden="true"><b></b><time></time>';
+    buffs.appendChild(choque);
+  }
+  choque.hidden=!(pl()?.paralisia>0);
+  if(!choque.hidden)choque.children[1].textContent=TR('Eletrificado','Electrified');
   const food=buffs.querySelector('[data-category="food"]');
   food.classList.toggle('cloud-suspended-153',!slot.hidden&&food.dataset.id==='cloud'&&!food.hidden);
   if(!slot.hidden){
@@ -26291,12 +26382,12 @@ const statusDetails153={
   clay:['Pode dourar um inimigo com uma única flecha.','An arrow can sometimes gild an enemy in one hit.'],
   fish:['Pode proteger Idhrí de um golpe inimigo.','Can protect Idhrí from an enemy hit.'],
   stew:['Aumenta o ouro obtido em combate e o alcance para recolhê-lo.','Increases gold from combat and the range for picking it up.'],
-  wet:['Idhrí cai mais rápido ao sair de uma borda. Suspende Andando nas Nuvens.','Idhrí falls faster when stepping off a ledge. Suspends Head in the Clouds.'],
+  wet:['Idhrí cai mais rápido ao sair de uma borda. Suspende Andando nas Nuvens. Um raio pode paralisá-lo por um instante.','Idhrí falls faster when stepping off a ledge. Suspends Head in the Clouds. Lightning can paralyze him for a moment.'],
 };
 function statusTips153(buffs){
   for(const slot of buffs.children){
     const category=slot.dataset.category;
-    if(slot.hidden)continue;
+    if(slot.hidden||slot.dataset.id==='choque')continue;
     const id=category==='wet'?'wet':slot.dataset.id;
     const detail=statusDetails153[id];
     if(!detail)continue;
@@ -26388,6 +26479,7 @@ function hitWithWeatherLightning(actor){
   const hp=G.hp, guard=actor.inv;
   hurtPlayer(1,null,'environment');
   if(G.hp<hp||actor.inv>guard)markElectric(actor);
+  return G.hp<hp;
 }
 
 function drawElectricActor(ctx,actor,image,x,y,w,h,active=0){
@@ -26439,7 +26531,7 @@ function fireStorm153(fromX,fromY,aim,arenaBoss){
     type:'stormArc',layer:3,age:0,arenaStormBoss:arenaBoss,
     update(){if(++this.age>31)this.dead=true;},
     draw(ctx){ // o raio salta de alvo em alvo
-      points.slice(1).forEach(([x,y],i)=>FFVfx.raio(ctx,points[i][0]-G.cam.x,points[i][1]-G.cam.y,x-G.cam.x,y-G.cam.y,this.age+2-i*3,{larg:.15,dur:24,seed:i+Math.round(fromX)}));
+      points.slice(1).forEach(([x,y],i)=>FFVfx.raio(ctx,points[i][0]-G.cam.x,points[i][1]-G.cam.y,x-G.cam.x,y-G.cam.y,this.age+2-i*3,{larg:.18,dur:24,seed:i+Math.round(fromX)}));
     }
   };
   G.ents.push(arc);
@@ -26615,7 +26707,7 @@ function nativePose177(frame,rings){
   const index=gileadFrames177.indexOf(frame), sheet=Art.get('heroGilead177');
   if(index<0||!sheet)return null;
   const w=frame==='dash'?100:96,h=index<12?80:index<25?112:140;
-  const tile=mkc(w,h);
+  const tile=mkRead(w,h);
   tile.getContext('2d').drawImage(sheet,index%4*100+(100-w)/2,Math.floor(index/4)*140+140-h,w,h,0,0,w,h);
   return tile;
 }
@@ -26628,7 +26720,7 @@ function normalizedSprite159(source,height,feet=0){
   const scale=height/box.h, w=Math.round(box.w*scale);
   const left=Math.round((box.x-source.width/2)*scale);
   const width=2*Math.max(source.width/2,-left,left+w);
-  const out=mkc(width,Math.max(source.height,height+feet)), ctx=out.getContext('2d');
+  const out=mkRead(width,Math.max(source.height,height+feet)), ctx=out.getContext('2d');
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(source,box.x,box.y,box.w,box.h,width/2+left,out.height-feet-height,w,height);
   return out;
@@ -26683,7 +26775,7 @@ installFinalArt=function(){
         b.drawImage(ref,52-ref.width/2,96-ref.height);
         b.restore();
       }
-      const logical=mkc(normalized.width/2,normalized.height/2);
+      const logical=mkRead(normalized.width/2,normalized.height/2);
       const ctx=logical.getContext('2d');ctx.imageSmoothingEnabled=false;
       ctx.drawImage(normalized,0,0,logical.width,logical.height);
       const result=FA_pair(logical);
@@ -26696,7 +26788,7 @@ installFinalArt=function(){
 function drawLlewFrame159(ctx,img,key,frame,w,h,y,height,feet=0){
   const id=key+':'+frame+':'+height+':'+feet;
   if(!normalizedLlew159.has(id)){
-    const cell=mkc(w,h), paint=cell.getContext('2d');
+    const cell=mkRead(w,h), paint=cell.getContext('2d');
     paint.imageSmoothingEnabled=false;
     paint.drawImage(img,frame*w,0,w,h,0,0,w,h);
     normalizedLlew159.set(id,normalizedSprite159(cell,height,feet));
@@ -26963,12 +27055,6 @@ function applyDashTune(player, fromX, fromY) {
     }
     return;
   }
-  if(!quietWeather.matches || player.dashLeft%2===0){
-    const trailY=fromY-4;
-    G.fx.push({x:fromX,y:trailY,vx:-player.dashDir*.35,vy:-.10,life:14,col:'#c6b1fa',s:2,g:0});
-    G.fx.push({x:fromX-player.dashDir*3,y:trailY+2,vx:-player.dashDir*.15,vy:.12,life:10,col:'#9b81da',s:1,g:0});
-  }
-
   for(const target of G.ents){
     if(dash.touched.has(target)) continue;
     const body=dashTimeTarget(target);
@@ -27337,7 +27423,7 @@ function impactArenaStrike(storm, strike, random=Math.random) {
   Snd.thunder(true);
   puffFx(strike.x,strike.y-2,10,arenaSplashColors,1.5,18,.05);
   if(Math.abs(player.x-strike.x)<=MOOR_HIT_RADIUS&&player.y>=strike.top&&player.y-player.h<=strike.y+7){
-    hitWithWeatherLightning(player);
+    if(hitWithWeatherLightning(player))eletriza(player,CHANCE_RAIO_PARALISA,random);
     return;
   }
   const spawn=spawnStorm153(strike,random);
@@ -27565,20 +27651,7 @@ function drawArenaPits(ctx,camera){
     const cx=hole.cx-camera.x;
     if(cx<-92||cx>W+92)continue;
     ctx.save();ctx.translate(cx,floor);
-    if(dt<0){
-      const charge=clamp((dt+34)/30,0,1);
-      arenaGlow(ctx,0,0,59,22,'#ff9138',charge*.8);
-      ctx.beginPath();ctx.rect(-33*charge,-16,66*charge,68);ctx.clip();
-      for(const side of [-1,1]){
-        ctx.save();ctx.scale(side,1);
-        const seam=[[0,-12],[6,-6],[13,-9],[18,-3],[27,-5],[30,1],[26,8],[30,15],[23,24],[25,34]];
-        for(const [width,color] of [[4,'#160d23'],[2,'#f88033'],[1,'#fff4af']]){
-          arenaPath(ctx,seam,false);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-        }
-        ctx.restore();
-      }
-      ctx.restore();continue;
-    }
+    if(dt<0){ctx.restore();continue;} // antes da queda, quem avisa é o aro no piso (FFAvisos.chao)
     if(!quietWeather.matches&&dt<49){
       // Sever the original paving into four independently tumbling blocks.
       for(let i=0;i<4;i++){
@@ -27702,7 +27775,7 @@ function drawArenaCaveIn(ctx,camera,front=false){
 function drawArenaStormLightning(ctx,camera,behind){
   const storm=arenaStorm;
   if(!storm?.opened||!storm.strike||G.dead||G.map.id!=='ed')return;
-  if(behind&&storm.strike.age<MOOR_WARNING)return;
+  if(behind)return; // o raio inteiro passa na frente: partido entre dois planos, ele aparecia cortado ao meio
   const {x,y}=arenaBreachScreen(camera);
   drawWeatherStrike(ctx,camera,storm.strike,{x,y:y-8,behind});
 }
@@ -27855,5 +27928,9 @@ function drawArenaRain(ctx,camera) {
     npc.update = function (...a) { const x0 = this.x; const r = update.apply(this, a); this.moveDist += Math.abs(this.x - x0); return r; };
     return npc;
   };
+}
+if (TESTE) {
+  const titleBeforeTest = openTitle; let aberto = false;
+  openTitle = function () { titleBeforeTest(); if (!aberto) { aberto = true; Menu.close(); startEhreinTest(); } };
 }
 })();

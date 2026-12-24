@@ -13,3 +13,4 @@ coins-pile — Delapouite — https://game-icons.net/1x1/delapouite/coins-pile.h
 steam — Delapouite — https://game-icons.net/1x1/delapouite/steam.html
 heavy-timer — Lorc — https://game-icons.net/1x1/lorc/heavy-timer.html
 water-drop — Sbed — https://game-icons.net/1x1/sbed/water-drop.html
+electric — Sbed — https://game-icons.net/1x1/sbed/electric.html

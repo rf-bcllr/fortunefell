@@ -33,7 +33,7 @@
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio][hidden] { display:none; }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] #menuTitle { position:absolute; left:calc(var(--u)*24); top:calc(var(--u)*15); margin:0; padding:0; width:auto; text-align:left; white-space:nowrap; }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] #menuSub { display:none; }
-#stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs { position:absolute; left:calc(var(--u)*170); top:calc(var(--u)*17); width:auto; display:flex; gap:calc(var(--u)*11); margin:0; padding:0; border:0; background:none; }
+#stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs { position:absolute; left:auto; right:calc(var(--u)*24); top:calc(var(--u)*17); width:auto; display:flex; gap:calc(var(--u)*11); margin:0; padding:0; border:0; background:none; }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs button { position:relative; flex:none; width:auto; padding:calc(var(--u)*3) 0; border:0; background:none; box-shadow:none; opacity:1; color:var(--i-calmo); font:600 calc(var(--u)*8)/1 var(--ff-display); letter-spacing:0; }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs button:hover { color:var(--i-papel); }
 #stage#stage#stage#stage #menu#menu[data-palace-page=folio] .folio-tabs button[aria-selected=true] { color:var(--i-ouro); }
@@ -91,6 +91,13 @@
 
 /* ---------- Capítulos ---------- */
 #stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] #menuTitle { display:block; text-align:left !important; justify-content:flex-start !important; padding:0 calc(var(--u)*5) !important; width:100% !important; box-sizing:border-box; margin:0 0 calc(var(--u)*3); }
+/* A tela termina acima da faixa das teclas, e o Voltar fica na coluna da lista, como no Códice. */
+#stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector]:not([hidden]) { top:calc(50% - var(--u)*6.25) !important; height:calc(89% - var(--u)*12.5) !important; max-height:calc(89% - var(--u)*12.5) !important; }
+#stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-footer { grid-column:1; padding-bottom:0; }
+#stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-footer .tarot { grid-template-columns:calc(var(--u)*11) minmax(0,1fr) auto !important; column-gap:calc(var(--u)*4) !important; padding:calc(var(--u)*2) calc(var(--u)*4) calc(var(--u)*2) calc(var(--u)*2) !important; }
+#stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-footer .tarot .tc-art { width:calc(var(--u)*11) !important; }
+#stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-footer .tarot .tc-name { font-size:calc(var(--u)*6.2) !important; }
+#stage#stage:has(#menu[data-palace-page=chapter-selector]:not([hidden])) #tela-dicas { left:calc(var(--u)*25); } /* as teclas começam onde começa o título */
 #stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-filters { display:flex; gap:calc(var(--u)*8); }
 #stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-filters .tarot { flex:none; width:auto; min-height:0; padding:calc(var(--u)*2.4) calc(var(--u)*3); }
 #stage#stage#stage#stage #menu#menu[data-palace-page=chapter-selector] .chapter-filters .tarot::before { background:linear-gradient(90deg,transparent,#f6d58d3d 30% 70%,transparent) !important; }
