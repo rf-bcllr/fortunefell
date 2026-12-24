@@ -26,9 +26,9 @@
   const wheelNames = ['2x/fortune-wheel-0','2x/fortune-wheel-1','2x/fortune-wheel-2'];
   const shared = ['guardian-cores','guardian-shards'];
   const imgNames = {
-    g:['base','crown','past','past-front','present','present-side','future','future-front','cary-cap','cary-plinth','cary-cradle','glass-empty','cary-sands','cary-fill','cary-stream','cary-broken'],
-    i:['hydra','hydra-motion','dwynara','dvernara','aelvara','fiadhra','morghara','jor-neck','mask-fx','jor-bolts','jor-incense','jor-leaves','jor-dust','jor-tornado'],
-    e:['atlas','atlas-open','atlas-portals','atlas-dark-core','atlas-core-singularity','chain','atlas-fissure','atlas-anchor']
+    g:['base','crown','past','past-front','present','present-side','future','future-front','cary-cap','cary-plinth','cary-cradle','glass-empty','cary-fill','cary-stream','cary-broken'],
+    i:['hydra','hydra-motion','dwynara','dvernara','aelvara','fiadhra','morghara','jor-neck'],
+    e:['atlas','atlas-open','atlas-dark-core','atlas-core-singularity','chain','atlas-fissure','atlas-anchor']
   };
   const cueIndex={"stoneTurn":[0.0,0.8],"stoneLock":[0.85,0.25],"glassTurn":[1.15,0.89],"sandWarn":[2.09,0.32],"sandFall":[2.46,0.49],"woodTravel":[3.0,0.25],"maskLock":[3.3,0.25],"maskWarn":[3.6,0.43],"maskLunge":[4.08,0.33],"maskShot":[4.46,0.29],"maskBreak":[4.8,0.5],"chainLift":[5.35,0.55],"chainSweep":[5.95,0.51],"chainFall":[6.51,0.6],"gravityWarn":[7.16,0.66],"armorOpen":[7.87,0.49],"kingStep":[8.41,0.24],"kingJump":[8.7,0.33],"kingLand":[9.08,0.56],"kingStrike":[9.69,0.38],"claspBreak":[10.12,0.44]};
   let foleyData, foleyBuffer, foleyDecode;
@@ -64,7 +64,7 @@
     sample.start(0,start,duration);
     return true;
   }
-  load([...wheelNames,'guardian-impacts']);
+  load([...wheelNames]);
   let glassDraw, loadingGlass, glassGeneration=0;
   function initGlass() {
     if (loadingGlass) return;
@@ -177,18 +177,8 @@
     ctx.restore();
     return true;
   }
-  function effectFrame(ctx,name,frame,x,y,size,opacity=1) {
-    const img=images[name+'-fx'];
-    if (!ready(img)) return;
-    frame=limit(Math.floor(frame),0,23);
-    ctx.save();
-    ctx.imageSmoothingEnabled=false;
-    ctx.globalAlpha*=opacity;
-    const cell=img.naturalWidth/6;
-    ctx.drawImage(img,(frame%6)*cell,Math.floor(frame/6)*cell,cell,cell,
-      Math.round(x-size/2),Math.round(y-size/2),size,size);
-    ctx.restore();
-  }
+  // Luz das máscaras: o mesmo desenho da magia, na cor de cada uma.
+  const tinta=color=>['#4a2416',color,'#fffbe8',color];
   function path(ctx,points,color,width) {
     ctx.lineWidth=width; ctx.strokeStyle=color; ctx.beginPath();
     points.forEach(([x,y],i)=>i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y)));
@@ -336,7 +326,9 @@
 
   // Engraved dial. Draw at the actual scene density so even half-unit
   // strokes survive the projection. One click advances the escapement.
-  function drawTimeStop(ctx,x,y,remaining,max,tail=0,pulse=0) {
+  // O selo do Tempo é traço fino: vai para a tela final, liso.
+  function drawTimeStop(ctx,...state) { FFVfx.liso(ctx,c=>paintTimeStop(c,...state)); return true; }
+  function paintTimeStop(ctx,x,y,remaining,max,tail=0,pulse=0) {
     const u=limit(1-remaining/(max||128),0,1),turn=Math.PI*2;
     const quiet=quietHits.matches, release=tail?1-tail/22:0;
     const frost=ease(limit(u*1.34,0,1)), spark=quiet?0:pulse/9;
@@ -433,43 +425,8 @@
     ctx.restore();
     return true;
   }
-  function drawGroundImpact(ctx,kind,x,y,age) {
-    if(age<0||age>=66) return;
-    const frame=age>>2, row='gie'.indexOf(kind)*3;
-    ctx.save();
-    ctx.globalAlpha=Math.min(.88,(66-age)/17);
-    atlas(ctx,'guardian-impacts',frame%6,row+Math.floor(frame/6),88,40,x,y-10);
-    ctx.restore();
-  }
-  const arrowHitLife=17;
-  const arrowHitRays=[
-    [-1,-.72,21], [1,-.82,25], [-.85,.65,16], [1,.5,20], [-.3,-1,15], [.3,1,13]
-  ];
-  function drawArrowHit(ctx,hit,cam) {
-    const x=Math.round(hit.x-cam.x),y=Math.round(hit.y-cam.y),age=hit.age;
-    const progress=ease(age/(arrowHitLife-1));
-    ctx.globalAlpha=Math.min(1,(arrowHitLife-age)/8);
-    if(age<6){
-      const flare=age<3?7:4;
-      rect(ctx,x-flare-1,y-1,flare*2+3,3,'#301c32');
-      rect(ctx,x-1,y-flare-1,3,flare*2+3,'#301c32');
-      rect(ctx,x-flare,y,flare*2+1,1,'#ffbb7d');
-      rect(ctx,x,y-flare,1,flare*2+1,'#ffbb7d');
-      rect(ctx,x-1,y-1,3,3,'#fff1bb');
-      rect(ctx,x,y,1,1,'#fffdf2');
-    }
-    for(const [dx,dy,reach] of arrowHitRays){
-      const distance=4+progress*reach;
-      const xx=x+Math.round(dx*distance), yy=y+Math.round(dy*distance);
-      if(age<11){
-        const tx=xx-Math.sign(dx), ty=yy-Math.sign(dy);
-        rect(ctx,tx,ty,2,2,'#8c4747');
-        rect(ctx,xx,yy,2,1,'#ffd494');
-      }else{
-        rect(ctx,xx,yy,1,1,'#f6b379');
-      }
-    }
-  }
+  function drawGroundImpact(ctx,kind,x,y,age) { FFVfx.baque(ctx,kind,x,y,age); }
+  const arrowHitLife=18;
 
   // The wheel remains in the sanctuary. Only the guardian is exposed to
   // light and split into scan lines, so the hero and the scenery stay legible.
@@ -503,6 +460,7 @@
     }
     if(vanish<1){
       const layer=boss.defeatLayer??=document.createElement('canvas');
+      layer.direto=true; // os efeitos se desfazem junto com o corpo
       const d=Math.max(1,Math.round(ctx.getTransform().a));
       if(layer.width!==400*d){layer.width=400*d;layer.height=225*d;}
       const pen=layer.getContext('2d');
@@ -525,7 +483,7 @@
       }
       ctx.globalAlpha=1;
     }
-    if(!quiet){
+    if(!quiet) FFVfx.liso(ctx,ctx=>{
       ctx.globalCompositeOperation='lighter';
       const blast=progress(88,50);
       for(let i=0;i<18;i++){
@@ -541,8 +499,8 @@
       }
       const burn=progress(56,32)*(1-progress(88,32));
       ctx.globalAlpha=burn*.88;
-      rect(ctx,x-1,cy-130*burn,2,260*burn,light);
-      rect(ctx,x-182*burn,cy-1,364*burn,2,'#fffae7');
+      ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(x,cy,2.4,130*burn,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fffae7';ctx.beginPath();ctx.ellipse(x,cy,182*burn,2.2,0,0,Math.PI*2);ctx.fill();
       if(t>=88){
         ctx.globalAlpha=.94*(1-blast)**2;
         const r=8+182*(1-(1-blast)**3);
@@ -558,10 +516,9 @@
         const a=i*2.39996,dist=age*(96+(i%13)*6);
         const dx=x+Math.cos(a)*dist,dy=cy+Math.sin(a)*dist-19*age;
         ctx.globalAlpha=Math.sin(age*Math.PI);
-        const h=i%5===0?2:1;
-        rect(ctx,dx-h,dy,2*h+1,1,light);rect(ctx,dx,dy-h,1,2*h+1,i%2?light:glow);
+        ctx.fillStyle=i%2?light:glow;FFVfx.estrela(ctx,dx,dy,i%5===0?4.2:2.3);
       }
-    }
+    });
     ctx.restore();
     boss.drawDebris(ctx);
   }
@@ -601,14 +558,9 @@
         ctx.save();
         for(const {x,y,age} of this.impacts) drawGroundImpact(ctx,this.kind,x-api.G.cam.x,y-api.G.cam.y,age);
         for(const p of this.particleSet){
-          ctx.globalAlpha=Math.min(1,p.t/14);
-          const type=this.kind==='g'?0:this.kind==='i'?1:2;
-          const size=p.s*2+5;
-          if(!atlas(ctx,'guardian-shards',(p.shape+(p.t>>3))%8,type,13,13,p.x-api.G.cam.x,p.y-api.G.cam.y,size,size)){
-            rect(ctx,p.x-api.G.cam.x,p.y-api.G.cam.y,2,2,p.color);
-          }
+          FFVfx.caco(ctx,this.kind,p.x-api.G.cam.x,p.y-api.G.cam.y,p.s*2,p.shape,Math.sign(p.vx||1)*(p.t>>2),p.t);
         }
-        for(const hit of this.arrowHits)drawArrowHit(ctx,hit,api.G.cam);
+        for(const hit of this.arrowHits)FFVfx.impacto(ctx,hit.x-api.G.cam.x,hit.y-api.G.cam.y,hit.age,{r:20,angle:-Math.PI/2,tom:'ouro',seed:Math.round(hit.x)});
         ctx.restore();
       },
       drawDefeat(ctx) { guardianDefeatLayer(ctx,this,api); },
@@ -680,8 +632,20 @@
     const rewindFrom=64, rewindTo=25;
     // Use the combat clock so a hit-stop holds the bright frame in both renderers.
     const caryHitLight=frames=>quietHits.matches ? .32*limit(frames/10,0,1) : limit((frames-2)/8,0,1)**2;
+    const quedas=[];
     const renderPose={x:0,y:0,boss:null,parts:null,rise:0,turn:0,fill:0,hit,supports,caryHitLight,orbit:null,collapse:null};
     const hold=94, rotate=48, lap=hold+rotate;
+    // Som do encaixe: a pedra trava em baixo e os dois cristais respondem, primeiro o da base e depois o do topo.
+    const lockChime=boss=>{
+      boss.cue('stoneLock',boss.x,'tink');
+      const {G,Snd}=api;
+      if(!G.opts.sound || !Snd.ctx) return;
+      Snd.tone(73,.34,'sine',.15,-24);
+      Snd.tone(1175,.62,'sine',.045,0,.02);
+      Snd.tone(1760,.95,'sine',.05,0,.09);
+      Snd.tone(3520,.5,'sine',.014,0,.09);
+      Snd.tone(2637,.7,'triangle',.009,0,.15);
+    };
     // A core hit in transit must not abruptly reverse an ongoing turn.
     let turnStep=1;
     const guard=56, turnFrames=24, centerStart=guard+turnFrames;
@@ -766,6 +730,7 @@
             if(Math.abs(p.x-lane.x)<lane.width/2+3 && p.y>this.y-108) api.hurtPlayer(1,lane.x,'boss');
           }
         }
+        for(const lane of this.lanes) if(lane.t===5) quedas.push({x:lane.x,at:this.tick});
         this.lanes=this.lanes.filter(lane=>lane.t>-14);
         if(this.reset>0){
           this.reset--;
@@ -787,8 +752,8 @@
           this.advanceOrbit();
           const center=this.centerSupport();
           if(center>=0 && previous!==center){
-            this.cue('stoneLock',this.x,'tink');
-            this.burst(this.x,this.y-16,5,gold);
+            this.lockAt=this.tick;
+            lockChime(this);
           }
         }
         this.remaining--;
@@ -913,7 +878,7 @@
           const go=t*t, fromX=(r(78.2)-.5)*230, toX=(r(39.4)-.5)*110, toY=18+r(94.6)*150;
           const px=x+fromX+(toX-fromX)*go, py=y-3-toY*go-Math.sin(Math.PI*go)*16;
           const size=7+Math.floor(r(57.3)*5);
-          if(!atlas(ctx,'guardian-shards',(n+Math.floor((1-t)*12))%8,0,13,13,Math.round(px),Math.round(py),size,size)) rect(ctx,px,py,2,2,lavender[0]);
+          FFVfx.caco(ctx,n%4?'g':'tempo',px,py,size,n,(n+(1-t)*12)*.8,60);
         }
         ctx.restore();
       },
@@ -1019,6 +984,13 @@
           ctx.globalAlpha=1;
         }
         ctx.restore();
+        // Encaixe: os cristais da base e do topo da cariátide do centro acendem num clarão.
+        const locked=center>=0&&this.lockAt!=null&&parts.find(part=>part.i===center);
+        if(locked){
+          const t=this.tick-this.lockAt, cx=x+locked.offset, foot=y+locked.bottom;
+          FFVfx.toca(ctx,'clarao',cx-.5,foot+.7,t,{size:62,tom:'tempo',dur:34});
+          FFVfx.toca(ctx,'clarao',cx-.3,foot-supportHeight,t-4,{size:74,tom:'tempo',dur:38});
+        }
         const coreY=Math.round(core.y-api.G.cam.y);
         if(core.hp===0) drawCaryaxisCrack(ctx,x,coreY);
         if(this.active && !this.reset && !this.invert){
@@ -1038,9 +1010,8 @@
           const lx=lane.x-api.G.cam.x;
           if(lane.t>0) floorMark(ctx,lx,y,lane.width,this.tick,0,lane.t<10,1-lane.t/(lane.span??=Math.max(lane.t,1)));
           const impact=lane.t<=0, age=-lane.t;
-          const frame=impact?8+Math.min(7,Math.floor(age/2)):(this.tick>>2)%8;
-          ctx.globalAlpha=impact?limit(1-age/15,0,1):lane.t<14?.67:.32;
-          atlas(ctx,'cary-sands',frame%8,Math.floor(frame/8),32,110,lx,y-55,lane.width,110);
+          ctx.globalAlpha=impact?limit(1-age/15,0,1):1;
+          if(lane.t>5) FFVfx.fiapo(ctx,lx,y,lane.width,110,this.tick);
           if(impact){
             // Only the actual impact sends grains along the floor of the marked lane.
             for(let grain=0;grain<14;grain++){
@@ -1048,11 +1019,13 @@
               const spread=lane.width*(.22+(grain%7)*.04);
               const px=lx+side*(spread+age*(.75+(grain%3)*.26));
               const py=y-1-Math.max(0,age*(1.15+(grain%5)*.26)-age*age*.11);
-              rect(ctx,px,py,grain%4===0?2:1,1,grain%3===0?'#ffedbd':'#ba8ac8');
+              FFVfx.grao(ctx,px,py,grain%4===0?.9:.55,grain%3===0?'#ffedbd':'#ba8ac8');
             }
           }
           ctx.globalAlpha=1;
         }
+        // A areia aparece cinco quadros antes do dano: o bloco desce e bate no instante do golpe.
+        for(let i=quedas.length;i--;){ const t=this.tick-quedas[i].at; if(t<0||t>40) quedas.splice(i,1); else FFVfx.areia(ctx,quedas[i].x-api.G.cam.x,y,t); }
         this.drawDebris(ctx);
         ctx.restore();
 
@@ -1086,6 +1059,48 @@
     ctx.restore();
   }
 
+  /* O funil de vento: argolas vazadas que sobem girando, gordas na frente e finas atrás, estreitas no piso e largas na boca. */
+  function drawFunnel(c,x,y,h,t,dir) {
+    if(quietHits.matches)t=30;
+    const pose=Math.floor(t/3)*3, base=c.globalAlpha, TAU=Math.PI*2;
+    const half=f=>10+26*f+34*f**2.2, flat=f=>3+f*12, axis=f=>x+Math.sin(pose*.085-f*3.6)*(2+f*7), up=f=>y-f*h;
+    // meia-lua: elipse de fora menos uma de dentro deslocada; a parte gorda gira em torno do funil
+    const loop=(cx,cy,rx,ry,fat,turn,color,grow=0)=>{
+      const a=Math.cos(turn)*fat*.55, b=.5*fat+Math.abs(Math.sin(turn))*fat*.3;
+      c.fillStyle=color;c.beginPath();
+      c.ellipse(cx,cy,rx+grow,ry+grow,0,0,TAU);
+      c.ellipse(cx-a,cy-b,Math.max(1,rx-fat*.62-grow),Math.max(.5,ry-b*.94-grow),0,0,TAU);
+      c.fill('evenodd');
+    };
+    c.save();
+    // véu de poeira: deixa a sala aparecer por trás
+    const veu=c.createLinearGradient(0,y-h,0,y);veu.addColorStop(0,'#e6ae6800');veu.addColorStop(.35,'#e6ae6838');veu.addColorStop(.8,'#e6ae6838');veu.addColorStop(1,'#e6ae6800');c.fillStyle=veu;c.beginPath();
+    for(let i=0;i<=24;i++){const f=i/24;c.lineTo(axis(f)-half(f)*.9,up(f));}
+    for(let i=24;i>=0;i--){const f=i/24;c.lineTo(axis(f)+half(f)*.9,up(f));}
+    c.fill();
+    const rings=[];
+    for(let i=0;i<11;i++)rings.push((i/11+pose*.0045)%1);
+    rings.sort((a,b)=>b-a);
+    for(const f of rings){
+      const n=Math.round(f*97), r=half(f)*(1+.07*Math.sin(n*2.3)), ry=flat(f), fat=2.2+f*5.2, turn=pose*.21*dir+f*9, cx=axis(f), cy=up(f);
+      c.globalAlpha=base*Math.min(1,f*9,(1-f)*7);
+      loop(cx,cy,r,ry,fat,turn,'#8a5029',.7);
+      loop(cx,cy,r,ry,fat,turn,'#e6ae68');
+      loop(cx,cy+.5,r-.6,ry-.4,fat*.5,turn,'#ffeec4');
+    }
+    // boca: argolas para dentro, como a espiral vista de baixo
+    for(let i=1;i<4;i++){
+      c.globalAlpha=base*(1-i*.2);
+      loop(axis(1)+i*1.5*dir,up(1)-i*.8,half(1)*(1-i*.23),flat(1)*(1-i*.23),4.6-i,pose*.21*dir+i*2,i===1?'#e6ae68':'#ffeec4');
+    }
+    for(let i=0;i<12;i++){ // ciscos que orbitam por fora
+      const f=(i*.383+pose*.004)%1,a=pose*.16+i*2.4,near=Math.sin(a);if(near<-.2)continue;
+      c.globalAlpha=base*Math.min(1,f*8,(1-f)*8);c.fillStyle=i%3?'#e6ae68':'#ffeec4';
+      c.beginPath();FFVfx.gota(c,axis(f)+Math.cos(a)*(half(f)+9),up(f)+near*5,Math.sin(a)*8*dir,2,1.1+f*.8);c.fill();
+    }
+    c.restore();
+  }
+  const poeira=['#6b3a1e','#c07f42','#ffe3a8',null];
   function jorBolt(api,m,angle,color) {
     const shot=api.newShot(m.x,m.y,Math.cos(angle)*3.1,Math.sin(angle)*3.1,0,color,3,'boss');
     shot.jorBolt=true;
@@ -1095,16 +1110,9 @@
       ctx.translate(Math.round(x),Math.round(y));
       ctx.rotate(Math.atan2(this.vy,this.vx));
       const frozen=this.frozenT>0;
-      if(frozen) ctx.filter='saturate(.45) hue-rotate(210deg) brightness(1.2)';
-      const frame=frozen?0:((240-this.life)>>2)%8;
-      const painted=atlas(ctx,'jor-bolts',frame,m.i-1,26,16,-5,0);
-      if(!painted) {
-        rect(ctx,-4,-1,6,3,color);
-        rect(ctx,-1,-2,3,5,color);
-        rect(ctx,0,-1,2,3,'#fff0ce');
-      }
+      FFVfx.agulha(ctx,7,0,0,30,8.5,240-this.life,{tom:frozen?'tempo':tinta(color)});
       ctx.restore();
-      if(frozen) api.frozenAura(ctx,x,y,8);
+      if(frozen) api.frozenAura(ctx,x,y,8,shot);
     };
     return shot;
   }
@@ -1142,15 +1150,6 @@
     return pan;
   }
 
-  function jorLayer(ctx, name, frame, columns, w, h, x, y, px, py, opacity, scale=1) {
-    const art = images[name];
-    if (!ready(art)) return;
-    ctx.save();
-    ctx.globalAlpha *= opacity;
-    ctx.drawImage(art, frame % columns * w, Math.floor(frame / columns) * h, w, h,
-      Math.round(x-px*scale),Math.round(y-py*scale),Math.round(w*scale),Math.round(h*scale));
-    ctx.restore();
-  }
 
   function jormadhra(e,api) {
     const b=bossBase(e,api), {spec}=b;
@@ -1296,28 +1295,30 @@
         const span=Math.max(1,windRight-windLeft);
         const elapsed=Math.max(0,this.wind-windup);
         const gustTravel=elapsed*3+Math.min(elapsed,24)*4;
-        for(let i=0;i<56;i++){
-          const band=i%4, side=(i>>2)%2?-1:1;
-          const travel=this.wind*(3+band)+gustTravel;
-          const phase=((i*79+travel)%span)/span;
-          const reach=side<0?front-windLeft:windRight-front;
-          if(reach<=0)continue;
-          const px=x+side*reach*(1-phase);
-          const py=y-4-band*6-Math.sin(phase*7+i)*3;
-          const length=8+(i*7)%23+Math.round(rush*8);
-          const taper=Math.min(1,phase*8,(1-phase)*7);
-          ctx.globalAlpha=(active?.54:.50)*strength*taper;
-          rect(ctx,px,py,length,band<2?2:1,band>1?'#bd8560':'#dca570');
-          rect(ctx,px+(side<0?length-5:1),py-1,4,1,'#ffe5ae');
-        }
-        // The Pixel VFX dust stays under the safe platform height.
-        jorLayer(ctx,'jor-dust',(this.wind>>1)%33,5,176,80,x,y-1,88,69,strength*.90);
+        const wind=this.wind;
+        FFVfx.liso(ctx,c=>{
+          c.beginPath();c.rect(left,dangerY,right-left,safeHeight);c.clip();
+          for(let i=0;i<56;i++){
+            const band=i%4, side=(i>>2)%2?-1:1;
+            const travel=wind*(3+band)+gustTravel;
+            const phase=((i*79+travel)%span)/span;
+            const reach=side<0?front-windLeft:windRight-front;
+            if(reach<=0)continue;
+            const px=x+side*reach*(1-phase), py=y-4-band*6-Math.sin(phase*7+i)*3;
+            const length=11+(i*7)%23+rush*10, taper=Math.min(1,phase*8,(1-phase)*7);
+            c.globalAlpha=.8*strength*taper;
+            c.fillStyle=band>1?'#bd8560':'#e8ae72';
+            c.beginPath();FFVfx.gota(c,px,py,-side*length,Math.cos(phase*7+i)*1.4,band<2?.95:.6);c.fill();
+            c.fillStyle='#fff0c4';FFVfx.ponto(c, px,py,band<2?.6:.4);
+          }
+        });
+        // A poeira fica abaixo da altura segura.
+        ctx.globalAlpha=strength*.95;FFVfx.laco(ctx,'espuma',x,y-6,this.wind,{size:118,tom:poeira});
         for(const side of [-1,1]){
           const range=side<0?front-windLeft:windRight-front;
           const wave=((this.wind*.016+side*.25+1)%1), drift=.16+.74*(1-wave);
           const opacity=strength*Math.sin(wave*Math.PI)*(.77+rush*.18);
-          jorLayer(ctx,'jor-dust',Math.min(31,6+Math.floor(wave*26)),
-            5,176,80,x+side*range*drift,y-1,88,70,opacity,1.22);
+          ctx.globalAlpha=limit(opacity,0,1);FFVfx.toca(ctx,'nevoa',x+side*range*drift,y-9,wave*50+4,{size:84,flip:side,tom:poeira,dur:60});
         }
         ctx.restore();
 
@@ -1326,10 +1327,10 @@
         veu(ctx,left,right,y,safeHeight,active?strength*.7:gather*(.75+.25*Math.sin(this.wind*.16)),'#f0a24e');
         sopro(ctx,left,right,y,safeHeight,dir,this.wind,active?strength*.8:gather*.9,tones,active?8:12);
 
-        // Register the authored loop to the floor, leaving room for its upper ring in frame.
-        const frame=Math.floor(this.wind*2/5)%36;
-        jorLayer(ctx,'jor-tornado',frame,6,288,224,x,y+1,144,221,
-          active?strength:strength*.92,.93);
+        const funil=FFVfx.sob(ctx);
+        funil.save();funil.globalAlpha*=active?strength:strength*.92;
+        FFVfx.liso(funil,c=>drawFunnel(c,x,y+1,206,this.wind,dir));
+        funil.restore();
         if(active && this.wind<windEnd){
           // Lâminas de ar na borda do dano, do piso até a altura segura.
           ctx.save();
@@ -1367,10 +1368,20 @@
           ctx.fillRect(center-168,y-276,336,336);
         }
         ctx.restore();
-        jorLayer(ctx,'jor-leaves',Math.floor(t/4)%150,11,128,96,homeX-93,y-98,64,94,.42);
-        jorLayer(ctx,'jor-leaves',(Math.floor(t/4)+51)%150,11,128,96,homeX+98,y-76,64,94,.52);
-        jorLayer(ctx,'jor-incense',Math.floor(t/5)%48,6,68,48,homeX-123,y-1,29,39,.85);
-        jorLayer(ctx,'jor-incense',(Math.floor(t/5)+22)%48,6,68,48,homeX+117,y,29,39,.92);
+        const atras=FFVfx.atras(ctx);
+        FFVfx.liso(atras,c=>{
+          for(let i=0;i<14;i++){ // folhas que descem dos dois lados do salão
+            const h=Math.sin(i*12.9898+4)*43758.5453,a=h-Math.floor(h),f=(t/(420+a*260)+i*.618)%1,side=i%2?1:-1,sway=Math.sin(f*13+i);
+            c.globalAlpha=.75*Math.min(1,f*8,(1-f)*8);c.fillStyle=['#c8502c','#f08a34','#ffc25a'][i%3];
+            FFVfx.folha(c,homeX+side*(70+a*56)+sway*8,y-190+f*188,1.8+a,sway+i,.3+.4*Math.abs(Math.cos(f*17+i)));
+          }
+        });
+        for(const [dx,off] of [[-123,0],[117,70]]) for(let k=0;k<3;k++){ // incenso: sopros que sobem e se rasgam
+          const f=((t+off+k*47)%140)/140;
+          atras.save();atras.globalAlpha*=.5*Math.min(1,f*6);
+          FFVfx.toca(atras,'nevoa',homeX+dx+Math.sin(f*6+k)*4,y-20-f*36,f*60,{size:20+f*18,flip:k%2?-1:1,tom:['#6d5560','#a58d92','#e9d9cf',null],dur:62});
+          atras.restore();
+        }
         ctx.save();
         for (const [rx,ry,alpha] of [[84,7,.24],[70,5,.31],[55,3,.27]]) {
           ctx.globalAlpha=alpha;
@@ -1384,7 +1395,7 @@
       drawTracks(ctx, y) {
         for(const trail of this.dust) {
           const frame=Math.floor(trail.age*.40);
-          if(frame<39) jorLayer(ctx,'jor-dust',frame,5,176,80,trail.x-api.G.cam.x,y,88,60,trail.opacity);
+          if(frame<39){ctx.save();ctx.globalAlpha*=trail.opacity;FFVfx.toca(ctx,'baque',trail.x-api.G.cam.x,y,trail.age,{size:84,tom:poeira,dur:60});ctx.restore();}
         }
       },
       socket() { return [this.x+(10+this.headShift)*-this.facing,this.y-149]; },
@@ -1657,7 +1668,7 @@
           const center=m.state==='center';
           const tangible=this.tangible(m);
           if(m.state==='warn'){
-            effectFrame(ctx,'mask',Math.floor((1-m.time/spec.warning)*23),mx,my,52,.77);
+            FFVfx.aro(ctx,mx,my,23,(1-m.time/spec.warning)*spec.warning,{tom:tinta(identity[m.i])});
             const tx=m.targetX-api.G.cam.x, ty=m.targetY-api.G.cam.y;
             if(lunges(m.i)) {
               floorMark(ctx,tx,y,46,this.tick,1,m.time<18,1-m.time/spec.warning);
@@ -1674,12 +1685,12 @@
           }
           if(m.state==='moving'){
             const approach=1-m.time/spec.rotate;
-            effectFrame(ctx,'mask',Math.floor(approach*23),mx,my,39,.45);
+            FFVfx.toca(ctx,'magia',mx,my,approach*40,{size:72,tom:tinta(identity[m.i]),dur:40});
           }
-          if(tangible && m.hit>0) effectFrame(ctx,'mask',(12-m.hit)*2,mx,my,46,.86);
+          if(tangible && m.hit>0) FFVfx.toca(ctx,'golpe',mx,my,12-m.hit,{size:92,rot:m.i*1.3,tom:tinta(identity[m.i]),dur:13});
           if(tangible){
             target(ctx,mx,my,this.tick,identity[m.i]);
-            if(m.frozenT>0) api.frozenAura(ctx,mx,my,23);
+            if(m.frozenT>0) api.frozenAura(ctx,mx,my,23,m);
           }
           if(!painted&&!spin){
             ctx.filter=tangible?(m.hit>5?'brightness(1.38) saturate(.83)':'none'):'saturate(.48) brightness(.82)';
@@ -1688,7 +1699,7 @@
           }
           if(tangible){
             bar(ctx,mx-12,my+22,24,m.hp/spec.life[m.i],identity[m.i]);
-            if(center) effectFrame(ctx,'mask',(this.tick>>2)%24,sx-api.G.cam.x,sy-api.G.cam.y+19,27,.48);
+            if(center) FFVfx.laco(ctx,'chama',sx-api.G.cam.x,sy-api.G.cam.y+26,this.tick,{size:30,tom:tinta(identity[m.i])});
           }
         }
         this.drawDebris(ctx);
@@ -2160,10 +2171,10 @@
               const ix=lane.x-api.G.cam.x,age=t-lane.delay;
               if(warn||(age>=-18&&age<30)) floorMark(ctx,ix,y,56,this.tick,2,!warn&&age>=22,warn?.35:clamp01((age+18)/44));
               if(!warn&&age>=0&&age<77){
-                const frame=age>>2;
+                const open=ease(limit(age/12,0,1))*ease(limit((77-age)/12,0,1));
                 ctx.save();
-                ctx.globalAlpha*=limit((77-age)/10,0,1);
-                atlas(ctx,'atlas-portals',frame%6,Math.floor(frame/6),96,80,ix,y-35);
+                FFVfx.laco(ctx,'vortice',ix,y-6,age,{size:104,tom:['#2a1450','#8661ff','#eef0ff','#8f78ff'],sx:open,sy:open*.34});
+                if(age>=18)FFVfx.toca(ctx,'golpe',ix,y-24,age-20,{size:120,rot:-Math.PI/2,tom:['#2a1450','#8661ff','#eef0ff','#8f78ff'],dur:30});
                 ctx.restore();
               }
             }
@@ -2203,7 +2214,7 @@
         if(!this.done&&this.phase!==2) this.drawLooseChains(ctx);
         if(this.phase>0&&!this.done){
           const bx=breach.x-api.G.cam.x, by=breach.y-api.G.cam.y;
-          if(breach.frozenT>0)api.frozenAura(ctx,bx,by,23);
+          if(breach.frozenT>0)api.frozenAura(ctx,bx,by,23,breach);
           else if(api.G.res==='tempo')target(ctx,bx,by,this.tick,'#e6b4ff',21);
         }
         if(this.phase===1&&this.revealed()){

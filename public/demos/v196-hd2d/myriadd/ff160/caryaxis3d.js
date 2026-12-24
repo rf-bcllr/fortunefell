@@ -3,7 +3,8 @@ import {createPixelStage} from './codixel-stage.js?v=197';
 const STATUES = ['past', 'past-front', 'present', 'present-side', 'future', 'future-front'];
 const BROKEN_ROWS = ['past', 'present', 'present-side', 'future', 'crown', 'glass-empty', 'past-front', 'future-front'];
 const STONE = ['base', 'crown', 'cary-cap', 'cary-plinth', 'cary-cradle', ...STATUES];
-const ART = [...STONE, 'glass-empty', 'cary-fill', 'cary-stream', 'cary-broken'];
+const FINE = [...STONE, 'glass-empty'];
+const ART = [...FINE, 'cary-broken'];
 const SUPPORT_HEIGHT = 158;
 const CROWN_BOTTOM = 166;
 const GLASS_AXIS = 101;
@@ -59,9 +60,103 @@ function glassVolume(T) {
   return new T.Mesh(shape, material);
 }
 
+// O vidro da peça antiga (fio lilás e crescente com brilho creme), liso e na frente da areia.
+// O perfil é o vão interno da moldura dourada, medido na própria peça de 2 em 2 unidades.
+const GLASS_EDGE = [2.6, 2.6, 2.7, 2.9, 3.3, 4, 5.2, 7.4, 10.2, 13.2, 16.4, 19.2, 21.8, 24.4, 26.8, 28.7,
+  29.3, 29.4, 29.2, 28.7, 27.9, 26.8, 25.5, 23.6, 21, 18, 13.4, 7, 0];
+function glassFace(T) {
+  const material = new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {edge: {value: GLASS_EDGE}, flash: {value: 0}},
+    vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `
+      varying vec2 p;
+      uniform float edge[29];
+      uniform float flash;
+      float inside(vec2 q){
+        float h=min(abs(q.y)*.5,27.999); int i=int(h);
+        float a=edge[i], b=edge[i+1];
+        return (mix(a,b,h-float(i))-abs(q.x))/sqrt(1.+(b-a)*(b-a)*.25);
+      }
+      void main(){
+        float d=inside(p);
+        if(d<0.) discard;
+        // Um crescente por bojo, em cantos opostos, preso à moldura: gira junto com ela.
+        float up=p.y<0. ? -1. : 1.;
+        vec2 q=(p-vec2(0.,up*31.))*vec2(-up,up);
+        float t=degrees(atan(q.y,q.x));            // 0 = lado, 90 = alto
+        float arc=smoothstep(-4.,34.,t)*(1.-smoothstep(52.,82.,t))*step(9.,abs(p.y));
+        float glint=smoothstep(12.,27.,t)*(1.-smoothstep(33.,48.,t))*step(9.,abs(p.y));
+        float wall=1.-smoothstep(1.75,2.2,d);
+        float w=1.35*arc, g=.62*glint;
+        float crescent=step(.12,w)*(1.-smoothstep(w-.2,w+.2,abs(d-1.9)));
+        float cream=step(.1,g)*(1.-smoothstep(g-.18,g+.18,abs(d-1.9)));
+        float a=max(wall*.78,crescent*.92);
+        vec3 color=mix(vec3(.70,.60,.88),vec3(.66,.42,.70),crescent);
+        color=mix(color,vec3(1.,.90,.60),cream);
+        a=max(max(a,cream),flash*.16);
+        if(a<.02) discard;
+        gl_FragColor=vec4(color,a);
+      }`
+  });
+  return new T.Mesh(new T.PlaneGeometry(62, 112), material);
+}
+
+// Altura da areia em cada bojo, de vazio a cheio: os mesmos 41 níveis da folha antiga.
+const SAND_TOP = [0, 14, 16, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 28, 29, 30, 31, 31, 32, 33, 34, 34, 35, 36, 36, 37, 38, 39, 39, 40, 41, 42, 43, 43, 44, 45, 46, 47, 48, 50, 52];
+const SAND_BOTTOM = [-11, -14, -16, -18, -19, -20, -21, -23, -23, -24, -25, -26, -27, -28, -28, -29, -30, -31, -31, -32, -33, -34, -34, -35, -36, -37, -37, -38, -39, -40, -40, -41, -42, -43, -44, -45, -46, -47, -48, -50, -56];
+const sandLevel = (table, level) => { const at = level * 40, i = Math.min(39, Math.floor(at)); return table[i] + (table[i + 1] - table[i]) * (at - i); };
+/* Areia em tinta chapada: três roxos, a superfície clara, veios que escorrem para o gargalo e o fio que cai. */
+function sandFace(T) {
+  return new T.Mesh(new T.PlaneGeometry(62, 112), new T.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {edge: {value: GLASS_EDGE}, top: {value: 0}, bottom: {value: -56}, time: {value: 0}, falling: {value: 0}, lit: {value: 1}},
+    vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `
+      varying vec2 p;
+      uniform float edge[29];
+      uniform float top, bottom, time, falling, lit;
+      float wide(float y){ float h=min(abs(y)*.5,27.999); int i=int(h); return mix(edge[i],edge[i+1],h-float(i)); }
+      float hash(vec2 q){ return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453); }
+      float on(float d){ return smoothstep(-.14,.14,d); }
+      void main(){
+        float r=wide(p.y)-abs(p.x), x=abs(p.x);
+        float up=step(0.,p.y);
+        // em cima a areia afunda no meio; embaixo ela se amontoa
+        float level=up>.5 ? top-max(0.,5.-x*.42)*falling*step(9.,top) : bottom+max(-1.5,5.5-x*.44)*smoothstep(-55.,-44.,bottom);
+        level+=(hash(vec2(floor(p.x/1.1),floor(time*.5)))-.5)*.55;   // beirada granulada, não linha d'água
+        float deep=level-p.y;                       // distância até a superfície
+        float body=on(r-.35)*on(deep)*step(up>.5?3.:-60.,up>.5?top:p.y);
+        vec3 dark=vec3(.36,.17,.62), mid=vec3(.60,.32,.88), light=vec3(.77,.52,.97), pale=vec3(.96,.84,1.);
+        // sombra do lado direito e do fundo, com borda ondulada como pincel
+        float wave=sin(p.y*.42+p.x*.18)*.7+(hash(floor(p/1.3))-.5)*2.4;
+        vec3 color=mix(mid,dark,on(p.x*.8-wave-wide(p.y)*.42+(up>.5?0.:2.)));
+        color=mix(color,light,on(-p.x*.9+wave*.8-wide(p.y)*.62-.4)*step(2.2,r));
+        // veios que escorrem para o gargalo
+        float lane=(p.x/max(wide(p.y),2.))*7.; float id=floor(lane+.5), off=abs(lane-id);
+        float run=fract(p.y*.045+time*.035*(up>.5?1.:0.)+hash(vec2(id,up))*3.);
+        float vein=on(.17*(1.-abs(run-.5)*3.2)-off*.55)*step(3.,deep)*step(1.6,r);
+        color=mix(color,light,vein*.75*up);
+        // poucos grãos, redondos
+        vec2 cell=vec2(p.x,p.y+time*.10*up*falling)/1.9, base=floor(cell); vec2 seat=vec2(hash(base),hash(base+7.))*.6+.2;
+        float dot_=smoothstep(-.05,.05,(.16+.13*hash(base+3.))-length(cell-base-seat))*step(.45,hash(base+11.));
+        float kind=hash(base+5.); color=mix(color,kind>.86?pale:kind>.45?light:dark,dot_*.85*step(1.,r));
+        // superfície
+        color=mix(color,light,on(1.9-deep)*.8);
+        color=mix(color,pale,on(.7-deep));
+        // fio que cai, em gotas alongadas, até o monte de baixo
+        float sway=sin(p.y*.35+time*.8)*.18, pulse=.62+.28*sin(p.y*.55+time*1.7);
+        float thread=falling*on(pulse-abs(p.x-sway))*step(p.y,min(top,8.))*step(bottom+2.4,p.y);
+        color=mix(color,pale,thread*step(body,.5)); 
+        float a=max(body,thread); if(a<.05) discard;
+        gl_FragColor=vec4(pow(min(color*lit,1.),vec3(2.2)),a);
+      }`
+  }));
+}
+
 export async function makeCaryaxisModel() {
   const stage = await createPixelStage({
-    width: 300, height: 252, baseline: 6, art: ART, fourfold: STATUES,
+    width: 300, height: 252, baseline: 6, art: ART, fourfold: FINE,
     // Iris and glint sampled from the original, opaque Future portrait.
     accents: [[162, 102, 203], [211, 159, 237], [255, 243, 208], [255, 211, 147]]
   });
@@ -92,25 +187,16 @@ export async function makeCaryaxisModel() {
   rim.position.set(0, -71, 10);
   const volume = glassVolume(T);
   volume.position.z = -10;
-  glass.add(rim, volume);
+  const face = glassFace(T);
+  face.position.z = 5;
+  face.renderOrder = 6;
+  glass.add(rim, volume, face);
 
-  const sand = new T.Group();
+  const sand = sandFace(T);
   sand.position.z = -1;
-  glass.add(sand);
-  const fillFrames = Array.from({length: 41}, (_,i) =>
-    texture('cary-fill', [i % 8 * 76, Math.floor(i / 8) * 112, 76, 112]));
-  const streamFrames = Array.from({length: 12}, (_,i) => texture('cary-stream', [i * 12, 0, 12, 106]));
-  // The sand is an animated texture inside the modeled volume. Its unlit
-  // material preserves the original grain colors and partial transparency.
-  const sandMesh = (width, height, map) => new T.Mesh(new T.PlaneGeometry(width, height),
-    new T.MeshBasicMaterial({map, transparent: true, depthWrite: false}));
-  const fill = sandMesh(76, 112, fillFrames[0]);
-  const stream = sandMesh(12, 106, streamFrames[0]);
-  stream.position.set(0, -1, 1);
-  sand.add(fill, stream);
+  sand.renderOrder = 4;
   volume.renderOrder = 3;
-  fill.renderOrder = 4;
-  stream.renderOrder = 5;
+  glass.add(sand);
 
   const forms = [
     ['past', 'past-front'],
@@ -134,16 +220,24 @@ export async function makeCaryaxisModel() {
     const probe = document.createElement('canvas');
     probe.width = w; probe.height = h;
     const read = probe.getContext('2d', {willReadFrequently: true});
-    read.drawImage(images['cary-broken'], Math.floor((192 - w) / 2), row * 168 + Math.floor((168 - h) / 2), w, h, 0, 0, w, h);
-    const alpha = read.getImageData(0, 0, w, h).data;
+    const pixels = (image, x, y) => {
+      read.clearRect(0, 0, w, h);
+      read.drawImage(image, x, y, w, h, 0, 0, w, h);
+      return read.getImageData(0, 0, w, h).data;
+    };
+    const alpha = pixels(images['cary-broken'], Math.floor((192 - w) / 2), row * 168 + Math.floor((168 - h) / 2));
     const piece = document.createElement('canvas');
     piece.width = art.naturalWidth; piece.height = art.naturalHeight;
     const pen = piece.getContext('2d'), side = half ? piece.width : 0;
-    const line = new Path2D();
+    const line = new Path2D(), whole = pixels(images[name], 0, 0);
     for (let y = 0; y < h; y += 2) {
-      let edge = -1;
-      for (let x = 0; x < w; x++) if (alpha[(y * w + x) * 4 + 3] > 127) edge = x + 1;
-      line.lineTo((edge - w / 2) * 4 + piece.width / 2, y ? y * 4 : -4);
+      let edge = -1, end = -1;
+      for (let x = 0; x < w; x++) {
+        if (alpha[(y * w + x) * 4 + 3] > 127) edge = x + 1;
+        if (whole[(y * w + x) * 4 + 3] > 127) end = x + 1;
+      }
+      // Onde a linha inteira ficou neste pedaço, a quebra passa por fora e não risca o contorno.
+      line.lineTo(edge < 0 ? -8 : edge >= end - 1 ? piece.width + 8 : (edge - w / 2) * 4 + piece.width / 2, y ? y * 4 : -4);
     }
     const area = new Path2D(line);
     area.lineTo(side, piece.height + 4); area.lineTo(side, -4); area.closePath();
@@ -156,11 +250,8 @@ export async function makeCaryaxisModel() {
   const fragments = Object.fromEntries(BROKEN_ROWS.map((name, row) => {
     const {naturalWidth: w, naturalHeight: h} = images[name];
     return [name, [0,1].map(half => {
-      const frame = [half * 192 + Math.floor((192 - w) / 2), row * 168 + Math.floor((168 - h) / 2), w, h];
       const pivot = new T.Group();
-      const part = STATUES.includes(name)
-        ? projected(name, {source: brokenHalf(name, row, half), depth: 4, bevel: 1, seam: true})
-        : projected('cary-broken', {width: w, height: h, frame, depth: 4, bevel: 1, seam: true});
+      const part = projected(name, {source: brokenHalf(name, row, half), depth: 4, bevel: 1, seam: true});
       part.position.y = -h / 2;
       pivot.add(part);
       scene.add(pivot);
@@ -215,14 +306,17 @@ export async function makeCaryaxisModel() {
     glass.rotation.z = -(boss.flip*Math.PI + turn);
     glass.rotation.y = boss.invert ? .14*Math.sin(turn) : 0;
     sand.rotation.z = -boss.flip*Math.PI;
-    fill.material.map = fillFrames[Math.round(Math.min(1, Math.max(0, data.fill)) * 40)];
-    stream.material.map = streamFrames[(boss.tick >> 2) % 12];
-    stream.visible = data.fill > .012 && !boss.invert;
+    const grains = sand.material.uniforms, level = Math.min(1, Math.max(0, data.fill));
+    grains.top.value = sandLevel(SAND_TOP, level);
+    grains.bottom.value = sandLevel(SAND_BOTTOM, level);
+    grains.time.value = boss.tick >> 2;
+    grains.falling.value = data.fill > .012 && !boss.invert ? 1 : 0;
     // Anticipate the invert in the lower bulb, flash on release, and settle during recovery.
     const lastGrains = boss.invert ? 0 : Math.max(0, 1 - boss.remaining / 72);
     const turnFlash = Math.max(0, (boss.invert - 45) / 9);
+    face.material.uniforms.flash.value = turnFlash;
     rim.material.emissiveIntensity = 1 + lastGrains * .24 + turnFlash * .38;
-    fill.material.color.setScalar(1 + lastGrains * .30);
+    grains.lit.value = 1 + lastGrains * .30;
 
     for (const {group} of forms) group.visible = false;
     for (const part of parts) {

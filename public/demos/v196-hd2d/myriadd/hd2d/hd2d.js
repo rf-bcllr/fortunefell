@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=48';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=49';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
-import {createArena} from './arena.js?v=9';
+import {createArena} from './arena.js?v=10';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=7';
@@ -13,8 +13,9 @@ import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
-const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, deco:-24, low:-23, room:-1, aura:-1, guardian:0, actors:0, front:7};
-const TRUE_SIZE = new Set(['deco','low']); // planos em tamanho real de mundo, com margem para a perspectiva
+const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, fundo:-73, ceu:-1400, vfx:-22.5, lume:-.5, frente:0, deco:-24, low:-23, room:-1, aura:-1, guardian:0, actors:0, front:7};
+const TRUE_SIZE = new Set(['deco','low','vfx']); // planos em tamanho real de mundo, com margem para a perspectiva
+const LISO = new Set(['ceu','fundo','vfx','lume','frente']); // efeitos de traço liso atrás dos personagens: densidade da tela final e cor própria, sem luz de cena
 
 const canvas = document.createElement('canvas');
 let gl;
@@ -50,34 +51,106 @@ function start() {
   });
   const caster = (map, vs) => new T.ShaderMaterial({vertexShader:vs||SURFACE_V, fragmentShader:SHADOW_F, side:T.DoubleSide, uniforms:{...U, uMap:{value:map}}});
 
+  /* ---- envio por azulejos ----
+     Os planos lisos têm a densidade da tela final e quase sempre estão vazios. Cada desenho marca os azulejos que tocou;
+     só eles, e os do quadro anterior, que precisam ser apagados, sobem para a placa de vídeo. */
+  const AZ = 100, GERAL = new Set(['copy','source-in','source-out','destination-in','destination-atop']);
+  function azulejos(c, ctx) {
+    const cols = Math.ceil(c.width/AZ), rows = Math.ceil(c.height/AZ), agora = new Uint8Array(cols*rows), antes = new Uint8Array(cols*rows);
+    let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9;
+    const proto = CanvasRenderingContext2D.prototype, abre = () => { x0=y0=1e9; x1=y1=-1e9; };
+    const marca = (a,b,d,e) => {
+      if (!(d>=0&&e>=0&&a<=c.width&&b<=c.height)) return;
+      const i0=Math.max(0,a/AZ|0), i1=Math.min(cols-1,d/AZ|0), j0=Math.max(0,b/AZ|0), j1=Math.min(rows-1,e/AZ|0);
+      for (let j=j0;j<=j1;j++) agora.fill(1,j*cols+i0,j*cols+i1+1);
+    };
+    const caixa = (m,a,b,d,e,f) => { // retângulo local → caixa na tela
+      const u=[a,d,a,d], v=[b,b,e,e]; let l=1e9,t=1e9,r=-1e9,q=-1e9;
+      for (let i=0;i<4;i++) { const X=m.a*u[i]+m.c*v[i]+m.e, Y=m.b*u[i]+m.d*v[i]+m.f; l=Math.min(l,X);r=Math.max(r,X);t=Math.min(t,Y);q=Math.max(q,Y); }
+      f(l,t,r,q);
+    };
+    const soma = (l,t,r,q) => { x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,r);y1=Math.max(y1,q); };
+    const sobra = m => 2 + ctx.shadowBlur*1.6 + Math.max(Math.abs(ctx.shadowOffsetX),Math.abs(ctx.shadowOffsetY)) + (ctx.filter==='none'||!ctx.filter?0:60);
+    const pinta = (l,t,r,q,g=0) => { if (GERAL.has(ctx.globalCompositeOperation)) return void agora.fill(1); const k=sobra()+g; marca(l-k,t-k,r+k,q+k); };
+    const traco = m => ctx.lineWidth*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d))*(ctx.lineJoin==='miter'?2:.75);
+    const troca = (name, antesDe) => { const f=proto[name]; ctx[name]=function(...a){ antesDe(a); return f.apply(ctx,a); }; };
+    troca('beginPath',abre);
+    for (const n of ['moveTo','lineTo','quadraticCurveTo','bezierCurveTo','arcTo']) troca(n,a=>{ const m=ctx.getTransform(), k=n==='arcTo'?4:a.length;
+      for (let i=0;i+1<k;i+=2) { const X=m.a*a[i]+m.c*a[i+1]+m.e, Y=m.b*a[i]+m.d*a[i+1]+m.f; soma(X,Y,X,Y); } });
+    troca('arc',a=>caixa(ctx.getTransform(),a[0]-a[2],a[1]-a[2],a[0]+a[2],a[1]+a[2],soma));
+    troca('ellipse',a=>{ const k=Math.max(a[2],a[3]); caixa(ctx.getTransform(),a[0]-k,a[1]-k,a[0]+k,a[1]+k,soma); });
+    for (const n of ['rect','roundRect']) troca(n,a=>caixa(ctx.getTransform(),a[0],a[1],a[0]+a[2],a[1]+a[3],soma));
+    for (const n of ['fill','stroke']) troca(n,a=>{
+      const w = n==='stroke' ? traco(ctx.getTransform()) : 0;
+      if (!(a[0] instanceof Path2D)) { if (x1>=x0) pinta(x0,y0,x1,y1,w); }
+      else if (a[0].caixa) caixa(ctx.getTransform(),...a[0].caixa,(l,t,r,q)=>pinta(l,t,r,q,w)); else agora.fill(1);
+    });
+    troca('fillRect',a=>caixa(ctx.getTransform(),a[0],a[1],a[0]+a[2],a[1]+a[3],pinta));
+    troca('strokeRect',a=>{ const m=ctx.getTransform(); caixa(m,a[0],a[1],a[0]+a[2],a[1]+a[3],(l,t,r,q)=>pinta(l,t,r,q,traco(m))); });
+    troca('drawImage',a=>{ const i=a.length>5?5:1, w=a[i+2]??a[0].width, h=a[i+3]??a[0].height; caixa(ctx.getTransform(),a[i],a[i+1],a[i]+w,a[i+1]+h,pinta); });
+    for (const n of ['fillText','strokeText','putImageData']) troca(n,()=>agora.fill(1));
+    return {
+      limpa: () => { agora.fill(0); abre(); }, // chamado depois de limpar a tela do plano
+      area() { // caixa ocupada agora, em frações do plano: o resto nem passa pela placa
+        let l=cols,t=rows,e=-1,b=-1;
+        for (let j=0;j<rows;j++) for (let i=0;i<cols;i++) if (agora[j*cols+i]) { if(i<l)l=i; if(i>e)e=i; if(j<t)t=j; if(j>b)b=j; }
+        return e<0 ? [0,0,0,0] : [l*AZ/c.width, t*AZ/c.height, Math.min(1,(e+1)*AZ/c.width), Math.min(1,(b+1)*AZ/c.height)];
+      },
+      vazio: () => !agora.includes(1),
+      envia(tex) {
+        const w = gl.properties.get(tex).__webglTexture, g = gl.getContext();
+        if (!w) { tex.needsUpdate = true; antes.set(agora); return; } // primeira vez: a textura inteira
+        const guarda = [g.UNPACK_FLIP_Y_WEBGL,g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,g.UNPACK_COLORSPACE_CONVERSION_WEBGL].map(k=>[k,g.getParameter(k)]);
+        gl.state.activeTexture(g.TEXTURE0); gl.state.bindTexture(g.TEXTURE_2D,w);
+        g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE); g.pixelStorei(g.UNPACK_ROW_LENGTH,c.width);
+        const suja = (i,j) => agora[j*cols+i] || antes[j*cols+i], feito = new Uint8Array(cols*rows);
+        const lista = [], sobe = (l,t,r,b) => { const X=l*AZ, Y=t*AZ; g.pixelStorei(g.UNPACK_SKIP_PIXELS,X); g.pixelStorei(g.UNPACK_SKIP_ROWS,Y);
+          g.texSubImage2D(g.TEXTURE_2D,0,X,Y,Math.min(c.width,(r+1)*AZ)-X,Math.min(c.height,(b+1)*AZ)-Y,g.RGBA,g.UNSIGNED_BYTE,c); };
+        for (let j=0;j<rows;j++) for (let i=0;i<cols;i++) { // junta azulejos vizinhos num retângulo só
+          if (feito[j*cols+i] || !suja(i,j)) continue;
+          let a=i, b=j; while (a+1<cols && !feito[j*cols+a+1] && suja(a+1,j)) a++;
+          desce: while (b+1<rows) { for (let k=i;k<=a;k++) if (feito[(b+1)*cols+k] || !suja(k,b+1)) break desce; b++; }
+          for (let v=j;v<=b;v++) feito.fill(1,v*cols+i,v*cols+a+1);
+          lista.push([i,j,a,b]);
+        }
+        // cada envio tem um custo fixo: vários pedaços viram uma caixa só
+        if (lista.length>2) sobe(...lista.reduce((p,q)=>[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[2],q[2]),Math.max(p[3],q[3])])); else for (const q of lista) sobe(...q);
+        for (const k of [g.UNPACK_ROW_LENGTH,g.UNPACK_SKIP_PIXELS,g.UNPACK_SKIP_ROWS]) g.pixelStorei(k,0);
+        for (const [k,v] of guarda) g.pixelStorei(k,v);
+        antes.set(agora);
+      },
+    };
+  }
+
   /* ---- planos dinâmicos ---- */
   const planes = {};
   function plane(name) {
     let p = planes[name];
     if (!p) {
-      const pad = TRUE_SIZE.has(name) ? PAD : 0, c = document.createElement('canvas');
-      c.width = (W+pad*2)*2; c.height = (H+pad*2)*2;
-      const ctx = c.getContext('2d'), tex = texture(c), sharp = TRUE_SIZE.has(name)||['actors','aura','guardian'].includes(name); if (sharp) tex.minFilter = tex.magFilter = T.LinearFilter;
-      const lit = {sky:0, far:.18, mid:.45, street:.8, back:.7, front:.25}[name] ?? 1;
+      const pad = TRUE_SIZE.has(name) ? PAD : 0, liso = LISO.has(name), d = liso ? 4 : 2, c = document.createElement('canvas');
+      c.width = (W+pad*2)*d; c.height = (H+pad*2)*d; c.densidade = d; c.folga = pad; c.direto = liso;
+      const ctx = c.getContext('2d'), tex = texture(c), sharp = !liso&&(TRUE_SIZE.has(name)||['actors','aura','guardian'].includes(name)); if (sharp||liso) tex.minFilter = tex.magFilter = T.LinearFilter;
+      const lit = liso ? 0 : {sky:0, far:.18, mid:.45, street:.8, back:.7, front:.25}[name] ?? 1;
       const z = DEPTH[name], near = name === 'near';
       const mat = near
         ? new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:NEAR_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false, uniforms:{uMap:{value:tex}, uTint:{value:new T.Color()}, uHero:{value:new T.Vector2()}}})
-        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0}[name] ?? 1, onTop:['actors','front','aura','guardian'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
+        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0,ceu:0,vfx:0,lume:0,frente:0}[name] ?? 1, onTop:['actors','front','aura','guardian','lume','frente'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
       if (mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1/c.width,1/c.height);
-      p = planes[name] = {c, ctx, tex, mat, z, pad, used:false};
+      p = planes[name] = {c, ctx, tex, mat, z, pad, d, used:false}; if (liso) { tex.flipY = false; p.az = azulejos(c,ctx); }
       if (!near) {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(new Float32Array(12),3));
-        g.setAttribute('uv', new T.BufferAttribute(new Float32Array([0,1, 1,1, 0,0, 1,0]),2));
+        g.setAttribute('uv', new T.BufferAttribute(new Float32Array(liso ? [0,0, 1,0, 0,1, 1,1] : [0,1, 1,1, 0,0, 1,0]),2));
         g.setIndex([0,2,1,1,2,3]);
-        p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = {aura:15.5, guardian:18, actors:20, front:30}[name] ?? z; // personagens nunca somem atrás do bloco
+        p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = {aura:15.5, guardian:18, lume:19, actors:20, front:30, frente:31}[name] ?? z; // personagens nunca somem atrás do bloco
         scene.add(p.mesh);
-        if (['back','street','low'].includes(name)) { // raios e brilhos translúcidos não contam como objeto próximo para o foco
+        if (liso) mat.depthWrite = false;
+        if (['back','street','low','fundo','vfx'].includes(name)) { // raios e brilhos translúcidos não contam como objeto próximo para o foco
           mat.depthWrite = false; p.solid = new T.Mesh(g, surface(tex,{lit:0,cut:.6})); p.solid.material.colorWrite = false; p.solid.frustumCulled = false; p.solid.renderOrder = z+.5; scene.add(p.solid);
         }
-        if (sharp && TRUE_SIZE.has(name)) { // o que está preso na parede maciça aparece sobre ela, como no desenho original
-          const o = surface(tex,{lit,defines:{SHARP:1,OVER:1},soft:1}); o.uniforms.uTexel.value.set(1/c.width,1/c.height); o.uniforms.uSolid={value:null}; o.uniforms.uSize={value:new T.Vector2(1,1)};
-          p.over = new T.Mesh(g.clone(),o); p.over.frustumCulled=false; p.over.renderOrder = name==='deco'?14:15; scene.add(p.over);
+        if (TRUE_SIZE.has(name)) { // o que está preso na parede maciça aparece sobre ela, como no desenho original
+          const o = surface(tex,{lit,defines:{...(liso?{}:{SHARP:1}),OVER:1},soft:liso?0:1}); o.uniforms.uTexel.value.set(1/c.width,1/c.height); o.uniforms.uSolid={value:null}; o.uniforms.uSize={value:new T.Vector2(1,1)};
+          p.over = new T.Mesh(g.clone(),o); p.over.frustumCulled=false; p.over.renderOrder = {deco:14,low:15,vfx:15.2}[name]; scene.add(p.over);
         }
         if (['actors','deco'].includes(name)) { p.shadow = new T.Mesh(g, caster(tex)); p.shadow.frustumCulled = false; shadowScene.add(p.shadow); }
       }
@@ -89,7 +162,7 @@ function start() {
     if (!p.clean) {
       p.clean = true;
       p.ctx.setTransform(1,0,0,1,0,0); p.ctx.globalAlpha = 1; p.ctx.globalCompositeOperation = 'source-over'; p.ctx.filter = 'none';
-      p.ctx.clearRect(0,0,p.c.width,p.c.height); p.ctx.setTransform(2,0,0,2,p.pad*2,p.pad*2); p.ctx.imageSmoothingEnabled = false;
+      p.ctx.clearRect(0,0,p.c.width,p.c.height); p.az?.limpa(); p.ctx.setTransform(p.d,0,0,p.d,p.pad*p.d,p.pad*p.d); p.ctx.imageSmoothingEnabled = LISO.has(name);
     }
     return p.ctx;
   }
@@ -115,7 +188,11 @@ function start() {
     if (name==='deco' && p.at) { cx=p.at.x; cy=p.at.y; }
     const a = p.mesh.geometry.attributes.position.array;
     const k = TRUE_SIZE.has(name) ? 1 : (DIST-p.z)/DIST, ex = cx+W/2, ey = cy+EYE, m = p.pad;
-    const x0 = ex+(cx-m-ex)*k, x1 = ex+(cx+W+m-ex)*k, y0 = ey+(cy-m-ey)*k, y1 = ey+(cy+H+m-ey)*k;
+    let x0 = ex+(cx-m-ex)*k, x1 = ex+(cx+W+m-ex)*k, y0 = ey+(cy-m-ey)*k, y1 = ey+(cy+H+m-ey)*k;
+    if (p.az) {
+      const [l,t,r,b] = p.az.area(), w=x1-x0, h=y1-y0; x1=x0+w*r; x0+=w*l; y1=y0+h*b; y0+=h*t;
+      for (const g of [p.mesh.geometry,p.over?.geometry]) if (g) { g.attributes.uv.array.set([l,t, r,t, l,b, r,b]); g.attributes.uv.needsUpdate = true; }
+    }
     a.set([x0,-y0,p.z, x1,-y0,p.z, x0,-y1,p.z, x1,-y1,p.z]);
     p.mesh.geometry.attributes.position.needsUpdate = true;
     if (p.over) { const b=p.over.geometry.attributes.position, z=FRONT+.4; b.array.set([x0,-y0,z, x1,-y0,z, x0,-y1,z, x1,-y1,z]); b.needsUpdate=true;
@@ -360,9 +437,10 @@ function start() {
     resize(q.scale); ensureGround(m, view.room);
     const {x:cx, y:cy} = view, mood = moodFor(m, G, E.kingdom);
     for (const [name,p] of Object.entries(planes)) {
+      if (p.used && p.az?.vazio()) p.used = false; // o que ficou na textura só é apagado quando o plano voltar a ser usado
       if (p.mesh) { p.mesh.visible = p.used; if (p.over) p.over.visible = p.used; if (p.solid) p.solid.visible = p.used; if (p.shadow) p.shadow.visible = p.used; }
       if (!p.used) continue;
-      if (p.fresh) p.tex.needsUpdate = true; if (p.mesh) layPlane(p,name,cx,cy);
+      if (p.az) p.az.envia(p.tex); else if (p.fresh) p.tex.needsUpdate = true; if (p.mesh) layPlane(p,name,cx,cy);
     }
     // lente deslocada
     const k = near/DIST; cam.position.set(cx+W/2,-(cy+EYE),DIST);

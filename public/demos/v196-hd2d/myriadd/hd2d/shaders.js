@@ -223,9 +223,11 @@ void main(){ vec2 px=vUv*uSheet, f=fract(px-.5), w=clamp(fwidth(px),.001,1.), b=
 /* Superfície do vão da roda: as mesmas cinco tintas e a mesma correnteza da água pintada do mapa, agora deitadas em profundidade. */
 export const POND_F = `varying vec2 vUv; varying vec3 vP; ${LIGHTING}
 vec3 tone(float k){ return k<.5?vec3(.216,.345,.388):k<1.5?vec3(.251,.412,.455):k<2.5?vec3(.314,.506,.529):k<3.5?vec3(.412,.592,.588):vec3(.506,.667,.627); }
-void main(){ float u=floor(vP.x/3.)*3., t=uTime*30., row=floor((13.-vP.z+floor(t*.3))/3.)*2., ph=row*.29+t*.035;
-  float flow=sin(u*.036+ph)+.48*sin(u*.091-ph*1.6), k=clamp(floor(2.5+flow-(13.-vP.z)/90.),0.,4.);
-  vec3 c=pow(tone(k),vec3(2.2)); float g=sin(t*.075+u*1.91+row*2.7); if(g>.985&&mod(row,4.)<1.)c=vec3(.72,.78,.55);
+vec3 agua(float k){ float b=floor(k), f=fract(k); return mix(tone(max(b-1.,0.)),tone(b),smoothstep(0.,fwidth(k)*1.5,f)); } // tinta chapada, beirada lisa
+void main(){ float t=uTime*30., z=13.-vP.z, ph=z*.19+t*.035;
+  float flow=sin(vP.x*.036+ph)+.48*sin(vP.x*.091-ph*1.6), k=clamp(2.5+flow-z/90.,0.,4.4);
+  float s=sin(vP.x*.09+z*.55+2.*sin(z*.31+t*.03)+t*.02)*sin(z*.83-t*.05+vP.x*.014), w=fwidth(s)*1.2; // reflexos em lente que correm
+  vec3 c=mix(agua(k),vec3(.72,.85,.80),smoothstep(.9-w,.9+w,s)*.85); c=pow(c,vec3(2.2));
   float edge=min(vP.x-272.,336.-vP.x); c*=mix(.55,1.,smoothstep(0.,7.,edge)); float sh; vec3 l=lightAt(vP,vec3(0.,1.,0.),.1,sh);
   gl_FragColor=vec4(fogged(c*mix(vec3(1.),l,.6),vP,1.),.94); }`;
 /* Boca do poço no piso do santuário de Iomadh: anel de pedras, água funda, a luz do dia que desce pela abertura e as ondas do balde. */
@@ -234,7 +236,7 @@ void main(){ float X=floor((vP.x-uWell.x)*2.+.5)/2., Z=floor((vP.z-uWell.z)/1.5+
   float sh; vec3 l=lightAt(vP,vec3(0.,1.,0.),.1,sh), c;
   if(r>.76){ float s=(a+3.14159)/6.28318*13., n=floor(s), f=fract(s), k=fract(sin(n*41.3)*437.5); // pedras do anel, uma a uma
     c=mix(vec3(.52,.43,.45),vec3(.76,.66,.60),k); if(r>.93)c*=.66; else if(r<.82)c*=.5; else if(q.y<0.)c*=1.16; if(f<.09)c=vec3(.21,.09,.08); c=pow(c,vec3(2.2))*l; }
-  else { float d=length(vec2(X,Z*1.25)), wv=sin(d*1.35-t*2.6)*exp(-d*.12), dp=.5+.5*sin(X*.42+Z*.6+t*.9);
+  else { X=vP.x-uWell.x; Z=vP.z-uWell.z; float d=length(vec2(X,Z*1.25)), wv=sin(d*1.35-t*2.6)*exp(-d*.12), dp=.5+.5*sin(X*.42+Z*.6+t*.9);
     c=mix(vec3(.05,.17,.24),vec3(.09,.33,.42),clamp(dp*.55+(1.-r)*.5,0.,1.)); if(q.y<-.34)c*=.55; // sombra da parede do poço ao fundo
     float sky=1.-length(vec2(X-1.,Z-1.5)/vec2(6.5,4.2)); if(sky>0.)c=mix(c,vec3(.55,.78,.80),step(.16,sky+wv*.16)*.62); // recorte do céu refletido
     if(wv>.42)c=mix(c,vec3(.80,.93,.92),.75); c=pow(c,vec3(2.2))*mix(vec3(1.),l,.35)*1.25; }

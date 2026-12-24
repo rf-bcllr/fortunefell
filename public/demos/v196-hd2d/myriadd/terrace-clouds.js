@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  // One low-resolution, transparent pass. Created only when the terraces are visible.
-  const height = 132;
+  // One transparent pass at screen density, so the crests are smooth. Created only when the terraces are visible.
+  const height = 132, density = 4;
   const fragment = `
     precision highp float;
     uniform vec2 origin;
@@ -44,7 +44,7 @@
         vec3 next = crest(x-spread,col+1.0,band,spread,seed,depth);
         if (next.x < roll.x) roll = next;
       }
-      float profile = min(roll.x,band+6.0 + 2.0*sin(lateral*.09));
+      float profile = min(roll.x,band - 2.0 + 2.0*sin(lateral*.09));
       float height = roll.z;
       float h = p.y - profile;
       vec3 lilac = mix(vec3(.55,.50,.67),vec3(.67,.58,.72),depth);
@@ -80,8 +80,7 @@
       return old;
     }
 
-    void main() {
-      vec2 p = vec2(gl_FragCoord.x, size.y-gl_FragCoord.y) + origin;
+    vec4 cloud(vec2 p) {
       // One low elevation in world space, independent of camera and platform heights.
       float curve = 406.0 + 6.0*sin(p.x*.008) + 10.0*(1.0-smoothstep(125.0,225.0,p.x));
       vec3 c = vec3(-1.0);
@@ -90,15 +89,21 @@
       if (distance > -23.0 && distance < 47.0) c = layer(c,p,curve+16.0,66.0,27.0,8.0,.48);
       if (distance > -5.0 && distance < 72.0) c = layer(c,p,curve+36.0,86.0,42.0,11.0,.77);
       if (distance > 17.0) c = layer(c,p,curve+61.0,106.0,76.0,14.0,1.0);
-      gl_FragColor = c.r < 0.0 ? vec4(0.0) : vec4(c,1.0);
+      return c.r < 0.0 ? vec4(0.0) : vec4(c,1.0);
+    }
+
+    void main() {
+      vec2 p = vec2(gl_FragCoord.x, size.y-gl_FragCoord.y);
+      gl_FragColor = (cloud((p+vec2(-.13,-.38))/4.0+origin) + cloud((p+vec2(.38,-.13))/4.0+origin)
+        + cloud((p+vec2(.13,.38))/4.0+origin) + cloud((p+vec2(-.38,.13))/4.0+origin)) * .25;
     }
   `;
 
   function makePass(width) {
-    const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(width, height) : document.createElement('canvas');
+    const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(width*density, height*density) : document.createElement('canvas');
     const canTransfer = typeof canvas.transferToImageBitmap === 'function';
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width*density;
+    canvas.height = height*density;
     const gl = canvas.getContext('webgl', {
       alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: !canTransfer,
     });
@@ -126,8 +131,8 @@
     const vertex = gl.getAttribLocation(program, 'vertex');
     gl.enableVertexAttribArray(vertex);
     gl.vertexAttribPointer(vertex, 2, gl.FLOAT, false, 0, 0);
-    gl.viewport(0, 0, width, height);
-    gl.uniform2f(gl.getUniformLocation(program, 'size'), width, height);
+    gl.viewport(0, 0, width*density, height*density);
+    gl.uniform2f(gl.getUniformLocation(program, 'size'), width*density, height*density);
     const origin = gl.getUniformLocation(program, 'origin'), time = gl.getUniformLocation(program, 'time');
 
     let lastX, lastY, lastTick, bitmap;
@@ -146,13 +151,13 @@
           lastY = y;
           lastTick = tick;
         }
-        ctx.drawImage(bitmap || canvas, 0, dstY);
+        ctx.drawImage(bitmap || canvas, 0, dstY, width, height);
       },
     };
   }
 
   let pass;
-  window.FFTerraceClouds = (ctx, camera, width, viewHeight, tick) => {
+  window.FFTerraceClouds = (back, camera, width, viewHeight, tick, ctx = back) => {
     const x = Math.round(camera.x), y = Math.round(camera.y);
     // Keep ample space above the brightest crest for the wind and the attached leaves.
     const worldTop = Math.max(y + viewHeight - height, 355);

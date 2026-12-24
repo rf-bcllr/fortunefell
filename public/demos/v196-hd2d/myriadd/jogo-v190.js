@@ -1520,15 +1520,22 @@ function drawMyriaddCistern(ctx,camera,index,tick){
   ctx.clip();
   drawMyriaddCanalSurface(ctx,x,y+waterY,w,tick,waterBottom-waterY,{image,x,y,width:w,height:h},camera);
   ctx.restore();
+  const brilho=FFVfx.fundo(ctx);
+  brilho.save();brilho.beginPath();
+  for(const [u,v] of water)brilho.lineTo(x+u,y+v);
+  brilho.closePath();brilho.clip();
+  drawCanalGlints(brilho,x,y+waterY,w,tick,waterBottom-waterY);
+  if(brilho!==ctx){brilho.globalCompositeOperation='destination-out';brilho.drawImage(image,x,y,w,h);}
+  brilho.restore();
 
   const mouthX=x+outlet,mouthY=y+outletY;
   const lipY=mouthY-5; // behind the painted arch, which masks the head of the fall
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(mouthX-20,lipY,40,depth+20);
-  ctx.clip();
-  drawMyriaddWaterfall(ctx,mouthX-6.5,lipY,13,depth+5,tick);
-  ctx.restore();
+  const fall=FFVfx.fundo(ctx);
+  fall.save();
+  fall.beginPath();fall.rect(mouthX-30,lipY,60,depth+40);fall.clip();
+  drawMyriaddWaterfall(fall,mouthX-6.5,lipY,13,depth+5,tick);
+  if(fall!==ctx){fall.globalCompositeOperation='destination-out';fall.drawImage(image,x,y,w,h);}
+  fall.restore();
   ctx.drawImage(image,x,y,w,h);
   return true;
 }
@@ -2074,11 +2081,12 @@ const BOSS_ART = {
 
 /* ---------- LUZ, PARTÍCULAS E PRIMEIRO PLANO ---------- */
 const _glows = {};
-function glowSprite(col, r) {
+function glowSprite(col, r) { // clarão macio, sem pontilhado
   const k = col + r;
   if (_glows[k]) return _glows[k];
-  const c = mkc(r * 2, r * 2), x = c.getContext('2d'); x.fillStyle = col;
-  for (let j = 0; j < r * 2; j++) for (let i = 0; i < r * 2; i++) { const d = Math.hypot(i - r, j - r) / r; if (d < 1 && (1 - d) * (1 - d) * .75 > bayer(i, j)) x.fillRect(i, j, 1, 1); }
+  const c = mkc(r * 2, r * 2), x = c.getContext('2d'), g = x.createRadialGradient(r, r, 0, r, r, r);
+  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, col + Math.round((1 - i / 8) ** 2 * .75 * 255).toString(16).padStart(2, '0'));
+  x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2);
   return (_glows[k] = c);
 }
 function mapLights(map) {
@@ -2102,13 +2110,18 @@ const MOTES = {
 MOTES.palaceRoom={n:22,vx:.048,vy:-.058,col:['#f1cd9a','#dfbdb7','#d8bdc3'],glow:false};
 function drawMotes(x, key, cam) {
   const M = MOTES[key]; if (!M || !M.n) return;
-  for (let i = 0; i < M.n; i++) {
-    const s1 = hash2(i, 11), s2 = hash2(i, 29), t = G.tick, sp = .6 + s1;
-    const px = (((s1 * W * 3 + t * M.vx * sp + Math.sin(t * .02 + i) * 7 - cam.x * .7) % W) + W) % W, py = (((s2 * H * 3 + t * M.vy * sp + Math.cos(t * .017 + i) * 4 - cam.y * .7) % H) + H) % H;
-    if ((Math.sin(t * .05 + i * 2) + 1) * .5 < (M.glow ? .35 : .15)) continue;
-    x.fillStyle = M.col[i % M.col.length]; x.fillRect(Math.round(px), Math.round(py), 1 + (i % 7 === 0 ? 1 : 0), 1);
-    if (M.glow) { x.globalCompositeOperation = 'lighter'; x.drawImage(glowSprite('#4a5a18', 6), Math.round(px) - 6, Math.round(py) - 6); x.globalCompositeOperation = 'source-over'; }
-  }
+  const cx = cam.x, cy = cam.y, t = G.tick;
+  FFVfx.liso(x, c => {
+    const base = c.globalAlpha;
+    for (let i = 0; i < M.n; i++) {
+      const s1 = hash2(i, 11), s2 = hash2(i, 29), sp = .6 + s1;
+      const px = (((s1 * W * 3 + t * M.vx * sp + Math.sin(t * .02 + i) * 7 - cx * .7) % W) + W) % W, py = (((s2 * H * 3 + t * M.vy * sp + Math.cos(t * .017 + i) * 4 - cy * .7) % H) + H) % H;
+      const pulse = (Math.sin(t * .05 + i * 2) + 1) * .5; if (pulse < (M.glow ? .35 : .15)) continue;
+      const R = i % 7 === 0 ? 1 : .6; c.fillStyle = M.col[i % M.col.length];
+      if (M.glow) { c.globalAlpha = base * .16; FFVfx.ponto(c, px, py, 4.2 * pulse); c.globalAlpha = base * .3; FFVfx.ponto(c, px, py, 2 * pulse); }
+      c.globalAlpha = base * Math.min(1, pulse * 1.6); FFVfx.ponto(c, px, py, R);
+    }
+  });
 }
 const VIG = (() => { let c = null; return () => { if (c) return c; c = mkc(W, H); const x = c.getContext('2d'); x.fillStyle = '#120b1a'; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = Math.hypot((i - W / 2) / (W / 2), (j - H / 2) / (H / 2)); if ((d - 1.02) * 1.6 > bayer(i, j)) x.fillRect(i, j, 1, 1); } return c; }; })();
 const _fg = {};
@@ -3645,133 +3658,12 @@ function contact171(x,y,angle,style,heavy,boss){
   if(boss||heavy)Snd.tone(heavy?720:1110,heavy?.26:.16,'sine',.052,-28,.018);
 }
 
-// Lâmina de marfim com dois fios de ouro. Cada passada conserva a
-// ponta fina e avança com rapidez no começo do arco.
-function drawSweep171(c,x,y,face,t){
-  const calm=quietWeather.matches;
-  if(calm&&t>=7)return;
-  const end=.34+1.52*(1-Math.pow(.70,t));
-  const begin=-1.99+Math.max(0,t-2)*.267;
-  const width=7*Math.min(1,(15-t)/11);
-  c.save();
-  c.translate(x,y);c.scale(face,1);
-  c.globalAlpha=calm?.54:Math.min(1,(15-t)/6);
-  const colors=['#682338','#e96521','#ffb531','#fff3a9','#fffef4'];
-  // Trama em pixels com borda dupla na parte externa.
-  for(let iy=-28;iy<=17;iy++){
-    for(let ix=-14;ix<=32;ix++){
-      const dx=(ix-1)/29,dy=(iy+4)/22;
-      const d=Math.sqrt(dx*dx+dy*dy);
-      if(d>1.12||d<.5)continue;
-      const a=Math.atan2(dy,dx);
-      if(a<begin||a>end)continue;
-      const f=(a-begin)/(end-begin),s=Math.sin(f*Math.PI),w=width*s;
-      const r=(1-d)*24;
-      let color;
-      if(r<-.5){
-        if(r< -2.25||r> -1.2||f>.74||f<.08)continue;
-        color=2;
-      }else if(r<w+.5){
-        color=r<.25?1:r<1.05?2:r>w-.8?3:4;
-      }else if(f>.46&&f<.93&&r>w+1.9&&r<w+3.1){
-        color=2;
-      }else continue;
-      c.fillStyle=colors[color];c.fillRect(ix,iy,1,1);
-    }
-  }
-  // A cauda se solta do arco e dispersa em três lascas rasantes.
-  if(!calm&&t>=6){
-    const age=t-6;
-    for(let i=0;i<3;i++){
-      const u=Math.round(23-i*6+age*(1.6+i*.48));
-      const v=Math.round(13+i*2-age*(1.4-i*.4)+.085*age*age);
-      c.fillStyle=colors[1];c.fillRect(u-3,v+1,3,1);
-      c.fillStyle=colors[2];c.fillRect(u-1,v,3,1);
-      c.fillStyle=colors[3];c.fillRect(u+1,v-1,1,1);
-    }
-  }
-  c.restore();
-}
-
-// O bloqueio devolve pequenas faíscas frias. O acerto avança na direção do impacto.
+// O bloqueio devolve faíscas frias; o acerto avança na direção do golpe.
 function drawContacts171(c,cam){
-  for(const hit of contacts171){
-    const {x,y,age:t,angle,style,heavy,boss}=hit;
-    const guard=style==='guard',calm=quietWeather.matches;
-    if((guard&&t>=10)||(calm&&t>=8))continue;
-    const px=Math.round(x-cam.x),py=Math.round(y-cam.y);
-    const size=(calm?.62:1)*(heavy?1.22:boss?1.06:style==='melee'?.97:.74);
-    const tint=guard?['#352b4c','#8397c1','#cbdaee','#f5feff']:['#731c3a','#f3551d','#ffb324','#fff6a5'];
-    c.save();c.translate(px,py);
-    const strength=calm?.55:Math.min(1,((guard?10:18)-t)/8);
-    if(!guard&&t<10&&!calm){
-      c.globalCompositeOperation='lighter';
-      c.globalAlpha=(1-t/10)*.53;
-      const radius=heavy?33:25;
-      c.drawImage(glowSprite('#97410e',radius),-radius,-radius);
-      c.globalCompositeOperation='source-over';
-    }
-    // Cada raio se separa do ponto de contato e afina até virar brasa.
-    function ray(a,from,to,w){
-      const dx=Math.cos(a),dy=Math.sin(a),n=Math.ceil(to-from);
-      for(let layer=0;layer<2;layer++)for(let i=0;i<=n;i++){
-        const f=i/n,r=from+i,thickness=w*(1-f);
-        const u=Math.round(dx*r),v=Math.round(dy*r);
-        const h=Math.round(thickness);
-        if(!layer){
-          if(h===0)continue;
-          c.fillStyle=tint[f<.75?1:0];
-          c.fillRect(u-h,v-h,2*h+1,2*h+1);
-          continue;
-        }
-        c.fillStyle=f<.42?tint[3]:f<.95?tint[2]:tint[1];
-        const h2=thickness>1.5?2:1;
-        c.fillRect(u,v,h2,h2);
-      }
-    }
-    c.globalAlpha=strength;
-    const travel=1-Math.pow(.83,t);
-    const paths=guard?[[2.37,16],[3.62,18],[3,10]]:[[0,40],[2.96,23],[.88,22],[-.83,28],[1.57,14],[-1.8,19],[2.41,12]];
-    for(const [bias,span] of paths){
-      const reach=span*size,stretch=reach*(.73+.39*travel);
-      const from=Math.max(2,reach*Math.min(1.08,Math.max(0,t*.119)));
-      if(from>=stretch-1)continue;
-      ray(angle+bias,from,stretch,(span>=27?2.25:1.3)*size*Math.max(0,1-t/9));
-    }
-    if(!guard){
-      if(boss&&t<11&&!calm){
-        // Dois arcos assimétricos se abrem nas laterais do ponto atingido.
-        c.globalAlpha=strength*.68*Math.min(1,(11-t)/5);
-        const radius=(7+travel*14)*size;
-        for(const turn of [-1,1]){
-          const side=angle+turn*1.57+.22;
-          for(let j=0;j<38;j++){
-            const a=side+turn*(j/28-.7),r=radius+j*.09;
-            const u=Math.round(Math.cos(a)*r),v=Math.round(Math.sin(a)*r);
-            c.fillStyle=j>28?tint[1]:j<8?tint[2]:tint[3];
-            c.fillRect(u,v,j<22&&t<6?2:1,1);
-          }
-        }
-        c.globalAlpha=strength;
-      }
-      const count=boss?12:9;
-      for(let i=0;i<count;i++){
-        const a=angle+i*2.4+.1,dist=(4+travel*(14+(i*13)%23))*size;
-        const dx=Math.cos(a),dy=Math.sin(a);
-        const u=Math.round(dx*dist),v=Math.round(dy*dist+t*(t*.055-.8));
-        c.fillStyle=tint[1];c.fillRect(u,v,2,1);
-        c.fillStyle=tint[3];c.fillRect(u+Math.round(dx),v+Math.round(dy),1,1);
-      }
-      if(t<7){
-        const r=Math.max(1,Math.round((7-t)*size*.72));
-        c.fillStyle='#fffef0';
-        for(let j=-r;j<=r;j++){
-          const w=Math.floor(Math.pow(1-Math.abs(j)/r,2)*r);
-          c.fillRect(-w,j,w*2+1,1);
-        }
-      }
-    }
-    c.restore();
+  for(const {x,y,age,angle,style,heavy,boss} of contacts171){
+    const guard=style==='guard';
+    const size=heavy?34:boss?29:style==='melee'?26:20;
+    FFVfx.impacto(c,x-cam.x,y-cam.y,age,{r:guard?size*.72:size,angle,guard,tom:guard?'frio':style==='melee'?'fogo':'ouro',seed:Math.round(x)});
   }
 }
 
@@ -3854,7 +3746,7 @@ function drawPlayer(x,p) {
   if(p.guardianStasis>0){
     const tint=tempoTint(spriteDetail.get(img)||img);
     x.drawImage(tint,left,top,img.width,img.height);
-    if(!clock) frozenAura(x,px,py-img.height*.48,Math.max(img.width,img.height)*.47);
+    if(!clock) frozenAura(x,px,py-img.height*.48,Math.max(img.width,img.height)*.47,p);
   }else paintSprite(x,img,left,top);
   x.restore();
   drawElectricActor(x,p,img,left,top,img.width,img.height);
@@ -3874,7 +3766,7 @@ function drawPlayer(x,p) {
   void bow; // o arco físico não é mais desenhado na mão: a mira de luz mostra a arma
   if (G.res !== 'gold') { x.fillStyle = RING_COL[G.res][0]; x.fillRect(-2, -1, 3, 3); }
   x.restore();
-  if(p.melee>1) drawSweep171(x,px,py-15,p.swingFacing||p.face,16-p.melee);
+  if(p.melee>1) FFVfx.corte(x,px,py-15,p.swingFacing||p.face,16-p.melee);
 }
 
 /* ---------- FÁBRICA ---------- */
@@ -4195,7 +4087,7 @@ ENT.enemy = e => {
       if (this.frozenT > 0 && this.stage !== 2) {
         const tint = tempoTint(spriteDetail.get(img) || img);
         x.drawImage(tint, px, py, img.width, img.height);
-        frozenAura(x, px + img.width / 2, py + img.height / 2, Math.max(img.width, img.height) / 2);
+        frozenAura(x, px + img.width / 2, py + img.height / 2, Math.max(img.width, img.height) / 2, this);
       }
     },
   });
@@ -4224,71 +4116,18 @@ function newShot(x, y, vx, vy, g, col, r = 3, source = 'enemy') {
 
 /* ---------- MECANISMOS ---------- */
 
-// Faixas em coordenadas locais. Os retângulos de cada tom são pintados
-// juntos para evitar acúmulo de opacidade nas curvas mais fechadas.
-const plumeColors178={
-  tempo:['#3b237c','#7435dd','#b784ff','#eedbff','#fffaff'],
-  perc:['#a13324','#f86c1b','#ffb34e','#ffe6a6','#fffcea'],
-  plain:['#884732','#ec943f','#ffcd71','#fff4c6','#fffefa']
-};
-function energy178(ctx,mode,alpha,draw){
-  if(alpha<=0)return;
-  const layers=[[],[],[],[],[]], colors=plumeColors178[mode]||plumeColors178.plain;
-  const clock=quietWeather.matches?0:G.tick*.087;
-  // Um fio segue uma reta ou o perímetro de um círculo. A fase de
-  // transporte difere da fase das dobras, formando redemoinhos na cauda.
-  function thread(x,y,angle,len,width,seed,radius=0){
-    if(len<2)return;
-    const count=Math.ceil(len*1.32), phase=clock+seed;
-    const ca=Math.cos(angle),sa=Math.sin(angle);
-    for(let i=0;i<=count;i++){
-      const u=i/count, d=len*u;
-      const a=angle+(radius?d/radius:0);
-      const nx=radius?Math.cos(a):-sa, ny=radius?Math.sin(a):ca;
-      const tx=ny,ty=-nx;
-      const X=x+(radius?nx*radius:ca*d),Y=y+(radius?ny*radius:sa*d);
-      const q=u*8-phase, v=u*15-phase*1.46;
-      const swell=Math.sin(Math.PI*u)**.64;
-      const billow=.5+.5*Math.sin(q+.8*Math.sin(v));
-      const w=width*swell, h=w*(.28+.64*billow);
-      const offset=w*(.43*Math.sin(q)+.17*Math.sin(v));
-      function dab(layer,side,size=1,along=0){
-        layers[layer].push(Math.round(X+side*nx+along*tx-(size-1)/2),
-                           Math.round(Y+side*ny+along*ty-(size-1)/2),size);
-      }
-      dab(0,offset,1+Math.round(h*2.5));
-      dab(1,offset,1+Math.round(h*1.52));
-      dab(2,offset-.36*h,1+Math.floor(.85*h));
-      if(u>.12&&u<.99)dab(3,offset-.69*h);
-      if(u>.44&&u<.96&&billow>.56)dab(4,offset-.69*h);
-      const curl=v+.68*Math.sin(q);
-      const lift=w*(1-u)*1.65;
-      const side=offset+lift*(.38+Math.sin(curl));
-      const drag=lift*1.37*Math.cos(curl);
-      dab(0,side,1+Math.round(.44*lift),drag);
-      if(u>.09)dab(billow>.68?2:1,side,1,drag);
-      if(Math.sin(v+1.3)>.04)dab(2,offset-w*(.9+.56*Math.cos(q)),1);
-      if(i%13===4&&u<.82)dab(3,side+lift*1.4,1,drag);
-    }
-  }
-  draw(thread,clock);
-  ctx.save();
-  for(let k=0;k<layers.length;k++){
-    const L=layers[k];
-    ctx.fillStyle=colors[k];ctx.globalAlpha=alpha*[.33,.62,.87,.94,1][k];
-    ctx.beginPath();
-    for(let j=0;j<L.length;j+=3)ctx.rect(L[j],L[j+1],L[j+2],L[j+2]);
-    ctx.fill();
-  }
-  ctx.restore();
+// Poderes dos anéis: a mesma magia, cada anel numa só cor (Tempo violeta, Percepção laranja, sem anel ouro).
+const ringTone=mode=>mode==='tempo'?'tempo':mode==='perc'?'fogo':'ouro';
+function magicLine(x,mode,alpha,from,to,y,thick){ // linha de luz que corre de um ponto a outro
+  if(alpha<=0||Math.abs(to-from)<2)return;
+  x.save();x.globalAlpha*=alpha;
+  FFVfx.agulha(x,to,y,to>=from?0:Math.PI,Math.abs(to-from),thick,G.tick,{tom:ringTone(mode)});
+  x.restore();
 }
-function frozenAura(x,cx,cy,r){
+const loneAura={};
+function frozenAura(x,cx,cy,r,owner=loneAura){
   if(cx+r<-14||cy+r<-14||cx-r>W+14||cy-r>H+14)return;
-  const R=r+2;
-  energy178(x,'tempo',1,(thread,t)=>{
-    for(let i=0;i<3;i++)thread(cx,cy,t*.48+i*2*Math.PI/3,R*2.22,
-      Math.min(5,R*.29),i*2.6,R);
-  });
+  FFVfx.aura(x,owner,cx,cy,r+3,G.tick,{tom:'tempo'});
 }
 ENT.pend = e => Object.assign(e, {
   a: 0, t: e.phase || 0, r: 13,
@@ -4306,7 +4145,7 @@ ENT.pend = e => Object.assign(e, {
     x.strokeStyle = OUTLINE; x.lineWidth = 3; x.beginPath(); x.moveTo(ox, oy); x.lineTo(px, py); x.stroke(); x.strokeStyle = '#8d84a0'; x.lineWidth = 1; x.beginPath(); x.moveTo(ox, oy); x.lineTo(px, py); x.stroke();
     x.fillStyle = OUTLINE; x.beginPath(); x.arc(px, py, this.r + 1, 0, 7); x.fill(); x.fillStyle = '#6d6484'; x.beginPath(); x.arc(px, py, this.r, 0, 7); x.fill(); x.fillStyle = '#a79fbd'; x.beginPath(); x.arc(px - 3, py - 3, this.r - 6, 0, 7); x.fill();
     x.fillStyle = '#2c2542'; x.fillRect(px - 5, py + 5, 10, 2);
-    if (this.frozenT > 0) frozenAura(x, px, py, this.r + 4);
+    if (this.frozenT > 0) frozenAura(x, px, py, this.r + 4, this);
   },
 });
 ENT.fallb = e => Object.assign(e, {
@@ -4324,7 +4163,7 @@ ENT.fallb = e => Object.assign(e, {
     x.fillStyle = OUTLINE; x.fillRect(px - 1, py - 1, w + 2, TS + 2);
     if (this.rainbow) { ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#7c7ff0'].forEach((c, i) => { x.fillStyle = c; x.fillRect(px, py + i * 2 + 2, w, 2); }); x.fillStyle = '#fff5e0'; x.fillRect(px, py, w, 2); }
     else { x.fillStyle = '#8d84a0'; x.fillRect(px, py, w, TS); x.fillStyle = '#c8c2d8'; x.fillRect(px, py, w, 3); x.fillStyle = '#5e5573'; x.fillRect(px, py + 11, w, 5); x.fillRect(px + 15, py + 3, 1, 8); x.fillRect(px + 31, py + 3, 1, 8); }
-    if (this.frozenT > 0) { frozenAura(x, px + w / 2, py + 8, w / 2 + 2); x.fillStyle = RING_COL.tempo[0]; x.globalAlpha = .22; x.fillRect(px, py, w, TS); x.globalAlpha = 1; }
+    if (this.frozenT > 0) { frozenAura(x, px + w / 2, py + 8, w / 2 + 2, this); x.fillStyle = RING_COL.tempo[0]; x.globalAlpha = .22; x.fillRect(px, py, w, TS); x.globalAlpha = 1; }
   },
 });
 ENT.cw = e => Object.assign(e, {
@@ -4343,7 +4182,7 @@ ENT.cw = e => Object.assign(e, {
     x.fillStyle = '#2c2542'; x.fillRect(px - 1, top, 3, py - top);
     x.fillStyle = OUTLINE; x.fillRect(px - 11, py - 1, 22, this.h + 2); x.fillStyle = '#a79fbd'; x.fillRect(px - 10, py, 20, this.h); x.fillStyle = '#6d6484'; x.fillRect(px + 2, py, 8, this.h); x.fillStyle = '#ecb54a'; x.fillRect(px - 10, py + 9, 20, 3);
     x.fillStyle = this.ratio > .55 ? '#7fe08a' : '#e0475f'; x.fillRect(px - 2, py + 3, 4, 4);
-    if (this.frozenT > 0) frozenAura(x, px, py + 11, 16);
+    if (this.frozenT > 0) frozenAura(x, px, py + 11, 16, this);
   },
 });
 ENT.cwdoor = e => Object.assign(e, {
@@ -4415,7 +4254,7 @@ ENT.mplat = e => Object.assign(e, {
   arrowAt(a) { if (!this.on() || !pointIn(a, { x: this.x0, y: this.py - 3, w: this.pw, h: 12 })) return false; if (a.mode === 'tempo') { freeze(this); return true; } Snd.fx('tink'); return true; },
   drawHidden(x) { this.paint(x); },
   draw(x) { if (this.frozenT > 0) this.paint(x); },
-  paint(x) { const px = Math.round(this.x0 - G.cam.x), py = Math.round(this.py - G.cam.y); x.fillStyle = OUTLINE; x.fillRect(px - 1, py - 1, this.pw + 2, 8); x.fillStyle = '#8d93f0'; x.fillRect(px, py, this.pw, 6); x.fillStyle = '#e4e6ff'; x.fillRect(px, py, this.pw, 2); if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 3, this.pw / 2 + 2); },
+  paint(x) { const px = Math.round(this.x0 - G.cam.x), py = Math.round(this.py - G.cam.y); x.fillStyle = OUTLINE; x.fillRect(px - 1, py - 1, this.pw + 2, 8); x.fillStyle = '#8d93f0'; x.fillRect(px, py, this.pw, 6); x.fillStyle = '#e4e6ff'; x.fillRect(px, py, this.pw, 2); if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 3, this.pw / 2 + 2, this); },
 });
 
 /* ---------- área visível dos sprites e tinta do Tempo ---------- */
@@ -4506,14 +4345,12 @@ const portalArch = k => memo('parch' + k, () => spr(44, 56, P => {
   for (let i = 0; i < 11; i++) { const t = Math.PI + i * Math.PI / 10; P('#f8c044', Math.round(22 + Math.cos(t) * 16), Math.round(24 + Math.sin(t) * 16), 2, 2); }
   P('#f8c044', 18, 0, 8, 8); P('#fff4b8', 20, 2, 3, 3); P('#b86a22', 23, 3, 3, 5); P('#b86a22', 6, 52, 2, 4); P('#f8c044', 0, 54, 12, 2); P('#f8c044', 32, 54, 12, 2);
 }));
-function drawPortal(x, cx, y0, y1, rw, t, dim = 0) {
-  // Espiral de arco-íris: anéis coloridos que correm para dentro, com miolo branco.
-  for (let j = y0; j < y1; j++) for (let i = -rw; i <= rw; i += 1) {
-    const top = j < y0 + rw ? Math.hypot(i, j - (y0 + rw)) > rw : false; if (top) continue;
-    const d = Math.hypot(i, (j - (y0 + y1) * .5) * .62), band = Math.floor((d * .42 - t * .09 + Math.atan2(j - (y0 + y1) * .5, i) * .32) * 1) , c = RB[((band % 7) + 7) % 7];
-    x.fillStyle = d < 3 ? '#fff8e8' : c; if (dim) x.globalAlpha = dim; x.fillRect(cx + i, j, 1, 1); x.globalAlpha = 1;
-  }
-  for (let n = 0; n < 5; n++) { const a = t * .05 + n * 1.26, r = 5 + ((t * .6 + n * 17) % (rw + 4)); x.fillStyle = '#fff8e8'; x.fillRect(Math.round(cx + Math.cos(a) * r), Math.round((y0 + y1) / 2 + Math.sin(a) * r * 1.4), 1, 1); }
+function drawPortal(x, cx, y0, y1, rw, t, dim = 0) { // espiral de arco-íris recortada no vão do arco
+  x.save(); if (dim) x.globalAlpha *= dim;
+  x.beginPath(); x.moveTo(cx - rw, y1); x.lineTo(cx - rw, y0 + rw); x.arc(cx, y0 + rw, rw, Math.PI, 0); x.lineTo(cx + rw, y1); x.closePath(); x.clip();
+  const m = x.canvas.direto; x.canvas.direto = true; // o recorte do arco vale aqui, então o traço entra na hora
+  FFVfx.espiral(x, cx, (y0 + y1) / 2, rw, (y1 - y0) / 2, t, RB);
+  x.canvas.direto = m; x.restore();
 }
 {
   const f = ENT.bgate;
@@ -4823,7 +4660,7 @@ function newStone(x, topY, floor) {
       const px = Math.round(this.x - 17 - G.cam.x), py = Math.round(this.by - G.cam.y);
       if (!(this.frozenT > 0)) { const k = clamp((this.by - topY) / (floor - topY), .2, 1); x.fillStyle = '#ffdf6a'; x.globalAlpha = .25 + .55 * k; x.fillRect(px + 17 - Math.round(17 * k), Math.round(floor - 2 - G.cam.y), Math.round(34 * k), 2); x.globalAlpha = 1; }
       x.fillStyle = OUTLINE; x.fillRect(px - 1, py - 1, 36, 16); x.fillStyle = '#6d7388'; x.fillRect(px, py, 34, 14); x.fillStyle = '#a8b0c8'; x.fillRect(px, py, 26, 3); x.fillStyle = '#393b50'; x.fillRect(px, py + 10, 34, 4); x.fillRect(px + 12, py + 3, 1, 7);
-      if (this.frozenT > 0) { frozenAura(x, px + 17, py + 7, 19); x.fillStyle = RING_COL.tempo[0]; x.globalAlpha = .25; x.fillRect(px, py, 34, 14); x.globalAlpha = 1; }
+      if (this.frozenT > 0) { frozenAura(x, px + 17, py + 7, 19, this); x.fillStyle = RING_COL.tempo[0]; x.globalAlpha = .25; x.fillRect(px, py, 34, 14); x.globalAlpha = 1; }
     },
   };
   return s;
@@ -6430,13 +6267,13 @@ function FA_installObjects() {
     const img = Art.get('pendulum'); if (!img) return old.call(this, x);
     const [bx, by] = this.pos(), ox = Math.round(this.x - G.cam.x), oy = Math.round(this.y - G.cam.y), px = Math.round(bx - G.cam.x), py = Math.round(by - G.cam.y);
     x.strokeStyle = '#8d84a0'; x.lineWidth = 2; x.beginPath(); x.moveTo(ox, oy); x.lineTo(px, py); x.stroke();
-    x.drawImage(img, px - img.width / 2, py - img.height / 2); if (this.frozenT > 0) frozenAura(x, px, py, this.r + 4);
+    x.drawImage(img, px - img.width / 2, py - img.height / 2); if (this.frozenT > 0) frozenAura(x, px, py, this.r + 4, this);
   }; });
 
   FA_wrapEntity('fallb', o => { const old = o.draw; o.draw = function (x) {
     const img = Art.get(this.rainbow ? 'block_rainbow' : 'block'); if (!img) return old.call(this, x);
     const px = Math.round(this.x - this.w / 2 - G.cam.x), py = Math.round(this.by - G.cam.y); drawPlatformSpan(x, img, px, py, this.w);
-    if (this.frozenT > 0) frozenAura(x, px + this.w / 2, py + 8, this.w / 2 + 2);
+    if (this.frozenT > 0) frozenAura(x, px + this.w / 2, py + 8, this.w / 2 + 2, this);
   }; });
 
   FA_wrapEntity('cw', o => { const old = o.draw; o.draw = function (x) {
@@ -6445,7 +6282,7 @@ function FA_installObjects() {
     x.strokeStyle = '#473e5f'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, top); x.lineTo(px, py); x.stroke();
     const detail = Art.cell('counterweight_2x',Number(this.ratio > .55),48,48,2);
     x.drawImage(detail || img, px - 12, py, 24, 24);
-    if (this.frozenT > 0) frozenAura(x, px, py + 12, 16);
+    if (this.frozenT > 0) frozenAura(x, px, py + 12, 16, this);
   }; });
 
   FA_wrapEntity('cwdoor', o => { const old = o.draw; o.draw = function (x) {
@@ -6489,7 +6326,7 @@ function FA_installObjects() {
     const img = Art.get('block'); if (!img) return old.call(this, x);
     const px = Math.round(this.x0 - G.cam.x), py = Math.round(this.py - G.cam.y);
     drawPlatformSpan(x,img,px,py,this.pw);
-    if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 3, this.pw / 2 + 2);
+    if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 3, this.pw / 2 + 2, this);
   }; });
 
   FA_wrapEntity('glyph', o => { const old = o.drawHidden; o.drawHidden = function (x) {
@@ -6567,7 +6404,7 @@ function FA_installBosses() {
       const img = Art.get('e_stone'); if (!img) return oldDraw.call(this, x);
       const px = Math.round(this.x - img.width / 2 - G.cam.x), py = Math.round(this.by - G.cam.y);
       if (!(this.frozenT > 0)) { const k = clamp((this.by - topY) / (floor - topY), .2, 1); x.fillStyle = '#ffdf6a'; x.globalAlpha = .25 + .55 * k; x.fillRect(Math.round(this.x - G.cam.x - 17 * k), Math.round(floor - 2 - G.cam.y), Math.round(34 * k), 2); x.globalAlpha = 1; }
-      x.drawImage(img, px, py); if (this.frozenT > 0) frozenAura(x, px + 17, py + 7, 19);
+      x.drawImage(img, px, py); if (this.frozenT > 0) frozenAura(x, px + 17, py + 7, 19, this);
     };
     return o;
   };
@@ -8170,15 +8007,18 @@ const galleries177=(()=>{
     if(quietWeather.matches)return;
     const room=G.paint?null:G.map?.id,forge=room==='workshop',steam=room==='royal_kitchen';
     const hue=forge?'255,139,52':steam?'255,243,223':room==='oracle_tower'?'215,192,255':'255,231,178';
-    g.save();
-    for(let i=0;i<(dx||roomPlates[room]?11:16);i++){
-      const t=(age/(forge?95:310+i*9)+i*.618)%1;
-      const x=((i*137+43-dx+4000)%400)+Math.sin(i+t*4)*5;
-      const y=roomPlates[room]?168-G.cam.y-12-(i*13%32)-t*39:32+i*73%192-t*35;
-      g.fillStyle='rgba('+hue+','+Math.sin(t*Math.PI)*alpha*.63+')';
-      g.fillRect(Math.round(x),Math.round(y),1,forge?2:1);
-    }
-    g.restore();
+    const roomed=roomPlates[room],cy=G.cam.y;
+    FFVfx.liso(g,c=>{
+      const base=c.globalAlpha;c.fillStyle='rgb('+hue+')';
+      for(let i=0;i<(dx||roomed?11:16);i++){
+        const t=(age/(forge?95:310+i*9)+i*.618)%1;
+        const x=((i*137+43-dx+4000)%400)+Math.sin(i+t*4)*5;
+        const y=roomed?168-cy-12-(i*13%32)-t*39:32+i*73%192-t*35;
+        c.globalAlpha=base*Math.min(1,Math.sin(t*Math.PI)*alpha*.8);
+        if(forge){FFVfx.risco(c,x,y,Math.sin(i+t*4)*.6,-2.4,.55);}
+        else if(i%4===0)FFVfx.estrela(c,x,y,1.9);else{FFVfx.ponto(c, x,y,.55);}
+      }
+    });
   }
   return {hall,sparks};
 })();
@@ -8297,7 +8137,7 @@ function drawWorldPlanes(plane) {
         else if(!galleries177.hall(sky,c,G.bg[0].c))sky.drawImage(G.bg[0].c,0,0,W,H);
       }
       horizon171(sky,c,painted);
-      drawEhreinLightning(sky,G.map,c);
+      if(stormSky(G.map))drawEhreinLightning(plane('ceu'),G.map,c);
       for(let i=1;!painted&&id!=='highwoods_river'&&i<G.bg.length;i++){
         const l=G.bg[i],maxY=Math.max(1,G.map.h*TS-H),ny=clamp(c.y/maxY-.5,-.5,.5);
         strip(plane(i===G.bg.length-1?'mid':'far'),l.c,c.x*l.par+G.tick*(l.drift||0),Math.round(-24-ny*48*Math.min(1,l.par*2)+(l.offsetY||0)));
@@ -8324,8 +8164,8 @@ function drawWorldPlanes(plane) {
       if(G.map.drawRaisedTerrain)G.map.drawRaisedTerrain(plane('actors'),c);
     }
     const x=plane('actors'), low=room?x:plane('low'); // nos aposentos a parede é uma só chapa: portas e fogo ficam à frente dela
-    drawHighwoodsLeaves(x,G.map,c);
-    drawArenaFloorLight(low,c);drawArenaStormLightning(low,c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
+    drawHighwoodsLeaves(plane('lume'),G.map,c);
+    drawArenaFloorLight(low,c);drawArenaStormLightning(plane('vfx'),c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
     if(!room){
       if(!G.map.outdoor&&!(G.mapCNative&&regionalGroundArt(G.map))&&((id!=='castle'&&id!=='mir')||!Art.get('palace_ashlar_2x'))&&(!G.mapCNative||!myriaddSheets[id]?.every(i=>i.naturalWidth)))
         drawTerrainEtching(x,G.map,c,terrainSurfaces.get(G.map),G.mapC,'ground');
@@ -8335,7 +8175,7 @@ function drawWorldPlanes(plane) {
     drawArenaMounts(x,c,true);drawShrineDecks(x,G.map,c); // plataformas em que se pisa: plano do jogador
    
     if(G.reveals.length)drawRevealPlanes(x,c);
-    if(!room)drawRegionalFlames(low,c);
+    if(!room)drawRegionalFlames(low,c,plane('vfx'));
     roomStep(x,()=>drawContactShadows(x));drawFountains(low,c);
     for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)drawEntityIn(x,e);
     if(G.player){roomStep(x,()=>drawPlayer(x,G.player));drawWaterContact(x,G.map,c,G.player);}
@@ -8343,8 +8183,9 @@ function drawWorldPlanes(plane) {
     const front=plane('front');
     for(const e of G.ents)if(e.layer>=3&&e.draw)e.draw(x);
     drawMyriaddForeground(front,G.map,c);
-    if(id==='terr')window.FFTerraceClouds?.(front,c,W,H,quietWeather.matches?0:G.tick-G.tick%3);
-    for(const f of G.fx){front.fillStyle=f.col;front.fillRect(Math.round(f.x-c.x),Math.round(f.y-c.y),f.s||1,f.s||1);}
+    if(id==='terr')window.FFTerraceClouds?.(front,c,W,H,quietWeather.matches?0:G.tick-G.tick%3,plane('frente'));
+    for(const f of G.fx)FFVfx.fagulha(front,f,c.x,c.y);
+    FFVfx.soltas(front,c.x,c.y,G.tick,G.map);
     if(G.theme?.rain&&G.map.outdoor)drawRain(front,c);
     drawMoorStorm(front,c);drawArenaStormLightning(front,c,false);drawArenaCaveIn(front,c,true);drawArenaImpact(front,c);
     if(contacts171.length)roomStep(front,()=>drawContacts171(front,c));
@@ -8379,12 +8220,10 @@ function drawRevealPlanes(x,c){
       const a=r.area,left=Math.round(a.x-c.x),top=Math.round(a.y-c.y),right=Math.round(a.x+a.w-c.x),bottom=Math.round(a.y+a.h-c.y);
       if(right>=-10&&bottom>=-10&&left<W+10&&top<H+10){
         const dir=r.dir||1;
-        energy178(x,'perc',Math.min(1,r.t/30)*.84,thread=>{
-          if(r.startX!=null)thread(r.startX-c.x,bottom-2,dir>0?0:Math.PI,Math.abs(r.endX-r.startX),3.1,3);
-          else thread(dir>0?left:right,bottom-2,dir>0?0:Math.PI,right-left,3.1,3);
-        });
+        const at=r.startX!=null?[r.startX-c.x,r.startX-c.x+dir*Math.abs(r.endX-r.startX)]:dir>0?[left,right]:[right,left];
+        magicLine(x,'perc',Math.min(1,r.t/30),at[0],at[1],bottom-3,9);
       }
-    }else{x.save();x.beginPath();x.arc(r.x-c.x,r.y-c.y,r.r,0,Math.PI*2);x.clip();revealSparks(x,r,c);x.restore();}
+    }else{revealSparks(x,r,c);}
     x.globalAlpha=1;
   }
 }
@@ -8404,6 +8243,10 @@ function hd2dMapParts(m){ // terreno e cenário do mapa em 2×, montados uma vez
 }
 window.FFHD2DEngine={get treads(){return palaceTreads;},art:k=>Art.get(k),MILL_WATER,W,H,TS,G,T_SOLID,T_ONEWAY,planes:hd2dRun,parts:hd2dMapParts,kingdom:t=>FA_themeKingdom(t),still:()=>quietWeather.matches};
 
+FFVfx.atras = x => hd2dSink ? hd2dSink('vfx') : x;
+FFVfx.fundo = x => hd2dSink ? hd2dSink('fundo') : x;
+FFVfx.frente = x => hd2dSink ? hd2dSink('frente') : x;
+FFVfx.sob = x => hd2dSink ? hd2dSink('lume') : x; // efeitos do mundo que ficam atrás dos personagens
 function drawWorld(x) { if(hd2dSink)hd2dView=drawWorldPlanes(hd2dSink); else drawWorldBase(x, false); }
 function drawWorldBase(x, capture) {
   const c = G.cam, sx = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0, sy = G.shake > 0 ? Math.round((Math.random() - .5) * G.shake) : 0;
@@ -8518,15 +8361,12 @@ function drawWorldBase(x, capture) {
         const right=Math.round(a.x+a.w-c.x), bottom=Math.round(a.y+a.h-c.y);
         if(right>=-10&&bottom>=-10&&left<W+10&&top<H+10){
           const dir=r.dir||1;
-          energy178(x,'perc',Math.min(1,r.t/30)*.84,(thread,t)=>{
-            if(r.startX!=null){thread(r.startX-c.x,bottom-2,dir>0?0:Math.PI,Math.abs(r.endX-r.startX),3.1,3)}else{const edge=bottom-2;
-              thread(dir>0?left:right,edge,dir>0?0:Math.PI,right-left,3.1,3);
-            }
-          });
+          const at=r.startX!=null?[r.startX-c.x,r.startX-c.x+dir*Math.abs(r.endX-r.startX)]:dir>0?[left,right]:[right,left];
+          magicLine(x,'perc',Math.min(1,r.t/30),at[0],at[1],bottom-3,9);
         }
       }else{
         
-        x.save();x.beginPath();x.arc(r.x-c.x,r.y-c.y,r.r,0,Math.PI*2);x.clip();revealSparks(x,r,c);x.restore();
+        revealSparks(x,r,c);
       }
       x.globalAlpha=1;
     }
@@ -8541,7 +8381,8 @@ function drawWorldBase(x, capture) {
   for (const e of G.ents) if (e.layer >= 3 && e.draw) e.draw(x);
   drawMyriaddForeground(x,G.map,c);
   if (G.map.id === 'terr') window.FFTerraceClouds?.(x, c, W, H, quietWeather.matches ? 0 : G.tick - G.tick % 3);
-  for (const f of G.fx) { x.fillStyle = f.col; x.fillRect(Math.round(f.x - c.x), Math.round(f.y - c.y), f.s || 1, f.s || 1); }
+  for (const f of G.fx) FFVfx.fagulha(x, f, c.x, c.y);
+  FFVfx.soltas(x, c.x, c.y, G.tick, G.map);
   if (G.theme && G.theme.rain && G.map.outdoor) drawRain(x, c); // nunca chove dentro de santuários e salões
   drawMoorStorm(x,c);
   drawArenaStormLightning(x,c,false);
@@ -8643,6 +8484,7 @@ function render() {
     if(G.map.id===RIVER_WATER.map){
       drawRiverWater();if(hd)window.FFHD2D.overWater(x);
     }else river.flies=null;
+    FFVfx.pinta(x);
     if(!hd){
     if(!roomPlates[G.map.id])drawBloom();
     if(!roomPlates[G.map.id]||!Art.get(roomPlates[G.map.id]))drawNearScenery(x,G.map,G.cam);
@@ -8800,6 +8642,8 @@ $('dlgP').width = 128; $('dlgP').height = 192;
 // Ganchos de teste e avaliação: não alteram o jogo sem chamada explícita.
 window.__ff = { newArrow, tickWorld, stepScript, palaceHome, palaceActivate, palaceSeconds, palaceActiveFood, Art, portalArch, ENT, paintMirante, paintBridgeRun, paintFall, idhriSprite, npcSprite, enemySprite, portrait, G, I, Dlg, Menu, Story, LEVELS, warp, loadMap, CHAPTERS, setFlag, update, render, run, Script };
 window.__ff.near=(...a)=>drawNearScenery(...a);
+window.__ff.hit=(...a)=>contact171(...a);
+window.__ff.arrow=(...a)=>newArrow(...a);
 
 
 // ---- 72_polish.js ----
@@ -8898,41 +8742,34 @@ function drawAim(x, p) {
   const [hi, mid, lo] = MODE_COL(G.res), cx = Math.round(p.x - G.cam.x), cy = Math.round(p.y - 14 - G.cam.y), a = p.aim, t = G.tick;
   const firing = G.tick - (p.shotT || -99) < 12, pulse = .5 + .5 * Math.sin(t * .12);
   const { pts, hit, enemy } = predictShot(p);
-  x.save(); x.globalCompositeOperation = 'lighter';
   // trajeto pontilhado: some aos poucos e corre na direção do disparo
-  pts.forEach(([X, Y], i) => { if ((i + (t >> 2)) % 3) return; x.globalAlpha = Math.max(0, .75 - i / pts.length * .7); x.fillStyle = i % 2 ? mid : hi; x.fillRect(Math.round(X - G.cam.x), Math.round(Y - G.cam.y), 1, 1); });
+  const ax = G.cam.x, ay = G.cam.y;
+  FFVfx.liso(x, c => { const base = c.globalAlpha; pts.forEach(([X, Y], i) => { if ((i + (t >> 2)) % 3) return; c.globalAlpha = base * Math.max(0, .85 - i / pts.length * .75); c.fillStyle = i % 2 ? mid : hi; FFVfx.ponto(c, X - ax, Y - ay, .75); }); });
   drawSpiritBow(x, p, cx, cy, a, firing, pulse);
   // ponto de impacto: losango pulsante; com um inimigo na mira, cantoneiras em volta dele
   if (hit) {
-    const hx = Math.round(hit[0] - G.cam.x), hy = Math.round(hit[1] - G.cam.y), r = 3 + Math.round(pulse * 2);
-    x.globalAlpha = .9; x.fillStyle = hi;
-    for (let k = 0; k <= r; k++) { x.fillRect(hx - r + k, hy - k, 1, 1); x.fillRect(hx + r - k, hy - k, 1, 1); x.fillRect(hx - r + k, hy + k, 1, 1); x.fillRect(hx + r - k, hy + k, 1, 1); }
-    x.fillStyle = '#ffffff'; x.fillRect(hx, hy, 1, 1);
-    if (enemy) { const b = enemy.box(), X0 = Math.round(b.x - G.cam.x) - 3, Y0 = Math.round(b.y - G.cam.y) - 3, X1 = X0 + Math.round(b.w) + 6, Y1 = Y0 + Math.round(b.h) + 6; x.fillStyle = mid; for (const [X, Y, dx, dy] of [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]]) { x.fillRect(Math.min(X, X + dx * 4), Y, 5, 1); x.fillRect(X, Math.min(Y, Y + dy * 4), 1, 5); } }
+    const hx = hit[0] - ax, hy = hit[1] - ay, r = 3.4 + pulse * 1.8, b = enemy && enemy.box();
+    FFVfx.liso(x, c => {
+      const traco = (col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }; c.lineJoin = c.lineCap = 'round';
+      c.beginPath(); c.moveTo(hx - r, hy); c.lineTo(hx, hy - r); c.lineTo(hx + r, hy); c.lineTo(hx, hy + r); c.closePath(); traco('#2a183f99', 1.7); traco(hi, .8);
+      c.fillStyle = '#ffffff'; FFVfx.ponto(c, hx, hy, .7);
+      if (b) { const X0 = b.x - ax - 3, Y0 = b.y - ay - 3, X1 = X0 + b.w + 6, Y1 = Y0 + b.h + 6; c.beginPath(); for (const [X, Y, dx, dy] of [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]]) { c.moveTo(X + dx * 4.5, Y); c.lineTo(X, Y); c.lineTo(X, Y + dy * 4.5); } traco('#2a183f99', 1.7); traco(mid, .9); }
+    });
   }
-  x.restore();
 }
 
 /* ---------- FLECHA: rastro de luz, ponta brilhante e impacto ---------- */
 function polishArrow(o) {
   const up = o.update, dr = o.draw;
-  o.trail = [];
+  o.fromX = o.x; o.fromY = o.y;
+  FFVfx.solta('clarao', o.x, o.y, G.tick, { size: 34, tom: ringTone(o.mode), dur: 13 });
   o.update = function () {
-    this.trail.unshift([this.x, this.y]); if (this.trail.length > 9) this.trail.pop();
     up.call(this);
     if (this.dead && !this._burst) { this._burst = 1; const [hi, mid] = MODE_COL(this.mode); for (let i = 0; i < 10; i++) { const ang = i / 10 * Math.PI * 2; G.fx.push({ x: this.x, y: this.y, vx: Math.cos(ang) * 1.2, vy: Math.sin(ang) * 1.2, life: 12 + (i % 3) * 4, col: i % 2 ? hi : mid, s: 1, g: 0 }); } }
   };
-  o.draw = function (x) {
-    const [hi, mid, lo] = MODE_COL(this.mode);
-    x.save(); x.globalCompositeOperation = 'lighter';
-    for (let i = this.trail.length - 1; i > 0; i--) { // rastro afinando
-      const [ax, ay] = this.trail[i - 1], [bx, by] = this.trail[i], f = 1 - i / this.trail.length;
-      for (let k = 0; k <= 3; k++) { const X = Math.round(ax + (bx - ax) * k / 3 - G.cam.x), Y = Math.round(ay + (by - ay) * k / 3 - G.cam.y); x.globalAlpha = f * .9; x.fillStyle = f > .6 ? hi : f > .3 ? mid : lo; x.fillRect(X, Y, f > .7 ? 2 : 1, f > .7 ? 2 : 1); }
-    }
-    const g = glowSprite(mid === '#f5cb55' ? '#6a4a14' : this.mode === 'tempo' ? '#3a2060' : '#6a3414', 9); x.globalAlpha = .8; x.drawImage(g, Math.round(this.x - G.cam.x - 9), Math.round(this.y - G.cam.y - 9));
-    x.restore();
-    dr.call(this, x);
-    if ((G.tick >> 1) % 3 === 0) { x.fillStyle = '#ffffff'; x.fillRect(Math.round(this.x - G.cam.x), Math.round(this.y - G.cam.y), 1, 1); }
+  o.draw = function (x) { // agulha de luz: nasce curta no arco, estica no voo e se desfaz na cauda
+    const run = this.fromX == null ? 0 : Math.hypot(this.x - this.fromX, this.y - this.fromY);
+    FFVfx.agulha(x, this.x - G.cam.x, this.y - G.cam.y, Math.atan2(this.vy, this.vx), clamp(run + 14, 14, 84), 5.4, G.tick, { tom: ringTone(this.mode) });
   };
   return o;
 }
@@ -8990,64 +8827,26 @@ function footContact171(p,kind,dir,power,x=p.x,y=p.y){
   list.push({kind,dir,power,x,y,material,at:G.tick,seed:Math.floor(x)+G.tick});
   if(list.length>8)list.shift();
 }
-// Sopro de pó em três tons. A aba inferior se desfaz antes da crista.
-const curls171=[
-  ['   1221','  1233221',' 122222221','11221111111','011110  01'],
-  ['  1221',' 123321 12','12222112221','11111111111',' 001  001'],
-  ['   221',' 12221',' 11111  1','01  11']
-];
+// Sopro de pó: nuvenzinha de tinta que sai do pé; na chuva, uma coroa de água. Quedas e saltos levantam as duas ondas do baque.
 function plume171(ctx,s,age,side,ink){
-  const t=age/17,wet=s.material==='rain',size=s.power;
-  const reach=(5+26*(1-(1-t)*(1-t)))*size;
-  const peak=Math.sin(Math.min(1,t*1.55)*Math.PI*.72);
-  const fade=clamp((1-t)*1.8,0,1);
-  const mark=(u,v,w,h,k,alpha=1)=>{
-    ctx.globalAlpha=alpha*fade;ctx.fillStyle=ink[k];
-    ctx.fillRect(Math.round(u),Math.round(-v),w,h);
-  };
-  ctx.save();ctx.scale(side,1);
-  if(wet){
-    const r=reach*1.27;
-    mark(r-5,1,7,1,2,.89);mark(r-8,2,4,1,3,.86);
-    if(t<.55){
-      for(let i=0;i<10;i++){
-        const f=i/10,v=f*f*peak*15*size;
-        mark(reach*.3+i*size,v+1,2,1+(i<7?1:0),i>6?3:2,1-t);
-      }
+  const wet=s.material==='rain',size=s.power,tom=[ink[0],ink[1],ink[3],null];
+  ctx.save();ctx.globalAlpha*=.92;
+  if(wet)FFVfx.toca(ctx,'respingo',side*3*size,-.1*22*size,age,{size:(s.kind==='step'?17:30)*size,flip:side,tom:'agua',dur:17});
+  else if(s.kind==='land'){if(side===s.dir)FFVfx.toca(ctx,'baque',0,0,age,{size:52*size,tom,dur:17});}
+  else if(s.kind!=='grip'&&s.material!=='iron')FFVfx.toca(ctx,'nevoa',side*(4+age*.55)*size,-2.6*size-age*.12,age+1,{size:(s.kind==='step'?20:32)*size,flip:side,tom,dur:20});
+  const n=s.material==='iron'?9:s.material==='leaf'||s.material==='moss'?5:s.kind==='step'?2:4;
+  FFVfx.liso(ctx,c=>{
+    const base=c.globalAlpha*clamp((17-age)/8,0,1);c.globalAlpha=base;
+    for(let i=0;i<n;i++){
+      const h=hash2(s.seed+side*11,i),f=hash2(i+side,s.seed);
+      const u=side*(2+age*(.57+f*2.2))*size,v=-(1+age*(.81+h*2.1)*size-age*age*.108);
+      if(v>0)continue;
+      c.fillStyle=ink[1+i%3];
+      if(s.material==='leaf'||s.material==='moss')FFVfx.folha(c,u,v,1.5+h,age*.3+f*6);
+      else if(s.material==='iron'){FFVfx.risco(c,u,v,side*2.6,-1.6+age*.22,.5);}
+      else{FFVfx.ponto(c, u,v,.45+h*.4);}
     }
-  }else if(s.material!=='iron'){
-    const l=s.kind==='step'?1:3;
-    for(let n=0;n<l;n++){
-      const art=curls171[(n+(side<0?1:0))%3];
-      const u=reach*(1-.29*n),v=1+(3-n)*peak*size+t*3;
-      for(let j=0;j<art.length;j++)for(let i=0;i<art[j].length;i++){
-        const k=art[j][i];
-        if(k!==' '&&hash2(i+n*17,j+side)>t*t*.88)
-          {
-            if(!art[j+1]?.[i]||art[j+1][i]===' ')mark(u+i-6,v+2-j,1,1,0,.77-n*.1);
-            mark(u+i-6,v+3-j,1,1,+k,.92-n*.1);
-          }
-      }
-    }
-  }
-  const count=Math.ceil((wet?11:8)*size);
-  for(let i=0;i<count;i++){
-    const h=hash2(s.seed+side*11,i),f=hash2(i+side,s.seed);
-    const u=(2+age*(.57+f*2.65))*size;
-    const v=1+age*(.81+h*2.25)*size-age*age*(wet?.149:.108);
-    if(v<0)continue;
-    if(s.material==='leaf'||s.material==='moss'){
-      const turn=Math.sin(age*.43+f*6.28);
-      mark(u,v,2,2,h>.48?1:0);
-      mark(u+turn*1.6,v+1,2,1,h>.48?3:2);
-      if(i%2)mark(u+1,v,2,1,2);
-    }else{
-      const streak=age<6&&f>.4;
-      mark(u,v,1+(streak?1:0),h>.6?2:1,2);
-      mark(u+1,v+1,1,1,3);
-      if(streak)mark(u-1,v-1,1,1,1,.95);
-    }
-  }
+  });
   ctx.restore();
 }
 function drawTread171(ctx,p){
@@ -9068,19 +8867,11 @@ function drawTread171(ctx,p){
   const age=dt/34,dir=trail.dir,angle=dir>0?0:Math.PI;
   if(trail.mode==='perc')return; // The persistent reveal paints this line.
   if(trail.mode==='tempo'){
-    const foot=trail.y-G.cam.y-2;
-    energy178(ctx,trail.mode,1-age**1.5,thread=>{
-      thread(trail.start-G.cam.x,foot,angle,length,3.2,.3);
-      thread(trail.start-G.cam.x,foot-1,angle,length,1.6,3.5);
-    });
+    magicLine(ctx,'tempo',1-age**1.5,trail.start-G.cam.x,trail.start-G.cam.x+dir*length,trail.y-G.cam.y-3,9*(1-age*.6));
     return;
   }
   const start=trail.start-G.cam.x+dir*length*age*.33;
-  const y=trail.y-G.cam.y-p.h*.5-age*age*9;
-  energy178(ctx,trail.mode,1-age**1.5,(thread,t)=>{
-    thread(start,y,angle,length*(1-age*.33),7*(1-age*.5),.3);
-    thread(start-dir*6,y-4,angle,length*(.94-age*.33),4,3.5);
-  });
+  magicLine(ctx,trail.mode,1-age**1.5,start,trail.start-G.cam.x+dir*length,trail.y-G.cam.y-p.h*.5-age*age*9,16*(1-age*.6));
 }
 const GRADE = { // gradação de cor por reino, aplicada em luz suave
   myriadd: ['#ffd9a8', '#5a3a7a'], gilead: ['#e8d8ff', '#2a1a52'], iomadh: ['#ffc070', '#5a2a3a'], ehrein: ['#b8c8e8', '#1a2238'],
@@ -9091,16 +8882,16 @@ function sceneGrade(x) {
   const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, g[0]); gr.addColorStop(1, g[1]);
   x.save(); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = .22; x.fillStyle = gr; x.fillRect(0, 0, W, H); x.restore();
 }
-function sparkleMotes(x, cam) { // brilhos em cruz, poucos, que aparecem e somem: dão profundidade sem poluir
-  const n = G.map.outdoor ? 7 : 5, [hi] = MODE_COL('gold');
-  x.save(); x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < n; i++) {
-    const ph = (G.tick * .012 + i * 1.7) % 6.28, a = Math.max(0, Math.sin(ph)); if (a < .2) continue;
-    const X = Math.round((((hash2(i, 41) * W * 2 - cam.x * .5 + Math.sin(G.tick * .004 + i) * 12) % W) + W) % W), Y = Math.round(20 + hash2(i, 77) * (H - 70) + Math.cos(G.tick * .006 + i) * 6);
-    x.globalAlpha = a * .8; x.fillStyle = hi; x.fillRect(X, Y, 1, 1);
-    if (a > .7) { x.globalAlpha = (a - .7) * 2; x.fillRect(X - 1, Y, 3, 1); x.fillRect(X, Y - 1, 1, 3); }
-  }
-  x.restore();
+function sparkleMotes(x, cam) { // brilhos de quatro pontas, poucos, que aparecem e somem
+  const n = G.map.outdoor ? 7 : 5, [hi] = MODE_COL('gold'), cx = cam.x;
+  FFVfx.liso(x, c => {
+    const base = c.globalAlpha; c.fillStyle = hi;
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, Math.sin((G.tick * .012 + i * 1.7) % 6.28)); if (a < .2) continue;
+      const X = (((hash2(i, 41) * W * 2 - cx * .5 + Math.sin(G.tick * .004 + i) * 12) % W) + W) % W, Y = 20 + hash2(i, 77) * (H - 70) + Math.cos(G.tick * .006 + i) * 6;
+      c.globalAlpha = base * a * .85; FFVfx.estrela(c, X, Y, .8 + a * a * 2.4);
+    }
+  });
 }
 
 /* ---------- AVISOS DE LUGAR E OBJETIVO ---------- */
@@ -9215,20 +9006,21 @@ let _flash = 0, _nextBolt = 600;
 function drawRain(x, c) {
   const t = G.tick;
   x.save();
-  if (!paintFusionRain(x,c)) {
-  x.globalAlpha = .28; x.fillStyle = '#8a94b8'; // fundo: fios finos e lentos
-  for (let i = 0; i < 70; i++) { const px = ((i * 37 - t * .8 - c.x * .25) % W + W) % W, py = (i * 61 + t * 3.2 * witchRainRate(px+c.x)) % H; x.fillRect(Math.round(px), Math.round(py), 1, 3); }
-  x.globalAlpha = .55; x.fillStyle = '#b4c0e0'; // frente: gotas inclinadas pelo vento
-  for (let i = 0; i < 46; i++) { const px = ((i * 53 - t * 1.8 - c.x * .7) % W + W) % W, py = (i * 97 + t * 6.5 * witchRainRate(px+c.x)) % H; for (let k = 0; k < 7; k++) x.fillRect(Math.round(px - k * .3), Math.round(py + k), 1, 1); }
-  x.globalAlpha = .75; x.fillStyle = '#dfe6f6'; // respingos onde a chuva bate no chão
-  for (let i = 0; i < 18; i++) {
-    const seed = hash2(i, t >> 2), X = Math.round(seed * W), wx = X + c.x, tx = Math.floor(wx / TS);
-    let j = Math.max(0, Math.floor(c.y / TS)); const jEnd = Math.min(G.map.h - 1, Math.floor((c.y + H) / TS));
+  const quiet = quietWeather.matches, T = quiet ? 40 : t, cx = c.x, cy = c.y;
+  FFVfx.liso(x, g => {
+    const base = g.globalAlpha;
+    const camada = (n, a, cor, fall, len, w, drift, par, seed) => { g.globalAlpha = base * a; g.fillStyle = cor;
+      for (let i = 0; i < n; i++) { const v = .85 + hash2(i, seed) * .4, px = ((hash2(i, seed + 1) * W * 5 - T * drift - cx * par) % (W + 20) + W + 20) % (W + 20) - 10, py = (hash2(i, seed + 2) * (H + 40) + T * fall * v * witchRainRate(px + cx)) % (H + 40) - 20; FFVfx.risco(g, px, py, -len * .24 * v, len * v, w); } };
+    camada(quiet ? 30 : 62, .34, '#8f9cc8', 4.2, 9, .22, 1, .25, 5);
+    camada(quiet ? 16 : 34, .7, '#d9e6fb', 8.4, 17, .4, 2, .7, 9);
+  });
+  if (!quiet) for (let i = 0; i < 9; i++) { // coroas onde a chuva bate no chão
+    const life = 15, k = Math.floor((T + i * 5) / life), age = (T + i * 5) % life, tx = Math.floor((hash2(i, k) * (W + 160) + Math.floor(cx / 160) * 160) / TS), X = tx * TS + hash2(k, i) * TS - cx;
+    if (X < -8 || X > W + 8) continue;
+    let j = Math.max(0, Math.floor(cy / TS)); const jEnd = Math.min(G.map.h - 1, Math.floor((cy + H) / TS));
     while (j <= jEnd && tileAt(tx, j) !== T_SOLID && tileAt(tx, j) !== T_ONEWAY) j++;
-    if (j > jEnd || (witchRainRate(wx)<1 && (t+i)%4)) continue;
-    const Y = Math.round(j * TS - c.y), f = t & 3;
-    if (f < 2) { x.fillRect(X, Y - 1, 1, 1); x.fillRect(X - 1, Y - 2, 1, 1); x.fillRect(X + 1, Y - 2, 1, 1); } else { x.fillRect(X - 2, Y - 1, 1, 1); x.fillRect(X + 2, Y - 1, 1, 1); }
-  }
+    if (j > jEnd || (witchRainRate(X + cx) < 1 && k % 4)) continue;
+    x.globalAlpha = .8; FFVfx.toca(x, 'respingo', X, j * TS - cy - 2.6, age, { size: 9, tom: 'agua', dur: life });
   }
   x.restore();
   if (stormSky(G.map)) return;
@@ -9593,35 +9385,18 @@ function drawTitleLogo(x) {
   x.save(); x.globalCompositeOperation = 'lighter'; x.drawImage(L.sweep, lx, ly);
   L.pts.forEach(([px, py], i) => { // estrelas que piscam, cada uma no seu tempo
     const a = Math.max(0, Math.sin(G.tick * .06 + i * 1.9)); if (a < .25) return;
-    const r = 1 + Math.round(a * 4); x.globalAlpha = a; x.fillStyle = '#fff8e0';
-    x.fillRect(lx + px - r, ly + py, r * 2 + 1, 1); x.fillRect(lx + px, ly + py - r, 1, r * 2 + 1);
-    if (a > .8) { x.globalAlpha = (a - .8) * 4; x.fillRect(lx + px - 1, ly + py - 1, 3, 3); }
+    FFVfx.liso(x, c => { c.globalAlpha *= a; c.fillStyle = '#fff8e0'; FFVfx.estrela(c, lx + px + .5, ly + py + .5, 1.5 + a * 5); });
   });
   x.restore();
   return true;
 }
 
 /* ---------- EFEITOS: revelação, lascas de ouro e fonte ---------- */
-function revealSparks(x, r, c) { // brilhos em cruz que correm pela borda do círculo de Percepção, mais alguns raios
-  const cx=r.x-c.x,cy=r.y-c.y,R=Math.max(0,r.r-3),fade=Math.min(1,r.t/30);
-  if(R<2||cx+R<-12||cy+R<-12||cx-R>W+12||cy-R>H+12)return;
-  const a0=quietWeather.matches?0:G.tick*.023;
-  energy178(x,'perc',fade,(thread,t)=>{
-    const n=6;
-    for(let i=0;i<n;i++)thread(cx,cy,a0+i*Math.PI*2/n,R*1.1,Math.min(2.25,R*.10),i*2.1,R);
-  });
-  energy178(x,'perc',fade*.44,(thread,t)=>{
-    for(let i=0;i<6;i++){
-      const a=i*Math.PI/3+a0*.6,inner=R*(.20+.09*Math.sin(t+i));
-      thread(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner,a,R-inner-2,1.65,i*1.7);
-    }
-  });
-  x.save(); x.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 14; i++) {
-    const a = a0 * (i % 2 ? 1 : -.7) + i * Math.PI * 2 / 14, X = Math.round(cx + Math.cos(a) * r.r), Y = Math.round(cy + Math.sin(a) * r.r), tw = .5 + .5 * Math.sin(G.tick * .2 + i * 1.7);
-    x.globalAlpha = fade * (.4 + tw * .6); x.fillStyle = i % 3 ? '#ffb25a' : '#fff1d6'; x.fillRect(X, Y, 1, 1);
-    if (tw > .7) { x.fillRect(X - 2, Y, 5, 1); x.fillRect(X, Y - 2, 1, 5); }
-  }
+function revealSparks(x, r, c) { // Percepção: o aro de luz abre com o círculo e continua girando na borda
+  const cx=r.x-c.x,cy=r.y-c.y,fade=Math.min(1,r.t/30);
+  if(r.r<2||cx+r.r<-12||cy+r.r<-12||cx-r.r>W+12||cy-r.r>H+12)return;
+  x.save();x.globalAlpha*=fade;
+  FFVfx.aro(x,cx,cy,r.r,REVEAL_FRAMES-r.t,{tom:'fogo',seq:r.t<14?[7]:[5,6,5,6]});
   x.restore();
 }
 function drawFountains(x, c) { // água discreta presa aos fios do próprio PNG (42×38): brilho que desce, respingos e cintilar das bacias
@@ -9632,20 +9407,14 @@ function drawFountains(x, c) { // água discreta presa aos fios do próprio PNG 
     if (d.kind !== 'fountain') continue;
     const dd = d._g || (d._g = supportedDeco(m, d, img, false) || d), L = Math.round(dd.x * TS - c.x), T = Math.round(d.y * TS - c.y) - (img.naturalHeight || img.height);
     if (L < -50 || L > W + 10) continue;
-    x.save(); x.globalCompositeOperation = 'lighter';
-    STREAMS.forEach(([sx, y0, y1], i) => { // dois brilhos correndo por fio
-      for (let k = 0; k < 2; k++) {
-        const f = ((G.tick * .045 + i * .37 + k * .5) % 1), yy = Math.round(y0 + (y1 - y0) * f * f);
-        x.globalAlpha = .55 * (1 - f * .5); x.fillStyle = '#d8f4ff'; x.fillRect(L + sx, T + yy, 1, 2);
-      }
-      const sp = (G.tick + i * 11) % 24; // respingo no fim do fio
-      if (sp < 8) { x.globalAlpha = .6 * (1 - sp / 8); x.fillStyle = '#a8e0ff'; x.fillRect(L + sx - 1 - (sp >> 2), T + y1 - (sp >> 1), 1, 1); x.fillRect(L + sx + 1 + (sp >> 2), T + y1 - (sp >> 1), 1, 1); }
+    FFVfx.liso(FFVfx.atras(x), g => {
+      STREAMS.forEach(([sx, y0, y1], i) => { // dois brilhos correndo por fio e gotas onde ele bate
+        for (let k = 0; k < 2; k++) { const f = (G.tick * .045 + i * .37 + k * .5) % 1; g.globalAlpha = .9 * (1 - f * .4); g.fillStyle = '#f4fcff'; FFVfx.risco(g, L + sx + .5, T + y0 + (y1 - y0) * f * f + 2, 0, -3 - 3 * f, .45); }
+        const f = ((G.tick + i * 11) % 24) / 24; g.fillStyle = '#d8f4ff'; g.globalAlpha = 1 - f;
+        for (const q of [-1, 1]) { FFVfx.ponto(g, L + sx + .5 + q * (.6 + f * 3), T + y1 - 9 * f * (1 - f), .5); }
+      });
+      RIMS.forEach(([x0, w, y], i) => { const k = (G.tick * .07 + i * 3) % w; g.globalAlpha = .6 + .35 * Math.sin(G.tick * .1 + i); g.fillStyle = '#ffffff'; g.beginPath(); FFAgua.lente(g, L + x0 + k, T + y + .5, 2.2, .4); FFAgua.lente(g, L + x0 + (k + w * .55) % w, T + y + .5, 1.4, .3); g.fill(); });
     });
-    RIMS.forEach(([x0, w, y], i) => { // cintilar na lâmina d'água
-      const k = Math.floor(G.tick / 14 + i * 3) % w, a = .35 + .35 * Math.sin(G.tick * .2 + i);
-      x.globalAlpha = a; x.fillStyle = '#ffffff'; x.fillRect(L + x0 + k, T + y, 1, 1); x.fillRect(L + x0 + (k * 7 + 5) % w, T + y, 1, 1);
-    });
-    x.restore();
   }
 }
 
@@ -10080,18 +9849,16 @@ function drawRealmLight(x) {
 function drawRealmAir(x) {
   const m = G.map, C = REALM_LIGHT[m.theme];
   if (!C || !m.outdoor || m.theme === 'ehrein') return;
-  const t = G.tick;
-  x.save();
-  for (let i = 0; i < 12; i++) {
-    const depth = i % 3, speed = .025 + depth * .025;
-    const px = Math.round(((i * 73.7 + t * speed - G.cam.x * (.15 + depth * .15)) % (W + 24) + W + 24) % (W + 24) - 12);
-    const py = Math.round((i * 41 + t * .015 + Math.sin(t * .014 + i) * 8) % H);
-    x.globalAlpha = .18 + .22 * Math.max(0, Math.sin(t * .025 + i));
-    x.fillStyle = C[i % 2];
-    x.fillRect(px, py, depth === 2 ? 2 : 1, 1);
-    if (m.theme === 'iomadh' && depth === 2) x.fillRect(px + 1, py + 1, 2, 1);
-  }
-  x.restore();
+  const t = G.tick, cx = G.cam.x, leaf = m.theme === 'iomadh';
+  FFVfx.liso(x, c => {
+    const base = c.globalAlpha;
+    for (let i = 0; i < 12; i++) {
+      const depth = i % 3, speed = .025 + depth * .025, span = W + 24;
+      const px = ((i * 73.7 + t * speed - cx * (.15 + depth * .15)) % span + span) % span - 12, py = (i * 41 + t * .015 + Math.sin(t * .014 + i) * 8) % H;
+      c.globalAlpha = base * (.3 + .35 * Math.max(0, Math.sin(t * .025 + i))); c.fillStyle = C[i % 2];
+      if (leaf && depth === 2) FFVfx.folha(c, px, py, 1.7, t * .02 + i); else { FFVfx.ponto(c, px, py, .5 + depth * .22); }
+    }
+  });
 }
 function drawHudPlate(x) {
   const plate = (px, py, w, h) => {
@@ -10136,15 +9903,14 @@ kingdomPortal = function(x,o,k,closed,broken){
   if(view){x.save();archPath(x,px,top,py-4,rw);x.clip();x.drawImage(view,px-24,fy+30);x.restore();}
   else drawPortal(x,px,top,floor,rw,G.tick);
   x.save();x.globalAlpha=.55+.15*Math.sin(G.tick*.04);x.fillStyle='#fff0bc';
-  for(let y=top+rw;y<floor;y+=4){x.fillRect(px-rw,y,1,2);x.fillRect(px+rw-1,y,1,2);}x.restore();
+  x.fillRect(px-rw,top+rw,.75,floor-top-rw);x.fillRect(px+rw-.75,top+rw,.75,floor-top-rw);x.restore();
   // Spectral bridge runs away into the arch; its paving remains readable beneath light.
-  x.save();x.beginPath();x.moveTo(px-4,floor-8);x.lineTo(px+4,floor-8);x.lineTo(px+17,py-4);x.lineTo(px-17,py-4);x.closePath();x.clip();
-  for(let y=floor-8;y<py-3;y++){
-   const f=(y-floor+8)/(py-floor+4),r=4+f*13;
-   for(let j=0;j<7;j++){x.globalAlpha=1;x.fillStyle=RB26[j];const x0=Math.round(px-r+j*r*2/7),x1=Math.round(px-r+(j+1)*r*2/7);x.fillRect(x0,y,Math.max(1,x1-x0),1);}
-   if((y+(G.tick>>2))%9===0){x.globalAlpha=.45;x.fillStyle='#fff2cd';x.fillRect(Math.round(px-r),y,Math.round(r*2),1);}
-  }x.restore();
-  for(let i=0;i<5;i++){const f=((G.tick*.013+i*.2)%1);x.globalAlpha=(1-f)*.6;x.fillStyle=RB26[(i+2)%7];x.fillRect(px-13+((i*7)%26),py-7-Math.round(f*32),1,1);}
+  for(let j=0;j<7;j++){x.fillStyle=RB26[j];x.beginPath();x.moveTo(px-4+j*8/7,floor-8);x.lineTo(px-4+(j+1)*8/7+.1,floor-8);x.lineTo(px-17+(j+1)*34/7+.1,py-4);x.lineTo(px-17+j*34/7,py-4);x.fill();}
+  const reach=py+4-floor;
+  FFVfx.liso(FFVfx.atras(x),g=>{const base=g.globalAlpha;g.fillStyle='#fff6da';
+   for(let k=0;k<3;k++){const f=((k/3+G.tick*.006)%1)**1.6,y=floor-8+f*reach,hw=4+f*13,h=.35+f*1.1;g.globalAlpha=base*.62*Math.sin(Math.PI*Math.min(1,f+.08));g.beginPath();g.moveTo(px-hw,y);g.quadraticCurveTo(px,y+h*2.4,px+hw,y);g.quadraticCurveTo(px,y+h*.6,px-hw,y);g.fill();}
+   for(let i=0;i<6;i++){const f=(G.tick*.011+i/6)%1;g.globalAlpha=base*Math.sin(f*Math.PI)*.95;g.fillStyle=i%2?'#fffbe8':RB26[(i+2)%7];FFVfx.estrela(g,px-13+((i*7)%26),py-7-f*34,1.1+(i%3)*.5);}
+  });
  }else{
   x.save();archPath(x,px,top,py-4,rw);x.clip();x.fillStyle='#1a1124';x.fillRect(px-rw,top,rw*2,py-top);x.restore();
   if(closed&&!broken)for(const y of[py-42,py-24]){x.fillStyle='#201323';x.fillRect(px-20,y-1,40,6);x.fillStyle='#90653e';x.fillRect(px-19,y,38,4);x.fillStyle='#c29a65';x.fillRect(px-18,y,36,1);}
@@ -10163,14 +9929,16 @@ kingdomPortal = function(x,o,k,closed,broken){
  const px=Math.round(o.x-G.cam.x),py=Math.round(o.y-G.cam.y),fy=py-img.height;
  x.save();x.imageSmoothingEnabled=false;x.drawImage(img,px-48,fy);
  if(brokenArt){
-  for(let i=0;i<5;i++){const z=(G.tick*.016+i*.2)%1;x.globalAlpha=(1-z)*.7;x.fillStyle=RB26[i+1];x.fillRect(px-5+(i*7%11),fy+76+Math.round(z*10),1,1);}
+  FFVfx.liso(FFVfx.atras(x),g=>{const base=g.globalAlpha;for(let i=0;i<5;i++){const z=(G.tick*.016+i*.2)%1;g.globalAlpha=base*(1-z);g.fillStyle=RB26[i+1];FFVfx.estrela(g,px-5+(i*7%11),fy+76+z*10,1.4);}});
   x.restore();return true;
  }
  if(!closed&&!broken){
   x.save();archPath(x,px,fy+28,py-3,19);x.clip();
   const top=fy+72,span=py-4-top;
-  for(let i=0;i<6;i++){const z=(G.tick*.006+i/6)%1,f=z*z,Y=Math.round(top+f*span),r=Math.round(2+f*17);x.globalAlpha=.08+f*.15;x.fillStyle='#fff5cf';x.fillRect(px-r,Y,r*2,1);}
-  for(let i=0;i<7;i++){const z=(G.tick*.008+i*.143)%1;const X=px-15+((i*11)%31),Y=py-5-Math.round(z*43);x.globalAlpha=(1-z)*.7;x.fillStyle=RB26[i];x.fillRect(X,Y,1,1);}
+    FFVfx.liso(FFVfx.atras(x),g=>{const base=g.globalAlpha;
+   for(let i=0;i<4;i++){const z=(G.tick*.006+i/4)%1,f=z*z,y=top+f*span,hw=2+f*17,h=.3+f*1.2;g.globalAlpha=base*.5*Math.sin(Math.PI*Math.min(1,z+.05));g.fillStyle='#fffbe6';g.beginPath();g.moveTo(px-hw,y);g.quadraticCurveTo(px,y+h*2.4,px+hw,y);g.quadraticCurveTo(px,y+h*.5,px-hw,y);g.fill();}
+   for(let i=0;i<8;i++){const z=(G.tick*.008+i*.125)%1;g.globalAlpha=base*Math.sin(z*Math.PI);g.fillStyle=i%2?'#fffdf0':RB26[i%7];FFVfx.estrela(g,px-15+((i*11)%31),py-5-z*43,1+(i%3)*.6);}
+  });
   x.restore();
  }else{
   x.save();archPath(x,px,fy+28,py-2,20);x.clip();x.fillStyle='#1a1124';x.fillRect(px-21,fy+27,42,84);x.restore();
@@ -10211,60 +9979,60 @@ HAS_DOORWAY.add('council');
 
 /* ---------- ARCO DE LUZ: um "círculo mágico" com a forma de um arco ----------
    Traços grossos e geométricos (faixa curva, raios, volutas nas pontas, blocos e gema concêntrica no punho),
-   rasterizados em pixels inteiros na direção da mira. Brilha e muda de cor com o anel que ressoa. */
+   em tinta lisa (FFVfx), na direção da mira. Brilha e muda de cor com o anel que ressoa. */
 SPIRIT.off = ['#a69cb4', '#6e6480', '#3c3550', '#000000'];
 let _arcRes = null, _arcFlash = 0;
-function bowSigil(x, cx, cy, a, C, o) { // o: { lit, pulse, flash, t }
-  const L = 26 + Math.round(o.flash * 3), BOW = 9, R0 = 13, ca = Math.cos(a), sa = Math.sin(a), t = o.t;
+function bowSigil(x, cx, cy, a, C, o) { // o: { lit, pulse, flash, t, arma }
+  const L = 26 + o.flash * 3, BOW = 9, R0 = 13, t = o.t, TAU = Math.PI * 2;
   cy -= 5; // centro do arco na altura do peito de Idhrí
-  const ox = cx + ca * R0, oy = cy + sa * R0, tr = (lx, ly) => [ox + lx * ca - ly * sa, oy + lx * sa + ly * ca];
   const spine = s => [BOW * (1 - s * s), s * L];
   const nrm = s => { const dx = -2 * BOW * s, dy = L, m = Math.hypot(dx, dy); return [dy / m, -dx / m]; }; // aponta para fora (para o alvo)
-  const shapes = []; // [pontos locais, papel]
-  const quad = (P, role) => { shapes.push([[P[0], P[1], P[2]], role]); shapes.push([[P[0], P[2], P[3]], role]); };
-  // 1. faixa grossa do arco
-  for (let s = -1; s < 1 - 1e-6; s += .08) { const s2 = Math.min(1, s + .08), [a1, b1] = spine(s), [a2, b2] = spine(s2), [n1, m1] = nrm(s), [n2, m2] = nrm(s2), w = 1.7;
-    quad([[a1 - n1 * w, b1 - m1 * w], [a1 + n1 * w, b1 + m1 * w], [a2 + n2 * w, b2 + m2 * w], [a2 - n2 * w, b2 - m2 * w]], 'band'); }
-  // 2. raios para fora: o do centro é a ponta de flecha, maior
-  for (const [s0, len, wid] of [[0, 11, 4], [-.38, 7, 3], [.38, 7, 3], [-.74, 5, 2.5], [.74, 5, 2.5]]) { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx;
-    shapes.push([[[px + nx * 1.5 - tx * wid, py + ny * 1.5 - ty * wid], [px + nx * 1.5 + tx * wid, py + ny * 1.5 + ty * wid], [px + nx * (1.5 + len), py + ny * (1.5 + len)]], s0 ? 'ray' : 'rayC']); }
-  // 3. blocos no lado de dentro
-  for (const s0 of [-.56, -.2, .2, .56]) { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx, d0 = 2.6, d1 = 5.2, h = 1.4;
-    quad([[px - nx * d0 - tx * h, py - ny * d0 - ty * h], [px - nx * d0 + tx * h, py - ny * d0 + ty * h], [px - nx * d1 + tx * h, py - ny * d1 + ty * h], [px - nx * d1 - tx * h, py - ny * d1 - ty * h]], 'block'); }
-  const fill = (role, lit) => ({ band: C[1], ray: C[1], rayC: C[0], block: C[2] }[role]);
-  const raster = (dx, dy, colFn, al) => { for (const [P, role] of shapes) { x.globalAlpha = al; shardTri(x, P.map(q => { const [X, Y] = tr(q[0], q[1]); return [X + dx, Y + dy]; }), colFn(role)); } };
-  const dots = []; // volutas nas pontas e gema: cadeias de pixels 2×2
-  for (const sd of [-1, 1]) { const [px, py] = spine(sd), [nx, ny] = nrm(sd); for (let q = 0; q < 5.2; q += .32) { const r = 4.2 - q * .62, ang = q * sd + Math.PI * (sd < 0 ? .5 : -.5); dots.push([px - nx * 2 + Math.cos(ang) * r * .9 - ny * 0, py + sd * 2.5 + Math.sin(ang) * r, q > 4 ? 'core' : 'curl']); } }
-  if (o.lit) { // halo: a forma inteira, dilatada, em modo de luz
-    x.globalCompositeOperation = 'lighter';
-    const [hx, hy] = tr(BOW - 2, 0), g = glowSprite(C[3], 28); x.globalAlpha = .3 + o.pulse * .1 + o.flash * .4; x.drawImage(g, Math.round(hx - 28), Math.round(hy - 28));
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) raster(dx, dy, () => C[3], .9);
-    x.globalCompositeOperation = 'source-over';
-  } else for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) raster(dx, dy, () => OUTLINE, .55); // apagado: contorno escuro para ler sobre qualquer fundo
-  raster(0, 0, r => fill(r), o.lit ? 1 : .8);
-  for (const [lx, ly, role] of dots) { const [X, Y] = tr(lx, ly); x.globalAlpha = o.lit ? 1 : .8; x.fillStyle = role === 'core' ? C[0] : C[1]; x.fillRect(Math.round(X), Math.round(Y), 2, 2); }
-  // luz que corre pela faixa, do punho às pontas
-  if (o.lit) for (let s = -1; s <= 1; s += .025) { const w = .5 + .5 * Math.sin(t * .12 - Math.abs(s) * 6); if (w < .55) continue; const [X, Y] = tr(...spine(s)); x.globalAlpha = (w - .5) * 2; x.fillStyle = C[0]; x.fillRect(Math.round(X), Math.round(Y), 1, 1); }
-  // gema concêntrica no punho
-  { const [gx, gy] = tr(BOW - 5, 0), r = 4 + (o.lit ? Math.round(o.pulse) : 0);
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.abs(dx) + Math.abs(dy); if (d > r) continue; const ring = d === r || d === r - 1 ? C[2] : d === r - 2 ? C[1] : d <= 1 ? (o.lit ? '#ffffff' : C[0]) : C[0]; x.globalAlpha = o.lit ? 1 : .6; x.fillStyle = ring; x.fillRect(Math.round(gx) + dx, Math.round(gy) + dy, 1, 1); } }
-  x.globalAlpha = 1;
-  return { tr, spine, L, BOW };
+  const corpo = (c, luz) => {
+    c.translate(cx, cy); c.rotate(a); c.translate(R0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; const base = c.globalAlpha;
+    const faixa = (w, from = -1, to = 1) => { // lâmina curva: cheia no punho, fina nas pontas
+      const n = 24, out = [], inn = []; for (let i = 0; i <= n; i++) { const s = from + (to - from) * i / n, [px, py] = spine(s), [nx, ny] = nrm(s), k = w * (1 - .62 * s * s); out.push([px + nx * k, py + ny * k]); inn.unshift([px - nx * k, py - ny * k]); }
+      c.beginPath(); [...out, ...inn].forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
+    const raio = (s0, len, wid) => { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx, q = (n, u) => [px + nx * n + tx * u, py + ny * n + ty * u], tip = q(1.2 + len, 0); // ponta de flecha de lados côncavos
+      c.beginPath(); c.moveTo(...q(.8, -wid)); c.quadraticCurveTo(...q(1.2 + len * .3, -wid * .3), ...tip); c.quadraticCurveTo(...q(1.2 + len * .3, wid * .3), ...q(.8, wid)); c.closePath(); };
+    const bloco = s0 => { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx, q = (n, u) => [px - nx * n + tx * u, py - ny * n + ty * u]; c.beginPath(); c.moveTo(...q(2.4, 0)); c.lineTo(...q(3.9, 1.5)); c.lineTo(...q(5.6, 0)); c.lineTo(...q(3.9, -1.5)); c.closePath(); };
+    const voluta = (sd, w) => { const [px, py] = spine(sd), [nx, ny] = nrm(sd); c.beginPath(); for (let q = 0; q <= 5.2; q += .16) { const r = 4.2 - q * .62, g = q * sd + Math.PI * (sd < 0 ? .5 : -.5), X = px - nx * 2 + Math.cos(g) * r * .9, Y = py + sd * 2.5 + Math.sin(g) * r; q ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.lineWidth = w; c.stroke(); };
+    // Em repouso os espinhos respiram: uma onda sai do punho e corre para as pontas; no disparo todos se armam juntos.
+    const vivo = o.lit && !matchMedia('(prefers-reduced-motion: reduce)').matches, RAIOS = [[0, 11, 4], [-.38, 7, 3], [.38, 7, 3], [-.74, 5, 2.4], [.74, 5, 2.4]].map(([s0, len, wid]) => {
+      const onda = vivo ? Math.sin(t * .085 - Math.abs(s0) * 4.6 + (s0 < 0 ? .7 : 0)) * .7 + Math.sin(t * .053 + s0 * 9) * .3 : 0, k = 1 + onda * (s0 ? .42 : .2) * (1 - o.arma) + o.arma * .4; return [s0, len * k, wid * (1 + (k - 1) * .3)]; });
+    const tinta = o.lit ? C[2] : OUTLINE;
+    if (luz) { // luz em volta da forma inteira
+      c.save(); c.globalAlpha = base * (.42 + o.pulse * .12 + o.flash * .4); c.shadowColor = C[1]; c.shadowBlur = 24; c.fillStyle = c.strokeStyle = C[3]; faixa(1.9); c.fill(); for (const r of RAIOS) { raio(...r); c.fill(); } c.restore();
+      return;
+    }
+    if (!o.lit) c.globalAlpha = base * .8;
+    // tinta por fora, cor chapada por dentro
+    c.strokeStyle = tinta; c.lineWidth = 1.3; faixa(1.8); c.stroke(); for (const r of RAIOS) { raio(...r); c.stroke(); } for (const sd of [-1, 1]) voluta(sd, 2.5);
+    c.fillStyle = C[1]; faixa(1.8); c.fill(); for (const r of RAIOS) { raio(...r); c.fill(); }
+    c.strokeStyle = C[1]; for (const sd of [-1, 1]) voluta(sd, 1.35);
+    c.fillStyle = C[0]; raio(0, RAIOS[0][1] * .85, 2.3); c.fill(); for (const [s0, len, wid] of RAIOS.slice(1)) { raio(s0, len * .62, wid * .42); c.fill(); }
+    c.fillStyle = C[2]; for (const s0 of [-.56, -.2, .2, .56]) { bloco(s0); c.fill(); }
+    if (o.lit) { // luz que corre pela faixa, do punho às pontas
+      const f = (t * .019) % 1; c.fillStyle = C[0]; faixa(.5); c.globalAlpha = base * .55; c.fill(); c.globalAlpha = base * Math.sin(f * Math.PI); for (const sd of [-1, 1]) { faixa(1.1, sd * Math.max(0, f - .22), sd * Math.min(1, f + .08)); c.fill(); } c.globalAlpha = base;
+    }
+    // gema concêntrica no punho
+    const r = 4.4 + (o.lit ? o.pulse * .8 : 0), los = (R, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(BOW - 5 - R, 0); c.lineTo(BOW - 5, -R); c.lineTo(BOW - 5 + R, 0); c.lineTo(BOW - 5, R); c.fill(); };
+    los(r, C[2]); los(r * .68, C[1]); los(r * .42, o.lit ? '#ffffff' : C[0]);
+    if (o.lit) for (let i = 0; i < 10; i++) { // centelhas que se soltam do arco
+      const f = (t * .015 + i * .1) % 1, [px, py] = spine(((i * 7) % 9) / 4 - 1), R = (1 - f) * (i % 3 ? .55 : 1.1), X = px + 2 + Math.cos(i) * f * 6, Y = py - f * 7; c.globalAlpha = base * (1 - f) * .9; c.fillStyle = i % 2 ? C[0] : C[1];
+      c.beginPath(); c.moveTo(X, Y - R * 1.8); c.quadraticCurveTo(X, Y, X + R * 1.8, Y); c.quadraticCurveTo(X, Y, X, Y + R * 1.8); c.quadraticCurveTo(X, Y, X - R * 1.8, Y); c.quadraticCurveTo(X, Y, X, Y - R * 1.8); c.fill(); }
+    c.globalAlpha = base;
+  };
+  FFVfx.liso(x, s => {
+    if (o.lit) FFVfx.quadro(s, cx, cy, 58, c => corpo(c, true), 'lighter');
+    FFVfx.quadro(s, cx, cy, 58, c => corpo(c, false));
+  });
 }
 drawSpiritBow = function (x, p, cx, cy, a, firing, pulse, off) {
-  if (off) { x.save(); bowSigil(x, cx, cy, a, SPIRIT.off, { lit: false, pulse: 0, flash: 0, t: 0 }); x.restore(); return; }
-  const mode = G.res || 'gold', C = SPIRIT[mode] || SPIRIT.gold, t = G.tick;
+  if (off) { bowSigil(x, cx, cy, a, SPIRIT.off, { lit: false, pulse: 0, flash: 0, t: 0, arma: 0 }); return; }
+  const mode = G.res || 'gold', C = SPIRIT[mode] || SPIRIT.gold;
   if (_arcRes !== mode) { if (_arcRes !== null) _arcFlash = 20; _arcRes = mode; }
   const flash = _arcFlash > 0 ? _arcFlash-- / 20 : 0;
-  x.save();
-  const { tr, spine, L } = bowSigil(x, cx, cy, a, C, { lit: true, pulse, flash, t });
-  // corda de luz entre as volutas, puxada para trás, e flecha atravessando a gema
-  const pull = firing ? 0 : 3 + pulse * 2, [nx, ny] = tr(-3 - pull, 0);
-  x.globalCompositeOperation = 'lighter';
-  for (const sd of [-1, 1]) { const [ax, ay] = tr(0, sd * L); for (let k = 0; k <= 18; k++) { const f = k / 18; x.globalAlpha = .55; x.fillStyle = C[1]; x.fillRect(Math.round(ax + (nx - ax) * f), Math.round(ay + (ny - ay) * f), 1, 1); } }
-  for (let k = 0; k <= 26; k++) { const [X, Y] = tr(-3 - pull + k, 0); x.globalAlpha = .5 + k / 50; x.fillStyle = k > 18 ? C[0] : C[1]; x.fillRect(Math.round(X), Math.round(Y), 1, 1); }
-  for (let i = 0; i < 10; i++) { const f = (t * .015 + i * .1) % 1, [X, Y] = tr(...spine(((i * 7) % 9) / 4 - 1)); x.globalAlpha = (1 - f) * .8; x.fillStyle = i % 2 ? C[0] : C[1]; x.fillRect(Math.round(X + Math.cos(i) * f * 6), Math.round(Y - f * 7), 1, 1); }
-  x.restore();
+  bowSigil(x, cx, cy, a, C, { lit: true, pulse, flash, t: G.tick, arma: firing ? 1 - (G.tick - p.shotT) / 12 : 0 });
 };
 // O arco é interface: não existe nos hubs (nem dispara) e some enquanto durar um diálogo, menu ou cena.
 const _aim27 = drawAim;
@@ -10294,7 +10062,7 @@ drawNugget = function (x, n) {
   if (n.onGround) { x.globalAlpha = .35; x.fillStyle = '#120b1a'; x.fillRect(px + 1, Math.round(n.y - G.cam.y) - 1, 7, 1); x.globalAlpha = 1; }
   x.drawImage(img, px, py);
   const tw = (G.tick + age * 7) % 64; // estrela de quatro pontas que cresce e some
-  if (tw < 10) { const r = tw < 5 ? tw >> 1 : (10 - tw) >> 1, sx = px + 3, sy = py + 2; x.fillStyle = '#ffffff'; x.fillRect(sx, sy, 1, 1); x.globalAlpha = .8; x.fillStyle = '#fff1ae'; x.fillRect(sx - r, sy, r * 2 + 1, 1); x.fillRect(sx, sy - r, 1, r * 2 + 1); x.globalAlpha = 1; }
+  if (tw < 14) { const r = Math.sin(tw / 14 * Math.PI) * 4.6; FFVfx.liso(x, c => { c.fillStyle = '#ffd766'; FFVfx.estrela(c, px + 3.5, py + 2.5, r); c.fillStyle = '#fffdf2'; FFVfx.estrela(c, px + 3.5, py + 2.5, r * .62); }); }
 };
 
 /* ---------- ESTÁTUAS: rachaduras com luz vazando e estilhaços do próprio sprite ---------- */
@@ -14164,51 +13932,20 @@ ENT.moorCompanion = e => Object.assign(e,{
     c.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));fn();c.restore();
   }
   const offscreen=(x,w)=>x+w<G.cam.x-OFFSCREEN||x>G.cam.x+W+OFFSCREEN;
-  function water(c,x,y,w,depth,t){
+  function water(c,x,y,w,depth,t,piso){
     if(offscreen(x,w))return;
-    c.save();c.beginPath();c.rect(x,y,w,depth);c.clip();
-    const tones=['#375863','#406974','#508187','#699796','#81aaa0'];
-    c.globalAlpha=.48;c.fillStyle=tones[0];c.fillRect(x,y,w,depth);c.globalAlpha=.61;
-    for(let row=0;row<depth;row+=2){
-      const phase=row*.29+t*.035;
-      let from=-4,tone=-1; // trechos seguidos do mesmo tom saem num retângulo só
-      for(let u=-4;u<w;u+=3){
-        const flow=Math.sin(u*.036+phase)+.48*Math.sin(u*.091-phase*1.6);
-        const shade=Math.max(0,Math.min(4,Math.floor(2.5+flow-row/depth)));
-        if(shade!==tone){
-          if(tone>=0){c.fillStyle=tones[tone];c.fillRect(x+from,y+row,u-from,2);}
-          from=u;tone=shade;
-        }
-      }
-      c.fillStyle=tones[tone];c.fillRect(x+from,y+row,w+3-from,2);
-    }
-    for(let i=0;i<w/4;i++){
-      const f=(t*.38+i*29)%w,dy=(i*11)%depth;
-      c.fillStyle=i%5?'#81a5a0':'#d9c598';c.globalAlpha=.32+.26*Math.sin(t*.055+i);
-      c.fillRect(x+Math.floor(f),y+dy,3+i%8,1);
-    }
-    for(let i=0;i<w;i+=9){
-      const px=(i*13+Math.floor(t/12))%w,py=(i*7)%Math.max(2,depth);
-      c.fillStyle='#aad5c7';c.globalAlpha=.22;c.fillRect(x+px,y+py,1,1);c.fillRect(x+px+2,y+py+1,1,1);
-      const glint=Math.sin(t*.075+i*1.91);
-      if(glint>.91){c.globalAlpha=(glint-.91)*8;c.fillStyle='#e4e8c7';c.fillRect(x+px-1,y+py,3,1);c.fillRect(x+px,y+py-1,1,3);}
-    }
-    for(let i=-12;i<w;i+=11){
-      const dx=i+Math.floor((t*.28)%11),crest=Math.sin(i*.27+t*.08);
-      c.globalAlpha=.58+crest*.18;c.fillStyle='#d5e4d4';
-      c.fillRect(x+dx,y+(crest>0?1:0),4+Math.round(2*crest),1);
-    }
-    drawRiverRipples(c, x, y, w, depth, t);
-    c.restore();
+    const s=FFVfx.sob(c);
+    s.save();if(s!==c)s.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));
+    FFVfx.quadro(s,x+w/2,y+depth/2,w/2,q=>{
+      if(piso){q.beginPath();for(const [a,b,f] of piso)q.rect(a*TS,y,(b-a)*TS,f*TS-y);q.clip();}
+      FFAgua.tanque(q,x,y,w,depth,t*2);
+      for(let u=14;u<w;u+=31)FFAgua.anel(q,x+u,y+4+u%7/7*depth*.32,9,((t*2+u*9)%110)/110);
+    },undefined,{ry:depth/2,chave:'tanque'+x,quando:t});
+    s.restore();
   }
   function waterVeil(c,x,y,w,depth,t){
     // Only water-covered pixels tint a wading actor; this is not a new solid.
     c.save();c.globalAlpha=.17;c.fillStyle='#496f7a';c.fillRect(x,y+1,w,depth-1);
-    c.globalAlpha=.48;c.fillStyle='#b2c8be';
-    for(let i=0;i<w;i+=19){
-      const dx=Math.floor((i+t*.35)%Math.max(1,w-5));
-      c.fillRect(x+dx,y+1+(i%2),4,1);
-    }
     c.restore();
   }
 
@@ -14258,16 +13995,15 @@ ENT.moorCompanion = e => Object.assign(e,{
 
     const wheel=painted?window.HIB.peca('rodaMoinho'):art.roda;
     if(wheel&&wheel.complete&&wheel.naturalWidth){
-      if(!offscreen(17*TS,4*TS))drawWheelCascade(c,axleX,axleY,wheelLine(),G.tick);
-      c.save();c.translate(axleX,axleY);c.rotate((G.map.millClock||0)*Math.PI/270);
-      const outer=radius+4;
-      c.drawImage(wheel,-outer,-outer,outer*2,outer*2);c.restore();
+      const outer=radius+4,roda=g=>{g.save();g.translate(axleX,axleY);g.rotate((G.map.millClock||0)*Math.PI/270);g.drawImage(wheel,-outer,-outer,outer*2,outer*2);g.restore();};
+      if(!offscreen(17*TS,4*TS))drawWheelCascade(c,axleX,axleY,wheelLine(),G.tick,roda);
+      roda(c);
     }
   });
   ENT.riverMill=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     const t=G.tick>>1;
-    const lip=window.FFHD2D?MILL_WATER+4:MILL_WATER; // em HD-2D a superfície já vem deitada; aqui fica só o que está sob a borda
-    water(c,17*TS,lip,4*TS,30,t);
+    const lip=MILL_WATER; // em HD-2D a superfície do vão já vem deitada
+    if(!window.FFHD2D)water(c,17*TS,lip,4*TS,30,t);
     water(c,41*TS,deck+8,13*TS,40,t);
     if(!offscreen(17*TS,4*TS))drawWheelFoam(c,19*TS,wheelLine(),30,G.tick);
     const mx=21*TS+3,my=deck-249,gear=art.engrenagem;
@@ -14303,7 +14039,7 @@ ENT.moorCompanion = e => Object.assign(e,{
         // The painted rim already contains the load-bearing wooden blades.
         if(p.y>deck-4&&p.y<deck+11){
           const f=((G.map.millClock||0)+i*17)%21/21;
-          c.fillStyle='#b8d9ce';c.fillRect(x+13+Math.round(f*6),deck+7-Math.round(20*f*(1-f)),2,1);
+          const gx=x+14+f*6,gy=deck+7-20*f*(1-f);FFVfx.liso(c,g=>{g.fillStyle='#d5efe4';FFVfx.ponto(g, gx,gy,.9);});
         }
       }
 
@@ -14311,11 +14047,12 @@ ENT.moorCompanion = e => Object.assign(e,{
 
   });}});
   function cavePool(c,t,paint){
+    const piso=[[83,85,21],[85,86,22],[86,94,23],[94,95,22],[95,97,21]];
     c.save();c.beginPath();
-    for(const [left,right,floor] of [[83,85,21],[85,86,22],[86,94,23],[94,95,22],[95,97,21]]){
+    for(const [left,right,floor] of piso){
       c.rect(left*TS,deck+9,(right-left)*TS,floor*TS-deck-9);
     }
-    c.clip();paint(c,83*TS,deck+9,14*TS,3*TS-9,t);c.restore();
+    c.clip();paint(c,83*TS,deck+9,14*TS,3*TS-9,t,piso);c.restore();
   }
   ENT.riverFall=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     stamp(c,'gruta',caveX-118,caveFloor-131);
@@ -14355,28 +14092,20 @@ ENT.moorCompanion = e => Object.assign(e,{
     waterVeil(c,17*TS,window.FFHD2D?MILL_WATER+4:MILL_WATER,4*TS,30,t);
     waterVeil(c,41*TS,deck+8,13*TS,40,t);
     cavePool(c,t,waterVeil);
-    const fall=Art.get('highwoods_waterfall');
-    if(!fall||offscreen(caveX-80,220))return;
-    const left=caveX-45,lip=caveFloor-101,base=deck+9;
-    c.save();c.globalAlpha=.23+.77*proximity;
-    // The painted lip bends over the rock, then separates into ribbons at the pool.
-    c.translate(left,lip);c.scale(.72,(base-lip)/140);
-    c.beginPath();
-    const edge=[[142,52],[165,51],[188,53],[210,54],[235,52],[246,58],[251,74],[252,133],[256,158],[263,174],[282,186],[299,190],[288,197],[246,199],[174,198],[118,193],[128,184],[146,176],[154,163],[157,124],[156,78],[153,63]];
-    for(let i=0;i<edge.length;i++){const [x,y]=edge[i];if(i)c.lineTo(x-142,y-52);else c.moveTo(x-142,y-52);}
-    c.closePath();c.clip();
-    for(let y=50;y<201;y+=2){
-      const depth=Math.min(1,Math.max(0,(y-55)/112));
-      const shift=Math.round(depth*1.6*Math.sin(y*.09-t*.15));
-      const ripple=Math.round(depth*2*Math.sin(y*.075-t*.18));
-      c.drawImage(fall,112,y+ripple,195,2,112-142+shift,y-52,195,2);
-    }
-    c.restore();
-    for(let i=0;i<18;i++){
-      const phase=(t+i*13)%34/34,dx=(i*31)%79-34;
-      c.fillStyle=i%4?'#a7c4c4':'#e3e5d2';c.globalAlpha=(1-phase)*.8;
-      c.fillRect(caveX+dx+Math.round(Math.sign(dx)*phase*7),base+1-Math.round(phase*(1-phase)*28),2,1);
-    }
+    if(offscreen(caveX-80,220))return;
+    const left=caveX-45,lip=caveFloor-101,base=deck+9,g=FFVfx.frente(c);
+    g.save();if(g!==c)g.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));
+    g.save();g.globalAlpha=.23+.77*proximity;
+    // A boca dobra sobre a pedra; embaixo a água se abre no poço.
+    const kx=.72,ky=(base-lip)/140,edge=[[142,52],[165,51],[188,53],[210,54],[235,52],[246,58],[251,74],[252,133],[254,158],[257,176],[259,190],[254,199],[230,199],[174,199],[158,199],[151,190],[153,176],[155,163],[157,124],[156,78],[153,63]];
+    const P=i=>{const [u,v]=edge[(i+edge.length)%edge.length];return [left+(u-142)*kx,lip+(v-52)*ky];},mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    FFVfx.quadro(g,left+44,(lip+base)/2,58,q=>{q.beginPath();q.moveTo(...mid(P(-1),P(0)));for(let i=0;i<edge.length;i++)q.quadraticCurveTo(...P(i),...mid(P(i),P(i+1)));q.closePath();q.clip();
+      FFAgua.queda(q,left-6,lip-2,104,base-lip+8,G.tick,{tom:'rio',seed:3});});
+    g.restore();
+    g.globalAlpha=.5+.5*proximity;
+    for(const [dx,size,off] of [[-34,34,0],[-17,46,9],[1,54,17],[19,48,26],[35,36,35]])FFVfx.laco(g,'espuma',caveX+dx+4,base+1,G.tick+off,{size,tom:ESPUMA_RIO,passo:6});
+    FFAgua.borrifo(g,caveX+4,base-1,38,20,18,G.tick);
+    g.restore();
     c.globalAlpha=1;
 
   });}});
@@ -16200,25 +15929,17 @@ ENT.hiddenLatch = e => Object.assign(e, {
 }
 
 /* 16. Água da frente do Rio Jörmadhra.
-   Técnicas (SpriteCook, "pond water"): a cor vem só da paleta da água que o mapa já usa (tons, não misturas);
-   reflexo achatado a 55% e quantizado em tons; ondulação por linha em pixels inteiros (0 px nas 3 primeiras
-   linhas, 1 px até a 30ª, 2 px depois); anéis em 5 quadros de 0,2 s; brilhos curtos. Em volta de Idhrí a água
-   abre num dither Bayer 4×4 ("see-through", raio 18 + 16 de suavidade) para ele aparecer ao pegar o baú.
+   A cor vem da paleta da água do mapa: reflexo da cena achatado a 55% e, por cima, tinta chapada e lisa (linha d'água,
+   reflexos que correm, anéis, espuma). Em volta de Idhrí a água se abre para ele aparecer ao pegar o baú.
    Vida: peixes que saltam e libélulas que pairam e fogem quando Idhrí se aproxima. */
 const RIVER_WATER = { map: 'highwoods_river', groundRow: 20, bank: 13 };
-const RIVER_TONES = ['#243f4b', '#375863', '#406974', '#508187', '#699796', '#81aaa0', '#d5e4d4'].map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
-const RIVER_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const river = { scene: null, out: null, ripples: [], fish: [], flies: null, see: 0, nextFish: 120 };
 function riverCanvas(c, w, h) { if (!c || c.width !== w || c.height !== h) { c = document.createElement('canvas'); c.width = w; c.height = h; } return c; }
-function riverMask(reach, d) { // máscara de dither Bayer (aberta = opaca), cacheada por raio inteiro
+function riverMask(reach) { // abertura redonda de beirada macia, guardada por raio inteiro; 4 pontos por unidade
   const key = Math.round(reach); river.masks ||= {}; if (river.masks[key]) return river.masks[key];
-  const R = key + 2, size = R * 2, m = document.createElement('canvas'); m.width = size; m.height = size;
-  const mc = m.getContext('2d'), id = mc.createImageData(size, size), q = id.data;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dd = Math.hypot(x + 0.5 - R, y + 0.5 - R), solid = Math.max(0, Math.min(1, (dd - key) / 16 + 1));
-    if (solid <= (RIVER_BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) q[(y * size + x) * 4 + 3] = 255;
-  }
-  mc.putImageData(id, 0, 0);
+  const R = key + 2, m = document.createElement('canvas'); m.width = m.height = R * 8;
+  const mc = m.getContext('2d'), g = mc.createRadialGradient(R * 4, R * 4, Math.max(0, key - 14) * 4, R * 4, R * 4, R * 4);
+  g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); mc.fillStyle = g; mc.fillRect(0, 0, m.width, m.height); m.R = R;
   return (river.masks[key] = m);
 }
 /* Boca do vão da roda na tela: a borda por onde a água transborda e as duas margens, linha a linha. */
@@ -16227,101 +15948,46 @@ function millMouth(top) {
   const hd = window.FFHD2D?.mouth?.(17 * TS, 21 * TS, MILL_WATER);
   return hd || { lip: Math.min(top - 4, MILL_WATER - G.cam.y), left: () => x0, right: () => x1 };
 }
-const fallHash = new Float32Array(4096).map((_, i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); });
-function fallNoise(u, v) { // ruído de valor: u é a coluna, v corre com a queda
-  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => fallHash[((p * 57 + q * 131) % 4096 + 4096) % 4096], f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b);
-  return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g;
-}
-const FALL_TONES = ['#406974', '#508187', '#699796', '#81aaa0', '#aad5c7', '#d5e4d4', '#f1f7ec'].map(c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)));
 /* A água do vão dobra na borda, salta à frente da margem e cai dentro do rio: fios que aceleram, colar de espuma
    em arco no ponto da queda, ondas que se abrem dali e respingos. Meio pixel lógico por ponto, como a arte. */
 const FALL_REACH = 11; // quanto a queda avança para dentro do rio, em pixels lógicos
 function drawMillFall(x, d, mouth, top, t, holes) {
-  const X0 = Math.floor(17 * TS - G.cam.x) - 30, Y0 = Math.floor(mouth.lip) - 3, land = top + FALL_REACH, w = (4 * TS + 60) * 2, h = (land + 26 - Y0) * 2;
-  const mid = (mouth.left(top) + mouth.right(top)) / 2, half = (mouth.right(top) - mouth.left(top)) / 2, wx = G.cam.x + X0, drop = Math.max(4, land - mouth.lip);
-  const c = river.fall = riverCanvas(river.fall, w, h), q = c.getContext('2d'), id = q.createImageData(w, h), px = id.data;
-  // o que só depende da coluna sai do laço dos pontos
-  const cols = Array.from({length: w}, (_, i) => {
-    const sx = X0 + i / 2, u = wx + i / 2, n = (sx - mid) / half, arc = Math.abs(n) < 1 ? Math.sqrt(1 - n * n) * 3.5 : 0; // a queda pousa em arco, mais perto de quem olha no meio
-    const near = 1 - Math.max(0, Math.abs(sx - mid) - half + 2) / 9;
-    return { sx, u, near, foot: land - 3.5 + arc, lip: mouth.lip + (fallNoise(u * .16, t * .02) - .5) * 1.6, foam: (2.2 + 4.2 * fallNoise(u * .27, t * .06)) * near, wide: fallNoise(u * .15, 7 + t * .012) };
-  });
-  for (let j = 0; j < h; j++) {
-    const sy = Y0 + j / 2, v = clamp((sy - mouth.lip) / drop, 0, 1), l = mouth.left(Math.min(sy, top)), r = mouth.right(Math.min(sy, top)), flare = v * v * 3;
-    for (let i = 0; i < w; i++) {
-      const { sx, u, near, foot, lip, foam, wide } = cols[i]; let k = -1, a = 1;
-      if (sy >= lip && sy < foot && sx > l - flare && sx < r + flare + 3) {
-        const run = fallNoise(u * .62, v * (1 - .38 * v) * drop * .16 - t * .13);
-        if (Math.min(sx - l + flare, r + flare + 3 - sx) < 2.5 * v && run < .5) continue; // as beiradas se rasgam ao cair
-        k = v < .12 ? (run > .4 ? 5 : 4) : run > .74 ? 6 : run > .58 ? 5 : run + wide * .4 > .6 ? 4 : run > .3 ? 3 : 2;
-      }
-      if (near > 0 && sy > foot - foam && sy < foot + foam * .55) { const b = fallNoise(u * .7, t * .1 + sy * .45); k = b > .52 ? 6 : b > .3 ? 5 : 4; }
-      else if (sy >= foot || (k < 0 && sy >= top)) {
-        const e = Math.hypot((sx - mid) / (half + 14), (sy - foot) / 24); if (e > 1) continue;
-        const fade = 1 - e; if (fade * 1.5 < (RIVER_BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16) continue;
-        const ring = Math.sin(e * 17 - t * .15 + fallNoise(u * .2, (sy - foot) * .3) * 2.4), run = fallNoise(u * .34, (sy - foot) * .5 - t * .05);
-        k = ring > .74 && fade > .1 ? 5 : run > .7 ? 4 : run > .42 ? 2 : 1; a = .35 + .5 * fade;
-      }
-      if (k < 0) continue; const o = (j * w + i) * 4, T = FALL_TONES[k]; px[o] = T[0]; px[o + 1] = T[1]; px[o + 2] = T[2]; px[o + 3] = 255 * a;
-    }
-  }
-  q.putImageData(id, 0, 0); q.save(); q.globalCompositeOperation = 'destination-out'; q.imageSmoothingEnabled = false;
-  for (const o of holes) if (o) { const m = riverMask(o.r, d), R = m.width / 2; q.globalAlpha = o.a; q.drawImage(m, (Math.round(o.x - R) - X0) * 2, (Math.round(o.y - R) - Y0) * 2, m.width * 2, m.height * 2); }
-  q.restore(); x.drawImage(c, X0 * d, Y0 * d, w * d / 2, h * d / 2);
-  x.save(); x.scale(d, d); waterSpray(x, mid, land - 2, half, 15, 26, t); x.restore();
+  const lip = mouth.lip, land = top + FALL_REACH, drop = Math.max(4, land - lip), lt = mouth.left(top), rt = mouth.right(top), mid = (lt + rt) / 2, half = (rt - lt) / 2;
+  const X0 = Math.floor(mid - half - 34), Y0 = Math.floor(lip) - 6, wide = Math.ceil(half * 2 + 68), high = Math.ceil(land + 30 - Y0);
+  if (X0 > W || X0 + wide < 0) return;
+  const o = river.fall = riverCanvas(river.fall, wide * 4, high * 4), q = o.getContext('2d'); o.densidade = 4; o.direto = true;
+  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, o.width, o.height); q.setTransform(4, 0, 0, 4, -X0 * 4, -Y0 * 4);
+  // ondas que se abrem no rio a partir do ponto da queda
+  for (const k of [0, 1, 2]) { const f = ((t + k * 25) % 75) / 75; FFAgua.anel(q, mid, land + 2, half + 30, .25 + f * .74, k % 2 ? '#aad5c7' : '#e6f1e4'); }
+  // a boca dobra na borda, alarga ao cair e pousa em arco, mais perto de quem olha no meio
+  q.save(); q.beginPath(); q.moveTo(mouth.left(lip), lip);
+  for (let v = .1; v <= 1; v += .1) q.lineTo(mouth.left(Math.min(top, lip + drop * v)) - v * v * 3, lip + (drop - 3) * v);
+  q.quadraticCurveTo(mid, land + 6, rt + 3, land - 3);
+  for (let v = 1; v >= .05; v -= .1) q.lineTo(mouth.right(Math.min(top, lip + drop * v)) + v * v * 3, lip + (drop - 3) * v);
+  q.lineTo(mouth.right(lip), lip); q.closePath(); q.clip();
+  FFAgua.queda(q, mid - half - 5, lip - .5, half * 2 + 10, drop + 6, t, { tom: 'rio', seed: 1, fino: .4 }); q.restore();
+  // colar de espuma no arco da queda
+  for (let i = 0; i < 6; i++) { const n = (i + .5) / 3 - 1; FFVfx.laco(q, 'espuma', mid + n * (half + 1), land - 2 + Math.sqrt(1 - n * n) * 3.5, t + i * 13, { size: 30 + i * 7 % 12, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 }); }
+  FFAgua.borrifo(q, mid, land - 2, half, 15, 22, t);
+  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out';
+  for (const h of holes) if (h) { const m = riverMask(h.r); q.globalAlpha = h.a; q.drawImage(m, (h.x - m.R - X0) * 4, (h.y - m.R - Y0) * 4, m.R * 8, m.R * 8); }
+  x.drawImage(o, X0 * d, Y0 * d, wide * d, high * d);
 }
-/* Névoa e gotas que saltam de onde a água bate. O ponto de cada gota é função do tempo: nada para guardar entre quadros. */
-function waterSpray(x, mid, y, half, rise, count, t) {
-  const still = quietWeather.matches; x.save();
-  for (let i = 0; i < 7; i++) { // névoa baixa, em discos quase transparentes
-    const a = still ? .5 : (t * .006 + i * .37) % 1, X = mid + (fallHash[i * 7 + 3] - .5) * half * 1.9, R = 5 + a * 8;
-    const g = x.createRadialGradient(X, y - a * rise * .8, 0, X, y - a * rise * .8, R); const o = Math.sin(a * Math.PI) * .2;
-    g.addColorStop(0, 'rgba(228,243,236,' + o + ')'); g.addColorStop(1, 'rgba(228,243,236,0)'); x.fillStyle = g; x.fillRect(X - R, y - a * rise * .8 - R, R * 2, R * 2);
-  }
-  for (let i = 0; i < count; i++) {
-    const life = 26 + i % 5 * 5, n = Math.floor((t + i * 11) / life), a = still ? .3 : ((t + i * 11) % life) / life, r = k => fallHash[(i * 31 + n * 17 + k * 101) & 4095];
-    const from = (r(1) - .5) * 2, X = mid + from * half + (from * 7 + (r(2) - .5) * 10) * a, Y = y - 4 * a * (1 - a) * rise * (.35 + r(3) * .75), size = r(4) > .75 ? 1.5 : r(4) > .35 ? 1 : .5;
-    x.globalAlpha = a > .75 ? (1 - a) * 4 : 1; x.fillStyle = r(5) > .4 ? '#f1f7ec' : '#aad5c7'; x.fillRect(Math.round(X * 2) / 2, Math.round(Y * 2) / 2, size, size);
-  }
-  x.restore();
-}
+const ESPUMA_RIO = ['#6f98a2', '#cfe2df', '#fafdf6', null];
 /* A roda carrega a água nas pás e a derrama por dentro: uma segunda queda desce por trás dos raios até o tanque.
    Em cima só pingos soltos; embaixo, os fios se juntam. Coordenadas do mapa. */
-function drawWheelCascade(c, axleX, axleY, base, t) {
-  const X0 = 17 * TS - 1, w = (4 * TS + 2) * 2, Y0 = axleY - 52, h = Math.ceil(base + 3 - Y0) * 2, step = t >> 1;
-  let o = river.cascade; if (!o || o.width !== w || o.height !== h) { o = river.cascade = riverCanvas(null, w, h); river.cascadeAt = -1; }
-  if (river.cascadeAt !== step) {
-    river.cascadeAt = step; const q = o.getContext('2d'), id = q.createImageData(w, h), px = id.data;
-    for (let i = 0; i < w; i++) {
-      const u = X0 + i / 2, dx = u - axleX, from = axleY - Math.sqrt(Math.max(0, 50 * 50 - dx * dx)), edge = Math.min(1, Math.min(i, w - i) / 14), col = fallNoise(u * .31 + 3, t * .006);
-      for (let j = Math.max(0, Math.floor((from - Y0) * 2)); j < h; j++) {
-        const y = Y0 + j / 2, v = clamp((y - from) / (base - from), 0, 1), run = fallNoise(u * .7, v * (1 - .38 * v) * (base - from) * .12 - t * .13);
-        if (col * edge < .66 - .5 * v || run < .4 - .22 * v) continue;
-        const T = FALL_TONES[run > .8 ? 6 : run > .66 ? 5 : run > .5 ? 4 : 3], k = (j * w + i) * 4; px[k] = T[0]; px[k + 1] = T[1]; px[k + 2] = T[2]; px[k + 3] = 255 * (.42 + .53 * v);
-      }
-    }
-    q.putImageData(id, 0, 0);
-  }
-  c.save(); c.imageSmoothingEnabled = false; c.drawImage(o, X0, Y0, w / 2, h / 2); c.restore();
+function drawWheelCascade(c, axleX, axleY, base, t, roda) {
+  const g = FFVfx.fundo(c); g.save(); if (g !== c) g.translate(-Math.round(G.cam.x), -Math.round(G.cam.y));
+  g.save(); g.beginPath(); g.moveTo(17 * TS + 2, axleY + 14); // nasce ao longo da volta interna da roda
+  g.quadraticCurveTo(17 * TS + 6, axleY - 34, axleX - 6, axleY - 47); g.quadraticCurveTo(21 * TS - 4, axleY - 36, 21 * TS - 1, axleY + 14); g.lineTo(21 * TS + 1, base + 2); g.lineTo(17 * TS - 1, base + 2); g.closePath(); g.clip();
+  g.globalAlpha = .85; FFAgua.queda(g, 17 * TS - 1, axleY - 48, 4 * TS + 2, base + 3 - axleY + 48, t, { tom: 'rio', seed: 2, fino: 2.5 }); g.restore();
+  if (g !== c && roda) { g.globalCompositeOperation = 'destination-out'; roda(g); } // cai por trás dos raios
+  g.restore();
 }
-/* Espuma revirada onde a roda e a queda entram no tanque, com as gotas que sobem. Coordenadas do mapa. */
 function drawWheelFoam(c, mid, base, half, t) {
-  const w = half * 4, h = 26, step = t >> 1, Y0 = Math.round(base * 2) / 2 - 10;
-  let o = river.foam; if (!o || o.width !== w) { o = river.foam = riverCanvas(null, w, h); river.foamAt = -1; }
-  if (river.foamAt !== step) {
-    river.foamAt = step; const q = o.getContext('2d'), id = q.createImageData(w, h);
-    for (let i = 0; i < w; i++) {
-      const u = mid - half + i / 2, n = i / (w / 2) - 1, body = Math.sqrt(Math.max(0, 1 - n * n)), top = body * (2.5 + 6.5 * fallNoise(u * .24, t * .055)), low = body * (1 + 2 * fallNoise(u * .4 + 9, t * .04));
-      for (let j = 0; j < h; j++) {
-        const y = j / 2 - 10; if (y < -top || y >= low) continue;
-        const b = fallNoise(u * .66, t * .09 + y * .5); if (y < -top + 1.5 && b < .42) continue;
-        const T = FALL_TONES[b > .55 ? 6 : b > .34 ? 5 : b > .2 ? 4 : 3], k = (j * w + i) * 4; id.data[k] = T[0]; id.data[k + 1] = T[1]; id.data[k + 2] = T[2]; id.data[k + 3] = 255;
-      }
-    }
-    q.putImageData(id, 0, 0);
-  }
-  c.save(); c.imageSmoothingEnabled = false; c.drawImage(o, mid - half, Y0, w / 2, h / 2); c.restore();
-  waterSpray(c, mid, base - 2, half * .92, 27, 30, t);
+  const g = FFVfx.sob(c); g.save(); if (g !== c) g.translate(-Math.round(G.cam.x), -Math.round(G.cam.y));
+  for (let i = 0; i < 4; i++) FFVfx.laco(g, 'espuma', mid + (i - 1.5) * half * .5, base - 1, t + i * 11, { size: 34 + i % 2 * 8, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 });
+  FFAgua.borrifo(g, mid, base - 2, half * .92, 27, 24, t); g.restore();
 }
 function drawRiverWater() {
   if (!G.map || G.map.id !== RIVER_WATER.map || G.paint || (G.state !== 'play' && G.state !== 'paused')) { river.flies = null; return; }
@@ -16330,46 +15996,57 @@ function drawRiverWater() {
   if (top >= H) return;
   const y0 = Math.max(0, top), rows = H - y0;
   river.out = riverCanvas(river.out, c.width, Math.ceil(rows * d));
-  const w = river.out.getContext('2d'); w.imageSmoothingEnabled = false; w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
-  // fundo: tons da água do mapa, mais claros perto da linha d'água
-  const g = w.createLinearGradient(0, 0, 0, river.out.height);
+  const w = river.out.getContext('2d'); w.imageSmoothingEnabled = true; w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
+  // corpo da água e reflexo na densidade da arte (2 por unidade); o traço liso vem depois, na densidade da tela
+  const e = 2, bw = W * e, bh = Math.ceil(rows * e), tall = Math.min(ground, (y0 + rows - top) / .55); // altura de cena que cabe no espelho
+  river.body = riverCanvas(river.body, bw, bh); river.copy = riverCanvas(river.copy, bw, bh);
+  const b = river.body.getContext('2d'), m1 = river.copy.getContext('2d');
+  m1.setTransform(1, 0, 0, -1, 0, 0); m1.globalCompositeOperation = 'copy'; m1.imageSmoothingEnabled = true; // cena virada e achatada a 55%, de uma vez
+  m1.drawImage(c, 0, (ground - tall) * d, c.width, tall * d, 0, (y0 - top - tall * .55) * e, bw, tall * .55 * e);
+  b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.imageSmoothingEnabled = true;
+  const g = b.createLinearGradient(0, 0, 0, bh);
   g.addColorStop(0, '#699796'); g.addColorStop(Math.min(1, 6 / rows), '#508187'); g.addColorStop(Math.min(1, 16 / rows), '#406974'); g.addColorStop(Math.min(1, 34 / rows), '#375863'); g.addColorStop(1, '#243f4b');
-  w.fillStyle = g; w.fillRect(0, 0, river.out.width, river.out.height);
-  // reflexo: faixas de 1 linha copiadas da cena, achatadas a 55% e deslocadas em pixels inteiros
+  b.fillStyle = g; b.fillRect(0, 0, bw, bh);
+  // faixas finas que ondulam sem degrau
   const LOOP = 300, ph = 2 * Math.PI * (t % LOOP) / LOOP;
-  w.globalAlpha = 0.42;
-  for (let r = 0; r < rows; r++) {
-    const depth = y0 + r - top, amp = depth < 3 ? 0 : depth < 30 ? 1 : 2, ox = Math.round(amp * Math.sin(ph * 2 + depth * 0.45));
-    const sy = ground - 1 - Math.floor(depth / 0.55); if (sy < 0) break;
-    w.drawImage(c, 0, sy * d, c.width, d, ox * d, r * d, c.width, d);
+  b.globalAlpha = 0.42;
+  for (let r = 0; r < bh; r++) {
+    const depth = y0 + r / e - top, amp = Math.min(2.4, depth * .1), ox = amp * (Math.sin(ph * 2 + depth * .42) + .4 * Math.sin(ph * 5 + depth * .9));
+    b.drawImage(river.copy, 0, r, bw, 1, ox * e, r, bw, 1);
   }
   // puxa o reflexo de volta para a paleta da água
-  w.globalAlpha = 0.5; w.globalCompositeOperation = 'color'; w.fillStyle = '#406974'; w.fillRect(0, 0, river.out.width, river.out.height);
-  w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
-  const px1 = (xx, yy, col) => { w.fillStyle = col; w.fillRect(xx * d, (yy - y0) * d, d, d); };
+  b.globalAlpha = 0.5; b.globalCompositeOperation = 'color'; b.fillStyle = '#406974'; b.fillRect(0, 0, bw, bh);
+  w.globalCompositeOperation = 'copy'; w.drawImage(river.body, 0, 0, bw, bh, 0, 0, bw * d / e, bh * d / e); w.globalCompositeOperation = 'source-over';
   const mouth = millMouth(top); // no vão da roda a linha d'água se interrompe: ali o rio recebe a queda
-  for (let xx = 0; xx < W; xx += 1) { if (mouth && xx >= mouth.left(top) - 1 && xx <= mouth.right(top)) continue; const crest = Math.sin((xx + G.cam.x) * 0.27 + t * 0.08); if (crest > 0.15) px1(xx, top, '#d5e4d4'); else if (top >= y0) px1(xx, top, '#81aaa0'); }
+  // tinta chapada por cima do reflexo: linha d'água, reflexos que correm e anéis
+  w.save(); w.scale(d, d); w.translate(0, -y0);
+  const line = {wx: G.cam.x, cor: '#eef6e8', h: 1.15};
+  if (mouth) { const l = mouth.left(top) - 1, rr = mouth.right(top) + 1; if (l > 0) FFAgua.linha(w, 0, l, top, t, line); if (rr < W) FFAgua.linha(w, rr, W, top, t, line); } else FFAgua.linha(w, 0, W, top, t, line);
+  FFAgua.reflexos(w, 0, top + 2, W, Math.max(8, rows - 2), t, {wx: G.cam.x, cores: ['#81aaa0', '#d5e4d4']});
   if (t % 50 === 0 && river.ripples.length < 6) river.ripples.push({ x: Math.random() * W + G.cam.x, y: top + 4 + Math.random() * Math.max(4, rows - 10), t: 0 });
-  const RAD = [[1, 0], [2, 1], [4, 2], [6, 3], [8, 4]];
   river.ripples = river.ripples.filter(rp => (rp.t += 1) < 60);
-  for (const rp of river.ripples) { const [rx, ry] = RAD[Math.min(4, Math.floor(rp.t / 12))], cx = rp.x - G.cam.x; for (let a = 0; a < 2 * Math.PI; a += 0.35) px1(Math.round(cx + Math.cos(a) * rx), Math.round(rp.y + Math.sin(a) * ry), rp.t > 36 ? '#699796' : '#81aaa0'); }
-  for (let i = 0; i < 20; i++) { const life = (t + i * 7) % 36; if (life < 22) { const gx = Math.floor(((i * 97 + Math.floor((t + i * 7) / 36) * 53) % W)), gy = top + 2 + ((i * 37 + Math.floor((t + i * 7) / 36) * 11) % Math.max(3, rows - 4)); px1(gx, gy, '#d5e4d4'); if (life > 6 && life < 16) { px1(gx + 1, gy, '#d5e4d4'); px1(gx - 1, gy, '#81aaa0'); } } }
-  // Idhrí atrás da água: abertura em dither (0,2 s para abrir e fechar)
+  for (const rp of river.ripples) FFAgua.anel(w, rp.x - G.cam.x, rp.y, 12, rp.t / 60, '#d5e4d4');
+  for (let i = 0; i < 7; i++) { // faíscas de luz, uma por vez em cada ponto
+    const at = t + i * 23, k = Math.floor(at / 70), f = at % 70 / 26; if (f >= 1) continue;
+    w.globalAlpha = Math.sin(f * Math.PI); w.fillStyle = '#ffffff'; FFVfx.estrela(w, hash2(i + k * 7, 53) * W, top + 4 + hash2(i * 3 + k, 71) * Math.max(3, rows - 9), 1.6 + 1.5 * hash2(i, k));
+  }
+  w.restore(); w.globalAlpha = 1;
+  // Idhrí atrás da água: abertura macia (0,2 s para abrir e fechar)
   const p = G.player, px = p ? p.x - G.cam.x : -999, py = p ? p.y + (p.swimming?1:-12) - G.cam.y : -999;
   river.see += ((p && py + 12 > top - 4 ? 1 : 0) - river.see) * 0.25;
   // Reveal both swimmers through the water tint while preserving the surface.
   const buddy=G.ents.find(e=>e.id==='llewlas'&&e.swimming);
   if(buddy){
-    const m=riverMask(26,d),r=m.width/2;
+    const m=riverMask(26),r=m.R;
     w.globalCompositeOperation='destination-out';
     w.globalAlpha=.67;
-    w.drawImage(m,Math.round(buddy.x-G.cam.x-r)*d,Math.round(buddy.y-G.cam.y-r-y0)*d,m.width*d,m.height*d);
+    w.drawImage(m,(buddy.x-G.cam.x-r)*d,(buddy.y-G.cam.y-r-y0)*d,r*2*d,r*2*d);
     w.globalAlpha=1;
     w.globalCompositeOperation='source-over';
   }
   const reach = (18 + 16) * river.see;
-  if (reach > 0.5) { const m = riverMask(reach, d), R = m.width / 2; w.globalCompositeOperation = 'destination-out'; w.drawImage(m, Math.round(px - R) * d, Math.round(py - R - y0) * d, m.width * d, m.height * d); w.globalCompositeOperation = 'source-over'; }
-  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false;
+  if (reach > 0.5) { const m = riverMask(reach), R = m.R; w.globalCompositeOperation = 'destination-out'; w.drawImage(m, (px - R) * d, (py - R - y0) * d, R * 2 * d, R * 2 * d); w.globalCompositeOperation = 'source-over'; }
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
   x.drawImage(river.out, 0, Math.round(y0 * d));
   if (mouth) drawMillFall(x, d, mouth, top, t, [buddy && { x: buddy.x - G.cam.x, y: buddy.y - G.cam.y, r: 26, a: .67 }, reach > .5 && { x: px, y: py, r: reach, a: 1 }]);
   x.setTransform(d, 0, 0, d, 0, 0);
@@ -16383,7 +16060,7 @@ function riverLife(x, top, rows, px, py) {
   river.fish = river.fish.filter(f => {
     f.t++; const k = f.t / f.dur; if (k > 1.15) return false;
     const fx = Math.round(f.x - camX + f.dir * k * 26), fy = Math.round(top - Math.sin(Math.min(1, k) * Math.PI) * f.h + 2);
-    if (f.t === 1 || Math.abs(k - 1) < 0.02) river.ripples.push({ x: f.x + f.dir * Math.min(1, k) * 26, y: top + 2, t: 0 });
+    if (f.t === 1 || Math.abs(k - 1) < 0.02) { const rx = f.x + f.dir * Math.min(1, k) * 26; river.ripples.push({ x: rx, y: top + 2, t: 0 }); if (!quietWeather.matches) FFVfx.solta('respingo', rx, top - 3 + G.cam.y, t, { size: 34, tom: ESPUMA_RIO, dur: 20 }); }
     if (k <= 1) {
       const up = k < 0.45 ? -1 : k > 0.55 ? 1 : 0; // nariz para cima, reto, para baixo
       const body = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [-1, 0]], belly = [[1, 1], [2, 1], [3, 1]], tail = [[-2, -1], [-2, 1], [-1, -1], [-1, 1]];
@@ -17168,7 +16845,11 @@ function drawLocalBloom(ctx,x,y,r,color,amount) {
   ctx.drawImage(localBloomImage(color,r),Math.round(x-r),Math.round(y-r));
   ctx.restore();
 }
-function drawRegionalFlames(ctx,cam) {
+function drawFlame(ctx,kind,x,y,seed){
+  const hearth=kind==='hearth',size=hearth?52:kind==='torch'?36:18;
+  FFVfx.laco(ctx,hearth?'fogueira':'chama',x,y+(hearth?4:2),G.tick+Math.round(seed*7),{size});
+}
+function drawRegionalFlames(ctx,cam,fogo=ctx) {
   for (const light of G.lights) {
     const x=light.x-cam.x,y=light.y-cam.y;
     if(x< -60||x>W+60||y< -60||y>H+60)continue;
@@ -17179,9 +16860,7 @@ function drawRegionalFlames(ctx,cam) {
     const hearth = light.kind === 'hearth';
     const candle = light.kind === 'candle' || light.kind === 'chandelier';
     if (light.kind === 'torch' || hearth || candle) {
-      drawPixelFx(ctx, 'flame', x, y + (hearth ? 4 : 2),
-        (G.tick + Math.round(seed)) / 3, hearth ? .68 : candle ? .20 : .37,
-        hearth ? .54 : candle ? .46 : .65);
+      drawFlame(fogo,light.kind,x,y,seed);
     }
   }
 }
@@ -17365,7 +17044,7 @@ ENT.witchTotem=e=>Object.assign(e,{
     ctx.drawImage(art,x-24,y-56,48,56);
     if(this.protected()){
       ctx.save();
-      frozenAura(ctx,x,y-24,23);
+      frozenAura(ctx,x,y-24,23,this);
       ctx.restore();
     }
   }
@@ -19053,16 +18732,9 @@ function drawGileadClock(ctx, core) {
   const x=Math.round(core.x-G.cam.x),y=Math.round(core.y-G.cam.y),radius=31;
   ctx.save();
   FFAvisos.mostrador(ctx,x,y,radius,'#e2a7ff','#fff2ce');
-  for(let tick=0;tick<12;tick++){
-    const angle=tick*Math.PI/6;
-    const dx=Math.round(Math.cos(angle)*(radius-2)),dy=Math.round(Math.sin(angle)*(radius-2));
-    ctx.fillStyle=tick%3===0?'#fff2ce':'#d994ff';
-    ctx.fillRect(x+dx-1,y+dy-1,tick%3?2:3,tick%3?2:3);
-  }
+  FFVfx.liso(ctx,c=>{for(let tick=0;tick<12;tick++){const angle=tick*Math.PI/6;c.fillStyle=tick%3===0?'#fff2ce':'#d994ff';FFVfx.estrela(c,x+Math.cos(angle)*(radius-2),y+Math.sin(angle)*(radius-2),tick%3?1.7:2.8);}});
   if(!quietWeather.matches){
-    const atlas=pixelFxAtlases.pixelfx_gilead_clock,scale=1.42;
-    const frame=Math.floor(beat*(atlas.count-1)/92);
-    drawPixelFxFrame(ctx,'pixelfx_gilead_clock',frame,x-atlas.pivot[0]*scale,y-atlas.pivot[1]*scale,scale);
+    FFVfx.aro(ctx,x,y,radius+6,beat,{tom:'tempo'});
   }
   ctx.restore();
 }
@@ -19075,25 +18747,15 @@ function drawGileadHandWarning(ctx, hand, floor, time) {
   ctx.save();
   FFAvisos.chao(ctx,cx,y,44,time,0,!aiming,aiming?1-hand.t/54:1);
   if(!quietWeather.matches){
-    const atlas=pixelFxAtlases.pixelfx_gilead_hand_mist,scale=.46;
-    ctx.globalAlpha=impact?Math.max(.15,(hand.t-101)/29):pulse;
-    drawPixelFxFrame(ctx,'pixelfx_gilead_hand_mist',Math.floor(time*.65)%atlas.count,
-      cx-atlas.pivot[0]*scale,y-atlas.pivot[1]*scale,scale);
+    ctx.globalAlpha=impact?Math.max(.15,(hand.t-101)/29):pulse*.8;
+    for(const side of [-1,1])FFVfx.laco(ctx,'nevoa',cx+side*17,y-4,time+side*9,{size:34,flip:side,seq:[1,2,3,2],passo:7,tom:['#4a2488','#a66bf0','#ecd8ff',null]});
   }
   ctx.restore();
 }
 
 function spawnGileadSandImpact(x,y) {
-  if(quietWeather.matches||!Art.get('pixelfx_gilead_sand_hit'))return;
-  G.ents.push({
-    type:'gileadSandImpact',x,y,layer:3,age:0,
-    update(){if(++this.age>=pixelFxAtlases.pixelfx_gilead_sand_hit.count)this.dead=true;},
-    draw(ctx){
-      const atlas=pixelFxAtlases.pixelfx_gilead_sand_hit,scale=.80;
-      drawPixelFxFrame(ctx,'pixelfx_gilead_sand_hit',this.age,
-        this.x-G.cam.x-atlas.pivot[0]*scale,this.y-G.cam.y-atlas.pivot[1]*scale,scale);
-    },
-  });
+  if(quietWeather.matches)return;
+  FFVfx.solta('golpe',x,y,G.tick,{size:72,tom:'areia',dur:20});
 }
 
 const installBeforePodhraicFinalPose=installFinalArt;
@@ -19139,16 +18801,6 @@ function drawPixelFx(ctx, name, x, y, age, scale, opacity, verticalScale = scale
   ctx.restore();
 }
 
-function drawRiverRipples(ctx, x, y, width, depth, tick) {
-  ctx.save();
-  ctx.globalAlpha = 1;
-  for (let offset = 14; offset < width; offset += 31) {
-    const age = tick * 2 / 3 + offset * 3;
-    drawPixelFx(ctx, 'ripples', x + offset, y + 3 + (offset % 7) / 7 * depth * .32,
-      age, .42 + (offset % 3) * .07, .46, .50);
-  }
-  ctx.restore();
-}
 
 function drawCottonBreeze(ctx, cx, base, width, tick) {
   ctx.save();
@@ -19201,20 +18853,9 @@ function newTimeSandShot(x, y, angle) {
       ctx.fillStyle = grains[i % 3];
       ctx.fillRect(Math.round(dx), Math.round(dy), i < 4 ? 2 : 1, 1);
     }
-    if (!frozen && Art.get('pixelfx_sand')) {
-      ctx.globalAlpha = 1;
-      drawPixelFx(ctx, 'sand', x, y, this.sandAge / 3, .5, 1);
-      ctx.restore();
-      return;
-    }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = grains[0];
-    ctx.fillRect(Math.round(x) - 3, Math.round(y) - 1, 7, 3);
-    ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
-    ctx.fillStyle = grains[1];
-    ctx.fillRect(Math.round(x) - 2, Math.round(y) - 1, 4, 3);
-    ctx.fillStyle = grains[2];
-    ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 1);
+    const tom = frozen ? 'tempo' : 'areia', turn = Math.atan2(this.vy, this.vx); // punhado de areia com cauda de grãos
+    FFVfx.agulha(ctx, x + Math.cos(turn) * 4, y + Math.sin(turn) * 4, turn, 24, 7, this.sandAge, {tom});
+    FFVfx.liso(ctx, c => { const base = c.globalAlpha; for (let i = 0; i < 7; i++) { const back = 6 + i * 3.1, v = Math.sin(this.sandAge * .2 + i * 2.1) * (1 + i * .32); c.globalAlpha = base * (1 - i / 8); c.fillStyle = grains[i % 3]; FFVfx.ponto(c, x - Math.cos(turn) * back - Math.sin(turn) * v, y - Math.sin(turn) * back + Math.cos(turn) * v, .95 - i * .07); } });
     ctx.restore();
   };
   return shot;
@@ -19283,12 +18924,10 @@ function shatterGoldEffect(x, y, scale = 1) {
       const duration = quietWeather.matches ? 12 : 2 * pixelFxAtlases.pixelfx_gold_break.count;
       if (++this.age >= duration) this.dead = true;
     },
-    draw(ctx) {
-      const atlas = pixelFxAtlases.pixelfx_gold_break;
-      const frame = quietWeather.matches ? 4 : Math.floor(this.age / 2);
-      drawPixelFxFrame(ctx, 'pixelfx_gold_break', frame,
-        this.x - G.cam.x - atlas.pivot[0] * scale,
-        this.y - G.cam.y - (atlas.pivot[1] - 16) * scale, scale);
+    draw(ctx) { // a casca de ouro estoura: coroa de lascas e um clarão curto
+      const X = this.x - G.cam.x, Y = this.y - G.cam.y;
+      FFVfx.toca(ctx, 'golpe', X, Y, this.age, {size: 96 * scale, tom: 'ouro', dur: 26});
+      FFVfx.toca(ctx, 'clarao', X, Y, this.age - 3, {size: 70 * scale, tom: 'ouro', dur: 24});
     },
   });
 }
@@ -19335,24 +18974,26 @@ function drawGoldPickups(ctx, screen) {
       arrivalFrame = Math.min(arrivalFrame, Math.floor((age - goldFlightTicks) / 2));
       continue;
     }
-    drawPixelFxFrame(ctx, 'pixelfx_gold_pickup', Math.floor(age / 2), sx - 14.4, sy - 14.4, .6);
+    FFVfx.toca(ctx, 'clarao', sx, sy, age, {size: 34, tom: 'ouro', dur: 22});
     const mx = lerp(sx, gx, .43);
     const my = Math.max(7, Math.min(sy, gy) - 26);
-    for (let tail = 3; tail >= 0; tail--) {
-      const t = clamp((age - tail * 2) / goldFlightTicks, 0, 1);
-      if (tail && t === 0) continue;
-      const u = t*t*(3-2*t), inv = 1 - u;
-      const px = inv * inv * sx + 2 * inv * u * mx + u * u * gx;
-      const py = inv * inv * sy + 2 * inv * u * my + u * u * gy;
-      const scale = tail ? .53 - tail * .08 : .78;
-      ctx.save();
-      ctx.globalAlpha *= tail ? (4 - tail) * .12 : 1;
-      drawPixelFxFrame(ctx, 'pixelfx_gold_flight', Math.floor(age / 2) % 15,
-        px - 24 * scale, py - 24 * scale, scale);
-      ctx.restore();
-    }
+    const at = when => { const t = clamp(when / goldFlightTicks, 0, 1), u = t*t*(3-2*t), inv = 1 - u; return [inv * inv * sx + 2 * inv * u * mx + u * u * gx, inv * inv * sy + 2 * inv * u * my + u * u * gy]; };
+    const [px, py] = at(age), [qx, qy] = at(age - 3), run = Math.hypot(px - qx, py - qy); // agulha de luz que voa até a bolsa
+    FFVfx.agulha(ctx, px, py, Math.atan2(py - qy, px - qx), clamp(run * 1.7, 9, 40), 4.2, age, {tom: 'ouro'});
   }
-  drawPixelFxFrame(ctx, 'pixelfx_gold_pickup', arrivalFrame, gx - 18, gy - 18, .75);
+  FFVfx.toca(ctx, 'clarao', gx, gy, arrivalFrame * 2, {size: 44, tom: 'ouro', dur: 26});
+}
+
+// Coração perdido: racha ao meio e as metades caem, com um clarão vermelho na hora da quebra.
+const HEART_HALF = [new Path2D('M0 -4.2C-1.6 -8 -9 -8 -9 -1.6C-9 3.4 -3 6.4 0 9.4L-1.7 5.2L1.3 2.4L-1.5 -.6Z'), new Path2D('M0 -4.2C1.6 -8 9 -8 9 -1.6C9 3.4 3 6.4 0 9.4L-1.7 5.2L1.3 2.4L-1.5 -.6Z')];
+function drawLostHeart(ctx, x, y, size, t) {
+  if (t < 0 || t > 1) return;
+  const k = size / 20, fall = Math.max(0, t - .22) / .78;
+  FFVfx.toca(ctx, 'clarao', x, y, t * 24, {size: size * 2.6, tom: ['#8f1420', '#ff4d5e', '#fff0ea', '#ff5d6c'], dur: 24});
+  FFVfx.liso(ctx, c => {
+    const base = c.globalAlpha * Math.min(1, (1 - t) * 3);
+    HEART_HALF.forEach((path, i) => { const side = i ? 1 : -1; c.save(); c.globalAlpha = base; c.translate(x + side * (t * 1.5 + fall * 6) * k, y + (fall * fall * 17 - fall * 5) * k); c.rotate(side * fall * .8); c.scale(k, k); c.fillStyle = '#d2283c'; c.fill(path); c.strokeStyle = '#4a1022'; c.lineWidth = 1.1; c.lineJoin = 'round'; c.stroke(path); c.fillStyle = '#ff9a9a'; c.beginPath(); c.ellipse(side * 4.6, -3, 1.9, 1.2, side * .5, 0, 7); c.fill(); c.restore(); });
+  });
 }
 
 function drawHeartBreaks(ctx, screen) {
@@ -19367,9 +19008,7 @@ function drawHeartBreaks(ctx, screen) {
     const anchor = effect && !hud.hidden && hudAnchor(slot, screen);
     slot.classList.toggle('pixel-breaking', !!anchor && frame < 18);
     if (!anchor) continue;
-    const scale = anchor.size / 19;
-    drawPixelFxFrame(ctx, 'pixelfx_heart_lost', frame,
-      anchor.x - 48 * scale, anchor.y - 34 * scale, scale);
+    drawLostHeart(ctx, anchor.x, anchor.y, anchor.size, (frame - 4) / 13);
   }
 }
 
@@ -19412,33 +19051,29 @@ function drawEhreinLightning(ctx, map, camera) {
     Snd.thunder();
   }
   if (quietWeather.matches) return;
-  const scale = .86, width = pixelFxAtlases.pixelfx_ehrein_bolt.w * scale;
-  const point = W * (.25 + .55 * hash2(cycle, 19)) + Math.sin(camera.x / 280) * 24;
-  ctx.save();
-  ctx.translate(Math.round(point), Math.round(H * .56 - 174 * scale));
-  if (cycle % 2) ctx.scale(-1, 1);
-  ctx.imageSmoothingEnabled = false;
-  ctx.globalAlpha *= .82;
-  drawPixelFxFrame(ctx, 'pixelfx_ehrein_bolt', Math.floor(age / 2), -width * .68, 0, scale);
+  const point = W * (.25 + .55 * hash2(cycle, 19)) + Math.sin(camera.x / 280) * 24, foot = H * .56;
+  ctx.save(); ctx.globalAlpha *= .82;
+  FFVfx.raio(ctx, point + 16, foot - 168, point, foot, age - 18, {larg:.2,dur:30,seed:cycle});
+  FFVfx.raio(ctx, point + 30, foot - 168, point - 26, foot - 34, age - 44, {larg:.11,dur:24,seed:cycle+1}); // segundo clarão, mais fraco e ao lado
   ctx.restore();
 }
 
-function drawHighwoodsLeaves(ctx, map, camera) {
+function drawHighwoodsLeaves(ctx, map, camera) { // folhas que se soltam da copa, balançam e giram
   if (map.id !== 'im') return;
-  const atlas = pixelFxAtlases.pixelfx_canopy_leaves;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.globalAlpha *= .88;
+  const atlas = pixelFxAtlases.pixelfx_canopy_leaves, tones = ['#c8502c', '#f08a34', '#ffc25a', '#e0672e'], t = quietWeather.matches ? 200 : G.tick;
   for (const tree of map.deco) {
     if (!tree.highwoodsLeafSource) continue;
-    const x = tree.x * TS + 8 - camera.x;
-    const y = tree.y * TS - 189 - camera.y;
+    const x = tree.x * TS + 8 - camera.x, y = tree.y * TS - 189 - camera.y;
     if (x < -atlas.w || x > W + atlas.w || y > H || y + atlas.h < 0) continue;
-    const tick = quietWeather.matches ? 0 : G.tick;
-    const frame = (Math.floor(tick / 4) + tree.x * 13) % atlas.count;
-    drawPixelFxFrame(ctx, 'pixelfx_canopy_leaves', frame, x - atlas.w / 2, y, 1);
+    FFVfx.liso(ctx, c => {
+      const base = c.globalAlpha;
+      for (let i = 0; i < 11; i++) {
+        const a = hash2(i, tree.x), f = (t / (330 + a * 190) + hash2(tree.x, i)) % 1, sway = Math.sin(f * 15 + i);
+        c.globalAlpha = base * .95 * Math.min(1, f * 9, (1 - f) * 7); c.fillStyle = tones[i % 4];
+        FFVfx.folha(c, x + (a - .5) * atlas.w * .8 + sway * 7, y + 24 + f * (atlas.h - 26), 1.7 + a * 1.3, sway * 1.1 + i, .3 + .45 * Math.abs(Math.cos(f * 19 + i)));
+      }
+    });
   }
-  ctx.restore();
 }
 
 const myriaddScenery = {"myriadd_garden_view":"ff177/myriadd_garden_view.webp","myriadd_terrace_view":"ff177/myriadd_terrace_view.webp","myriadd_grounds_view":"ff177/myriadd_grounds_view.webp","myriadd_cloud_bank":"ff180/myriadd_cloud_bank.png","myriadd_cloud_wisps":"ff181/myriadd_cloud_wisps.png","myriadd_cypress_medium":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC4AAACQCAYAAAB3eVkyAAAs+ElEQVR42s292bPl13Xf91l7/36/M9359jw3egIaA4cOCc7gpJESZTlBaYosl6LIZVsul115ygvD97zlzX+CkEqlXHGSiiOVIFkOZQumxAEkCKCBnu9875l+w55WHvZtDCQ4QAQpnpdT3bf6/tbZZ+21vuu7vms1/AReXzp8/7mnLujPXX9EAZ555r19hrzXRj/7LDz3HPzuZ0/QBKM7W31stPInL7/8nj7HvNeGP/ccnBmcoewt6KPvHxKjIin/7AY3fjYN/9Khj7z/UcEaIfSglohPh5bzws+m4f/Tl/N7UYh+8RfW8RbK9QIN7/09Mu/1hfmVXznJvPacO79AYSEtQbdY6scuXOYF4NmfNcOfPbTIblj9rV9/hC601LOEB7pSUR9+ti+nd8qHPnWaB9sTYgSx4EzElZGPX7nEzZNXf7YMv3kzvx80gb/6/17GlgWxKFhfL9BSaNRqTOjCqPeePK94rwx/4QX4R1+8xCrKa68ccO3J43ivWJQYlN4Ri5sr5Y7/2Trxf/2PH2fjtU6h5B/97uNsjhtsEWjrxNIxoTxi6ZIhFO3PhuEPL+XNb030C5+9yHhuqYbK3T3PwdyCtSytCW5uIQlmaH62XGU+idx4epXlkx1/9tevM2sTPhhQYT5NuCD0MHSackx87u/5xJ97Dv74j69jrbK/t8HnPjlkt4l0ovT6ihhlNrZ4l/AWorH64a9e/vt1lYfJ5H/8Z/d47PoSj1/usX1nxrmjA1553dM0idApMQplqXBE6FKi9Z4nTz3y9385Z23EFJZqNGIeDHszjyK0LTRzQ1HC6hnF9AwhCh5UK/TG+UtvO4CfmuHPAarwuY+cYL/zvHL7gKovvL7lSWqJCUZDYWlFKYwSuoQaJRghLFnSYYDZ4pmf/ok/fgzWV4b6D37zSf70b3bY2ZuzvlrQJoMtSy5dNYg1+FooFOSIxZ4uiWJxKn9/rnJ0uMzObsOFlciznz7C7b3A/X3FeWVx0VJVhqTQzC0gDNbB9gwmWgpT/P0YfuPGSVZPrjOddfzlV16hX8G4gQe7AVdHTq4mxuNA2VNiEOxAMVbxrRI7Idn00zX8YdL5zIUjrC321Ytl6WjBa7szzMAAQr9nWFwwHEwTxkBvEEk+0s2EbmIhBnx0+XIz++kYfv16ft8ZO/2tXz/G8pGSv/hKx8bccmsrMpkkFgdCTIqP0MyhLHNMr2tI3pPaDozw6LlzvPB3qIz+Tob/yXPn+O3PP0LnI088vcC/+ienWBwmXny15u6mZzYPvP9qyd6+Z9AHW0HthBAUDYogkBI6KtTGnv6UXOUMF45WSjDahUQMnkeOWT5/Y5H9WaJ1ifMnBvQry944MZ8r3oGIIQYDwaJqSCsV9EuI5ifr4w+5kuPlnAvnR3z+s0dwQQlzZWO7YZoStrJ0WnD5Yo/XH3TEANOxMNsDI4qIRRVsX2CpxPsE/J0O/N2DrBKY1B1f+OWTnD7dZ95GXrw746Xtls2dwHQi7M8cc59yLDeQYsI1QopKiomyl/DzAjtLJIL8RE/8yw8v5pURmxst/+f/scMHnxjyyr19Xt913NzwTGfQzi33NgLOJ+a1wQVBgK5O+EYgCq61aKtIiBy7dpYnT1/m+pmrPzkfv3ED/p8X77Kx08nXvz3lz//LFnvzwEHtmTbKvDEUpWVrWziYJJILxC6hQSFC6BIpQYqC9QlIPP/88wRUAb1x48ZPznCAM+cLbm82fOfenNW1gtpB1wl1LeztduzuRHa3heCFEC0JSwgFqtAfKdFFEIGU5PEzl0iLFRqVoy+MfzKG7+8fMlXXRoQU2Rl7/vLrU3bHkbq2eG/4hU/2aFthPCnQpLgGoheCi1QDw4mLJRglAUashoHRuGTwPeXWOdEnT119bw3/zc9ehM0MQ//3f7enn/noccqB5faG42As7O9GrEY+9eEFTp0aEWKBc0LyimsSrnGcuqCUI+iNClJhSEsV6WiBkUg6XsKgwjThR4K6P9Twh7+gEGjmnf7rf3yJrhWOrg85frxkacUwm4OGxG89s8Rs0nH1iuI7pWsNYoSYYHndcOx4QjXSX1JSVHTVIgLGCBYDXULK4r058Yel4dKo0o+8b43/8p/GLC9VvLoxZm/q2NgVxnNYXl3gd754Fo2epmtZWvLsbwWCU4jC1Sd6VH2LLYWiZ7A9QR3EOUSAqZI6Txh0b3vuj+0qnbM8++wlHru6rLUL3D9wbE7ABWFtseKf/uo6u9v7jOeR0VA4fg6qfqJpIoMFpT8QxlNLikJvaOmtQHPgCFGJncE4MGr4xq1bPPMjFBY/1PA//EP47z57RY+sFRw5Gvj8p0/SLypsZZm7gp195dhSweefFP7zi1tsTQUxymix4OSlATEYBguJeZeIUWnnQiFAUqJPoGCM0plIHAhPrlzkeZ7/8Q1//WtniAi/9/tn2d6d8YEnBnz+CwNmsWN72zGwwu98doHXtlo6wCtMWjAChVVGS0qMhtkEVJWUhLKn2MpQ9gzJJVKA1ANCIo3Me+PjR1f67I5bXnttm0EVeeGF+1QrEdtT5rPEr33yGB+/cZSDWUejwtgraGJvTyh7iZWj4B3EmHGJLfLFLXuGwVJB9Ip3iXIqmJD45r1Xf6QK9IcaPjq3TGkNd16bsbnTMI3K1oFyfyuSWuVXPjzk1uub3N5y3N2NxBCZTi0ky+qKsnTUUgwsKSZUEySlqwFNpBjRlKBJJBfRohDgR3CUH2L4l74E/+bfvIAaK197MTCNyrxUdruIC/DRJ4f0SuVrd2t2WmVcKwf7wnwGg36iV2aXsYUQg6GZQeggerA2u40EKB2MEF668xKPnbmij526+OMZ/md/lt8HPWF/5vkPXxtzZ9+xvecZ70e+8PQaL92dMg7Kjoe5h8kERBInj3k0RaJTelWirg1tI9TTSNKA80pMoAsWKQ2FClcvX8X0SqzmWP6DossPjPbPPw//zccuqfPCxcsV97ZaZjESnOCDsDtpmLYt97Yd9/eUyQScM1Q9wVih6YpM7ptICuC9EgMUVSRFS/CK9AzBKU0MaFmoE8GOc/Y8xrG/24k/+4lLLC0bWuf4279paFwiqMGnimpY8uJGzWipYNYGXBvY3RG6Tlle8EymiWljwUDXCBpzzRCdAAXBW0QFSUqwSjuCtAjRe5LoIVG09e4Mf1jF7+0F/ZVfPMqZ0xUHE2V3bKhbS9MobSvc3Y184/acca34KKRkCF4wZWQ8jbTzRNsI7dwQQo7bMYJrDaERDAZJBlB6J0qkgug8IqKPnbvyA+O5+X4M7H/7648imlhYLPiX//ICR05U7O4bui5jD9fBiy8rWzue/X1ha8+CKIJlMi2YTCPeBZppIoUISVAviAihU0IXSUlJXin6FlsJ4hRZLClWB1hvf6Cfm+932mkS9AufO0PyHWdPRP7BL47Y2vZMJxHnFOeUpX7B5nZJVQoaM8kZHOxuCN4ZVCF4IXpDikL0uXwLHtTncAiKWEidYsRQLhaEZDBJ311U2Tp0q7ru+LlfOsmN96+xc79lYQjHjxg2NhPTceRgr+UPfmkFMT0OZpKbnKJ0bWJyIHgH9UxIPuOTpAYXDSFCbCOxSZgEpjRoNARv8B78NJF8yIUG3z+qm3eKJF/6vWsUhfDv//Q1qspw516Hx/G5Z0b0Rn12J5FHTlrWlwJH1yIb2zCbKhoVRUkqtI0htEI3i/g2HKodDOoEY2DxtCUFICqqSnCK84KtDfjA1za+zY0fkIzMd9MPf/TzV3nxFafGWP76q7u8fHMbUyY6L0zbxPKy4eMfWON/+J0TxBg4fxJWV2C8o0QnqGYiH61o54ZeL1CVEVd7YhvRTlk7U7F+qaK/Yol1ILlIaCN0EfEeC1xbv/YD+a03DP+zQ0HJa5uOc2cWCAHmreXVew6v0LpE23jmzZzPfHiV//rTx9mYJqZeWV0vKPvQNAlRIQXBNeA64eiJgqtPFcTOExvP4IhQLSpoZHTCUlYW7aAYWExMtEUkFkIVwo96OfOXsnfg+NQnjvHB9y2xN4lMxp7tvYaJC0gZ+fmPLvH4Kfjb72zwYL9lbxzojeD4+YoQCmIURKCdRxaGkeMnYfmEZeloD1MW2AF4l0hOoQS7KCRgsGwp1kqMsZiguKXi0Kof4uPHjmUVgTVRizLyz//gLEfWh5RVQTSWl+44pvuRf/qLp3niVMVXX55ydz+QYqRulaISegNLSgZrhflMWVlRLl5IuE5Zf6TA9sHXQgoGVUGTMDxRUYwsJDCFxSZLSvDSnZd4/ORVHj937fsb/qUv5dj9R792lVMnRnzn5pSVs0v80R+c4dixHlsz5daW5/KJBUoC37q7TygMthL22oKugfksUPY8GiK+SywuGJ54oqDqG0ISRJTQBaLP2bOthbKCwZLSXxS6ScTXigGsGi5evUi0qGpOo9/tMgbgxRfzH7a3nP7mb1zh/U+NuPXV2zxyoqbrGvb2W9aP9vnljx/n7m7LX9484PbEsd8o01ppGzLuOIxgXRM5ckS49kTBeG4wNkfLpZMFMSjdHFwN1iQ0BaSnuGkkuoQWoNFTOlFZKlGX5PuCrIex27XKYKXj2lXLg1dm3Nms8Rb2a6UyBUOTeH3asDVR6hC5t5NxSFMXaDJotIhRpAgsLif2ZyW7k4Qi2EpZWC+YbgTcXDGSCSN1BmuE/io0U+hICGBWS2KAHlZ5B+1Y8YZ/A6U18r/929d1ktZ4YrVkGgO3JoGDFpp55M+/voXtw2ChoJkGXCd0HYiCqw1do5Rl4IMfgEcuWVyd8E6JSbAWQoDeYkEzDiQVQmcwBdgqYXsKuxFTWeRcD4YG3YiI/QHh8Lnn8mfqthLTPbi52fIXN8dstoadOexNlVPH+lw+u8j9Pcf+LLE7N6yv54vY1EIMyqx29HqOT3zEsrQKkzqfbIrQ7wmSDAsr+YSVDAM0Cb0hxJDQmCiGhmKpIrUCyZBi+CF4XKG6UBObBbZfgXQlsbUb2J0qTS188UOLrC8J1pQ0c08zgyPLFiNKCBwaZ3n0qsFYoZ5BF5XGQduAsdDvm9wiNIHQZs68qCAFYXSsJDVCmCWwgeSUskvE0sg7hUXzVsbquee3if1S7rzsqMdKGxMTJ1Q9y5HFgm/cnpGMYVwbCiNMZonkc6rvWjh2tMcnPzZkZ6Ls7Ctdp3gPocttlMFSRIpEtQC+DaQEMSjJgz7k+KMSnVJ0gvGJb939zjsmoTcM3zr8Wb8CnxJbDwJBhIOxoWnhmzfH7B8EdsaRNhYMhiWTMXStkJKgKfCJj1iq0jCpDS7CwSTfgRDAt0oKgRgcKhGSIuahwUo7U2JMqAuZpmg9UliunbvG8zz/PVzi94Cs2dizchwmJrKzn3BtZG8/8rXbjtrD7iTSTiK7u5Go0DQ5okgBtkzcvOdIKdGFhHNkziQmfJuYj1NupRgDYvBNbpO3bSLERAoChWSWdyTEvqHXmHdsm5u3okKAf/ufXmP3FrRTw9Z2JIb88NpH7o89++OETR1724F6bohJWFo0fObTA/qDRNMp22NhOhNCl+j3UhaUtUJXWzQZUjSQFFVICTQofia5AVAasIYiGqSLuCK+i5rTqhzcCix3ltBA0ykHTUHE4LyhdRZjDPXUMJ0kCpv49I2CkBQXoW6E3S0h+URVKD7ksk7kkKJwisaIxlwZpWCyesgKxiU0gXUJEyObpwKPH7+seyfv/XDD/68XXuf+3ZZffmKNX/zQEZyD2/dgb6IYgXlXElKRK3YbeN+jynzumUwS22OlrhNtA4PhYWM2ZprNu1x3pocXMSkpGEJnEAUJkFRRHyFEAipHt8APLIG3p/7vMfyZZyAExbko5VLJH/7GKudOFNy759nZzZWNJeJb6LzhyHrBx28UbO0EmsZTzx3TSaLsCYurQuSwwIhKO0s5dkfBGoMiJFKO4V1umbuBRZIiPvLqxqvYVKgd9EHM2yiLd6yA/v0ff55To4G6mDBV5FMfLVhcELY3hWYOKShtnSB6PnmjRxeVNkLtlKYGNxfaWRbZ+M4Sohz6cy7RiIedgsqQDrvNYRaIolifMGLAWK6euIQZWWKp6Bs16HNvN1wVnjksJv6X//l1Pv/RU1y91Of//comdeNZXIhsbjnqJhGiEKNQWOWR85YH+7BTC7WzdK2lmQqhjtSzQFMnohdiEnynqFdwEXLTDU1CahKDNcvwZAGSSElBwZeicRnEpLec8LNvN1wEri1mFcOLr09YP12wsC588+aMB9uJ5VHJsz+3xv4UUIOKMFjosbHbsbvv2T8IjHdzs4qkVCV4L8ymBa4F54TlNUtRKKqJ6AOpDaQmIKXh+PsGrF3qU1YliiGUBh1aYl9JnQNVHj19WZ/77hP/vZ+/ysadsf7zL36AY2s9vn5zn6+9dkDZr2hixZHVPp/7yBqjUUHT5H9ojbK57dnbC+xsJdomoYfpH1WMCvOZ4drlgqMrcOoUDBbh6JU+GINRAYVieChK6GB4rKQYCalXUI56WLVQGsJqwVvlLeYhjzI58PrYtUXubezr8qpQe8e9g4ZJk5g3yu//0imGgwlPXCloWoEE44PIK3fhoDa4kDOkCxY1hro1zCfKwXbD6oLnwiNg+olz14TFEzBYq9AE1ULJcM3QzRJiE+VCIqknpYAG0ADFkRJGBfoWqGi2DnN9EsMv/NpZTp/uc2Sxp10nbO4kbt2OFC5yckXZ2Z6ytpxYXVJclwPU9p6wtVuCWEK0xCioZsaqbWDYU/oDZeWYojbTz6ZILBzV7MtGCI0heCWEhAgMliuqUYFrPCFCdxCIs8hhRMyGP//88/yLZ6+jEdqm5befPcHm/URylu1NuHs/8i++eBo3njBvwVSRI2eg1wdNlm5qOXFEOHqspGlKyAU8moTZVHnqyZJz5woUGC1AVSqFJKqB0FsW3Nzh6pjTfwupg+GapbcouMaTPCQHZhZI4U3BggH4zku1/tynj7C+OEeYs37ckKrIg63AseWSM8eGLKyN6Kyh7FlWTxYsrlWEAGsrievXlbZJWDy+jQiJtg6srwtXLlv2J1ne1DmoO8GI0B8JxdDmJJQU3+WTj04pexFTAhFil6BTjIJ7W+YU2B1HTp2BK48UrCz3+O//2TrL5wo2dhv+1W9c5tzxPn/92g5NhNZlpLe8mhAz59oVITro95WllUhwkRQSMShLS4b1o0JVQoxgRfHB0jRCWyeKKrtU9JHoszhhtGowIhQDw2CtIrhE0SVMjHJz8+bbU36/J2xuOu7db/FJqVvPk48POX6sZH11xGsPttnZrbmz6ehcVrGJJE6chosXS+aNxRhLf7FktF4Qk2F9veB9T5V0PjBulXkXMSTqFixQWrCV0j9iIQghGKxRqr4SvCClYAeQXK6MEnDl/JW3GK5w7mxPvvlyQzAj7u7MubMx596Dlk99YIX13pT7W3NmncF5OKiFLhlOny156kMLTJ1hdwzTaaJrwIqgAmvrwrWLWbhQt4IGcJ0hPqyIBHpDyfRyAlKi7OdekapCjPjGIQUkA1jRKrx5Ow3A058d8er9mv/4N7t0IbJz4Lm/13L+RMWtB7s8mDdsdhAF5lNh0LN8+PE+p49YXt/07O57mibSzJRmGhFxPPGYZW+ScKGg9YILhnkrqGYA5p2SfMJ3uVOHC8Sk1BPNgEug6BcYIAwFf6x6A68AmN/42AX+7/91W288ucad+y33t1soIChUA4EicW8WaX1iex/mU6XwgeUikXykbgL1XJlNMv9dN3D9Ucu1q7A3y1oxH6FtoatzZzk6qKdKM1eiN4gIiNBM8t2ISXAtpJTzBX0DbULCmxmoGAxLXV8vufHkIkeO9vnLb+4w9Rl2vn6/5sSoR8ByMAtMJ5a2U46MoG0C+2NFkhBTIgVD08DFiwWf+5TlYJIIUZnVMGuE+VTQGHBNie+EooIYDNELKopaJXaK9gTXaFYSeTA9i0Qwk0gM8c1wOJ1FfvXXVzlxokEk4Izl7oFy4fiAc0cMf/K3U7a2PHfvRupZAiNcu9RHygxZF/oR0ZBDYJs4fkw5dxaaqBzUyuY+2YVamLfFISOghGAILWjnD+N+hujNBEILvjv8IKVQOUMZlG/tvCWqWODOboetCnaniVkT2dhWXJ1YXbD0SmH7IBGDsH+QOLasnFxXNsaJqif4JBRl7jSsryjXzge+fdMxrXMZl2IGXqGLdJNMv/kArjHENiPExZOWNA+EOhIPq/zUKRximeQToSdcOnvpTVdxIfLN79Qsr8D2rmPeJFClXym704AthNVly8EEGgcn1ktCSGxuBdqUVcsiBltVDMtISB2v3VW6qNQzwdeG4CB2hugzzSdGUZ+wxlANSpZO5W5dO1GkyJQG8TB0OMWXiTAqGe04vXryqkgSir1txNwN+sKJhrKL7I4TYizDRcvurGNnouzPhbqGE8cqHr06YLvxUGREON5XXGeJHXgRdmaGolT2JomuFuop+GBIwSAC6ycNexuRslIGSwlbCtVAOXKpYueVQDcJKJJllJ1iCsEuFHAQICqpn7QIQjEsQVrL9l5k2EtYA7s7ka+/4rh4TIkp0TpLFwznTxuGg8itBwEXDE2TS7F6lmHpeF/Zm5UsLzu6ILm1GHP/vp1nYy9c6yMmUfVLeiMQY1Cj+C5SjpRuP0EoECFTcgsmh7gukiRhFiqYK+bp37lFmhvmrwm7+4F5lzBJ2dqKzDqldoLvQDEUReL+ZstkmtjZU1wL8bAxG6MSfeRgJzGZ5cvlneafqWFeB86dS5QmcvQcDJehNxKKnhBcloZUA8vwaAUhgdMcUap8D6IpCEctuiTYYDBf/jKwlmRyP9HsGHxQisLSuAqfioyrayF2MB5H5rVnOo/MZxFU6boCkdzXjFGoZ9m365ngO4PvDK4zPHp9wNXHCoRcHdkCfCOoz2hVgzBcMiydLJBeJKbM3JIE2xMGJ0vK4z10H1LKDQCabTCLiXIhYmz+pV1nuHW/IKRMGYQIW7uwua/UbcJ1ibaxRCdZKFMkFhYNTVPifIEidI0l+kQ3bbl4SZAq8+feQ1Nn5afrArOxYg3YQsFodp9DZiB6wRSGwarBTw4rLDnMobERXVg2aP9QQ2KzHG/zQaLr8kUxhdC5kvGkoG1zce2c4DrFd4GltY7lIx7voG2y4SKJtomcu2RIGnmwIcxqQ9sKXZuf3jVCN8+/LzPKyuKJAaP1IalLmQVA6eqUGV6vVF7yia883sjkgbL/ap+6LVC1YITWwXRqSDFTEtErs0lOIPNZnumJyTAcFqwfsxRVxtKz/fTGvbBlwelzFWUvn3LXCm4mhCYnnegAMQjgaiUFpeyDFFk1RMr0RTOJSDDYKIRCHhL7d7Euio4T8zuWI4OK3/21JWJUptN8cTQqbRPZ31eaJhvf1blAOHZK8K3kGrIX8a0SGqFrYfWYYeWIcjA1BIV6mpgeHKqGIvggiBG8s5hC6PUF9QnvslBHNUcl7aA3DSBRvrXxrWz4M8/Av/v6bRZWjOjUMbLC5XOGKxeFyTjgamUyjpRWGVSGg32Dpkw/ADRzpak1n7LmdNw5wTnFGmVeJ6bTyGQ/MR2DpoQ1Ee8S1ioC+A4EoavfbLmYvkWTklBMqxAC37778puw9qmnLiMGXni+4eypiqc/XLHxYMYjFwzrRw1NWzLsGf7h53o8db1kexuCMxjyNzE9SGxvWZomF8tJwTtDVSlVpezuGOaHeN17S68vFL2E81BUCWsTYhJdmyECKFJabN+iXYKgqHf4Plw7d0XfMPylP4988ekrnH+sYnGh4MLpismBJwXP0kIkhMjqkuHDTxnU1CwNQw6HREII7O0l1lYTBsF1BYqBwwRSzyKzcaKtBd8AKoxWOKSaBdcJxipFlWhngjEKJOLDQVuj+XctlzCsKJJ588RvvH9Zjx2pdLRodFZ33L41YdomdqeRwiZ6VeLzH+6RSCytFCyt9ImhACw+GNaWDB//mOXk+YKulsMLJ4ixdLUQXMbdwRtWj0XK8pDxyio+fEfWsGju/4eghDYSZgEpMl6XaChmKfvTG0yWifzqF1bpFSUuGExf6CRBaUhSYsuSz3xsxGAgGQWeK+gNDckLrlZWRonTJ23W0I48btqhLqCaE1DXGtpasBUMl5S2Ocy6XohOSEkJ/pD8DGQ0OYugZMMD9JqE+CTfvPtSNvn3f+U8f/GVXeww8Bv/cMTysqXsGybzyGQqTGbCpz9a0cbIy3c8wSekSBQ244uloeNDNwwb20pVwdppQ3+pyNkwZoF72xl8BytHDyV7mlO9RiG0QtFT0KzkD40SXXYzS2YBTBtRn3hp483FG+b+3aQ3PrLEPLacOhX4+GeEO1st886wtytMDxxPPFKysKB0IZHIRfNgKWGt57FHe5y/WABKVSiDJcvRCz1Iidh6okt0dWRhNbC0pofEU8Y40WW9rUj+e40J1yTUK9YrPGxuRWWpjW/rLpvQFVx8bIG5Ct++69k58Ny67zmY5hMZDAvKSnjp1Tl1m0hqqCoYrhguXin4ws9X3N9XZm3COYWUWwuDNZO7fz4nlYXlXCC3dcoArE74JmPzFA51AOaQR58n4iElIY3HqNKMyre3UgZDy4vfnPLS3Zb7B57bm5Gdvdy+mxx4jq71WFksWBiWzFsDRhhVwuKK4VOfsLQxD1JP5obx3GZ9IcpwrWDpSIVGoSwznzjZTcwPchcuhnwZlUPCvxUSgvjM4YkqRRcpDZjcpdC3ThAYQeXuncDt+57bO5F5VEI0NK5gPlcun+mBRrbGgeHI4DPI4eQaDEvl1duRg0li5jKmCC43oYaL0FuIdI3DFIFmIojJU+OhM3gnxHhoeTCkpKiLiE/YvsWaAlnriXUOWxZ8t4bC/NsXXqU5UPbuK7sTZd5B5zPOqPoFH3yshykikzrgXMI7KEhcOysczPK88u440rWJ2USZH044DoaJolRGa5bgcqMrHNJswUvGISSCg26eUECcYirBDiyFNdipg4VeloJo5Pr162+MIBiASpCwLbgusrObaFvhYJz4wicXuHrGUKjBirA/VWZzZUjENY79OUQEF4XZBLo6+/TDzlp/0bB6ugJj8E7pZhl8ZUr3cLDp8FqkOiFWsCsWKTKkwFrlSEk0MYstJ/7tTNb5633CHJoHJS5B2wi7e4kLZ3ss9JWt/ciszRwJwOkTwvYExo2ytS/MpkKKQjPPBbGo0k6zADim3MPp6jzM5H3C1wkxgvoMovC5VWgH5g1KLgkwMBQLWd6XjpVvk60YgM1XnH7xl1dYlwo3MXifWBkp82nNuA7stZ4gkWkrLCwaUs9QR2HeKtNpwrVK2wi+Vlybk0jXCfXY4KYQmogmxbc5tgsZSUqRI492ihTAQEgeQpvQBaFYNcQxMDKkhUNO8a2G+zpx7akB73+6x3jDs7vtuXq24vKZHq/eadmfKQfzgqCWzim7u4nOKWUhGJP1Vr4R0qESop0LGgzdPJNBohBdAh/zcJ4BgiLW5kI4KdLPrcNuEjO1PLCYwwQkCDSHPvVWw0OAr359wuUPl9z48ADXGI4f71ONLHd2PNNZYvcgot4x3k9Yckuv9Rk0xWDQmAUGGiC0wmQnIepZXlU0FfQGhrVTFnURbUM2OCSkjUglqBiqEoyNRK9oytyhlJI70tN4qHw+JIQ+c+0MF68P2B97RnuJpz85ZHceeOlWy9k7nrkPbO9lPcpsZvAx89hL/cjOXm6ZNNOs9hERombezzWJ9fOJpSOW6U5k5QT0FpRqqcCPs3ZWfEQLIRkwGhiuG6pRyUET8U3CVBatIXRK2QWSyJvcYVL0v/r4Gh/71DrtBDbuBU6eVlZXPFs7/jBqKE0HdVMQg+H+luCC0O8pSRVbpjzWazKSa2tYO2I4+0iFC8L62R79pVyHjo4VYM1DURJaWsSYPNQ0MpQLQjWSHJlcIvhIb64M1PKtjVfedJWqLDloJtze2uNg3PHa6579sXLjg8Nc3TioKujaXC/GCCFm2Z53uXoxJhfYKeWeTa9Url63DEbQG1gWjxt6o3wRpVC0yJO0IBAVK4b+qAARoktUI4spJXc+gmAiiC3ejlWSwn/8D1NuP5gzbgONT2xsB/YncGy9YH/HsbcrtM7gHXRNYDqJdDXUE5svooKxgdg6oo+srCinzibqWql6EZFAV2fC0xhleEwOT1xRlzBlYLiWiA0kZ1AjqFdSSIhTiqS0x9++CceYgcj+A2FrE8ZzJSl0c+Vb32oJMdLvQduBP6TTujZTCrNp1shqSvhDbB26xMq6cO3JPMuJGOpGiCHRzA1lTzI9rAJGEFWkEkxfmO+mQ/lTRo2CvEG9SUgUmwUnT5580/DNu3MGlTCZFnSH0kRRYWMTbt9XAgZj89dqrebiwFuaVt4gisIhAlSFXl84c0EYT/IUimuVdpovWIqa54CigUGBqqIiRA/eCcGT15h0IChFZZGh4FctVkSPdQtvGv61zU26WmV8N7L7wIJYhkNoOrhzX3FdQiNYE7EEUpcY7xvms4oYDb41Wa7UQVkIJ88IXZuIKRuSAshhHTmfGlSzIFjMYXmXclM2Ac5D1yZSk5lZ2xfSsiWYPOik5ZsyJ3P9+nX+9GuvEmeJcBdOnRaOnrDYnmFjE/Z2D7WFLqfwEAJWHc0ssb/7sKrPSzHKUjh5OrE/jkzmUHeZqrAlFL3cZnS1ElpFQ4ICVLIY3s0UXyvagSSQXg6TaRYppkpA5Wtv7XO++OKL/PxHrzGMBYtDpWciq2vC+hGhaw07ez1CKLBWQA1Nm3j0EeHRS0I7h3TIfSPC4+8rWRiZXOEExTe5s5ZiQiQhqjTzmIuEOmEXDINTBQSDtrkTIS5hVUlVgW8D1VQoolKfr79X6akTdOFcyfLVjqTCZBIpDIwGMJvYHPJE0WRYGlWcOGlZPAKv3HEcbCV6Pcvq8YJLjwkhCVGh6/TwAwi9weEYAppdx8FgqWTlrEVLgWmk3nHgs3Qv9gpSiPTnWTE0WULuf+Xu94rJJq6T8STw4Lbh9obQOcVIpOiB2MRsKjSNZT6LnDoJZy8Zkk1cuCJU/Ygxjqc/IXQ+srMPdaeMx8p8DL5RnEtAxBiw1qAOqpGwfLzAqFIsB6RKiM+VfSpyxFELDAuOjNM7y/f+6uXXmd8KcvCSML5tmRxA11o0Cr1eJiVDyBh5cV0Zzxz7e55e33D0zIjBQsGJ48J0EtnYDLTzgKsTmnIhHP1h8RCE5BKmCJSLiW4aKSuhv2AZrvcxUkA/D0JpUrpSMMkitnpnw58F/ure6yRU4oYn7YBzWVeimhXJGoXFJctgCPN5ZGfHcrBrKUrlg08Le3sJU+Se/P529vHgBN9aEINGyUVGFw6HlhRjMhlkxGAqgxkKtk6YkLsQg8agredvN1/6PjLshzrJGJARlL1IVURCayhsrla8TxREpmM4mBiqSqjnUM8iInqouxUilpRyEglO8F4IXa6O8iEYhusjMIamjrgmZTRIRAcJtVksOXSGSpW4/M4bksxbK+fohLKyyJLQdAbn0+FAdAKB6VjZ3VQmk0hdRxJK8JbNDYMtcot7Nsn9SeeK7CaHowUxKLGN2MJi+jkz+o7sEvOsjkvWEkuh6CI2Bvn2J94nr7zyyjuKUb/n09x45ApaJa2t0lWC0dz2rkxid9NQjuDEmUBRwf50gBHDxYseKYTxRJgcKN000jRFFlcWWfkWQiJOA+VCSX/F0B8q7Sxvuwmd5l7RPNCfJ4xJ8sr9m+9u1u2Fmy8TmyBFY2Q0Eaw3dC6xMEpcvqq0c2U87tGGgqKIOA87uwVdp8wnWbWcUh7Gk5BTd4yCtnlIqbdiDmvl3CbpZpmS06gYH7ExYtTo5VOPvjvDnwX+9tYtvnHzFUZGpNcqA4Ur1yzv/2if81crJgcw3S9JSfBdYmczUk8TQkLJtHBMh9VOF4g+EF3A9gxlPyHkSfF46IUhQKw9aoV2vQelpfBJ39VY5FtXJ/zVyy/T95E1a7nwSEFvELj6WOL0mUgzDkx3FEIkuZgXBRjJICxaygqGyxlf0yWM5iGO1Gb40M5NHi9Lgp8rikFKSwwhs2Hyg7cYmx+0KOOjly5w5FKFWYg0U0/sIsOFxLlrlrVjRaaIvYC1tF1xKCDIc25VpQxWcwEsXjH9rIQL3SFt4SwxQpwHtAs52XSRwVRJMVCMqh84MvaOwypHn4Fbt+D06oqunC1Yuwxtlwes98ZZUDZYKkhY6mmuvFXykIbvBEhcvCrEMuvPwywhi2VGkQqpy5w4UcElkhVMF+g5sAqvPHpWtv7mP7/75UcP1fvTG0Ox32p02Rl0RVlcMIz3ciqW0lH1odc3uGnEq4FBZqxW1oTREsz2oVoqCVNBXCJVeehaXMxzELnuo3JK4ZS0iLz82muwdfPHm8t/8bkXCSnK/quJ6R3DnQeJ2mVUWO8GrHH0BgnbM3m3W8o7hE6fz1FDu0AxStiRovMACSQJtk1YMchiiZiELhioLDbYH3m7zo+06ukjHzmD3yw0jgS/+HBcV7NPR0MzN6Q6h7XVU4GzlxK72wXBC87BdBfSgSJWwAo2KHG5QGwOl6S8fq03jdgmyHd2X/vxd088A3zlK3cpBkYqTSzY3N4LMQ/aRRdy0VsI4jzNVBnv58jRzG2ukGye0hMfwUXSwGaZm4fkBW2U3jQPYHfhR9vI90P33jy80yaKlqdK2tKRDmNw9IcxyylYobAW5/Jgx2gUMJLovCV5KBCMGELPkkJEBYomUsb8tZdepbQzvjbefG83kzm10r6etO1XaM9CTCTC4UK0iAmZA7ENtIVBYwGqBAdFmyhC4nDOkFhaTFSKoPRiJW1o+db+Td7N612vM/vAI5fRoJokb0T1PXAkkrFYNZRTQftCWsiMrEbFTHOnIZaCFBaxBhGl8Iq0Ki9vv/s19u96F9xXb77yxgd+35lLmJkqAn5oMAgVEd8ZUmmggHKWKHyisxAKQ4VQ1B6Jmiew+LttmXxP/nOAJ86cp6WnFcL7VyO39mEjKlIKUidWi8Q4Ck6EUkS+s/nqj/3M92Th7jfu3mJBRYYauXLC8qHzBScrg+lgVMKwFAoRCvN2o5/hmTf2AfxUDX8rIPubey8xC518YyPywat9LiwbVqzhSFXQxBIKK7/9T179roj1/Btb/X6qhn+3z3178w77neHkiVXOLMOZJaFf5sW7FuXLX+Y9e71nhj9sciwNK85fO8HpVeHMCoQQKSQRU+S9fL3nO/adDxAdly+OiKpUBSCHxP/PsuEpBiY7BxzMAj2rlBYSBpPSz7bhEhPjSccrt2fs1TG3WlQQW/zsGv7Ji5f16Ysjvv3tffZr2K+FgxZGpTCwotfPXH/PnvWeHoMk4Rv3I9MmEJMleKHxmYZLiTy39h69/n8vS60BNGb1JwAAAABJRU5ErkJggg==","myriadd_cypress_tall":"data:image/png;base64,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","myriadd_cypress_young":"data:image/png;base64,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","myriadd_garden_stone":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAAE1ElEQVR4nO1aTWgbRxT+NkiXpocYix5iQ7CDrKNsEkIgDTGNi+ihwXYhFuReXXIoURtyKaXkYoIdcnApzr1gByIb0hKWKKUlFYSgEHwUamQMTg+thEzr+iLD5qDMZHa12n2zmtEP3g8Es6vZb57emzf7fgSECBEiRIijCoMN/nn93FJF+nRzC+lsxhDvDTr/m63flPE/y5c4vwEAa8ur1sKXn3REWv27ZrsWf0TID/xVeWO7ZkYw1pZXLQC4PJskEe3V93Fi6EPS3KebW3w86PwXZxKkZw4ah/ggGiHNfZYv4Rhp5jsEFV4HfxDo5pdVPgD4zt6r7/OxDuGD8lMNrJv/oHHIx1Tli/B9ohOh09kMP+JU8AeBbn4ZpbNdz5DOZowIf9HAW1GycEYRKhDEwJ3ys7HKdURum5JULeKmfF0/oFv8KtcQuQ1KfCvGrQyq424nUvPnVNHDzL1ouUeNmihwyxvq269I+jGs/8quE9vFrcBgxN171X3btZl70ZfyG+Vi3pINnQD9cTfVA6q1GmLDw6S5oif0i/zHgoROVOiOu2WUHwTdkF+59nXnDdXae9fXofxuy082gDOGbYegQlMTn6BKd3sRu6Hb8kuVIkKoR2iAHsPzCHJLnVUnPDrhPHa6kTnL8keoZ3u3SgtsrKs0orv0IstPslgvSgsq12i3efqBnz9Y336pTKFmrthyT3fqf+RbknvVf23XZq7Yl6l/r/h9W5Kp+bM0QWt1xIaHSHNFTwhbkq2QbknKKD8IjlJLksF3drVW52MZ5bu9B9zQry1PKrS3JHXueEB/6q+bP2gxkzflj481B3+8KuHjqWuByNzAeAHg/237+bm+scjHC3O3lK0ZBL2Whb8DCiYtIfOCmSvyjx/vbrnR8Xp+eL71gH8oWL5zW7NEreD+MzlxhXxuU7BTqQAARuNRfk/cbdmb30pzdpL6L9+57brmqfFxPo4ZCdsaqksXbqUd41HuhlUwS1hc/UXZYulsxlhZmrWA5k5n3FXrMdi9yYkrfP7FmQS53C2uIV57yc7WBYCY8Zntu+NjJRTMEi6kEraj0o/f64ilgCdiK0uz1rUvvvOc7OynprMZz2b+xpN7fDz36VckgZwGUNmU/+nh93zMDCAaJcjZLx5rBbNk21AAPW+IAMCJWGukIDa1U/PnsIam4oGmEU6Oj/iS75YbOJlxn7d+/1ebsE4vcJNJBiI/22BsI4m7ebfcQOwjWpPn5yc/8vH55FVuhKb3ALL6Ad4ZwPkPAjcwIwDNhdLZ9m7PztVT48CfpR28/P21J/dIctrmUX78Is5cOu3LPzQ2ZbC/iTDOhblbWN9YxGg8ih9Wv2nrBc7kjR1XIgpmCdmbV20VUGfpoR0iXtGIWz3d65rhUe4GFyR+doZUxh5JTrfMc/Kz9woAXP960ygX8xaVf2hsiu9OynygVfk7lQpG41HsVCo4n3x/9k9OJHjtSIb/oHFIK0cD9H5AuZiXVj4VK0uz1m65gdF4FKnp6x3xt/vdZy6d5mOnZ1Wtx2DrO1/m1KDAyR+4H9ALiJ71+fzdjmWSjfraRVNK+gGDABYyX0gllBhAFs7QWgXnQBhA9c7vJxkG6l8RKsol/Ya+9wBn5NNLWXRgIDygG4W7ECFChAgRott4C8mnVTVMmwnvAAAAAElFTkSuQmCC","myriadd_ledge_garden":"data:image/png;base64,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","myriadd_ledge_out":"data:image/png;base64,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","myriadd_ledge_terr":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAANCAYAAAAuTWUdAAAINUlEQVR4nNWZX0xb1x3HP4dABMzAjQ0Y20AhISIjIlkioq2jidRmScvDVKna2qlSNVV9XVelD5Um9bHawzRpD532Xk3alKkPiyqNKSXVkizapqBFCU0WFhIcE2MwmFxs1zBDOHuwfzfnXl+Dk3XV9pUQ955zft/f9/fnnENu1Ne7DiE4M3qUlJ0naed45+eva4CPP/iEpJ1TI30RfnHl7866263THMgOOmODe0J0DR0BYCt+E4DoyCjR5XuYkPV+ODN61Fkjzyk7T3CfJtwd0J9dD6lXX7Y0wO/O2eooK47tv0I5ZjfmATiQHXT5Ey7BZDxFdGRUq5kbSg8c0kOxu0ycW1AjfZGq2gQSd7VYzowe5Q+37tPZvJu6voN0tVt6YdlWr75s6UtXUNniuGM/376X6PI9xu2r9Pe2Mj7+xba5Sdl59MAhvbBs8/aPDgPw4S+vAyiArnbLybcZtzcH3vfbrdPOs9TUjAMgOjKqT4zC5Y9uqJTVS8ROoAdKvRNdvufqjcl4inShSNfQEV44nNH/uPiFAohYgYqcKWnA47EIP3hnVC/H7/LS919xLZq8ep0PPzqrAPp7W5lNZOnvbdWziawC6LC7Of3tZ3TwWDcAz42d5s/j57l0BbLFcQUwm8hWJFU4TE5A5W+0ki4U+fFPntfhnmfo6bJobA+zvrzIVkMDdRsbTF69zqUrcH3G0aWF1+T04tTJbt2+2cXp118jObdErKeDuo0NPp+w+fT3n7Dam1SAo8sDLfxGDMwmsnTYpdhjVgvfe/+7enHuPiPHDrPV0OD4Sc4tcfPyZ0ycW1BL1gOXZspNJJrFt/ne3xDVb7z3FnUbG46R8AO8/8HPAJSZV4nF5BRe492VOyMu/fYPX3PiqNvYYG7BJtbTwfnfnOW3FyeVxFD2p2cTWfXCvgP6jffeqoj7r7P/dHyErRe5eGWi1IBjY1/TA/tbeWXsOZZXZkkn++iMxUkn+xgaVly7c4PZmSz9A62u3yYOdI8yNKzI2L0AhKwEt6Y0tx9cqWgCp3g+PCZOfDPmO+7VJVyAi8/kN7UD9IRaAJjL5JznS39Lbqur1nHR3R7s59aUJtzzDItz9+mMxZnL5Co0m7r9cuzVbuoXzGVyDo+Zi51ybMbgtanFXzVst352JsvMnSyziaxS7775rD411k1PqGVHUj8ntQgx18h7tfFqvH7zO63baW0tfnfCk2jYicO7KWrNgdjspG07zlrikLHtNO7EaeLT8QeoX/30RW3ukkfxALv68ixdaKHjZI6lC487ObhPM7sxT1uitMNXe0snxqmxbqer+xuirNxVBPdpVu4qXw6Age/UOTZtiRirvUnaEjGC+7Tj30THyRwzd7KcGitddTMTWwCs3FW+60Sj+NvVl3eNC8Sv2C5daHG0i73oMdf62ZsaHsUDLg5Ta7V3ycmjeMA3NtOX1EJy782XGY/YmrURfuH01slr7xebmSfxMbC/lf6BVmYmtir0i+aB/aWTdeZOFvXum8/qgf2tTnEiVqAikO2QsvPOc622YvNV+Pp/wtPm5X8N28WRsvNOo57/dVHVQakTvQhGS//6mYynXKTB6G7XXNLOkbRzRKyAM+5nbyJp5yrWpew8k/EUk/GUq9GEI2XniVgB58dPa8rOu3SavGYChM9vrcnpNy52fjzeNSZ3NZ2mjR9Mf3418ObBzHu1mnl1VcuFd8zMo9e/uf7gUJCIFaiaByifftE09X/5U70KN9az91vr+tp8hqSdY6Qvws1bK06jyKeZ0nOJwGyidKFYdlZ6j1gBVuaLjvPJeIqY1eKyuzafKVsHXPwyJ++mndl4YlOad3OY/mVMPimkC0UW1zdJF4p0Nu8ucdgtJO0c6ULRZW/68dOTLhRJFzLO+0hfpCIW0Vb57J+XdKHoxOXnU3jEXiB5EM2yPmnnGCHiqWHetdZPr8SXtHMQfzw7GU9hfq6SGLy5N/VGrIDTT0vWA0jAwr2gstd2Pf4Mc+DgI/R8J4DubN7tkErwAlPs1EoBSp8P9HCw2Umg2HvXl4uvAMKN9S4/0hiACjfWy7Mvr1+BzAaSddfmM44/gOFgM5eTKQb3hBz+cGM9R6IhR6sfv+kjZrUQsQKSeJW0c0ytFJx4jDgwuc1ceBtVdAMuvWVU5ED0eHn9cikxmrnz2ns5ynkTe1ds29XWnJN5U/PUSsGJzV5bBYzvgILBPSEAfSQaciVcdpVZVCGxmtpcHGZzyUm3uL7JcLBZXU6mHD+L65uEG+u1BCt8AqupDXttFaupjXBjvQaqBln24S0eXk5vrIvrm06BwX3abLf5yj7V9MNMRQ7stVWOxyJOYx6Jhpw8SDG8TRdurAdA+Lx5KEMPB5tdNfFpOA4fPcZW/CaS67K9Fh/mphD88d4iMr+4vumqhd+GNf3aa6vKampjONisvdr8ms5ERQN6g35pb1jL1SdfuKcfZioKbUKaWHbNTutrxeCekNPYEqRsiO0abSdIrLJxBN7NZya0Vn+Si/LmcJp9aqXwxJqlqaXQ4DSO8mtcP0ijyDVqNkoteqQGcpuZh5D3VquFs77ahJw8snO93bwdph9msJraVPmEq8WkJkw/zKjF9dJuFk3/afPB42ay1xB+hoPNzv8OmFflk/oqN4YCsJraVLpQ1NtbVMflZIrjsQjpQpGYVdL1JM0HpT8LplYKxCz3jVZrXIvrm0r+xDBt7LVV7DVUZ3NEQ+25qnoCCmTHpAtFvnHieXX23Mc1Cf1vYnBPiM7m3frLPF1NyJUl1115EyrwvyK/aniv+6exl9PqaU7iL1PbvwG1cH5RDd4KTQAAAABJRU5ErkJggg==","myriadd_palace_inlay":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALIAAAAbCAYAAADYmdVOAAAC4UlEQVR4nO2cvU7DMBCALxILAglRxNKBJ0BlZ2BjQpV4AybegUfgHTr1DSp1ZOvAAyB2JISyIH4GECMsuBjHduz47LuL8m0UxzkdXw4n8bWCAVjNr76pY0jh5OK6oo6BGvEJSJVwcjLFCoWUu9Uy6XjpFwPL4EPllCJhfbuA8fE5dRithF4MHKUnCcgnKrWc9WMN44Mx2nz3yxmM9vYBAIrIjB2/C5/0FKJv5JrYJSu1qAM4+P6O7w/Tb5fouSRHmdSUVrKsmBXtfjkDAFhXZID8VblURU7BlBxD7uiK3CdpB2gwnbFV8Fi5g0TW5W0TV0JFKIGqxiZSbvxKY3q1msPauRCpnSLHyCuZ+nbR/PDgvHQY0VAsW0qiOxcideNDDIGlVmUsOcxqrM+HMW9bfFLzr3DFry8/TKHXP2BW4L4kUhfSlNEnYqrIXc+r6Ev+XdiErgDwlxF9TKRtzWsT9PXlGXUcQHz17mP+TUyZqxxr4b4n0nUjB/BfRiVr22c2Uta7fc+/Qpc56vHb18dn0Ljd0U5j7NvdTcypyKmf3L9rk1CvtubYtmPX57fdhEbgi780u5PTuPG//mxubwUfU0l5LsypyuivnW2EVmLb8kJxOL1MDRMVTvkHaL5UaayRAXjKTJ1IV4XEXhPbxnGQmjr/OraXJ9anFgpOQlMk0pRXl8wnl016U9CY40PPmxMOItv2b/x7aqHDVegSidQFUvJ0ESdV5JB5U+LrAqXIPoEVzld/3Hav5UpkLjlyV1XbxZLzzV5pkWN3zwVtzOCwf5jDv7YYOC4PUsid/9T9zdHb50K6N3LJLVnm0kuBHGDlP6QTJcvut7YTmHL7AuWw3h7IT0wPIcZ+5GwtKV2bQn2iS6vIAH9V+fXlGUZHZ+Lid9G12ZV1h0gsWO33Eqq7JJFTO7EVFD177LphAcp+z0SJi6HEZnosCUMYuqgzIP3LVbjAUc4YRAePhfSLQbqEGPwADCXUIhjONk8AAAAASUVORK5CYII=","myriadd_waterfall":"ff177/myriadd_waterfall.png"};
@@ -19503,30 +19138,11 @@ function locateFalls(map) {
   return [];
 }
 
-const waterfallAtlas = {
-  "w": 96,
-  "h": 122,
-  "columns": 10,
-  "frames": 60,
-  "lip": [
-    48,
-    12
-  ],
-  "sheetWidth": 26,
-  "sheetHeight": 92,
-  "fps": 30
-}
-;
 function drawMyriaddWaterfall(ctx, x, y, width, height, tick) {
   if (x + width + 25 < 0 || x - 25 > W || y + height + 20 < 0 || y > H + 15) return;
-  const art = Art.get('myriadd_waterfall');
-  if (!art) return;
-  const {w, h, columns, frames, lip, sheetWidth, sheetHeight} = waterfallAtlas;
-  const frame = Math.floor(tick / 2) % frames;
-  const sx = width / sheetWidth, sy = height / sheetHeight;
-  ctx.drawImage(art, frame % columns * w, Math.floor(frame / columns) * h, w, h,
-    Math.round(x + width / 2 - lip[0] * sx), Math.round(y - lip[1] * sy),
-    Math.round(w * sx), Math.round(h * sy));
+  const c = FFVfx.fundo(ctx); c.save(); c.globalAlpha *= ctx.globalAlpha;
+  FFAgua.queda(c, x - 1, y, width + 2, height, tick, {seed: Math.round(width * 3 + height), fino: 1.2, rasga: 1, grao: 1.9});
+  c.restore();
 }
 
 const myriaddReflection = mkc(1, 1);
@@ -19579,35 +19195,24 @@ function drawMyriaddCanalSurface(ctx, x, y, width, tick, depth = 21, structure, 
   water.addColorStop(1, '#336976');
   ctx.fillStyle = water;
   ctx.fillRect(x, y, width, depth);
-  for (let row = 1; row < depth; row++) {
-    const sourceY = Math.floor(y) - 1 - Math.floor(row / .68);
+  ctx.imageSmoothingEnabled = true;
+  for (let row = 1; row < depth; row += .5) { // reflexo liso: faixas de meia unidade que ondulam sem degrau
+    const sourceY = y - 1 - row / .68;
     if (sourceY < top || sourceY >= bottom) continue;
-    const shift = Math.round(Math.min(2, .23 * row) * Math.sin(tick * .032 + row * .52) * 2) / 2;
+    const shift = Math.min(2, .23 * row) * Math.sin(tick * .032 + row * .52);
     const u = Math.max(0, left - 2), span = Math.min(W, right + 2) - u;
     ctx.globalAlpha = .59 - row / depth * .24;
-    ctx.drawImage(myriaddReflection, u * scale, (sourceY - top) * scale,
-      span * scale, scale, u + shift, Math.round((y + row) * scale) / scale, span, 1);
+    ctx.drawImage(myriaddReflection, u * scale, (sourceY - top) * scale, span * scale, scale, u + shift, y + row, span, .5);
   }
   ctx.globalAlpha = .19;
   ctx.fillStyle = '#5fb6b7';
   ctx.fillRect(x, y, width, depth);
-  const strokes = Math.ceil(width / 12);
-  for (let i = 0; i < strokes; i++) {
-    const phase = (tick * .47 + i * 22) % 106 / 106;
-    const px = x + (hash2(i, 85) * width + (phase - .5) * 18 + width) % width;
-    const py = y + 2 + hash2(i, 327) * Math.max(0, depth - 4);
-    const len = 3 + Math.round(hash2(i, 710) * 13);
-    ctx.globalAlpha = Math.sin(Math.PI * phase) * (i % 4 ? .28 : .53);
-    ctx.fillStyle = i % 4 ? '#c9eded' : '#f1f9e3';
-    ctx.fillRect(Math.round(px * 2) / 2, Math.round(py * 2) / 2, len, .5);
-    if (i % 4 === 0) ctx.fillRect(Math.round(px * 2) / 2 + 1.5, Math.round(py * 2) / 2 + .5, len * .48, .5);
-  }
-  ctx.globalAlpha = .62;
-  ctx.fillStyle = '#ddf8e8';
-  for (let col = 0; col < width; col += 5) {
-    if (Math.sin((col + tick * .3) * .14) > -.02) ctx.fillRect(x + col, y + .5, 4, .5);
-  }
   ctx.restore();
+}
+
+function drawCanalGlints(c, x, y, width, tick, depth) {
+  FFAgua.reflexos(c, x, y, width, depth, tick, {cores: ['#c9eded', '#ffffff'], alfa: .8, n: Math.ceil(width / 9)});
+  FFAgua.linha(c, x, x + width, y + .3, tick, {cor: '#e6fbf0'});
 }
 
 function drawMyriaddWater(ctx, map, camera) {
@@ -19630,7 +19235,7 @@ function drawMyriaddWater(ctx, map, camera) {
     ctx.moveTo(left+11,rim+2);ctx.lineTo(left+width-11,rim+2);
     ctx.lineTo(left+width-24,bottom-10);ctx.lineTo(left+24,bottom-10);
     ctx.closePath();ctx.clip();
-    drawMyriaddCanalSurface(ctx,left+11,rim+2,width-22,tick,h-10);
+    drawMyriaddCanalSurface(ctx,left+11,rim+2,width-22,tick,h-10);drawCanalGlints(ctx,left+11,rim+2,width-22,tick,h-10);
     ctx.restore();
     drawMyriaddWaterfall(ctx,outlet,bottom-7,15,canal.depth,tick);
     if(frame.naturalWidth)ctx.drawImage(frame,left-2,rim,w,h);
@@ -19644,16 +19249,8 @@ function drawMyriaddSpillways(ctx, map, camera) {
     const x = f.x-camera.x, y = f.y-camera.y, height = f.bottom-f.y;
     if(x+f.width+10<0 || x-10>W) continue;
     if(map.id==='terr'){
-      const atlas=waterfallAtlas, art=Art.get('myriadd_waterfall');
-      if(!art || y>H || y+height+40<0)continue;
-      const frame=Math.floor(tick/2)%atlas.frames;
-      // Start with falling strands inside the cloud, discarding the crest in the source image.
-      const start=atlas.lip[1]+12, remaining=atlas.sheetHeight-12;
-      const u=(frame%atlas.columns)*atlas.w, v=Math.floor(frame/atlas.columns)*atlas.h;
-      const scale=f.width/atlas.sheetWidth;
-      ctx.drawImage(art,u,v+start,atlas.w,atlas.h-start,
-        Math.round(x+f.width/2-atlas.lip[0]*scale),Math.round(y),
-        Math.round(atlas.w*scale),Math.round((atlas.h-start)*height/remaining));
+      if(y>H || y+height+40<0)continue;
+      FFAgua.queda(FFVfx.fundo(ctx),x-1,y+2,f.width+2,height,tick,{seed:f.x%17,fino:1.5,rasga:1,grao:1.9}); // sai de dentro da nuvem
     }else drawMyriaddWaterfall(ctx,x,y,f.width,height,tick);
   }
 }
@@ -19664,16 +19261,12 @@ function drawWaterContact(ctx,map,camera,p) {
     const tick=quietWeather.matches?28:G.tick;
     const cx=Math.round(Math.max(f.x,Math.min(p.x,f.x+f.width))-camera.x);
     const cy=Math.round(Math.max(f.y,p.y-17)-camera.y);
-    ctx.save();
-    for(let i=0;i<12;i++){
-      const phase=((tick+i*7)%19)/19;
-      const dx=(i%2?1:-1)*(2+phase*(5+i%4))+p.vx*phase;
-      const dy=phase*phase*16-phase*(12+i%5);
-      ctx.globalAlpha=1-phase;
-      ctx.fillStyle=i%3?'#edf9fa':'#99d5e4';
-      ctx.fillRect(cx+Math.round(dx),cy+Math.round(dy),2,1+Math.round(phase));
-    }
-    ctx.restore();
+    FFVfx.liso(ctx,c=>{
+      for(let i=0;i<12;i++){
+        const phase=((tick+i*7)%19)/19,dx=(i%2?1:-1)*(2+phase*(5+i%4))+p.vx*phase,dy=phase*phase*16-phase*(12+i%5);
+        c.globalAlpha=1-phase;c.fillStyle=i%3?'#ffffff':'#a6d6f2';FFVfx.ponto(c, cx+dx,cy+dy,1.1-phase*.5);
+      }
+    });
   }
 }
 
@@ -19913,7 +19506,7 @@ function drawDistantWater(ctx,map,w,h,x,y){
     for(let i=0;i<6;i++){
       const t=(G.tick*.009+i*.173)%1;
       ctx.globalAlpha=.44*Math.sin(t*Math.PI);
-      ctx.fillRect(Math.round(x+u*w+(i%3)-1),Math.round(y+(v+length*t)*h),1,3);
+      ctx.beginPath();FFVfx.gota(ctx,x+u*w+(i%3)-1,y+(v+length*t)*h+3,0,-4,.5);ctx.fill();
     }
   }
   ctx.restore();
@@ -20307,7 +19900,7 @@ ENT.gardenTimeCloud = e => Object.assign(e,{
     if(!cloud)return;
     const x=Math.round(this.cx-cloud.width/2-G.cam.x),y=Math.round(this.y-G.cam.y-7);
     if(!window.HIB?.drawEntity(ctx,this,G.cam))ctx.drawImage(cloud,x,y);
-    if(this.frozenT>0)frozenAura(ctx,x+cloud.width/2,y+8,15);
+    if(this.frozenT>0)frozenAura(ctx,x+cloud.width/2,y+8,15, this);
   },
 });
 
@@ -20596,10 +20189,7 @@ Object.assign(pixelFxAtlases,{"pixelfx_oracle_candle":{"w":28,"h":28,"count":48,
 ENT.roomFixtureEffect=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
-    const atlas=pixelFxAtlases[this.effect],scale=this.scale;
-    const frame=quietWeather.matches?this.offset%atlas.count:Math.floor(G.tick*.4+this.offset)%atlas.count;
-    drawPixelFxFrame(ctx,this.effect,frame,
-      this.x-G.cam.x-atlas.pivot[0]*scale,this.y-G.cam.y-atlas.pivot[1]*scale,scale);
+    FFVfx.laco(FFVfx.sob(ctx),'chama',this.x-G.cam.x,this.y-G.cam.y+3*this.scale,G.tick+this.offset*3,{size:19*this.scale});
   }
 });
 function roomFixtureEffect(room,x,y,effect,offset,scale){
@@ -20830,10 +20420,10 @@ function paintResourceOverlay(active,density){
     layer.width=W*density;
     layer.height=H*density;
   }
+  layer.direto=true;layer.densidade=density;
   const pen=layer.getContext('2d');
   pen.setTransform(density,0,0,density,0,0);
   pen.clearRect(0,0,W,H);
-  pen.imageSmoothingEnabled=false;
   drawResourceEffects(pen);
   layer.hidden=!G.goldFlights.length&&!G.heartBreaks.length;
 }
@@ -21814,38 +21404,36 @@ function installV118() {
         const ph = (t * .0016 + k / 7 + i * .13) % 1, y = 40 + ph * 150;
         const px = Math.round(bx + (y - 24) * .42 + 3 + ((k * 37 + i * 11) % 20) + Math.sin(t * .01 + k) * 2);
         x.globalAlpha = .55 * Math.sin(ph * Math.PI) * (.6 + .4 * Math.sin(t * .05 + k * 1.7));
-        x.fillRect(px, Math.round(y) - cy, 1, 1);
+        const px1 = px, py1 = y - cy; FFVfx.liso(x, c => { c.fillStyle = '#fff1c8'; FFVfx.ponto(c, px1, py1, .6); });
       }
     }
     x.restore();
   }
   function drawForgeEmbers(x) {
     stats.embers++;
-    const t = G.tick, cx = Math.round(G.cam.x), cy = Math.round(G.cam.y);
-    x.save();
-    for (let i = 0; i < 9; i++) {
-      const ph = (t * .011 + i / 9) % 1;
-      const px = Math.round(200 + (i % 3 - 1) * 6 + Math.sin(i * 3.1 + ph * 7) * 5) - cx, py = Math.round(100 - ph * 46) - cy;
-      x.globalAlpha = (1 - ph) * .85;
-      x.fillStyle = ph < .35 ? '#ffe08a' : '#ff8a3a';
-      x.fillRect(px, py, 1, 1);
-    }
-    x.restore();
+    const t = G.tick, cx = G.cam.x, cy = G.cam.y;
+    FFVfx.liso(x, c => {
+      const base = c.globalAlpha;
+      for (let i = 0; i < 11; i++) {
+        const ph = (t * .011 + i / 11) % 1, px = 200 + (i % 3 - 1) * 6 + Math.sin(i * 3.1 + ph * 7) * 5 - cx, py = 100 - ph * 46 - cy;
+        c.globalAlpha = base * (1 - ph) * .95; c.fillStyle = ph < .35 ? '#ffe9a6' : '#ff8a3a';
+        FFVfx.risco(c, px, py, Math.cos(i * 3.1 + ph * 7) * .9, -2.2, .7 - ph * .3);
+      }
+    });
   }
   function drawGardenPetals(x) {
     stats.petals++;
-    const t = G.tick;
-    x.save();
-    for (let i = 0; i < 12; i++) {
-      const depth = i % 3;
-      const px = Math.round((((i * 97.3 + t * (.16 + depth * .06) - G.cam.x * (.4 + depth * .2)) % (W + 30)) + W + 30) % (W + 30) - 15 + Math.sin(t * .03 + i) * 3);
-      const py = Math.round((i * 53 + t * (.2 + depth * .05)) % (H + 12)) - 6;
-      x.globalAlpha = .5 + depth * .15;
-      x.fillStyle = i % 2 ? '#d9b6ec' : '#f2c5d8';
-      x.fillRect(px, py, depth === 2 ? 2 : 1, 1);
-      if (depth === 2 && Math.sin(t * .05 + i) > 0) x.fillRect(px + 1, py + 1, 1, 1);
-    }
-    x.restore();
+    const t = G.tick, cx = G.cam.x;
+    FFVfx.liso(x, c => {
+      const base = c.globalAlpha;
+      for (let i = 0; i < 14; i++) {
+        const depth = i % 3, span = W + 30;
+        const px = (((i * 97.3 + t * (.16 + depth * .06) - cx * (.4 + depth * .2)) % span) + span) % span - 15 + Math.sin(t * .03 + i) * 3;
+        const py = (i * 53 + t * (.2 + depth * .05)) % (H + 12) - 6;
+        c.globalAlpha = base * (.6 + depth * .17); c.fillStyle = i % 2 ? '#dcb6f0' : '#f8c6da';
+        FFVfx.folha(c, px, py, 1.1 + depth * .55, t * .02 + i + Math.sin(t * .05 + i), .35 + .4 * Math.abs(Math.sin(t * .035 + i)));
+      }
+    });
   }
   // Depois dos personagens: a arte opaca dos salões cobriria qualquer luz desenhada antes dela.
   const foregroundBeforeFinish = drawMyriaddForeground;
@@ -21871,7 +21459,7 @@ function installV118() {
   function ditherSprite(key, w, h, profile, color) {
     let c = ditherCache.get(key); if (c) return c;
     c = mkc(w, h); const g = c.getContext('2d'); g.fillStyle = color;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = profile(x, y); if (v > 0 && v > ign(x, y)) g.fillRect(x, y, 1, 1); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = profile(x, y); if (v > 0) { g.globalAlpha = Math.min(1, v); g.fillRect(x, y, 1, 1); } }
     ditherCache.set(key, c); return c;
   }
   const DARK_THEMES = new Set(['ehrein', 'ehreinC', 'ehreinD', 'gileadD', 'iomadhD']);
@@ -21890,7 +21478,7 @@ function installV118() {
     return row < G.map.h ? row * TS : null;
   }
   const flamesBeforeFinish = drawRegionalFlames;
-  drawRegionalFlames = function (ctx, cam) {
+  drawRegionalFlames = function (ctx, cam, fogo = ctx) {
     const dark = darkness();
     drawEmissive(ctx, cam, dark);
     for (const light of G.lights) {
@@ -21915,7 +21503,7 @@ function installV118() {
       drawLocalBloom(ctx, x, y, core, '#ffbb62', .54 * f);
       const hearth = light.kind === 'hearth', candle = light.kind === 'candle' || light.kind === 'chandelier';
       if (light.kind === 'torch' || hearth || candle)
-        drawPixelFx(ctx, 'flame', x, y + (hearth ? 4 : 2), (G.tick + Math.round(seed)) / 3, hearth ? .68 : candle ? .20 : .37, hearth ? .54 : candle ? .46 : .65);
+        drawFlame(fogo, light.kind, x, y, seed);
     }
   };
   void flamesBeforeFinish;
@@ -22682,98 +22270,6 @@ function installV119() {
     cloudBraking = braking;
     return airBefore(vx, target, acc);
   };
-  /* ---------- Quedas d'água de Myriadd: pixel a pixel, sem esticar ----------
-     Antes, um atlas de 26×92 era esticado em escala fracionária e diferente em cada eixo (até 0,5× por 5,8×).
-     Agora cada queda é gerada no tamanho real (método do codixel): fios verticais de ruído em loop que descem
-     em duas velocidades, rampa em faixas com dither só na borda entre faixas, bordas translúcidas em degraus
-     e um fim que se desfaz nas nuvens. 48 quadros a 30 qps, laço sem emenda, 1 px por passo de 60 Hz. */
-  // Gerador de quedas d'água em pixel art (método do codixel: valor por pixel = perfil + ruído em loop,
-  // rampa em faixas com dither só nas bordas das faixas, transparência em degraus). Sem dependências.
-  function makeFallFrames(w, P, T, seed, ramp) {
-    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
-    const hash = (x, y) => { let h = (x * 374761393 + y * 668265263 + seed * 2654435761) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-    const sm = t => t * t * (3 - 2 * t);
-    // ruído de valor periódico em y (período py células)
-    const noise = (x, y, py, salt) => {
-      const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
-      const h = (a, b) => hash(a + salt * 131, ((b % py) + py) % py + salt * 977);
-      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
-      return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-    };
-    const rgb = ramp.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
-    const n = rgb.length, frames = [];
-    for (let f = 0; f < T; f++) {
-      const px = new Uint8ClampedArray(w * P * 4);
-      for (let y = 0; y < P; y++) for (let x = 0; x < w; x++) {
-        const u = ((x + .5) / w) * 2 - 1, au = Math.abs(u);
-        const core = 1 - Math.pow(au, 1.7);
-        // dois trens de fios: o do meio cai 2 períodos por volta, o das bordas 1 (movimento misto)
-        const yA = (y - f * 2 * P / T), yB = (y - f * P / T);
-        const a = noise(x / 1.6, yA / 24, P / 24, 1) * .6 + noise(x / .9, yA / 12, P / 12, 2) * .4;
-        const b = noise(x / 4, yB / 48, P / 48, 3);
-        let v = .22 + .48 * core + .7 * (a - .5) + .25 * (b - .5);
-        v = Math.max(0, Math.min(.999, v));
-        const bay = BAYER[(y & 3) * 4 + (x & 3)];
-        const i = Math.max(0, Math.min(n - 1, Math.floor((v + (bay - .5) * .28 / n) * n)));
-        // bordas translúcidas, em degraus
-        let al = au > .86 ? .45 : au > .66 ? .72 : .9;
-        if (i >= n - 2) al = Math.max(al, .97);
-        const o = (y * w + x) * 4;
-        px[o] = rgb[i][0]; px[o + 1] = rgb[i][1]; px[o + 2] = rgb[i][2]; px[o + 3] = Math.round(al * 255);
-      }
-      frames.push(px);
-    }
-    return frames;
-  }
-  // máscara de fim: some em degraus com dither ordenado nos últimos `len` pixels
-  function tailAlpha(x, yFromEnd, len) {
-    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    const m = Math.max(0, Math.min(1, yFromEnd / len));
-    const steps = 4, q = Math.floor(m * steps + ((BAYER[(yFromEnd & 3) * 4 + (x & 3)] + .5) / 16 - .5) * .9);
-    return Math.max(0, Math.min(steps, q)) / steps;
-  }
-  const FALL_RAMP = ['#3d7484', '#4f95a2', '#6fb8bd', '#9dd6d4', '#cdeee8', '#f4fbee'], FALL_P = 48, FALL_T = 48, FALL_TAIL = 36;
-  const fallSets = new Map(), fallMasks = new Map(), fallScratch = document.createElement('canvas');
-  function fallFrames(w) {
-    if (!fallSets.has(w)) fallSets.set(w, makeFallFrames(w, FALL_P, FALL_T, 7 + w, FALL_RAMP).map(px => {
-      const c = document.createElement('canvas'); c.width = w; c.height = FALL_P;
-      c.getContext('2d').putImageData(new ImageData(px, w, FALL_P), 0, 0); return c;
-    }));
-    return fallSets.get(w);
-  }
-  function fallMask(w, h) {
-    const key = w + 'x' + h;
-    if (!fallMasks.has(key)) {
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = c.getContext('2d'), img = g.createImageData(w, h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) img.data[(y * w + x) * 4 + 3] = Math.round(255 * tailAlpha(x, h - 1 - y, FALL_TAIL));
-      g.putImageData(img, 0, 0); fallMasks.set(key, c);
-    }
-    return fallMasks.get(key);
-  }
-  drawMyriaddWaterfall = function (ctx, x, y, width, height, tick) {
-    if (x + width + 25 < 0 || x - 25 > W || y + height + 20 < 0 || y > H + 15) return;
-    const w = Math.max(4, Math.round(width)), h = Math.max(8, Math.round(height));
-    const frames = fallFrames(w), frame = frames[(Math.floor(tick / 2) + w * 7) % FALL_T];
-    if (fallScratch.width !== w) fallScratch.width = w;
-    if (fallScratch.height < h) fallScratch.height = h;
-    const g = fallScratch.getContext('2d');
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, fallScratch.height);
-    for (let ty = 0; ty < h; ty += FALL_P) g.drawImage(frame, 0, ty);
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(fallMask(w, h), 0, 0);
-    ctx.save(); ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(fallScratch, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
-    ctx.restore();
-  };
-  // Terraços: a queda nasce dentro da nuvem; a nuvem do mapa cobre o começo.
-  const spillBefore = drawMyriaddSpillways;
-  drawMyriaddSpillways = function (ctx, map, camera) {
-    if (map.id !== 'terr') return spillBefore(ctx, map, camera);
-    const tick = quietWeather.matches ? 28 : G.tick;
-    for (const f of myriaddFalls(map)) drawMyriaddWaterfall(ctx, f.x - camera.x, f.y - camera.y, f.width, f.bottom - f.y, tick);
-  };
-  v119.fall = { makeFallFrames, sets: fallSets };
-
   /* ---------- Silhuetas de primeiro plano com volume ----------
      Antes: perfis vetoriais numa tinta chapada quase preta, esticados para larguras arbitrárias; no topo da tela
      liam como um bloco preto. Agora cada peça é rasterizada no tamanho em que aparece (1:1), a borda é limpa
@@ -23282,7 +22778,7 @@ function installV119() {
       ctx.globalCompositeOperation='destination-out';
       if(royalNear185[id])ctx.globalAlpha=id==='castle'?.73:.86;
       if(window.HIB?.temNear?.(id)){const px=Math.round(player.x)-left,py=Math.round(player.y)-top-20,g=ctx.createRadialGradient(px,py,8,px,py,46);g.addColorStop(0,'rgba(0,0,0,.92)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(px-50,py-50,100,100);}
-      else ctx.drawImage(riverMask(42,1),Math.round(player.x)-left-44,Math.round(player.y)-top-65);
+      else ctx.drawImage(riverMask(42),player.x-left-44,player.y-top-65,88,88);
       ctx.globalAlpha=1;
       ctx.globalCompositeOperation='source-over';
     }
@@ -23658,13 +23154,8 @@ function drawMoorStorm(ctx, camera) {
     player.y >= e.y - 65 && player.y <= e.y + 23);
   if (refuge) {
     const radius = refuge.type === 'courierPost' ? 54 : 42;
-    ctx.fillStyle = '#c5dbf7'; ctx.globalAlpha = bolt ? .63 : .35;
-    for (let i = 0; i <= 26; i++) {
-      const angle = Math.PI * i / 26;
-      if (i > 4 && i < 22 && i % 2) continue;
-      ctx.fillRect(Math.round(refuge.x - camera.x + Math.cos(angle) * radius),
-        Math.round(refuge.y - camera.y - Math.sin(angle) * 58), 1, 1);
-    }
+    const rx = refuge.x - camera.x, ry = refuge.y - camera.y; ctx.globalAlpha = bolt ? .8 : .45;
+    FFVfx.liso(ctx, c => { c.fillStyle = '#d6e6ff'; for (let i = 0; i <= 26; i++) { if (i > 4 && i < 22 && i % 2) continue; const angle = Math.PI * i / 26; FFVfx.ponto(c, rx + Math.cos(angle) * radius, ry - Math.sin(angle) * 58, .6); } });
   }
   ctx.restore();
   if(bolt)drawWeatherStrike(ctx,camera,bolt);
@@ -23678,8 +23169,6 @@ function drawWeatherStrike(ctx,camera,bolt,entry){
     ctx.beginPath();ctx.rect(x-64,top,128,Math.max(0,y-top+17));ctx.clip();
   }
   const still = quietWeather.matches;
-  const fusion = Art.get('sf_strike');
-  const atlas = Art.get('moor_lightning');
   if (age < 0 && !entry?.behind) {
     const pulse = still ? 1 : .67 + .33 * Math.cos(bolt.age * .16);
     if(entry){
@@ -23693,31 +23182,23 @@ function drawWeatherStrike(ctx,camera,bolt,entry){
       ctx.fillRect(x-MOOR_HIT_RADIUS,y-8,2,6);
       ctx.fillRect(x+MOOR_HIT_RADIUS-1,y-8,2,6);
     }
-    ctx.globalAlpha = entry ? .72+.28*pulse : pulse; ctx.fillStyle = entry ? '#f2fbff' : '#bed7ff';
-    ctx.fillRect(x - MOOR_HIT_RADIUS, y - 2, MOOR_HIT_RADIUS * 2 + 1, 1);
-    for (const side of [-1, 1]) {
-      ctx.fillRect(x + side * MOOR_HIT_RADIUS, y - 7, 1, 5);
-      ctx.fillRect(x + side * 3, y - 11, 1, 2);
-    }
+    // Marca do lugar da queda: a mesma largura de sempre, em traço liso.
+    ctx.globalAlpha = entry ? .72+.28*pulse : pulse;
+    FFVfx.liso(ctx, c => {
+      c.strokeStyle = entry ? '#f2fbff' : '#bed7ff'; c.lineWidth = 1; c.lineCap = c.lineJoin = 'round'; c.beginPath();
+      c.moveTo(x-MOOR_HIT_RADIUS+.5,y-6.5); c.lineTo(x-MOOR_HIT_RADIUS+.5,y-1.5); c.lineTo(x+MOOR_HIT_RADIUS+.5,y-1.5); c.lineTo(x+MOOR_HIT_RADIUS+.5,y-6.5);
+      for (const side of [-1, 1]) { c.moveTo(x+side*3+.5,y-10.5); c.lineTo(x+side*3+.5,y-9.5); }
+      c.stroke();
+    });
   }
-  let image, sw, sh, sx, sy, top;
-  if (fusion && age>=-7) {
-    const stage=age<0?0:Math.min(11,1+Math.floor((still?Math.min(age,10):age)*.46));
-    const frame=bolt.variant*12+stage;
-    image=fusion;sw=240;sh=264;sx=frame%8*sw;sy=Math.floor(frame/8)*sh;top=y-228;
-    ctx.globalAlpha=age<0?.58:clamp((25-age)/9,0,1);
-  }else if (atlas && (age >= 0 || (!still && age > -9))) {
-    const frame = age < 0 ? 0 : age < (still ? 9 : 5) ? 1 : 2;
-    image=atlas;sw=128;sh=320;sx=frame*sw;sy=bolt.variant*sh;top=y-302;
-    ctx.globalAlpha = frame === 0 ? .45 : frame === 1 ? (still ? .74 : 1) : (24 - age) / 24;
-  }
-  if(image){
-    if(entry&&age>=0){
-      // The two atlases have different lateral offsets at the aperture height.
-      const drift=(image===fusion?[47,16,-12,11]:[-9,10,12,12])[bolt.variant];
-      drawArenaBolt(ctx,image,sx,sy,sw,sh,x,y,top,entry,drift);
-    }
-    else if(!entry)ctx.drawImage(image,sx,sy,sw,sh,x-sw/2,top,sw,sh);
+  const t = age + 4; // o fio-guia aparece um instante antes do golpe
+  if (t >= 0) {
+    ctx.globalAlpha = 1;
+    if (entry) {
+      const cut = Math.min(entry.y+14,y-24);
+      if (entry.behind) { ctx.beginPath(); ctx.rect(-40,-40,W+80,cut+40); ctx.clip(); }
+      FFVfx.raio(ctx,entry.x,entry.y,x+.5,y,t,{larg:.3,dur:29,seed:bolt.variant,de:entry.behind?null:cut});
+    } else FFVfx.raio(ctx,x+.5+(bolt.variant-1.5)*9,bolt.top===undefined?-14:bolt.top-camera.y,x+.5,y,t,{larg:.34,dur:29,seed:bolt.variant});
   }
   ctx.restore();
 }
@@ -24500,7 +23981,7 @@ function escChoice148() {
         ctx.drawImage(img, i * fw, 0, fw, fh, -w / 2, -h, w, h);
         if (this.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5; ctx.drawImage(img, i * fw, 0, fw, fh, -w / 2, -h, w, h); }
         ctx.restore();
-        if (this.frozenT > 0) frozenAura(ctx, px, py - h / 2, Math.max(w, h) / 2);
+        if (this.frozenT > 0) frozenAura(ctx, px, py - h / 2, Math.max(w, h) / 2, this);
         if(this.hp<HP&&this.hp>0){
           ctx.fillStyle=OUTLINE;ctx.fillRect(px-8,py-h-6,16,4);
           ctx.fillStyle='#5e4a70';ctx.fillRect(px-7,py-h-5,14,2);
@@ -25042,7 +24523,7 @@ function escChoice148() {
       x.save(); x.imageSmoothingEnabled = false;
       if(!window.HIB?.drawEntity(x,this,G.cam))x.drawImage(img, px + Math.round((this.pw - 48) / 2), py - 1, 48, 17);
       x.restore();
-      if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 4, this.pw / 2 + 2);
+      if (this.frozenT > 0) frozenAura(x, px + this.pw / 2, py + 4, this.pw / 2 + 2, this);
     };
   };
   const drawWorldBeforeGarden149 = drawWorld;
@@ -26168,24 +25649,12 @@ function drawVaultTorches157(ctx,cam,fallback) {
   strip(blendRight,right-blendRight,fades[1]);
   ctx.restore();
 }
-function drawVaultSmoke154(ctx,x,y,age,side) {
-  const atlas=Art.get('vault_smoke_154');
-  if(!atlas||age<0||age>=95||quietWeather.matches)return;
-  const frame=Math.min(47,Math.floor(age*.51));
-  const opacity=Math.min(age/7,1,Math.max(0,(95-age)/37));
-  const px=Math.round(x-14.5+Math.sin(age*.065+side)*age/36);
-  const py=Math.round(y-19.5-age*.05);
-  ctx.save();
-  ctx.globalAlpha=.88*opacity;
-  ctx.drawImage(atlas,frame%8*68,Math.floor(frame/8)*48,68,48,px,py,34,24);
-  for(let i=0;i<4;i++){
-    const t=age-i*2;
-    if(t<0||t>18)continue;
-    ctx.globalAlpha=(1-t/18)*.76;
-    ctx.fillStyle=i%2?'#f3a64c':'#e6bd74';
-    ctx.fillRect(Math.round(x+(i-1.5)*(.7+t*.09)),Math.round(y-t*.52),1,1);
-  }
+function drawVaultSmoke154(ctx,x,y,age,side) { // a tocha se apaga: sopro que sobe, incha e se rasga
+  if(age<0||age>=95||quietWeather.matches)return;
+  ctx.save();ctx.globalAlpha*=.8;
+  FFVfx.toca(ctx,'nevoa',x+Math.sin(age*.065+side)*age/22,y-6-age*.24,age,{size:20+age*.22,flip:side?-1:1,tom:['#4a3f5c','#7f7391','#cfc5d6',null],dur:95});
   ctx.restore();
+  FFVfx.liso(ctx,c=>{const base=c.globalAlpha;for(let i=0;i<4;i++){const t=age-i*2;if(t<0||t>18)continue;c.globalAlpha=base*(1-t/18);c.fillStyle=i%2?'#ff9d3a':'#ffd98a';FFVfx.risco(c,x+(i-1.5)*(.7+t*.09),y-t*.52,0,-1.8,.55);}});
 }
 function drawCinematic154(ctx,key,age) {
   if(!quietWeather.matches)drawCinematicMotion159(ctx,key,age);
@@ -26240,18 +25709,19 @@ function hollowDefeatDust154(entity,method) {
 
 function drawHarpNotes153(ctx,x,y,age){
   if(quietWeather.matches || age<0 || age>390) return;
-  ctx.save();
-  for(let i=0;i<6;i++){
-    const t=age-i*58;
-    if(t<0||t>=65) continue;
-    const px=Math.round(x+(i%2?1:-1)*(4+t*.13)), py=Math.round(y-t*.52);
-    ctx.globalAlpha=Math.min(1,t/7)*(1-t/65)*.92;
-    ctx.fillStyle='#ffe8ad';
-    ctx.fillRect(px,py,3,2);
-    ctx.fillRect(px+2,py-5,1,5);
-    ctx.fillRect(px+3,py-5,2,1);
-  }
-  ctx.restore();
+  FFVfx.liso(ctx,c=>{
+    const base=c.globalAlpha;
+    for(let i=0;i<6;i++){
+      const t=age-i*58;if(t<0||t>=65)continue;
+      const side=i%2?1:-1;
+      c.save();c.translate(x+side*(4+t*.13)+Math.sin(t*.12)*1.5,y-t*.52);c.rotate(Math.sin(t*.12)*.18);
+      c.globalAlpha=base*Math.min(1,t/7)*(1-t/65);c.fillStyle='#ffe8ad';c.strokeStyle='#ffe8ad';c.lineWidth=.6;c.lineCap='round';
+      c.beginPath();c.ellipse(0,0,1.9,1.35,-.4,0,7);c.fill();
+      c.beginPath();c.moveTo(1.7,-.5);c.lineTo(1.7,-7);c.stroke();
+      c.beginPath();c.moveTo(1.5,-7.2);c.quadraticCurveTo(2.4,-5.2,4.6,-4.4);c.quadraticCurveTo(4,-2.6,3.6,-2.2);c.quadraticCurveTo(4,-4,1.5,-5);c.fill();
+      c.restore();
+    }
+  });
 }
 
 async function vaultEpilogue153(end,leave){
@@ -26585,7 +26055,6 @@ function stormLineClear153(fromX,fromY,toX,toY){
   for(let i=1;i<steps;i++)if(solidPoint(lerp(fromX,toX,i/steps),lerp(fromY,toY,i/steps)))return false;
   return true;
 }
-const fusionWeather = new Map();
 let electricCompanionShape;
 ART_PNG.sf_strike='ff160/sf-strike.webp';
 ASSET_SPEC.sf_strike={width:1920,height:1584,alpha:true,required:false,category:'effect'};
@@ -26598,15 +26067,16 @@ function drawFusionFrame(ctx,image,frame,columns,w,h,x,y){
 
 function drawShrineFireflies(ctx,camera){
   if(G.map.id!=='id')return false;
-  const art=Art.get('sf_fireflies');
-  if(!art)return false;
-  const age=quietWeather.matches?23:Math.floor(G.tick/6)%120;
-  const drift=((Math.floor(camera.x*.31)%320)+320)%320;
-  ctx.save();
-  ctx.globalAlpha=.81;
-  for(let i=0;i<3;i++)
-    drawFusionFrame(ctx,art,(age+i*29)%120,10,320,180,i*320-drift,Math.round(H*.24));
-  ctx.restore();
+  const t=quietWeather.matches?138:G.tick,cx=camera.x;
+  FFVfx.liso(ctx,c=>{
+    const base=c.globalAlpha;
+    for(let i=0;i<26;i++){
+      const a=hash2(i,61),b=hash2(i,83),span=W+40,glow=Math.max(0,Math.sin(t*.028+i*2.4))**1.5;if(glow<.04)continue;
+      const x=((a*span*2+Math.sin(t*.011+i)*22-cx*.31)%span+span)%span-20,y=H*.24+b*H*.62+Math.cos(t*.014+i*1.7)*10;
+      c.fillStyle='#ffc65e';c.globalAlpha=base*.16*glow;FFVfx.ponto(c, x,y,4.6);c.globalAlpha=base*.34*glow;FFVfx.ponto(c, x,y,2.1);
+      c.fillStyle='#fffbe0';c.globalAlpha=base*glow;FFVfx.ponto(c, x,y,.75);
+    }
+  });
   return true;
 }
 
@@ -26624,7 +26094,7 @@ function drawElectricActor(ctx,actor,image,x,y,w,h,active=0){
   const remaining=Math.max(0,(actor.electricUntil||0)-G.tick);
   if(!remaining&&!active)return;
   const strength=Math.max(active,Math.min(1,remaining/17));
-  window.FFSpriteFusion?.actorGlow(ctx,actor,image,x,y,w,h,0,G.tick,quietWeather.matches?strength*.66:strength);
+  FFVfx.choque(ctx,x+w/2,y+h/2,Math.max(h,w*.8),quietWeather.matches?0:G.tick,{forca:quietWeather.matches?strength*.66:strength});
 }
 
 function allyElectricShape(){
@@ -26636,42 +26106,6 @@ function allyElectricShape(){
   return canvas;
 }
 
-function paintFusionRain(ctx,camera){
-  const display=window.FFSpriteFusion;
-  if(!display)return false;
-  let weather=fusionWeather.get('outdoor');
-  if(!weather||weather.map!==G.map){
-    const state={map:G.map,points:new Map(),position:{x:camera.x,y:camera.y},tick:G.tick-1};
-    function ground(screenX){
-      const wx=screenX/2+state.position.x, col=Math.floor(wx/TS);
-      if(state.points.has(col))return state.points.get(col);
-      let row=Math.max(0,Math.floor(state.position.y/TS));
-      const last=Math.min(G.map.h-1,row+Math.ceil(H/TS)+1);
-      while(row<=last&&tileAt(col,row)!==T_SOLID&&tileAt(col,row)!==T_ONEWAY)row++;
-      const height=(row*TS-state.position.y)*2;
-      state.points.set(col,height);
-      return height;
-    }
-    state.effect=display.rain({area:{x:-24,y:-20,w:(W+26)*2,h:(H+24)*2},
-      ground,density:.73,slant:-.24,seed:16});
-    fusionWeather.set('outdoor',state);
-    weather=state;
-  }
-  weather.position.x=camera.x;weather.position.y=camera.y;
-  if(weather.cameraX!==Math.floor(camera.x/TS)||weather.cameraY!==camera.y){
-    weather.points.clear();weather.cameraX=Math.floor(camera.x/TS);weather.cameraY=camera.y;
-  }
-  if(weather.tick!==G.tick){
-    for(let i=0;i<Math.max(1,Math.min(3,G.tick-weather.tick));i++)
-      weather.effect.update(quietWeather.matches?1/145:1/60);
-    weather.tick=G.tick;
-  }
-  ctx.save();
-  ctx.globalAlpha=quietWeather.matches?.60:.77;
-  display.paint(ctx,weather.effect,0,0,W,H,0,0);
-  ctx.restore();
-  return true;
-}
 function fireStorm153(fromX,fromY,aim,arenaBoss){
   const dx=aim.x-fromX,dy=aim.y-fromY,length=Math.hypot(dx,dy);
   if(length<1)return;
@@ -26700,29 +26134,14 @@ function fireStorm153(fromX,fromY,aim,arenaBoss){
       enemyHit159(next,{x:first.x,y:first.y},'enemy',true);
     }
   }else waypoints.push([fromX+dx*end,fromY+dy*end]);
-  const display=window.FFSpriteFusion;
-  const effect=display?.lightning({kind:'arc',from:[fromX*2,fromY*2],
-    to:waypoints.map(([x,y])=>[x*2,y*2]),duration:.19,seed:G.tick+Math.round(fromX)});
   const points=[[fromX,fromY],...waypoints];
-  const minX=Math.floor(Math.min(...points.map(p=>p[0]))-38),minY=Math.floor(Math.min(...points.map(p=>p[1]))-42);
-  const width=Math.min(280,Math.ceil(Math.max(...points.map(p=>p[0]))-minX+38));
-  const height=Math.min(180,Math.ceil(Math.max(...points.map(p=>p[1]))-minY+42));
   const arc={
     type:'stormArc',layer:3,age:0,arenaStormBoss:arenaBoss,
-    update(){effect?.update(1/60);if(++this.age>31)this.dead=true;},
-    draw(ctx){
-      ctx.save();
-      if(quietWeather.matches)ctx.globalAlpha=.66;
-      if(effect)display.paint(ctx,effect,minX,minY,width,height,minX-G.cam.x,minY-G.cam.y);
-      else if(this.age<=11){
-        ctx.strokeStyle='#bee8ff';ctx.lineWidth=1;ctx.beginPath();
-        for(const [i,[x,y]] of points.entries())i?ctx.lineTo(x-G.cam.x,y-G.cam.y):ctx.moveTo(x-G.cam.x,y-G.cam.y);
-        ctx.stroke();
-      }
-      ctx.restore();
+    update(){if(++this.age>31)this.dead=true;},
+    draw(ctx){ // o raio salta de alvo em alvo
+      points.slice(1).forEach(([x,y],i)=>FFVfx.raio(ctx,points[i][0]-G.cam.x,points[i][1]-G.cam.y,x-G.cam.x,y-G.cam.y,this.age+2-i*3,{larg:.15,dur:24,seed:i+Math.round(fromX)}));
     }
   };
-  effect?.update(1/60);
   G.ents.push(arc);
   Snd.noise(.14,.047);
   Snd.tone(440,.18,'triangle',.07,-295);
@@ -26819,7 +26238,7 @@ ENT.stormspawn=e=>{
       ctx.drawImage(paint,px-20,py-20,40,40);
       if(!this.frozenT&&this.stage!==2&&(this.mode==='shock'||this.wind))
         drawElectricActor(ctx,this,paint,px-20,py-20,40,40,this.mode==='shock'?.82:.60);
-      if(this.frozenT>0&&this.stage!==2)frozenAura(ctx,px,py,16);
+      if(this.frozenT>0&&this.stage!==2)frozenAura(ctx,px,py,16, this);
     },
   });
 };
@@ -27671,21 +27090,18 @@ function tickArenaStorm() {
   }
 }
 
-function drawEclipseCurrent(ctx,x,y,shift,age) {
+function drawEclipseCurrent(ctx,x,y,shift,age) { // corrente do eclipse: traços afilados que correm para o lado
   const energy=Math.min(1,Math.abs(shift)/28), side=Math.sign(shift);
   if(energy<.15||quietWeather.matches)return;
-  ctx.save();
-  for(let i=0;i<5;i++){
-    const travel=(age*3+i*13)%34;
-    const px=Math.round(x-side*(74-travel)), py=Math.round(y+((i*17)%39)-19);
-    const length=5+i%3*2, back=px-(side>0?length:0);
-    ctx.globalAlpha=energy*Math.min(travel,34-travel,8)/8;
-    ctx.fillStyle='#8566bd';
-    ctx.fillRect(back,py,length,1);
-    ctx.fillStyle='#c8b6f2';
-    ctx.fillRect(px-(side>0?2:0),py,2,1);
-  }
-  ctx.restore();
+  FFVfx.liso(ctx,c=>{
+    const base=c.globalAlpha;
+    for(let i=0;i<5;i++){
+      const travel=(age*3+i*13)%34,px=x-side*(74-travel),py=y+((i*17)%39)-19,length=11+i%3*4;
+      c.globalAlpha=base*energy*Math.min(travel,34-travel,8)/8;
+      c.fillStyle='#8566bd';FFVfx.risco(c,px,py,side*length,0,.95);
+      c.fillStyle='#efe6ff';FFVfx.risco(c,px,py,side*length*.55,0,.45);
+    }
+  });
 }
 
 function arenaPath(ctx,points,close=true){
@@ -27983,25 +27399,6 @@ function drawArenaCaveIn(ctx,camera,front=false){
   ctx.restore();
 }
 
-function drawArenaBolt(ctx,image,sx,sy,w,h,x,y,top,{x:fromX,y:fromY,behind},drift){
-  const join=y-24, sourceY=y-110;
-  const left=x-w/2;
-  // Compress the descending stretch from the low breach. Keep the footprint on the marked lane.
-  const slope=(fromX-x-drift)/(sourceY-join), drop=(join-fromY)/(join-sourceY);
-  const revealY=Math.min(fromY+14,join);
-  // The first stretch comes through the back wall and can pass behind the armor.
-  ctx.beginPath();
-  ctx.rect(0,behind?0:revealY,W,behind?revealY:H-revealY);
-  ctx.clip();
-  ctx.save();
-  ctx.beginPath();ctx.rect(0,fromY,W,join-fromY);ctx.clip();
-  ctx.transform(1,0,slope,drop,-join*slope,join*(1-drop));
-  ctx.drawImage(image,sx,sy,w,h,left,top,w,h);
-  ctx.restore();
-  ctx.beginPath();ctx.rect(0,join,W,H-join);ctx.clip();
-  ctx.drawImage(image,sx,sy,w,h,left,top,w,h);
-}
-
 function drawArenaStormLightning(ctx,camera,behind){
   const storm=arenaStorm;
   if(!storm?.opened||!storm.strike||G.dead||G.map.id!=='ed')return;
@@ -28093,31 +27490,29 @@ function drawArenaRain(ctx,camera) {
   arenaGlow(ctx,0,35,42,53,'#76abef',size*(.18+light*.22));
   ctx.restore();
   const left=bx+arenaBay.rainLeft, span=arenaBay.right-arenaBay.rainLeft;
-  for(let i=0;i<(calm?31:73);i++){
-    const [ex,ey]=breachRainPoints[i%breachRainPoints.length];
-    const fromX=centerX+Math.round(ex*size), fromY=centerY+Math.round(ey*size);
-    const landing=Math.round(left+((i*37)%101)/100*span), ground=floor-2-i*11%13;
-    const duration=16+i%9, tick=(time+(i*53+17)%137)%(duration+8);
-    if(landing<-3||fromX>W+16)continue;
-    ctx.fillStyle=arenaSplashColors[i%3];
-    if(tick>=duration){
-      if(boss.pitsOpen()&&boss.overPit(landing+camera.x))continue;
-      const dt=tick-duration;
-      ctx.globalAlpha=strength*(.43-dt*.046);
-      ctx.fillRect(landing-dt,ground,dt+1,1);
-      ctx.fillRect(landing+dt,ground,2,1);
-      if(dt<5)ctx.fillRect(landing+dt-1,ground-1-Math.round(dt*(5-dt)*.37),1,1);
-    }else{
-      // Wind carries the drops sideways as they accelerate toward the stones.
-      const u=tick/duration, v=Math.min(1,u+(1.2+i%4*.22)/duration);
-      const x0=Math.round(lerp(fromX,landing,u)), y0=Math.round(lerp(fromY,ground,u*(.59+.41*u)));
-      const dx=Math.round(lerp(fromX,landing,v))-x0;
-      const dy=Math.round(lerp(fromY,ground,v*(.59+.41*v)))-y0;
-      const steps=Math.max(Math.abs(dx),dy,1);
-      ctx.globalAlpha=strength*(.25+i%5*.073+light*.13);
-      for(let j=0;j<steps;j++)ctx.fillRect(x0+Math.round(j*dx/steps),y0+Math.round(j*dy/steps),1,1);
+  const over=camera.x, wet=!!boss.pitsOpen();
+  FFVfx.liso(FFVfx.atras(ctx),c=>{
+    const base=strength;
+    for(let i=0;i<(calm?31:73);i++){
+      const [ex,ey]=breachRainPoints[i%breachRainPoints.length];
+      const fromX=centerX+ex*size, fromY=centerY+ey*size;
+      const landing=left+((i*37)%101)/100*span, ground=floor-2-i*11%13;
+      const duration=16+i%9, tick=(time+(i*53+17)%137)%(duration+8);
+      if(landing<-3||fromX>W+16)continue;
+      c.fillStyle=arenaSplashColors[i%3];
+      if(tick>=duration){
+        if(wet&&boss.overPit(landing+over))continue;
+        const dt=tick-duration;c.globalAlpha=base*(.75-dt*.09); // coroa de gotas
+        c.beginPath();c.ellipse(landing,ground,1+dt*.9,.35,0,0,7);c.fill();
+        for(const side of [-1,1]){FFVfx.ponto(c, landing+side*(1+dt*.7),ground-dt*(6-dt)*.4,.4);}
+      }else{ // o vento leva as gotas de lado enquanto aceleram para as pedras
+        const u=tick/duration, v=Math.min(1,u+(1.2+i%4*.22)/duration), at=k=>[lerp(fromX,landing,k),lerp(fromY,ground,k*(.59+.41*k))];
+        const [x0,y0]=at(u),[x1,y1]=at(v);
+        c.globalAlpha=base*(.42+i%5*.08+light*.13);
+        FFVfx.risco(c,x1,y1,(x1-x0)*1.5,(y1-y0)*1.5,.42);
+      }
     }
-  }
+  });
   ctx.restore();
 }
 
