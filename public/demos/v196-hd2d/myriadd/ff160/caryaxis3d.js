@@ -1,4 +1,4 @@
-import {createPixelStage} from './codixel-stage.js?v=179';
+import {createPixelStage} from './codixel-stage.js?v=197';
 
 const STATUES = ['past', 'past-front', 'present', 'present-side', 'future', 'future-front'];
 const BROKEN_ROWS = ['past', 'present', 'present-side', 'future', 'crown', 'glass-empty', 'past-front', 'future-front'];
@@ -61,15 +61,15 @@ function glassVolume(T) {
 
 export async function makeCaryaxisModel() {
   const stage = await createPixelStage({
-    width: 300, height: 252, baseline: 6, art: ART,
+    width: 300, height: 252, baseline: 6, art: ART, fourfold: STATUES,
     // Iris and glint sampled from the original, opaque Future portrait.
     accents: [[162, 102, 203], [211, 159, 237], [255, 243, 208], [255, 211, 147]]
   });
   if (!stage) return null;
-  const {T, scene, images, projected, texture} = stage;
+  const {T, scene, images, fines, sizes, projected, texture} = stage;
 
   const stoneShape = (name, depth, surface) => {
-    const {naturalWidth: width, naturalHeight: height} = images[name];
+    const {width, height} = sizes[name];
     const geometry = relief(T, width, height, depth, surface);
     return projected(name, {geometry, depth, bevel: 0});
   };
@@ -128,12 +128,39 @@ export async function makeCaryaxisModel() {
     return {group, models};
   });
 
+  // A estátua em 4x se parte pela mesma linha de quebra que a folha de cacos já tinha.
+  function brokenHalf(name, row, half) {
+    const {naturalWidth: w, naturalHeight: h} = images[name], art = fines[name];
+    const probe = document.createElement('canvas');
+    probe.width = w; probe.height = h;
+    const read = probe.getContext('2d', {willReadFrequently: true});
+    read.drawImage(images['cary-broken'], Math.floor((192 - w) / 2), row * 168 + Math.floor((168 - h) / 2), w, h, 0, 0, w, h);
+    const alpha = read.getImageData(0, 0, w, h).data;
+    const piece = document.createElement('canvas');
+    piece.width = art.naturalWidth; piece.height = art.naturalHeight;
+    const pen = piece.getContext('2d'), side = half ? piece.width : 0;
+    const line = new Path2D();
+    for (let y = 0; y < h; y += 2) {
+      let edge = -1;
+      for (let x = 0; x < w; x++) if (alpha[(y * w + x) * 4 + 3] > 127) edge = x + 1;
+      line.lineTo((edge - w / 2) * 4 + piece.width / 2, y ? y * 4 : -4);
+    }
+    const area = new Path2D(line);
+    area.lineTo(side, piece.height + 4); area.lineTo(side, -4); area.closePath();
+    pen.save(); pen.clip(area); pen.drawImage(art, 0, 0); pen.restore();
+    pen.globalCompositeOperation = 'source-atop';
+    pen.strokeStyle = '#31223c'; pen.lineWidth = 7; pen.stroke(line);
+    return piece;
+  }
+
   const fragments = Object.fromEntries(BROKEN_ROWS.map((name, row) => {
     const {naturalWidth: w, naturalHeight: h} = images[name];
     return [name, [0,1].map(half => {
       const frame = [half * 192 + Math.floor((192 - w) / 2), row * 168 + Math.floor((168 - h) / 2), w, h];
       const pivot = new T.Group();
-      const part = projected('cary-broken', {width: w, height: h, frame, depth: 4, bevel: 1, seam: true});
+      const part = STATUES.includes(name)
+        ? projected(name, {source: brokenHalf(name, row, half), depth: 4, bevel: 1, seam: true})
+        : projected('cary-broken', {width: w, height: h, frame, depth: 4, bevel: 1, seam: true});
       part.position.y = -h / 2;
       pivot.add(part);
       scene.add(pivot);
@@ -153,19 +180,29 @@ export async function makeCaryaxisModel() {
     }
   }
 
+  function strewn(part, i, boss, fall, drop = 0) {
+    const side = i === 1 ? (boss.phase === 2 ? 1 : -1) : Math.sign(part.offset) || 1;
+    scatter(part.art, part.offset + side*fall*(35+i*9), SUPPORT_HEIGHT/2 - part.bottom - 82*fall - drop,
+      (part.depth ?? 0) * 26 + i, side, 14, -side * fall * 1.31, fall, part.mirror);
+  }
+
   function drawCollapse({boss, collapse}) {
-    const {old, fall} = collapse;
+    const {old, back, fall, rewind} = collapse;
     if (!old) return false;
     crown.visible = lowerCradle.visible = upperCradle.visible = glass.visible = false;
     for (const {group} of forms) group.visible = false;
 
-    for (let i = 0; i < old.length; i++) {
-      const part = old[i];
-      if (!part) continue;
-      const side = i === 1 ? (boss.phase === 2 ? 1 : -1) : Math.sign(part.offset) || 1;
-      scatter(part.art, part.offset + side*fall*(35+i*9), SUPPORT_HEIGHT/2 - part.bottom - 82*fall,
-        (part.depth ?? 0) * 26 + i, side, 14, -side * fall * 1.31, fall, part.mirror);
-    }
+    // Na volta, o que não regressa afunda; o que já tinha caído antes brota do chão e se reergue.
+    const stays = part => back && back.some(other => other && other.art === part.art);
+    old.forEach((part, i) => {
+      if (!part || (rewind > 0 && stays(part)) || rewind >= .6) return;
+      strewn(part, i, boss, 1 - (1 - fall) * (rewind ? 0 : 1), rewind * 190);
+    });
+    if (rewind > 0) back.forEach((part, i) => {
+      if (!part) return;
+      const fallen = old.some(other => other && other.art === part.art);
+      strewn(part, i, boss, fall, fallen ? 0 : 95 * Math.max(0, 1 - rewind / .55) ** 2);
+    });
     scatter('crown', 13*fall, CROWN_BOTTOM+25-129*fall, 8, 1, 28, -fall * .84, fall);
     scatter('glass-empty', -30*fall, GLASS_AXIS-101*fall, 3, -1, 16, fall * 1.17, fall);
     return true;

@@ -1,4 +1,4 @@
-import { createPixelStage } from './codixel-stage.js?v=179';
+import { createPixelStage } from './codixel-stage.js?v=197';
 
 const MASKS = ['dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara'];
 const BODY_WIDTH = 196;
@@ -16,7 +16,8 @@ const gestures = [
   { yaw: .54, dip: .14, coil: 30, bank: .25, breath: .053 },
   { yaw: .86, dip: .23, coil: 44, bank: .28, breath: .046 }
 ];
-const useBakedMask = !new URLSearchParams(location.search).has('semtextura');
+// A máscara em 2x gira em relevo em todos os ângulos; a casca antiga (atlas de 240 px) só para comparação.
+const useBakedMask = new URLSearchParams(location.search).has('casca');
 
 function ghostMaterial(material) {
   const spectral = {value: 0};

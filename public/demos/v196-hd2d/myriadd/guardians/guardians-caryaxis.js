@@ -23,7 +23,7 @@
     i: {name:'Jörmadhra', title:['A Serpente do Mundo','The World Serpent'], height:195, life:[3.45,4.6,3.45,4.6,3.45], central:174, rotate:45, warning:48, lunge:32},
     e: {name:'Nwyasách', title:['O Atlas das Nuvens','The Cloud Atlas'], height:219, maxHp:96, arrowDamage:3, warning:[60,54,38], clampHP:3, plateWindow:420}
   };
-  const wheelNames = ['fortune-wheel-0','fortune-wheel-1','fortune-wheel-2'];
+  const wheelNames = ['2x/fortune-wheel-0','2x/fortune-wheel-1','2x/fortune-wheel-2'];
   const shared = ['guardian-cores','guardian-shards'];
   const imgNames = {
     g:['base','crown','past','past-front','present','present-side','future','future-front','cary-cap','cary-plinth','cary-cradle','glass-empty','cary-sands','cary-fill','cary-stream','cary-broken'],
@@ -210,7 +210,7 @@
     const col=((Math.round(rotation*48/(2*Math.PI))%48)+48)%48;
     const size=Math.round(r*138/65);
     return atlas(ctx,wheelNames[Math.min(2,Math.max(0,damage|0))],
-      col%6,Math.floor(col/6),138,138,x,y,size,size);
+      col%6,0,276,276,x,y,size,size);   // oito raios: os 48 passos repetem 6 quadros
   }
   function arc(ctx,x,y,rx,ry,rotation,start,end,color,width=1) {
     ctx.beginPath();
@@ -675,7 +675,9 @@
     const supportHeight=158;
     const supportHealth=[spec.supportHP,[0,spec.life[1]/2,spec.life[1]/2],[0,spec.life[2],0]];
     const hit=[0,0,0], supports=[...supportHealth[0]];
-    const collapsePose={old:null,fall:0};
+    const collapsePose={old:null,back:null,fall:0,rewind:0};
+    // A queda leva 54 quadros; depois de um respiro, o tempo volta e as peças se encaixam no quadro 25.
+    const rewindFrom=64, rewindTo=25;
     // Use the combat clock so a hit-stop holds the bright frame in both renderers.
     const caryHitLight=frames=>quietHits.matches ? .32*limit(frames/10,0,1) : limit((frames-2)/8,0,1)**2;
     const renderPose={x:0,y:0,boss:null,parts:null,rise:0,turn:0,fill:0,hit,supports,caryHitLight,orbit:null,collapse:null};
@@ -767,7 +769,12 @@
         this.lanes=this.lanes.filter(lane=>lane.t>-14);
         if(this.reset>0){
           this.reset--;
-          if(this.reset===25){this.cue('stoneLock',this.x,'gild'); api.shake(4);}
+          if(this.reset===rewindFrom) api.Snd.fx('tempo');
+          if(this.reset===rewindTo){
+            this.cue('stoneLock',this.x,'gild'); api.shake(4);
+            for(let i=0;i<3;i++) if(supports[i]>0) hit[i]=7;
+            this.burst(this.x,this.y-96,quietHits.matches?6:18,gold);
+          }
           return;
         }
         if(this.invert>0){
@@ -896,9 +903,25 @@
         const a={x:at.x+at.w/2,y:at.y+at.h/2,mode:'gold',melee:true};
         return this.arrowAt(a);
       },
+      // Os estilhaços percorrem ao contrário o caminho da queda: do chão de volta às estátuas.
+      drawRewind(ctx,x,y,p) {
+        ctx.save();
+        for(let n=0;n<34;n++){
+          const r=k=>{const v=Math.sin((n+1)*k)*43758.5453;return v-Math.floor(v);};
+          const t=limit((p-r(12.9)*.45)/.5,0,1);
+          if(t<=0||t>=1) continue;
+          const go=t*t, fromX=(r(78.2)-.5)*230, toX=(r(39.4)-.5)*110, toY=18+r(94.6)*150;
+          const px=x+fromX+(toX-fromX)*go, py=y-3-toY*go-Math.sin(Math.PI*go)*16;
+          const size=7+Math.floor(r(57.3)*5);
+          if(!atlas(ctx,'guardian-shards',(n+Math.floor((1-t)*12))%8,0,13,13,Math.round(px),Math.round(py),size,size)) rect(ctx,px,py,2,2,lavender[0]);
+        }
+        ctx.restore();
+      },
       draw(ctx) {
         const [x,y]=this.coords();
-        if(this.defeatAge==null) api.drawWheel(ctx,x,y-137,77,api.G.playFrames*.009,this.done?'#b193df':'#7d45c4');
+        const rewind=this.reset>rewindTo ? limit((rewindFrom-this.reset)/(rewindFrom-rewindTo),0,1) : 0;
+        // Enquanto o tempo volta, a roda gira uma volta inteira para trás e termina onde estaria.
+        if(this.defeatAge==null) api.drawWheel(ctx,x,y-137,77,api.G.playFrames*.009-(quietHits.matches?0:Math.PI*2*rewind*rewind),this.done?'#b193df':'#7d45c4');
         if(this.done && this.defeatAge==null) return;
         ctx.save();
         ctx.save();
@@ -906,11 +929,13 @@
         renderPose.x=x;
         renderPose.y=y;
         renderPose.boss=this;
-        if(this.reset>53){
+        if(this.reset>rewindTo){
           const elapsed=spec.rebuild-this.reset;
-          const fall=1-(1-limit(elapsed/54,0,1))**2;
-          const old=this.collapseSupports;
-          collapsePose.old=old;
+          const fall=rewind ? 1-rewind*rewind : 1-(1-limit(elapsed/54,0,1))**2;
+          collapsePose.old=this.collapseSupports;
+          collapsePose.back=this.formation().map(part=>part && supports[part.i]>0 ? part : null);
+          collapsePose.rewind=rewind;
+          const old=rewind ? collapsePose.back : this.collapseSupports;
           collapsePose.fall=fall;
           renderPose.collapse=collapsePose;
           if(!paintCaryaxis(ctx,renderPose)){
@@ -939,12 +964,13 @@
             brokenPart(ctx,'glass-empty',0,60,fall,-1,1-fall*.58);
             ctx.restore();
           }
+          if(rewind && !quietHits.matches) this.drawRewind(ctx,x,y,rewind);
           ctx.restore();
           this.drawDebris(ctx);
           ctx.restore();
           return;
         }
-        const rise=this.reset ? this.reset*.22 : 0;
+        const rise=this.reset ? 3*Math.sin(Math.PI*this.reset/rewindTo) : 0;
         const turn=this.invert>0 ? ease(1-this.invert/54)*Math.PI : 0;
         const fill=this.invert>0 ? 0 : this.remaining/spec.sand[this.phase];
         const center=this.centerSupport();
@@ -971,7 +997,7 @@
             sprite(ctx,'cary-cap',sx,bottom-supportHeight+5);
           };
 
-          ctx.globalAlpha=this.reset?Math.max(.15,1-this.reset/53):1;
+          ctx.globalAlpha=1;
           back.forEach(drawSupport);
           ctx.save(); ctx.translate(x,y-101-rise);
           ctx.rotate(this.flip*Math.PI+turn);

@@ -68,14 +68,15 @@ async function build() {
   });
   const P = globalThis.P;
   const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(src, import.meta.url).href; });
-  const [artImg, openImg, upperImg] = await Promise.all([loadImg('../guardians/atlas.webp'), loadImg('../guardians/atlas-open.webp'), loadImg('nwyasach-braco.png')]);
-  const rawTex = img => { const t = new T.Texture(window.FFGuardians.detailArt(img)); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
+  // Arte com o dobro de pixels em guardians/2x (a de 1x segue valendo para o desenho plano de reserva).
+  const [artImg, openImg, upperImg] = await Promise.all(['atlas', 'atlas-open', 'nwyasach-braco'].map(n => loadImg('../guardians/2x/' + n + '.webp')));
+  const rawTex = img => { const t = new T.Texture(img); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
   // Paleta: as cores das duas artes (fechada e aberta), pelo Codixel, mais o roxo do núcleo.
   const pal = (() => {
-    const c = document.createElement('canvas'); c.width = ART_W; c.height = ART_H * 2;
-    const x = c.getContext('2d'); x.drawImage(artImg, 0, 0); x.drawImage(openImg, 0, ART_H);
-    const buf = new P.Buf(ART_W, ART_H * 2); buf.px.set(new Uint32Array(x.getImageData(0, 0, ART_W, ART_H * 2).data.buffer));
+    const c = document.createElement('canvas'); c.width = ART_W * 2; c.height = ART_H * 4;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(artImg, 0, 0, ART_W * 2, ART_H * 2); x.drawImage(openImg, 0, ART_H * 2, ART_W * 2, ART_H * 2);
+    const buf = new P.Buf(ART_W * 2, ART_H * 4); buf.px.set(new Uint32Array(x.getImageData(0, 0, ART_W * 2, ART_H * 4).data.buffer));
     return P.quantize(buf, 80).palette.concat([[185, 140, 255], [226, 210, 255], [120, 80, 200]]);
   })();
   const LUT = new Uint32Array(32768);
@@ -142,7 +143,7 @@ async function build() {
   // ---------- O guardião (mesmas peças do protótipo; origem = centro da base da arte) ----------
   const G = new T.Group(); scene.add(G);
   const body = new T.Group(); G.add(body);
-  mesh(new T.LatheGeometry([[0, 0], [72, 0], [66, 14], [52, 40], [42, 62], [38, 72], [0, 72]].map(([x, y]) => new T.Vector2(x, y)), 16), mArt, G).rotation.y = Math.PI / 16;
+  const skirt = mesh(new T.LatheGeometry([[0, 0], [72, 0], [66, 14], [52, 40], [42, 62], [38, 72], [0, 72]].map(([x, y]) => new T.Vector2(x, y)), 16), mArt, G); skirt.rotation.y = Math.PI / 16;
   const torso = new T.Group(); torso.position.y = 64; body.add(torso);
   mesh(plate([[-30, 0], [30, 0], [34, 40], [40, 64], [32, 78], [-32, 78], [-40, 64], [-34, 40]], 34, 3), mOpen, torso);
   const MOTES = 28, motes = new T.InstancedMesh(new T.BoxGeometry(1.6, 1.6, 1.6), new T.MeshBasicMaterial({ color: 0xc9a8ff }), MOTES);
@@ -177,6 +178,24 @@ async function build() {
 
   // Projeção da arte de frente sobre cada peça, na pose de descanso.
   for (const A of arms) { A.upper.rotation.z = A.side * REST; A.fore.rotation.z = -A.side * REST; }
+  G.updateMatrixWorld(true);
+  // Chapas finas atrás das peças: trazem de volta o que a arte tem e o volume não alcança (halo, dedos, pontas
+  // das ombreiras, faixas da cintura, borda da base). Limites em pixels do jogo, na pose de descanso.
+  const sheet = (parent, m, z, x0, x1, y0, y1) => {
+    const o = parent.getWorldPosition(new T.Vector3());
+    const g = new T.PlaneGeometry(x1 - x0, y1 - y0); g.translate((x0 + x1) / 2 - o.x, (y0 + y1) / 2 - o.y, 0);
+    return mesh(g, m, parent, 0, 0, z);
+  };
+  sheet(helm, mArt, -12, -28, 36, 142, 187);
+  sheet(torso, mArt, -14, -36, 43, 66, 100);
+  const hem = sheet(G, mArt, 0, -78, 78.5, 0, 72);
+  for (const A of arms) {
+    const L = A.side < 0;
+    sheet(A.hand, mArm, -2, L ? -78.5 : 31, L ? -36 : 78.5, 160, 194);
+    sheet(A.fore, mArm, -3, L ? -78.5 : 58, L ? -60 : 78.5, 124, 162);
+    sheet(A.sh, mArm, -4, L ? -42.5 : 28, L ? -28 : 44.8, 139, 153);
+    sheet(A.sh, mArm, -16, L ? -47 : 33, L ? -30 : 50, 95, 113);
+  }
   G.updateMatrixWorld(true);
   const tmpV = new T.Vector3(), m4 = new T.Matrix4(), q4 = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
   G.traverse(o => {
@@ -358,6 +377,7 @@ async function build() {
     }
     // Fase 3: a placa se partiu, as metades recolhem e fica o peito vazio (o núcleo é o do jogo, por cima).
     const open = S.open;
+    skirt.material = hem.material = open > .5 ? mOpen : mArt;   // a ponta de baixo do rasgo desce pela saia da torre
     for (const c of chest) { const k = Math.min(1, open * 1.4); c.hinge.position.x = c.s * (30 + k * 10); c.hinge.position.z = 23 - k * 29; c.hinge.rotation.y=-c.s*k*.61; c.hinge.visible = k < .98; }
     coreLight.position.set(0, 64 + 34 + body.position.y, 50);
     coreLight.intensity = open * (5000 + Math.sin(ts * 9) * 1200) * (b.done ? 0 : 1);

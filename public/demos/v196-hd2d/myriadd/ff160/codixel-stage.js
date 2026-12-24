@@ -19,11 +19,20 @@ function loadCodixel() {
   return codixelReady;
 }
 
-async function loadArt(name) {
+// Arte com o dobro de pixels: a de 1x continua dando as medidas, a de 2x dá a textura.
+const DOBRO = new Set(['hydra-motion', 'jor-neck', 'dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara',
+  'past', 'past-front', 'present', 'present-side', 'future', 'future-front', 'crown', 'base', 'glass-empty',
+  'cary-cap', 'cary-plinth', 'cary-cradle', 'cary-broken']);
+async function loadImage(path) {
   const img = new Image();
-  img.src = new URL('../guardians/' + name + '.webp', import.meta.url).href;
+  img.src = new URL('../guardians/' + path + '.webp', import.meta.url).href;
   await img.decode();
-  return [name, img];
+  return img;
+}
+async function loadArt(name, quad) {
+  const folder = quad ? '4x/' : DOBRO.has(name) ? '2x/' : '';
+  const [img, fine] = await Promise.all([loadImage(name), folder ? loadImage(folder + name).catch(() => null) : null]);
+  return [name, img, fine, quad && fine ? 4 : 2];
 }
 
 function paletteTexture(P, entries, accents) {
@@ -39,8 +48,9 @@ function paletteTexture(P, entries, accents) {
     'cary-stream': [0, 0, 12, 106],
     'cary-broken': [0, 0, 192, 160]
   };
-  entries.forEach(([name, img], index) => {
-    const frame = atlasFrame[name] || [0, 0, img.naturalWidth, img.naturalHeight];
+  entries.forEach(([name, base, fine, times], index) => {
+    const img = fine || base;
+    const frame = atlasFrame[name] ? atlasFrame[name].map(n => fine ? n * times : n) : [0, 0, img.naturalWidth, img.naturalHeight];
     const scale = Math.min(96 / frame[2], 96 / frame[3]);
     const w = Math.round(frame[2] * scale), h = Math.round(frame[3] * scale);
     ctx.drawImage(img, ...frame, Math.floor((96 - w) / 2), index * 96, w, h);
@@ -78,8 +88,12 @@ const pixelShader = `
   }
   vec4 snap(vec4 c) {
     if (c.a < .1) return vec4(0.);
-    ivec3 q = ivec3(floor(srgb(c.rgb) * 255. + .5)) >> 3;
-    return vec4(mix(texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb, srgb(c.rgb), .32), c.a);
+    #ifdef DENSE
+      return vec4(srgb(c.rgb), c.a);
+    #else
+      ivec3 q = ivec3(floor(srgb(c.rgb) * 255. + .5)) >> 3;
+      return vec4(mix(texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb, srgb(c.rgb), .32), c.a);
+    #endif
   }
   bool same(vec4 a, vec4 b) {
     return a.a > 0. && b.a > 0. && distance(a.rgb, b.rgb) < .002;
@@ -87,13 +101,36 @@ const pixelShader = `
   void main() {
     ivec2 p = ivec2(gl_FragCoord.xy);
     vec4 color = snap(samplePixel(p));
-    if (color.a == 0.) { gl_FragColor = vec4(0.); return; }
+    // Silhueta suavizada: o degrau vazio entre dois pixels cheios ganha meia cobertura, e a quina
+    // cheia perde um pouco. Só a borda muda; o miolo continua em pixels inteiros.
+    vec4 l = snap(samplePixel(p + ivec2(-1,0))), r = snap(samplePixel(p + ivec2(1,0)));
+    vec4 d = snap(samplePixel(p + ivec2(0,-1))), u = snap(samplePixel(p + ivec2(0,1)));
+    bool fl = l.a > 0., fr = r.a > 0., fd = d.a > 0., fu = u.a > 0.;
+    if (color.a == 0.) {
+      if (fl != fr && fd != fu) {
+        vec3 edge = ((fl ? l.rgb : r.rgb) + (fd ? d.rgb : u.rgb)) * .5;
+        gl_FragColor = vec4(edge * .42, .42);
+      } else gl_FragColor = vec4(0.);
+      return;
+    }
+    float coverage = fl != fr && fd != fu ? .66 : 1.;
+    float depthStep = 0.;
+    #ifdef DENSE
+    // Arte em 4x: o detalhe de um pixel é desenho, não ruído. Só as peças articuladas olham a profundidade.
+    if (!fl && !fr && !fd && !fu) { gl_FragColor = vec4(0.); return; }
+    if (color.a > .87 && color.a < .93) {
+      float z = texelFetch(depth, p, 0).r;
+      if (fl) depthStep = max(depthStep, texelFetch(depth, p + ivec2(-1,0), 0).r - z);
+      if (fr) depthStep = max(depthStep, texelFetch(depth, p + ivec2(1,0), 0).r - z);
+      if (fd) depthStep = max(depthStep, texelFetch(depth, p + ivec2(0,-1), 0).r - z);
+      if (fu) depthStep = max(depthStep, texelFetch(depth, p + ivec2(0,1), 0).r - z);
+    }
+    #else
     ivec2 offsets[4] = ivec2[4](ivec2(-1,0), ivec2(1,0), ivec2(0,-1), ivec2(0,1));
     vec4 neighbors[4];
     int count = 0;
     bool repeat = false;
     float z = texelFetch(depth, p, 0).r;
-    float depthStep = 0.;
     for (int i = 0; i < 4; i++) {
       ivec2 q = p + offsets[i];
       vec4 raw = samplePixel(q);
@@ -120,25 +157,32 @@ const pixelShader = `
       }
       if (distance(replacement, color.rgb) <= 60. / 255.) color.rgb = replacement;
     }
+    #endif
     // Only articulated parts mark their alpha with .9. The rest keep their painted outline.
     if (color.a > .87 && color.a < .93) {
       if (depthStep * 280. > 6.) color.rgb = ink;
       color.a = 1.;
     }
+    color.a *= coverage;
     gl_FragColor = vec4(color.rgb * color.a, color.a);
   }
 `;
 
-export async function createPixelStage({width, height, baseline, art, accents = []}) {
-  const [P, entries] = await Promise.all([loadCodixel(), Promise.all(art.map(loadArt))]);
+export async function createPixelStage({width, height, baseline, art, accents = [], fourfold = []}) {
+  const density = fourfold.length ? 4 : 2;
+  const [P, entries] = await Promise.all([loadCodixel(), Promise.all(art.map(name => loadArt(name, fourfold.includes(name))))]);
   const images = Object.fromEntries(entries);
+  const fines = Object.fromEntries(entries.map(([name,, fine]) => [name, fine]));
+  // A arte em 4x traz a própria largura; as outras continuam medindo pela de 1x.
+  const sizes = Object.fromEntries(entries.map(([name, img, fine, times]) => [name, times === 4
+    ? {width: fine.naturalWidth / 4, height: fine.naturalHeight / 4} : {width: img.naturalWidth, height: img.naturalHeight}]));
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', {alpha: true, antialias: false, preserveDrawingBuffer: true});
   if (!context?.getExtension('EXT_color_buffer_float')) return null;
 
   const gl = new T.WebGLRenderer({canvas, context, alpha: true, antialias: false, preserveDrawingBuffer: true});
-  const pixelsW=width*2,pixelsH=height*2;
-  gl.setPixelRatio(2);
+  const pixelsW=width*density,pixelsH=height*density;
+  gl.setPixelRatio(density);
   gl.setSize(width, height, false);
   gl.setClearColor(0, 0);
   const scene = new T.Scene();
@@ -178,6 +222,7 @@ export async function createPixelStage({width, height, baseline, art, accents = 
       ink: {value: ink},
       size: {value: new T.Vector2(pixelsW, pixelsH)}
     },
+    defines: density === 4 ? {DENSE: 1} : {},
     depthTest: false,
     depthWrite: false,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
@@ -196,7 +241,7 @@ export async function createPixelStage({width, height, baseline, art, accents = 
       float slope(float a, float c, float b) { float l = c - a, r = b - c; return abs(l) < abs(r) ? l : r; }
       void main() {
         ivec2 p = ivec2(gl_FragCoord.xy); float z = zAt(p);
-        float dx = slope(zAt(p - ivec2(2,0)), z, zAt(p + ivec2(2,0))), dy = slope(zAt(p - ivec2(0,2)), z, zAt(p + ivec2(0,2)));
+        float dx = slope(zAt(p - ivec2(${density},0)), z, zAt(p + ivec2(${density},0))), dy = slope(zAt(p - ivec2(0,${density})), z, zAt(p + ivec2(0,${density})));
         vec3 n = normalize(vec3(-clamp(vec2(dx, dy), -2.5, 2.5), 1.));
         gl_FragColor = vec4(n.xy * .5 + .5, clamp((z + 64.) / 128., 0., 1.), 1.);
       }`
@@ -207,18 +252,19 @@ export async function createPixelStage({width, height, baseline, art, accents = 
   function texture(name, frame) {
     const id = frame ? name + ':' + frame.join(',') : name;
     if (!textures.has(id)) {
-      let source = images[name];
+      const fine = fines[name];
+      let source = fine || images[name];
       if (frame) {
-        const [sx, sy, w, h] = frame;
+        const [sx, sy, w, h] = fine ? frame.map(n => n * 2) : frame;
         const crop = document.createElement('canvas');
         crop.width = w;
         crop.height = h;
         crop.getContext('2d').drawImage(source, sx, sy, w, h, 0, 0, w, h);
         source = crop;
       }
-      const map = new T.Texture(window.FFGuardians.detailArt(source));
+      const map = new T.Texture(fine ? source : window.FFGuardians.detailArt(source));
       map.colorSpace = T.SRGBColorSpace;
-      map.magFilter = map.minFilter = T.NearestFilter;
+      map.magFilter = map.minFilter = fourfold.includes(name) ? T.LinearFilter : T.NearestFilter;
       map.generateMipmaps = false;
       map.needsUpdate = true;
       textures.set(id, map);
@@ -226,10 +272,20 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     return textures.get(id);
   }
 
-  function projected(name, {width: w, height: h, depth = 5, bevel = 2, frame, geometry, seam = false} = {}) {
-    w ??= frame ? frame[2] : images[name].naturalWidth;
-    h ??= frame ? frame[3] : images[name].naturalHeight;
-    const map = texture(name, frame);
+  // Peça desenhada na hora (metades de uma estátua partida): entra como textura própria.
+  function painted(source) {
+    const map = new T.CanvasTexture(source);
+    map.colorSpace = T.SRGBColorSpace;
+    map.minFilter = map.magFilter = T.LinearFilter;
+    map.generateMipmaps = false;
+    textures.set(source, map);
+    return map;
+  }
+
+  function projected(name, {width: w, height: h, depth = 5, bevel = 2, frame, geometry, seam = false, source} = {}) {
+    w ??= frame ? frame[2] : sizes[name].width;
+    h ??= frame ? frame[3] : sizes[name].height;
+    const map = source ? painted(source) : texture(name, frame);
     if (!geometry) {
       const shape = new T.Shape([[-w/2, 0], [w/2, 0], [w/2, h], [-w/2, h]]
         .map(([x, y]) => new T.Vector2(x, y)));
@@ -298,5 +354,5 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     gl.dispose();
   }
 
-  return {T, scene, images, texture, projected, paint, dispose};
+  return {T, scene, images, fines, sizes, texture, projected, paint, dispose};
 }

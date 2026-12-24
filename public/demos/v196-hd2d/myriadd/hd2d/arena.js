@@ -136,7 +136,7 @@ export function createArena({T, G, U, MAXL, W, H, still, scene, shadowScene, pla
   // O modelo entrega a tela dele direto para a placa: 'cor' e 'relevo' (normal xy, profundidade).
   function skin(canvas) {
     let s = skins.get(canvas);
-    if (!s) { const make=()=>{const t=new T.CanvasTexture(canvas); t.minFilter=t.magFilter=T.NearestFilter; t.generateMipmaps=false; t.colorSpace=T.NoColorSpace; t.premultiplyAlpha=true; return t;}; s={color:make(),relief:make()}; skins.set(canvas,s); }
+    if (!s) { const make=()=>{const t=new T.CanvasTexture(canvas); t.minFilter=canvas.width>800?T.LinearFilter:T.NearestFilter; t.magFilter=T.NearestFilter; t.generateMipmaps=false; t.colorSpace=T.NoColorSpace; t.premultiplyAlpha=true; return t;}; s={color:make(),relief:make()}; skins.set(canvas,s); }
     return s;
   }
   const api = {
@@ -176,7 +176,7 @@ export function createArena({T, G, U, MAXL, W, H, still, scene, shadowScene, pla
       k.contact.material.uniforms.uAmt.value=has?.85*body.alpha:0; k.contact.material.uniforms.uVeil.value=set.veil;
       lay(k.contact,[cx-40,-by+.3,-46, cx+W+40,-by+.3,-46, cx-40,-by+.3,12.9, cx+W+40,-by+.3,12.9]);
       if (has) {
-        const s=skin(body.canvas); k.map.value=s.color; k.relief.value=s.relief; wall.uniforms.uBody.value=s.color; k.texel.value.set(1/body.canvas.width,1/body.canvas.height);
+        const s=skin(body.canvas); k.map.value=s.color; k.relief.value=s.relief; wall.uniforms.uBody.value=s.color; k.texel.value.set(.5/body.w,.5/body.h);
         const [a,b,c,d]=body.q.map(([u,v])=>[cx+u,-(cy+v)]), quad=z=>[...a,z,...b,z,...c,z,...d,z];
         lay(k.body,quad(0)); for (const m of k.slices) lay(m,quad(m.userData.z));
         inv.set(b[0]-a[0],a[0]-c[0],c[0], b[1]-a[1],a[1]-c[1],c[1], 0,0,1).invert(); // mundo → textura do corpo

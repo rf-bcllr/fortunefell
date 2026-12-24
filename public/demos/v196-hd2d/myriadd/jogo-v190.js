@@ -15550,10 +15550,10 @@ function worldDecisionMoment(){
 
 /* Detailed prop exports */
 {
- const dimensions={bow_detail:[44,96],forge_detail:[352,288],catalog_detail:[128,64]};
+ const dimensions={bow_vault:[44,103],bow_detail:[44,96],forge_detail:[352,288],catalog_detail:[128,64]};
  for(const [key,[width,height]] of Object.entries(dimensions)) ASSET_SPEC[key]={width,height,alpha:true,category:'prop'};
  const prior=Art.preload;
- Art.preload=function(){Object.assign(window.FF_R7_ART,window.FF_PROPS_DETAIL);Object.assign(ART_PNG,window.FF_PROPS_DETAIL);return prior.call(this);};
+ Art.preload=function(){window.FF_PROPS_DETAIL.bow_vault='ff180/myrdhorin-cofre.png';Object.assign(window.FF_R7_ART,window.FF_PROPS_DETAIL);Object.assign(ART_PNG,window.FF_PROPS_DETAIL);return prior.call(this);};
  const workshop=LEVELS.workshop;
  workshop.deco=workshop.deco.filter(d=>d.kind!=='env_workshop_tools');
  const previous=installFinalArt;
@@ -24622,14 +24622,14 @@ function escChoice148() {
           if (G.map?.id !== 'vault' || !Art.get('vault_room_lit_148')) return before.call(this, ctx);
           if (flag('hasBow')) return;
 
-          const bow=Art.get('bow_detail');
+          const bow=Art.get('bow_vault');
           if(!bow)return;
-          // O arco enche o nicho, do altar ao fecho do arco de pedra: cada pixel da arte vale 3/4 de unidade
-          // (três pixels inteiros na tela em 4x), só com a parte pintada do quadro.
-          const {x:sx,y:sy,w:sw,h:sh}=FA_bounds(bow),w=sw*.75,h=sh*.75,bob=Math.round(Math.sin(G.tick*.045)*2-1)/4;
-          const x=vaultBowShelf154.x-G.cam.x,bottom=vaultBowShelf154.top-G.cam.y+1.5+bob;
+          // O arco enche o nicho, do altar ao fecho do arco de pedra. A camada do cenário tem 2 pixels por unidade:
+          // cada pixel da arte ocupa meia unidade e a posição anda de meia em meia, para nenhum se perder.
+          const {x:sx,y:sy,w:sw,h:sh}=FA_bounds(bow),w=sw/2,h=sh/2,half=v=>Math.round(v*2)/2,bob=Math.round(Math.sin(G.tick*.045)*1.5)/2;
+          const x=vaultBowShelf154.x-G.cam.x,bottom=vaultBowShelf154.top-G.cam.y-.5+bob;
           ctx.imageSmoothingEnabled=false;
-          ctx.drawImage(bow,sx,sy,sw,sh,Math.round((x-w/2)*4)/4,bottom-h,w,h);
+          ctx.drawImage(bow,sx,sy,sw,sh,half(x-w/2),half(bottom-h),w,h);
         };
       });
     };
