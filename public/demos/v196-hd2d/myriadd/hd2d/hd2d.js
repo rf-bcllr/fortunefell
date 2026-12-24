@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=49';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=50';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
-import {createArena} from './arena.js?v=10';
+import {createArena} from './arena.js?v=11';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=7';
@@ -418,6 +418,8 @@ function start() {
       const f = E.still()?1:1+.05*Math.sin(G.tick*.11+l.x)+.04*Math.sin(G.tick*.29+l.y);
       L.push([l.x,-l.y,DEPTH.deco+16,96,l.color,l.power*mood.lamps*.42*f,Math.hypot(u-W/2,v-H/2)]);
     }
+    // o que brilha por si ilumina pedra, relva e personagens por perto
+    if (window.FFVfx) for (const l of FFVfx.luzes.splice(0).sort((a,b)=>b.forca*b.r-a.forca*a.r).slice(0,3)) L.push([cx+l.u,-(cy+l.v),12,Math.min(190,Math.max(50,l.r)),l.cor,Math.min(1,l.forca)*.85,-1]);
     const p=G.player;
     if (p && mood.hero) L.push([p.x,-(p.y-20),26,96,mood.heroColor,mood.hero,0]);
     L.sort((a,b)=>a[6]-b[6]);

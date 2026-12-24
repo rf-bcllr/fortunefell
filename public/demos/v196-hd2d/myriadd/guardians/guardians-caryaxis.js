@@ -1699,7 +1699,7 @@
           }
           if(tangible){
             bar(ctx,mx-12,my+22,24,m.hp/spec.life[m.i],identity[m.i]);
-            if(center) FFVfx.laco(ctx,'chama',sx-api.G.cam.x,sy-api.G.cam.y+26,this.tick,{size:30,tom:tinta(identity[m.i])});
+            if(center) FFVfx.fogo(ctx,'tocha',sx-api.G.cam.x,sy-api.G.cam.y+26,this.tick,{seed:m.i,escala:1.2,cor:identity[m.i]});
           }
         }
         this.drawDebris(ctx);

@@ -1520,22 +1520,15 @@ function drawMyriaddCistern(ctx,camera,index,tick){
   ctx.clip();
   drawMyriaddCanalSurface(ctx,x,y+waterY,w,tick,waterBottom-waterY,{image,x,y,width:w,height:h},camera);
   ctx.restore();
-  const brilho=FFVfx.fundo(ctx);
-  brilho.save();brilho.beginPath();
-  for(const [u,v] of water)brilho.lineTo(x+u,y+v);
-  brilho.closePath();brilho.clip();
-  drawCanalGlints(brilho,x,y+waterY,w,tick,waterBottom-waterY);
-  if(brilho!==ctx){brilho.globalCompositeOperation='destination-out';brilho.drawImage(image,x,y,w,h);}
-  brilho.restore();
 
   const mouthX=x+outlet,mouthY=y+outletY;
   const lipY=mouthY-5; // behind the painted arch, which masks the head of the fall
-  const fall=FFVfx.fundo(ctx);
-  fall.save();
-  fall.beginPath();fall.rect(mouthX-30,lipY,60,depth+40);fall.clip();
-  drawMyriaddWaterfall(fall,mouthX-6.5,lipY,13,depth+5,tick);
-  if(fall!==ctx){fall.globalCompositeOperation='destination-out';fall.drawImage(image,x,y,w,h);}
-  fall.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(mouthX-20,lipY,40,depth+20);
+  ctx.clip();
+  drawMyriaddWaterfall(ctx,mouthX-6.5,lipY,13,depth+5,tick);
+  ctx.restore();
   ctx.drawImage(image,x,y,w,h);
   return true;
 }
@@ -3546,11 +3539,17 @@ function cycleRes() {
   const all = ['gold', ...G.rings];
   setRes(all[(all.indexOf(G.res) + 1) % all.length]);
 }
+/* O arco de luz fica à altura do peito; a linha física do tiro passa 11 px abaixo (é ela que encontra alvos e vãos baixos).
+   O que se vê sai do centro do arco e se junta a essa linha durante o voo, antes do primeiro obstáculo. */
+const ARCO_ALTO = 11;
+const subidaDaFlecha = (andou, alcance) => { const k = Math.min(1, andou / alcance); return ARCO_ALTO * (1 - k * k * (3 - 2 * k)); };
+const alcanceDoArco = (p, hit) => hit ? Math.max(14, Math.min(120, Math.hypot(hit[0] - p.x, hit[1] - (p.y - 14)) * .8)) : 120;
+let flechaDoArco = 0; // alcance da subida enquanto a flecha de Idhrí é criada
 function shoot(p) {
   if (!flag('hasBow') || p.cool > 0 || p.melee || Dlg.active || !combatMap(G.map)) return; // nos hubs o arco fica guardado: sem mira e sem flecha
   p.cool = 20 - G.up.draw * 6;
   const a = window.FFGuardians?.aimArrow(G,p) ?? p.aim, sx = p.x + Math.cos(a) * 8, sy = p.y - 14 + Math.sin(a) * 6;
-  G.ents.push(newArrow(sx, sy, a, G.res)); p.shotT = G.tick;
+  flechaDoArco = alcanceDoArco(p, predictShot(p).hit); G.ents.push(newArrow(sx, sy, a, G.res)); flechaDoArco = 0; p.shotT = G.tick;
   Snd.fx('shoot');
 }
 function newArrow(x, y, a, mode) {
@@ -8742,18 +8741,20 @@ function drawAim(x, p) {
   const [hi, mid, lo] = MODE_COL(G.res), cx = Math.round(p.x - G.cam.x), cy = Math.round(p.y - 14 - G.cam.y), a = p.aim, t = G.tick;
   const firing = G.tick - (p.shotT || -99) < 12, pulse = .5 + .5 * Math.sin(t * .12);
   const { pts, hit, enemy } = predictShot(p);
+  const junta = alcanceDoArco(p, hit);
   // trajeto pontilhado: some aos poucos e corre na direção do disparo
   const ax = G.cam.x, ay = G.cam.y;
-  FFVfx.liso(x, c => { const base = c.globalAlpha; pts.forEach(([X, Y], i) => { if ((i + (t >> 2)) % 3) return; c.globalAlpha = base * Math.max(0, .85 - i / pts.length * .75); c.fillStyle = i % 2 ? mid : hi; FFVfx.ponto(c, X - ax, Y - ay, .75); }); });
+  FFVfx.liso(x, c => { const base = c.globalAlpha; pts.forEach(([X, Y], i) => { if ((i + (t >> 2)) % 3) return; const f = base * Math.max(0, .9 - i / pts.length * .75), yy = Y - ay - subidaDaFlecha(Math.hypot(X - p.x, Y - p.y + 14), junta); if (Math.hypot(X - p.x, Y - p.y + 14) < 26) return;
+    c.globalAlpha = f * .32; c.fillStyle = mid; FFVfx.ponto(c, X - ax, yy, 2); c.globalAlpha = f; c.fillStyle = '#fffdf4'; FFVfx.ponto(c, X - ax, yy, .72); }); });
   drawSpiritBow(x, p, cx, cy, a, firing, pulse);
   // ponto de impacto: losango pulsante; com um inimigo na mira, cantoneiras em volta dele
   if (hit) {
     const hx = hit[0] - ax, hy = hit[1] - ay, r = 3.4 + pulse * 1.8, b = enemy && enemy.box();
     FFVfx.liso(x, c => {
       const traco = (col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }; c.lineJoin = c.lineCap = 'round';
-      c.beginPath(); c.moveTo(hx - r, hy); c.lineTo(hx, hy - r); c.lineTo(hx + r, hy); c.lineTo(hx, hy + r); c.closePath(); traco('#2a183f99', 1.7); traco(hi, .8);
+      c.beginPath(); c.moveTo(hx - r, hy); c.lineTo(hx, hy - r); c.lineTo(hx + r, hy); c.lineTo(hx, hy + r); c.closePath(); const a0 = c.globalAlpha; c.globalAlpha = a0 * .35; traco(mid, 2.6); c.globalAlpha = a0; traco('#fffdf4', .7);
       c.fillStyle = '#ffffff'; FFVfx.ponto(c, hx, hy, .7);
-      if (b) { const X0 = b.x - ax - 3, Y0 = b.y - ay - 3, X1 = X0 + b.w + 6, Y1 = Y0 + b.h + 6; c.beginPath(); for (const [X, Y, dx, dy] of [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]]) { c.moveTo(X + dx * 4.5, Y); c.lineTo(X, Y); c.lineTo(X, Y + dy * 4.5); } traco('#2a183f99', 1.7); traco(mid, .9); }
+      if (b) { const X0 = b.x - ax - 3, Y0 = b.y - ay - 3, X1 = X0 + b.w + 6, Y1 = Y0 + b.h + 6; c.beginPath(); for (const [X, Y, dx, dy] of [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]]) { c.moveTo(X + dx * 4.5, Y); c.lineTo(X, Y); c.lineTo(X, Y + dy * 4.5); } c.globalAlpha = a0 * .35; traco(mid, 2.6); c.globalAlpha = a0; traco('#fffdf4', .8); }
     });
   }
 }
@@ -8761,15 +8762,16 @@ function drawAim(x, p) {
 /* ---------- FLECHA: rastro de luz, ponta brilhante e impacto ---------- */
 function polishArrow(o) {
   const up = o.update, dr = o.draw;
-  o.fromX = o.x; o.fromY = o.y;
-  FFVfx.solta('clarao', o.x, o.y, G.tick, { size: 34, tom: ringTone(o.mode), dur: 13 });
+  o.fromX = o.x; o.fromY = o.y; const sobe = flechaDoArco;
+  FFVfx.solta('clarao', o.x + (sobe ? Math.cos(Math.atan2(o.vy, o.vx)) * 12 : 0), o.y - (sobe && ARCO_ALTO) + (sobe ? Math.sin(Math.atan2(o.vy, o.vx)) * 12 : 0), G.tick, { size: 34, tom: ringTone(o.mode), dur: 13 });
   o.update = function () {
     up.call(this);
     if (this.dead && !this._burst) { this._burst = 1; const [hi, mid] = MODE_COL(this.mode); for (let i = 0; i < 10; i++) { const ang = i / 10 * Math.PI * 2; G.fx.push({ x: this.x, y: this.y, vx: Math.cos(ang) * 1.2, vy: Math.sin(ang) * 1.2, life: 12 + (i % 3) * 4, col: i % 2 ? hi : mid, s: 1, g: 0 }); } }
   };
   o.draw = function (x) { // agulha de luz: nasce curta no arco, estica no voo e se desfaz na cauda
     const run = this.fromX == null ? 0 : Math.hypot(this.x - this.fromX, this.y - this.fromY);
-    FFVfx.agulha(x, this.x - G.cam.x, this.y - G.cam.y, Math.atan2(this.vy, this.vx), clamp(run + 14, 14, 84), 5.4, G.tick, { tom: ringTone(this.mode) });
+    const alto = sobe ? subidaDaFlecha(run, sobe) : 0, desce = sobe ? (subidaDaFlecha(run - 3, sobe) - subidaDaFlecha(run + 3, sobe)) / 6 : 0, v = Math.hypot(this.vx, this.vy) || 1;
+    FFVfx.agulha(x, this.x - G.cam.x, this.y - G.cam.y - alto, Math.atan2(this.vy / v + desce, this.vx / v), clamp(run + (sobe ? 5 : 14), 8, 84), 5.4, G.tick, { tom: ringTone(this.mode) });
   };
   return o;
 }
@@ -9007,20 +9009,26 @@ function drawRain(x, c) {
   const t = G.tick;
   x.save();
   const quiet = quietWeather.matches, T = quiet ? 40 : t, cx = c.x, cy = c.y;
+  const rajada = quiet ? 0 : .5 + .32 * Math.sin(T * .011) + .18 * Math.sin(T * .029 + 1.7), forte = .8 + rajada * .35; // o vento engrossa e afina a chuva
   FFVfx.liso(x, g => {
     const base = g.globalAlpha;
-    const camada = (n, a, cor, fall, len, w, drift, par, seed) => { g.globalAlpha = base * a; g.fillStyle = cor;
-      for (let i = 0; i < n; i++) { const v = .85 + hash2(i, seed) * .4, px = ((hash2(i, seed + 1) * W * 5 - T * drift - cx * par) % (W + 20) + W + 20) % (W + 20) - 10, py = (hash2(i, seed + 2) * (H + 40) + T * fall * v * witchRainRate(px + cx)) % (H + 40) - 20; FFVfx.risco(g, px, py, -len * .24 * v, len * v, w); } };
-    camada(quiet ? 30 : 62, .34, '#8f9cc8', 4.2, 9, .22, 1, .25, 5);
-    camada(quiet ? 16 : 34, .7, '#d9e6fb', 8.4, 17, .4, 2, .7, 9);
+    const camada = (n, a, cor, fall, len, w, drift, par, seed, tomba) => { g.globalAlpha = base * a * forte; g.fillStyle = cor; if (quiet) n = n * .45 | 0;
+      for (let i = 0; i < n; i++) { const v = .82 + hash2(i, seed) * .42, px = ((hash2(i, seed + 1) * W * 5 - T * drift - cx * par) % (W + 60) + W + 60) % (W + 60) - 20, py = (hash2(i, seed + 2) * (H + 60) + T * fall * v * witchRainRate(px + cx)) % (H + 60) - 26; FFVfx.risco(g, px, py, -len * tomba * v, len * v, w); } };
+    camada(190, .4, '#9fb0de', 4.6, 12, .26, 1.3, .22, 5, .2); // longe: cortina fina
+    camada(150, .62, '#c0d0f2', 7.6, 18, .36, 2.1, .5, 9, .24);
+    camada(70, .85, '#eaf2ff', 11.5, 28, .5, 3.4, .85, 13, .27); // perto: riscos longos e claros
   });
-  if (!quiet) for (let i = 0; i < 9; i++) { // coroas onde a chuva bate no chão
-    const life = 15, k = Math.floor((T + i * 5) / life), age = (T + i * 5) % life, tx = Math.floor((hash2(i, k) * (W + 160) + Math.floor(cx / 160) * 160) / TS), X = tx * TS + hash2(k, i) * TS - cx;
+  for (let i = 0; i < 4 && !quiet; i++) { // véus de chuva que atravessam a cena com a rajada
+    const u = ((hash2(i, 31) * 3 * W - T * (1.4 + i * .35) - cx * .4) % (W + 320) + W + 320) % (W + 320) - 160; x.save(); x.globalAlpha *= .17 * rajada; x.transform(1, 0, -.26, 1, 0, 0);
+    const veu = x.createLinearGradient(u, 0, u + 110, 0); veu.addColorStop(0, '#c3d2f400'); veu.addColorStop(.5, '#c3d2f4'); veu.addColorStop(1, '#c3d2f400'); x.fillStyle = veu; x.fillRect(u, -20, 110, H + 40); x.restore();
+  }
+  if (!quiet) for (let i = 0; i < 44; i++) { // coroas onde a chuva bate no chão
+    const life = 13 + i % 3 * 2, k = Math.floor((T + i * 5) / life), age = (T + i * 5) % life, tx = Math.floor((hash2(i, k) * (W + 160) + Math.floor(cx / 160) * 160) / TS), X = tx * TS + hash2(k, i) * TS - cx;
     if (X < -8 || X > W + 8) continue;
     let j = Math.max(0, Math.floor(cy / TS)); const jEnd = Math.min(G.map.h - 1, Math.floor((cy + H) / TS));
     while (j <= jEnd && tileAt(tx, j) !== T_SOLID && tileAt(tx, j) !== T_ONEWAY) j++;
     if (j > jEnd || (witchRainRate(X + cx) < 1 && k % 4)) continue;
-    x.globalAlpha = .8; FFVfx.toca(x, 'respingo', X, j * TS - cy - 2.6, age, { size: 9, tom: 'agua', dur: life });
+    const grande = i % 3 === 0; x.globalAlpha = grande ? .9 : .65; FFVfx.toca(x, 'respingo', X, j * TS - cy - (grande ? 3 : 2), age, { size: grande ? 11 : 7.5, tom: ['#8fb4dc', '#c4dcf6', '#ffffff', null], dur: life });
   }
   x.restore();
   if (stormSky(G.map)) return;
@@ -9407,14 +9415,20 @@ function drawFountains(x, c) { // água discreta presa aos fios do próprio PNG 
     if (d.kind !== 'fountain') continue;
     const dd = d._g || (d._g = supportedDeco(m, d, img, false) || d), L = Math.round(dd.x * TS - c.x), T = Math.round(d.y * TS - c.y) - (img.naturalHeight || img.height);
     if (L < -50 || L > W + 10) continue;
-    FFVfx.liso(FFVfx.atras(x), g => {
-      STREAMS.forEach(([sx, y0, y1], i) => { // dois brilhos correndo por fio e gotas onde ele bate
-        for (let k = 0; k < 2; k++) { const f = (G.tick * .045 + i * .37 + k * .5) % 1; g.globalAlpha = .9 * (1 - f * .4); g.fillStyle = '#f4fcff'; FFVfx.risco(g, L + sx + .5, T + y0 + (y1 - y0) * f * f + 2, 0, -3 - 3 * f, .45); }
-        const f = ((G.tick + i * 11) % 24) / 24; g.fillStyle = '#d8f4ff'; g.globalAlpha = 1 - f;
-        for (const q of [-1, 1]) { FFVfx.ponto(g, L + sx + .5 + q * (.6 + f * 3), T + y1 - 9 * f * (1 - f), .5); }
-      });
-      RIMS.forEach(([x0, w, y], i) => { const k = (G.tick * .07 + i * 3) % w; g.globalAlpha = .6 + .35 * Math.sin(G.tick * .1 + i); g.fillStyle = '#ffffff'; g.beginPath(); FFAgua.lente(g, L + x0 + k, T + y + .5, 2.2, .4); FFAgua.lente(g, L + x0 + (k + w * .55) % w, T + y + .5, 1.4, .3); g.fill(); });
+    x.save(); x.globalCompositeOperation = 'lighter';
+    STREAMS.forEach(([sx, y0, y1], i) => { // dois brilhos correndo por fio
+      for (let k = 0; k < 2; k++) {
+        const f = ((G.tick * .045 + i * .37 + k * .5) % 1), yy = Math.round(y0 + (y1 - y0) * f * f);
+        x.globalAlpha = .55 * (1 - f * .5); x.fillStyle = '#d8f4ff'; x.fillRect(L + sx, T + yy, 1, 2);
+      }
+      const sp = (G.tick + i * 11) % 24; // respingo no fim do fio
+      if (sp < 8) { x.globalAlpha = .6 * (1 - sp / 8); x.fillStyle = '#a8e0ff'; x.fillRect(L + sx - 1 - (sp >> 2), T + y1 - (sp >> 1), 1, 1); x.fillRect(L + sx + 1 + (sp >> 2), T + y1 - (sp >> 1), 1, 1); }
     });
+    RIMS.forEach(([x0, w, y], i) => { // cintilar na lâmina d'água
+      const k = Math.floor(G.tick / 14 + i * 3) % w, a = .35 + .35 * Math.sin(G.tick * .2 + i);
+      x.globalAlpha = a; x.fillStyle = '#ffffff'; x.fillRect(L + x0 + k, T + y, 1, 1); x.fillRect(L + x0 + (k * 7 + 5) % w, T + y, 1, 1);
+    });
+    x.restore();
   }
 }
 
@@ -9983,48 +9997,51 @@ HAS_DOORWAY.add('council');
 SPIRIT.off = ['#a69cb4', '#6e6480', '#3c3550', '#000000'];
 let _arcRes = null, _arcFlash = 0;
 function bowSigil(x, cx, cy, a, C, o) { // o: { lit, pulse, flash, t, arma }
-  const L = 26 + o.flash * 3, BOW = 9, R0 = 13, t = o.t, TAU = Math.PI * 2;
-  cy -= 5; // centro do arco na altura do peito de Idhrí
+  /* Só luz: nenhuma linha de tinta. Três camadas da mesma forma — clarão somado à cena, corpo na cor do anel, miolo quase branco —
+     com vãos abertos onde antes havia peças escuras. O arco também acende o cenário em volta. */
+  const L = 26 + o.flash * 3, BOW = 9, R0 = 13, t = o.t, TAU = Math.PI * 2, vivo = o.lit && !FFVfx.still.matches;
+  cy -= ARCO_ALTO;
   const spine = s => [BOW * (1 - s * s), s * L];
   const nrm = s => { const dx = -2 * BOW * s, dy = L, m = Math.hypot(dx, dy); return [dy / m, -dx / m]; }; // aponta para fora (para o alvo)
-  const corpo = (c, luz) => {
-    c.translate(cx, cy); c.rotate(a); c.translate(R0, 0); c.lineJoin = 'round'; c.lineCap = 'round'; const base = c.globalAlpha;
-    const faixa = (w, from = -1, to = 1) => { // lâmina curva: cheia no punho, fina nas pontas
-      const n = 24, out = [], inn = []; for (let i = 0; i <= n; i++) { const s = from + (to - from) * i / n, [px, py] = spine(s), [nx, ny] = nrm(s), k = w * (1 - .62 * s * s); out.push([px + nx * k, py + ny * k]); inn.unshift([px - nx * k, py - ny * k]); }
-      c.beginPath(); [...out, ...inn].forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
-    const raio = (s0, len, wid) => { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx, q = (n, u) => [px + nx * n + tx * u, py + ny * n + ty * u], tip = q(1.2 + len, 0); // ponta de flecha de lados côncavos
-      c.beginPath(); c.moveTo(...q(.8, -wid)); c.quadraticCurveTo(...q(1.2 + len * .3, -wid * .3), ...tip); c.quadraticCurveTo(...q(1.2 + len * .3, wid * .3), ...q(.8, wid)); c.closePath(); };
-    const bloco = s0 => { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx, q = (n, u) => [px - nx * n + tx * u, py - ny * n + ty * u]; c.beginPath(); c.moveTo(...q(2.4, 0)); c.lineTo(...q(3.9, 1.5)); c.lineTo(...q(5.6, 0)); c.lineTo(...q(3.9, -1.5)); c.closePath(); };
-    const voluta = (sd, w) => { const [px, py] = spine(sd), [nx, ny] = nrm(sd); c.beginPath(); for (let q = 0; q <= 5.2; q += .16) { const r = 4.2 - q * .62, g = q * sd + Math.PI * (sd < 0 ? .5 : -.5), X = px - nx * 2 + Math.cos(g) * r * .9, Y = py + sd * 2.5 + Math.sin(g) * r; q ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.lineWidth = w; c.stroke(); };
-    // Em repouso os espinhos respiram: uma onda sai do punho e corre para as pontas; no disparo todos se armam juntos.
-    const vivo = o.lit && !matchMedia('(prefers-reduced-motion: reduce)').matches, RAIOS = [[0, 11, 4], [-.38, 7, 3], [.38, 7, 3], [-.74, 5, 2.4], [.74, 5, 2.4]].map(([s0, len, wid]) => {
-      const onda = vivo ? Math.sin(t * .085 - Math.abs(s0) * 4.6 + (s0 < 0 ? .7 : 0)) * .7 + Math.sin(t * .053 + s0 * 9) * .3 : 0, k = 1 + onda * (s0 ? .42 : .2) * (1 - o.arma) + o.arma * .4; return [s0, len * k, wid * (1 + (k - 1) * .3)]; });
-    const tinta = o.lit ? C[2] : OUTLINE;
-    if (luz) { // luz em volta da forma inteira
-      c.save(); c.globalAlpha = base * (.42 + o.pulse * .12 + o.flash * .4); c.shadowColor = C[1]; c.shadowBlur = 24; c.fillStyle = c.strokeStyle = C[3]; faixa(1.9); c.fill(); for (const r of RAIOS) { raio(...r); c.fill(); } c.restore();
-      return;
-    }
-    if (!o.lit) c.globalAlpha = base * .8;
-    // tinta por fora, cor chapada por dentro
-    c.strokeStyle = tinta; c.lineWidth = 1.3; faixa(1.8); c.stroke(); for (const r of RAIOS) { raio(...r); c.stroke(); } for (const sd of [-1, 1]) voluta(sd, 2.5);
-    c.fillStyle = C[1]; faixa(1.8); c.fill(); for (const r of RAIOS) { raio(...r); c.fill(); }
-    c.strokeStyle = C[1]; for (const sd of [-1, 1]) voluta(sd, 1.35);
-    c.fillStyle = C[0]; raio(0, RAIOS[0][1] * .85, 2.3); c.fill(); for (const [s0, len, wid] of RAIOS.slice(1)) { raio(s0, len * .62, wid * .42); c.fill(); }
-    c.fillStyle = C[2]; for (const s0 of [-.56, -.2, .2, .56]) { bloco(s0); c.fill(); }
-    if (o.lit) { // luz que corre pela faixa, do punho às pontas
-      const f = (t * .019) % 1; c.fillStyle = C[0]; faixa(.5); c.globalAlpha = base * .55; c.fill(); c.globalAlpha = base * Math.sin(f * Math.PI); for (const sd of [-1, 1]) { faixa(1.1, sd * Math.max(0, f - .22), sd * Math.min(1, f + .08)); c.fill(); } c.globalAlpha = base;
-    }
-    // gema concêntrica no punho
-    const r = 4.4 + (o.lit ? o.pulse * .8 : 0), los = (R, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(BOW - 5 - R, 0); c.lineTo(BOW - 5, -R); c.lineTo(BOW - 5 + R, 0); c.lineTo(BOW - 5, R); c.fill(); };
-    los(r, C[2]); los(r * .68, C[1]); los(r * .42, o.lit ? '#ffffff' : C[0]);
-    if (o.lit) for (let i = 0; i < 10; i++) { // centelhas que se soltam do arco
-      const f = (t * .015 + i * .1) % 1, [px, py] = spine(((i * 7) % 9) / 4 - 1), R = (1 - f) * (i % 3 ? .55 : 1.1), X = px + 2 + Math.cos(i) * f * 6, Y = py - f * 7; c.globalAlpha = base * (1 - f) * .9; c.fillStyle = i % 2 ? C[0] : C[1];
-      c.beginPath(); c.moveTo(X, Y - R * 1.8); c.quadraticCurveTo(X, Y, X + R * 1.8, Y); c.quadraticCurveTo(X, Y, X, Y + R * 1.8); c.quadraticCurveTo(X, Y, X - R * 1.8, Y); c.quadraticCurveTo(X, Y, X, Y - R * 1.8); c.fill(); }
-    c.globalAlpha = base;
+  const VIVA = { [SPIRIT.gold[1]]: '#ffbf45', [SPIRIT.tempo[1]]: '#a566ff', [SPIRIT.perc[1]]: '#ff8a2a' }[C[1]] || C[1];
+  const BRANCO = '#fffdf4', claro = o.lit ? FFVfx.mistura(C[1], BRANCO, .55) : C[0];
+  const sopra = o.lit ? 1 + (vivo ? Math.sin(t * .11) * .06 + Math.sin(t * .29) * .03 : 0) : 1;
+  const RAIOS = [[0, 12, 3.4], [-.38, 7.5, 2.6], [.38, 7.5, 2.6], [-.74, 5.4, 2], [.74, 5.4, 2]].map(([s0, len, wid]) => { // em repouso uma onda sai do punho e corre para as pontas; no disparo todos se armam juntos
+    const onda = vivo ? Math.sin(t * .085 - Math.abs(s0) * 4.6 + (s0 < 0 ? .7 : 0)) * .7 + Math.sin(t * .053 + s0 * 9) * .3 : 0, k = 1 + onda * (s0 ? .42 : .2) * (1 - o.arma) + o.arma * .4; return [s0, len * k, wid * (1 + (k - 1) * .3)]; });
+  const formas = c => {
+    const lamina = (w, s0, s1) => { // trecho da faixa: cheio no meio, afilado nas duas pontas
+      const n = 16, out = [], inn = []; for (let i = 0; i <= n; i++) { const f = i / n, s = s0 + (s1 - s0) * f, [px, py] = spine(s), [nx, ny] = nrm(s), k = w * Math.pow(Math.sin(Math.PI * Math.min(.94, Math.max(.06, f))), .55); out.push([px + nx * k, py + ny * k]); inn.unshift([px - nx * k * .7, py - ny * k * .7]); }
+      [...out, ...inn].forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
+    const raio = (s0, len, wid) => { const [px, py] = spine(s0), [nx, ny] = nrm(s0), tx = -ny, ty = nx, q = (n, u) => [px + nx * n + tx * u, py + ny * n + ty * u], tip = q(2.6 + len, 0); // lasca solta, com um vão até a faixa
+      c.moveTo(...q(2.7, 0)); c.quadraticCurveTo(...q(2.2 + len * .22, -wid), ...tip); c.quadraticCurveTo(...q(2.2 + len * .22, wid), ...q(2.7, 0)); c.closePath(); };
+    const lua = (sd, w) => { // crescente que fecha cada ponta
+      const [px, py] = spine(sd), r = 4.1, X = px - 2.4, Y = py + sd * 1.8, a0 = sd < 0 ? Math.PI * .28 : -Math.PI * .28, n = 14, out = [], inn = [];
+      for (let i = 0; i <= n; i++) { const f = i / n, g = a0 - sd * f * -4.1, k = w * Math.sin(Math.PI * (.08 + f * .87)); out.push([X + Math.cos(g) * (r + k * .5), Y + Math.sin(g) * (r + k * .5)]); inn.unshift([X + Math.cos(g) * (r - k * .5), Y + Math.sin(g) * (r - k * .5)]); }
+      [...out, ...inn].forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
+    const losango = (r, X = BOW - 5) => { c.moveTo(X - r, 0); c.quadraticCurveTo(X - r * .18, -r * .18, X, -r); c.quadraticCurveTo(X + r * .18, -r * .18, X + r, 0); c.quadraticCurveTo(X + r * .18, r * .18, X, r); c.quadraticCurveTo(X - r * .18, r * .18, X - r, 0); c.closePath(); };
+    return { tudo(g, w) { c.beginPath(); lamina(w, -1, -.1); lamina(w, .1, 1); for (const [s0, len, wid] of RAIOS) raio(s0, len * g, wid * g); for (const sd of [-1, 1]) lua(sd, w * 1.15); losango(5.6 * g * (1 + o.pulse * .1)); }, lamina, raio, losango };
   };
+  const arma = c => { c.translate(cx, cy); c.rotate(a); c.translate(R0, 0); };
+  if (!o.lit) { FFVfx.liso(x, s => FFVfx.quadro(s, cx, cy, 58, c => { arma(c); const f = formas(c); c.globalAlpha = .45; c.fillStyle = C[1]; f.tudo(1, 1.7); c.fill(); })); return; }
+  const forca = .8 + o.pulse * .18 + o.flash * .5 + Math.max(0, o.arma) * .5, meioX = cx + Math.cos(a) * (R0 + 5), meioY = cy + Math.sin(a) * (R0 + 5);
+  FFVfx.clareia(x, meioX, meioY, 46 * sopra, C[1], forca * .5);
   FFVfx.liso(x, s => {
-    if (o.lit) FFVfx.quadro(s, cx, cy, 58, c => corpo(c, true), 'lighter');
-    FFVfx.quadro(s, cx, cy, 58, c => corpo(c, false));
+    FFVfx.quadro(s, cx, cy, 58, c => { // clarão: a forma toda acesa, larga e depois rente
+      arma(c); const f = formas(c), base = c.globalAlpha; c.fillStyle = C[1]; c.shadowColor = C[1]; f.tudo(1.04, 2.1);
+      c.globalAlpha = base * Math.min(1, .3 * forca * sopra); c.shadowBlur = 30; c.fill(); c.globalAlpha = base * Math.min(1, .4 * forca); c.shadowBlur = 9; c.fill();
+    }, 'lighter');
+    FFVfx.quadro(s, cx, cy, 58, c => {
+      arma(c); const f = formas(c), base = c.globalAlpha;
+      // a cor nasce viva na beirada e clareia até o miolo sem nenhum degrau: cada camada sai desfocada
+      c.fillStyle = c.shadowColor = VIVA; c.shadowBlur = 5; f.tudo(1, 1.7); c.fill();
+      c.fillStyle = c.shadowColor = claro; c.shadowBlur = 4; f.tudo(.8, 1.1); c.fill();
+      c.fillStyle = c.shadowColor = BRANCO; c.shadowBlur = 3; f.tudo(.6, .7); c.fill(); c.shadowBlur = 0;
+      if (vivo) { // pulso de luz que corre do punho às pontas
+        const k = (t * .019) % 1; c.globalAlpha = base * Math.sin(k * Math.PI); c.beginPath(); for (const sd of [-1, 1]) f.lamina(1.5, sd * Math.max(.1, k - .16), sd * Math.min(1, Math.max(.2, k + .12))); c.shadowColor = BRANCO; c.shadowBlur = 6; c.fill(); c.shadowBlur = 0;
+        for (let i = 0; i < 9; i++) { // centelhas que se soltam e sobem
+          const q = (t * .015 + i * .111) % 1, [px, py] = spine(((i * 7) % 9) / 4 - 1), R = (1 - q) * (i % 3 ? .9 : 1.7); c.globalAlpha = base * (1 - q); c.fillStyle = i % 2 ? BRANCO : claro; FFVfx.estrela(c, px + 3 + Math.cos(i) * q * 7, py - q * 7, R); }
+      }
+    });
   });
 }
 drawSpiritBow = function (x, p, cx, cy, a, firing, pulse, off) {
@@ -13932,20 +13949,51 @@ ENT.moorCompanion = e => Object.assign(e,{
     c.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));fn();c.restore();
   }
   const offscreen=(x,w)=>x+w<G.cam.x-OFFSCREEN||x>G.cam.x+W+OFFSCREEN;
-  function water(c,x,y,w,depth,t,piso){
+  function water(c,x,y,w,depth,t){
     if(offscreen(x,w))return;
-    const s=FFVfx.sob(c);
-    s.save();if(s!==c)s.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));
-    FFVfx.quadro(s,x+w/2,y+depth/2,w/2,q=>{
-      if(piso){q.beginPath();for(const [a,b,f] of piso)q.rect(a*TS,y,(b-a)*TS,f*TS-y);q.clip();}
-      FFAgua.tanque(q,x,y,w,depth,t*2);
-      for(let u=14;u<w;u+=31)FFAgua.anel(q,x+u,y+4+u%7/7*depth*.32,9,((t*2+u*9)%110)/110);
-    },undefined,{ry:depth/2,chave:'tanque'+x,quando:t});
-    s.restore();
+    c.save();c.beginPath();c.rect(x,y,w,depth);c.clip();
+    const tones=['#375863','#406974','#508187','#699796','#81aaa0'];
+    c.globalAlpha=.48;c.fillStyle=tones[0];c.fillRect(x,y,w,depth);c.globalAlpha=.61;
+    for(let row=0;row<depth;row+=2){
+      const phase=row*.29+t*.035;
+      let from=-4,tone=-1; // trechos seguidos do mesmo tom saem num retângulo só
+      for(let u=-4;u<w;u+=3){
+        const flow=Math.sin(u*.036+phase)+.48*Math.sin(u*.091-phase*1.6);
+        const shade=Math.max(0,Math.min(4,Math.floor(2.5+flow-row/depth)));
+        if(shade!==tone){
+          if(tone>=0){c.fillStyle=tones[tone];c.fillRect(x+from,y+row,u-from,2);}
+          from=u;tone=shade;
+        }
+      }
+      c.fillStyle=tones[tone];c.fillRect(x+from,y+row,w+3-from,2);
+    }
+    for(let i=0;i<w/4;i++){
+      const f=(t*.38+i*29)%w,dy=(i*11)%depth;
+      c.fillStyle=i%5?'#81a5a0':'#d9c598';c.globalAlpha=.32+.26*Math.sin(t*.055+i);
+      c.fillRect(x+Math.floor(f),y+dy,3+i%8,1);
+    }
+    for(let i=0;i<w;i+=9){
+      const px=(i*13+Math.floor(t/12))%w,py=(i*7)%Math.max(2,depth);
+      c.fillStyle='#aad5c7';c.globalAlpha=.22;c.fillRect(x+px,y+py,1,1);c.fillRect(x+px+2,y+py+1,1,1);
+      const glint=Math.sin(t*.075+i*1.91);
+      if(glint>.91){c.globalAlpha=(glint-.91)*8;c.fillStyle='#e4e8c7';c.fillRect(x+px-1,y+py,3,1);c.fillRect(x+px,y+py-1,1,3);}
+    }
+    for(let i=-12;i<w;i+=11){
+      const dx=i+Math.floor((t*.28)%11),crest=Math.sin(i*.27+t*.08);
+      c.globalAlpha=.58+crest*.18;c.fillStyle='#d5e4d4';
+      c.fillRect(x+dx,y+(crest>0?1:0),4+Math.round(2*crest),1);
+    }
+    drawRiverRipples(c, x, y, w, depth, t);
+    c.restore();
   }
   function waterVeil(c,x,y,w,depth,t){
     // Only water-covered pixels tint a wading actor; this is not a new solid.
     c.save();c.globalAlpha=.17;c.fillStyle='#496f7a';c.fillRect(x,y+1,w,depth-1);
+    c.globalAlpha=.48;c.fillStyle='#b2c8be';
+    for(let i=0;i<w;i+=19){
+      const dx=Math.floor((i+t*.35)%Math.max(1,w-5));
+      c.fillRect(x+dx,y+1+(i%2),4,1);
+    }
     c.restore();
   }
 
@@ -13995,15 +14043,16 @@ ENT.moorCompanion = e => Object.assign(e,{
 
     const wheel=painted?window.HIB.peca('rodaMoinho'):art.roda;
     if(wheel&&wheel.complete&&wheel.naturalWidth){
-      const outer=radius+4,roda=g=>{g.save();g.translate(axleX,axleY);g.rotate((G.map.millClock||0)*Math.PI/270);g.drawImage(wheel,-outer,-outer,outer*2,outer*2);g.restore();};
-      if(!offscreen(17*TS,4*TS))drawWheelCascade(c,axleX,axleY,wheelLine(),G.tick,roda);
-      roda(c);
+      if(!offscreen(17*TS,4*TS))drawWheelCascade(c,axleX,axleY,wheelLine(),G.tick);
+      c.save();c.translate(axleX,axleY);c.rotate((G.map.millClock||0)*Math.PI/270);
+      const outer=radius+4;
+      c.drawImage(wheel,-outer,-outer,outer*2,outer*2);c.restore();
     }
   });
   ENT.riverMill=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     const t=G.tick>>1;
-    const lip=MILL_WATER; // em HD-2D a superfície do vão já vem deitada
-    if(!window.FFHD2D)water(c,17*TS,lip,4*TS,30,t);
+    const lip=window.FFHD2D?MILL_WATER+4:MILL_WATER; // em HD-2D a superfície já vem deitada; aqui fica só o que está sob a borda
+    water(c,17*TS,lip,4*TS,30,t);
     water(c,41*TS,deck+8,13*TS,40,t);
     if(!offscreen(17*TS,4*TS))drawWheelFoam(c,19*TS,wheelLine(),30,G.tick);
     const mx=21*TS+3,my=deck-249,gear=art.engrenagem;
@@ -14039,7 +14088,7 @@ ENT.moorCompanion = e => Object.assign(e,{
         // The painted rim already contains the load-bearing wooden blades.
         if(p.y>deck-4&&p.y<deck+11){
           const f=((G.map.millClock||0)+i*17)%21/21;
-          const gx=x+14+f*6,gy=deck+7-20*f*(1-f);FFVfx.liso(c,g=>{g.fillStyle='#d5efe4';FFVfx.ponto(g, gx,gy,.9);});
+          c.fillStyle='#b8d9ce';c.fillRect(x+13+Math.round(f*6),deck+7-Math.round(20*f*(1-f)),2,1);
         }
       }
 
@@ -14047,12 +14096,11 @@ ENT.moorCompanion = e => Object.assign(e,{
 
   });}});
   function cavePool(c,t,paint){
-    const piso=[[83,85,21],[85,86,22],[86,94,23],[94,95,22],[95,97,21]];
     c.save();c.beginPath();
-    for(const [left,right,floor] of piso){
+    for(const [left,right,floor] of [[83,85,21],[85,86,22],[86,94,23],[94,95,22],[95,97,21]]){
       c.rect(left*TS,deck+9,(right-left)*TS,floor*TS-deck-9);
     }
-    c.clip();paint(c,83*TS,deck+9,14*TS,3*TS-9,t,piso);c.restore();
+    c.clip();paint(c,83*TS,deck+9,14*TS,3*TS-9,t);c.restore();
   }
   ENT.riverFall=e=>Object.assign(e,{layer:0,draw(c){context(c,()=>{
     stamp(c,'gruta',caveX-118,caveFloor-131);
@@ -14092,16 +14140,24 @@ ENT.moorCompanion = e => Object.assign(e,{
     waterVeil(c,17*TS,window.FFHD2D?MILL_WATER+4:MILL_WATER,4*TS,30,t);
     waterVeil(c,41*TS,deck+8,13*TS,40,t);
     cavePool(c,t,waterVeil);
-    if(offscreen(caveX-80,220))return;
-    const left=caveX-45,lip=caveFloor-101,base=deck+9,g=FFVfx.frente(c);
-    g.save();if(g!==c)g.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));
-    g.save();g.globalAlpha=.23+.77*proximity;
-    // A boca dobra sobre a pedra; embaixo a água se abre no poço.
-    const kx=.72,ky=(base-lip)/140,edge=[[142,52],[165,51],[188,53],[210,54],[235,52],[246,58],[251,74],[252,133],[254,158],[257,176],[259,190],[254,199],[230,199],[174,199],[158,199],[151,190],[153,176],[155,163],[157,124],[156,78],[153,63]];
-    const P=i=>{const [u,v]=edge[(i+edge.length)%edge.length];return [left+(u-142)*kx,lip+(v-52)*ky];},mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    FFVfx.quadro(g,left+44,(lip+base)/2,58,q=>{q.beginPath();q.moveTo(...mid(P(-1),P(0)));for(let i=0;i<edge.length;i++)q.quadraticCurveTo(...P(i),...mid(P(i),P(i+1)));q.closePath();q.clip();
-      FFAgua.queda(q,left-6,lip-2,104,base-lip+8,G.tick,{tom:'rio',seed:3});});
-    g.restore();
+    const fall=Art.get('highwoods_waterfall');
+    if(!fall||offscreen(caveX-80,220))return;
+    const left=caveX-45,lip=caveFloor-101,base=deck+9;
+    c.save();c.globalAlpha=.23+.77*proximity;
+    // The painted lip bends over the rock, then separates into ribbons at the pool.
+    c.translate(left,lip);c.scale(.72,(base-lip)/140);
+    c.beginPath();
+    const edge=[[142,52],[165,51],[188,53],[210,54],[235,52],[246,58],[251,74],[252,133],[256,158],[263,174],[282,186],[299,190],[288,197],[246,199],[174,198],[118,193],[128,184],[146,176],[154,163],[157,124],[156,78],[153,63]];
+    for(let i=0;i<edge.length;i++){const [x,y]=edge[i];if(i)c.lineTo(x-142,y-52);else c.moveTo(x-142,y-52);}
+    c.closePath();c.clip();
+    for(let y=50;y<201;y+=2){
+      const depth=Math.min(1,Math.max(0,(y-55)/112));
+      const shift=Math.round(depth*1.6*Math.sin(y*.09-t*.15));
+      const ripple=Math.round(depth*2*Math.sin(y*.075-t*.18));
+      c.drawImage(fall,112,y+ripple,195,2,112-142+shift,y-52,195,2);
+    }
+    c.restore();
+    const g=FFVfx.frente(c);g.save();if(g!==c)g.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));
     g.globalAlpha=.5+.5*proximity;
     for(const [dx,size,off] of [[-34,34,0],[-17,46,9],[1,54,17],[19,48,26],[35,36,35]])FFVfx.laco(g,'espuma',caveX+dx+4,base+1,G.tick+off,{size,tom:ESPUMA_RIO,passo:6});
     FFAgua.borrifo(g,caveX+4,base-1,38,20,18,G.tick);
@@ -15929,17 +15985,25 @@ ENT.hiddenLatch = e => Object.assign(e, {
 }
 
 /* 16. Água da frente do Rio Jörmadhra.
-   A cor vem da paleta da água do mapa: reflexo da cena achatado a 55% e, por cima, tinta chapada e lisa (linha d'água,
-   reflexos que correm, anéis, espuma). Em volta de Idhrí a água se abre para ele aparecer ao pegar o baú.
+   Técnicas (SpriteCook, "pond water"): a cor vem só da paleta da água que o mapa já usa (tons, não misturas);
+   reflexo achatado a 55% e quantizado em tons; ondulação por linha em pixels inteiros (0 px nas 3 primeiras
+   linhas, 1 px até a 30ª, 2 px depois); anéis em 5 quadros de 0,2 s; brilhos curtos. Em volta de Idhrí a água
+   abre num dither Bayer 4×4 ("see-through", raio 18 + 16 de suavidade) para ele aparecer ao pegar o baú.
    Vida: peixes que saltam e libélulas que pairam e fogem quando Idhrí se aproxima. */
 const RIVER_WATER = { map: 'highwoods_river', groundRow: 20, bank: 13 };
+const RIVER_TONES = ['#243f4b', '#375863', '#406974', '#508187', '#699796', '#81aaa0', '#d5e4d4'].map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const RIVER_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const river = { scene: null, out: null, ripples: [], fish: [], flies: null, see: 0, nextFish: 120 };
 function riverCanvas(c, w, h) { if (!c || c.width !== w || c.height !== h) { c = document.createElement('canvas'); c.width = w; c.height = h; } return c; }
-function riverMask(reach) { // abertura redonda de beirada macia, guardada por raio inteiro; 4 pontos por unidade
+function riverMask(reach, d) { // máscara de dither Bayer (aberta = opaca), cacheada por raio inteiro
   const key = Math.round(reach); river.masks ||= {}; if (river.masks[key]) return river.masks[key];
-  const R = key + 2, m = document.createElement('canvas'); m.width = m.height = R * 8;
-  const mc = m.getContext('2d'), g = mc.createRadialGradient(R * 4, R * 4, Math.max(0, key - 14) * 4, R * 4, R * 4, R * 4);
-  g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); mc.fillStyle = g; mc.fillRect(0, 0, m.width, m.height); m.R = R;
+  const R = key + 2, size = R * 2, m = document.createElement('canvas'); m.width = size; m.height = size;
+  const mc = m.getContext('2d'), id = mc.createImageData(size, size), q = id.data;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dd = Math.hypot(x + 0.5 - R, y + 0.5 - R), solid = Math.max(0, Math.min(1, (dd - key) / 16 + 1));
+    if (solid <= (RIVER_BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) q[(y * size + x) * 4 + 3] = 255;
+  }
+  mc.putImageData(id, 0, 0);
   return (river.masks[key] = m);
 }
 /* Boca do vão da roda na tela: a borda por onde a água transborda e as duas margens, linha a linha. */
@@ -15948,46 +16012,94 @@ function millMouth(top) {
   const hd = window.FFHD2D?.mouth?.(17 * TS, 21 * TS, MILL_WATER);
   return hd || { lip: Math.min(top - 4, MILL_WATER - G.cam.y), left: () => x0, right: () => x1 };
 }
+const fallHash = new Float32Array(4096).map((_, i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); });
+function fallNoise(u, v) { // ruído de valor: u é a coluna, v corre com a queda
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = (p, q) => fallHash[((p * 57 + q * 131) % 4096 + 4096) % 4096], f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b);
+  return (h(i, j) * (1 - f) + h(i + 1, j) * f) * (1 - g) + (h(i, j + 1) * (1 - f) + h(i + 1, j + 1) * f) * g;
+}
+const FALL_TONES = ['#406974', '#508187', '#699796', '#81aaa0', '#aad5c7', '#d5e4d4', '#f1f7ec'].map(c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)));
 /* A água do vão dobra na borda, salta à frente da margem e cai dentro do rio: fios que aceleram, colar de espuma
    em arco no ponto da queda, ondas que se abrem dali e respingos. Meio pixel lógico por ponto, como a arte. */
 const FALL_REACH = 11; // quanto a queda avança para dentro do rio, em pixels lógicos
 function drawMillFall(x, d, mouth, top, t, holes) {
-  const lip = mouth.lip, land = top + FALL_REACH, drop = Math.max(4, land - lip), lt = mouth.left(top), rt = mouth.right(top), mid = (lt + rt) / 2, half = (rt - lt) / 2;
-  const X0 = Math.floor(mid - half - 34), Y0 = Math.floor(lip) - 6, wide = Math.ceil(half * 2 + 68), high = Math.ceil(land + 30 - Y0);
+  const X0 = Math.floor(17 * TS - G.cam.x) - 30, Y0 = Math.floor(mouth.lip) - 3, land = top + FALL_REACH, w = (4 * TS + 60) * 2, h = (land + 26 - Y0) * 2;
+  const mid = (mouth.left(top) + mouth.right(top)) / 2, half = (mouth.right(top) - mouth.left(top)) / 2, wx = G.cam.x + X0, drop = Math.max(4, land - mouth.lip);
+  const c = river.fall = riverCanvas(river.fall, w, h), q = c.getContext('2d'), id = q.createImageData(w, h), px = id.data;
+  // o que só depende da coluna sai do laço dos pontos
+  const cols = Array.from({length: w}, (_, i) => {
+    const sx = X0 + i / 2, u = wx + i / 2, n = (sx - mid) / half, arc = Math.abs(n) < 1 ? Math.sqrt(1 - n * n) * 3.5 : 0; // a queda pousa em arco, mais perto de quem olha no meio
+    return { sx, u, foot: land - 3.5 + arc, lip: mouth.lip + (fallNoise(u * .16, t * .02) - .5) * 1.6, wide: fallNoise(u * .15, 7 + t * .012) };
+  });
+  for (let j = 0; j < h; j++) {
+    const sy = Y0 + j / 2, v = clamp((sy - mouth.lip) / drop, 0, 1), l = mouth.left(Math.min(sy, top)), r = mouth.right(Math.min(sy, top)), flare = v * v * 3;
+    for (let i = 0; i < w; i++) {
+      const { sx, u, foot, lip, wide } = cols[i]; let k = -1, a = 1;
+      if (sy >= lip && sy < foot && sx > l - flare && sx < r + flare + 3) {
+        const run = fallNoise(u * .62, v * (1 - .38 * v) * drop * .16 - t * .13);
+        if (Math.min(sx - l + flare, r + flare + 3 - sx) < 2.5 * v && run < .5) continue; // as beiradas se rasgam ao cair
+        k = v < .12 ? (run > .4 ? 5 : 4) : run > .74 ? 6 : run > .58 ? 5 : run + wide * .4 > .6 ? 4 : run > .3 ? 3 : 2;
+      }
+      if (sy >= foot || (k < 0 && sy >= top)) {
+        const e = Math.hypot((sx - mid) / (half + 14), (sy - foot) / 24); if (e > 1) continue;
+        const fade = 1 - e; if (fade * 1.5 < (RIVER_BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16) continue;
+        const ring = Math.sin(e * 17 - t * .15 + fallNoise(u * .2, (sy - foot) * .3) * 2.4), run = fallNoise(u * .34, (sy - foot) * .5 - t * .05);
+        k = ring > .74 && fade > .1 ? 5 : run > .7 ? 4 : run > .42 ? 2 : 1; a = .35 + .5 * fade;
+      }
+      if (k < 0) continue; const o = (j * w + i) * 4, T = FALL_TONES[k]; px[o] = T[0]; px[o + 1] = T[1]; px[o + 2] = T[2]; px[o + 3] = 255 * a;
+    }
+  }
+  q.putImageData(id, 0, 0); q.save(); q.globalCompositeOperation = 'destination-out'; q.imageSmoothingEnabled = false;
+  for (const o of holes) if (o) { const m = riverMask(o.r, d), R = m.width / 2; q.globalAlpha = o.a; q.drawImage(m, (Math.round(o.x - R) - X0) * 2, (Math.round(o.y - R) - Y0) * 2, m.width * 2, m.height * 2); }
+  q.restore(); x.drawImage(c, X0 * d, Y0 * d, w * d / 2, h * d / 2);
+  drawMillFoam(x, d, mid, land, half, t, holes);
+}
+/* Espuma do pé da queda: poses lisas e gotas redondas, sobre a água de sempre. */
+const ESPUMA_RIO = ['#a9c9cb', '#d9eae5', '#fafdf6', null];
+function drawMillFoam(x, d, mid, land, half, t, holes) {
+  const X0 = Math.floor(mid - half - 34), Y0 = Math.floor(land) - 30, wide = Math.ceil(half * 2 + 68), high = 56;
   if (X0 > W || X0 + wide < 0) return;
-  const o = river.fall = riverCanvas(river.fall, wide * 4, high * 4), q = o.getContext('2d'); o.densidade = 4; o.direto = true;
+  const o = river.foam = riverCanvas(river.foam, wide * 4, high * 4), q = o.getContext('2d'); o.densidade = 4; o.direto = true;
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, o.width, o.height); q.setTransform(4, 0, 0, 4, -X0 * 4, -Y0 * 4);
-  // ondas que se abrem no rio a partir do ponto da queda
-  for (const k of [0, 1, 2]) { const f = ((t + k * 25) % 75) / 75; FFAgua.anel(q, mid, land + 2, half + 30, .25 + f * .74, k % 2 ? '#aad5c7' : '#e6f1e4'); }
-  // a boca dobra na borda, alarga ao cair e pousa em arco, mais perto de quem olha no meio
-  q.save(); q.beginPath(); q.moveTo(mouth.left(lip), lip);
-  for (let v = .1; v <= 1; v += .1) q.lineTo(mouth.left(Math.min(top, lip + drop * v)) - v * v * 3, lip + (drop - 3) * v);
-  q.quadraticCurveTo(mid, land + 6, rt + 3, land - 3);
-  for (let v = 1; v >= .05; v -= .1) q.lineTo(mouth.right(Math.min(top, lip + drop * v)) + v * v * 3, lip + (drop - 3) * v);
-  q.lineTo(mouth.right(lip), lip); q.closePath(); q.clip();
-  FFAgua.queda(q, mid - half - 5, lip - .5, half * 2 + 10, drop + 6, t, { tom: 'rio', seed: 1, fino: .4 }); q.restore();
-  // colar de espuma no arco da queda
   for (let i = 0; i < 6; i++) { const n = (i + .5) / 3 - 1; FFVfx.laco(q, 'espuma', mid + n * (half + 1), land - 2 + Math.sqrt(1 - n * n) * 3.5, t + i * 13, { size: 30 + i * 7 % 12, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 }); }
   FFAgua.borrifo(q, mid, land - 2, half, 15, 22, t);
-  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-out';
-  for (const h of holes) if (h) { const m = riverMask(h.r); q.globalAlpha = h.a; q.drawImage(m, (h.x - m.R - X0) * 4, (h.y - m.R - Y0) * 4, m.R * 8, m.R * 8); }
+  q.globalCompositeOperation = 'destination-out'; q.imageSmoothingEnabled = true;
+  for (const h of holes) if (h) { const m = riverMask(h.r, d), R = m.width / 2; q.globalAlpha = h.a; q.drawImage(m, Math.round(h.x - R), Math.round(h.y - R), m.width, m.height); }
   x.drawImage(o, X0 * d, Y0 * d, wide * d, high * d);
 }
-const ESPUMA_RIO = ['#6f98a2', '#cfe2df', '#fafdf6', null];
 /* A roda carrega a água nas pás e a derrama por dentro: uma segunda queda desce por trás dos raios até o tanque.
    Em cima só pingos soltos; embaixo, os fios se juntam. Coordenadas do mapa. */
-function drawWheelCascade(c, axleX, axleY, base, t, roda) {
-  const g = FFVfx.fundo(c); g.save(); if (g !== c) g.translate(-Math.round(G.cam.x), -Math.round(G.cam.y));
-  g.save(); g.beginPath(); g.moveTo(17 * TS + 2, axleY + 14); // nasce ao longo da volta interna da roda
-  g.quadraticCurveTo(17 * TS + 6, axleY - 34, axleX - 6, axleY - 47); g.quadraticCurveTo(21 * TS - 4, axleY - 36, 21 * TS - 1, axleY + 14); g.lineTo(21 * TS + 1, base + 2); g.lineTo(17 * TS - 1, base + 2); g.closePath(); g.clip();
-  g.globalAlpha = .85; FFAgua.queda(g, 17 * TS - 1, axleY - 48, 4 * TS + 2, base + 3 - axleY + 48, t, { tom: 'rio', seed: 2, fino: 2.5 }); g.restore();
-  if (g !== c && roda) { g.globalCompositeOperation = 'destination-out'; roda(g); } // cai por trás dos raios
-  g.restore();
+function drawWheelCascade(c, axleX, axleY, base, t) {
+  const X0 = 17 * TS - 1, w = (4 * TS + 2) * 2, Y0 = axleY - 52, h = Math.ceil(base + 3 - Y0) * 2, step = t >> 1;
+  let o = river.cascade; if (!o || o.width !== w || o.height !== h) { o = river.cascade = riverCanvas(null, w, h); river.cascadeAt = -1; }
+  if (river.cascadeAt !== step) {
+    river.cascadeAt = step; const q = o.getContext('2d'), id = q.createImageData(w, h), px = id.data;
+    for (let i = 0; i < w; i++) {
+      const u = X0 + i / 2, dx = u - axleX, from = axleY - Math.sqrt(Math.max(0, 50 * 50 - dx * dx)), edge = Math.min(1, Math.min(i, w - i) / 14), col = fallNoise(u * .31 + 3, t * .006);
+      for (let j = Math.max(0, Math.floor((from - Y0) * 2)); j < h; j++) {
+        const y = Y0 + j / 2, v = clamp((y - from) / (base - from), 0, 1), run = fallNoise(u * .7, v * (1 - .38 * v) * (base - from) * .12 - t * .13);
+        if (col * edge < .66 - .5 * v || run < .4 - .22 * v) continue;
+        const T = FALL_TONES[run > .8 ? 6 : run > .66 ? 5 : run > .5 ? 4 : 3], k = (j * w + i) * 4; px[k] = T[0]; px[k + 1] = T[1]; px[k + 2] = T[2]; px[k + 3] = 255 * (.42 + .53 * v);
+      }
+    }
+    q.putImageData(id, 0, 0);
+  }
+  c.save(); c.imageSmoothingEnabled = false; c.drawImage(o, X0, Y0, w / 2, h / 2); c.restore();
 }
+/* Espuma onde a roda e a queda entram no tanque. Coordenadas do mapa. */
 function drawWheelFoam(c, mid, base, half, t) {
   const g = FFVfx.sob(c); g.save(); if (g !== c) g.translate(-Math.round(G.cam.x), -Math.round(G.cam.y));
-  for (let i = 0; i < 4; i++) FFVfx.laco(g, 'espuma', mid + (i - 1.5) * half * .5, base - 1, t + i * 11, { size: 34 + i % 2 * 8, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 });
-  FFAgua.borrifo(g, mid, base - 2, half * .92, 27, 24, t); g.restore();
+  for (let i = 0; i < 4; i++) FFVfx.laco(g, 'espuma', mid + (i - 1.5) * half * .5, base + (i % 2 ? 6.5 : 4), t + i * 11, { size: 34 + i % 2 * 8, tom: ESPUMA_RIO, passo: 6, flip: i % 2 ? -1 : 1 });
+  FFAgua.borrifo(g, mid, base + 4, half * .92, 30, 24, t); g.restore();
+}
+function drawRiverRipples(ctx, x, y, width, depth, tick) {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  for (let offset = 14; offset < width; offset += 31) {
+    const age = tick * 2 / 3 + offset * 3;
+    drawPixelFx(ctx, 'ripples', x + offset, y + 3 + (offset % 7) / 7 * depth * .32,
+      age, .42 + (offset % 3) * .07, .46, .50);
+  }
+  ctx.restore();
 }
 function drawRiverWater() {
   if (!G.map || G.map.id !== RIVER_WATER.map || G.paint || (G.state !== 'play' && G.state !== 'paused')) { river.flies = null; return; }
@@ -15996,57 +16108,45 @@ function drawRiverWater() {
   if (top >= H) return;
   const y0 = Math.max(0, top), rows = H - y0;
   river.out = riverCanvas(river.out, c.width, Math.ceil(rows * d));
-  const w = river.out.getContext('2d'); w.imageSmoothingEnabled = true; w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
-  // corpo da água e reflexo na densidade da arte (2 por unidade); o traço liso vem depois, na densidade da tela
-  const e = 2, bw = W * e, bh = Math.ceil(rows * e), tall = Math.min(ground, (y0 + rows - top) / .55); // altura de cena que cabe no espelho
-  river.body = riverCanvas(river.body, bw, bh); river.copy = riverCanvas(river.copy, bw, bh);
-  const b = river.body.getContext('2d'), m1 = river.copy.getContext('2d');
-  m1.setTransform(1, 0, 0, -1, 0, 0); m1.globalCompositeOperation = 'copy'; m1.imageSmoothingEnabled = true; // cena virada e achatada a 55%, de uma vez
-  m1.drawImage(c, 0, (ground - tall) * d, c.width, tall * d, 0, (y0 - top - tall * .55) * e, bw, tall * .55 * e);
-  b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.imageSmoothingEnabled = true;
-  const g = b.createLinearGradient(0, 0, 0, bh);
+  const w = river.out.getContext('2d'); w.imageSmoothingEnabled = false; w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
+  // fundo: tons da água do mapa, mais claros perto da linha d'água
+  const g = w.createLinearGradient(0, 0, 0, river.out.height);
   g.addColorStop(0, '#699796'); g.addColorStop(Math.min(1, 6 / rows), '#508187'); g.addColorStop(Math.min(1, 16 / rows), '#406974'); g.addColorStop(Math.min(1, 34 / rows), '#375863'); g.addColorStop(1, '#243f4b');
-  b.fillStyle = g; b.fillRect(0, 0, bw, bh);
-  // faixas finas que ondulam sem degrau
+  w.fillStyle = g; w.fillRect(0, 0, river.out.width, river.out.height);
+  // reflexo: faixas de 1 linha copiadas da cena, achatadas a 55% e deslocadas em pixels inteiros
   const LOOP = 300, ph = 2 * Math.PI * (t % LOOP) / LOOP;
-  b.globalAlpha = 0.42;
-  for (let r = 0; r < bh; r++) {
-    const depth = y0 + r / e - top, amp = Math.min(2.4, depth * .1), ox = amp * (Math.sin(ph * 2 + depth * .42) + .4 * Math.sin(ph * 5 + depth * .9));
-    b.drawImage(river.copy, 0, r, bw, 1, ox * e, r, bw, 1);
+  w.globalAlpha = 0.42;
+  for (let r = 0; r < rows; r++) {
+    const depth = y0 + r - top, amp = depth < 3 ? 0 : depth < 30 ? 1 : 2, ox = Math.round(amp * Math.sin(ph * 2 + depth * 0.45));
+    const sy = ground - 1 - Math.floor(depth / 0.55); if (sy < 0) break;
+    w.drawImage(c, 0, sy * d, c.width, d, ox * d, r * d, c.width, d);
   }
   // puxa o reflexo de volta para a paleta da água
-  b.globalAlpha = 0.5; b.globalCompositeOperation = 'color'; b.fillStyle = '#406974'; b.fillRect(0, 0, bw, bh);
-  w.globalCompositeOperation = 'copy'; w.drawImage(river.body, 0, 0, bw, bh, 0, 0, bw * d / e, bh * d / e); w.globalCompositeOperation = 'source-over';
-  const mouth = millMouth(top); // no vão da roda a linha d'água se interrompe: ali o rio recebe a queda
-  // tinta chapada por cima do reflexo: linha d'água, reflexos que correm e anéis
-  w.save(); w.scale(d, d); w.translate(0, -y0);
-  const line = {wx: G.cam.x, cor: '#eef6e8', h: 1.15};
-  if (mouth) { const l = mouth.left(top) - 1, rr = mouth.right(top) + 1; if (l > 0) FFAgua.linha(w, 0, l, top, t, line); if (rr < W) FFAgua.linha(w, rr, W, top, t, line); } else FFAgua.linha(w, 0, W, top, t, line);
-  FFAgua.reflexos(w, 0, top + 2, W, Math.max(8, rows - 2), t, {wx: G.cam.x, cores: ['#81aaa0', '#d5e4d4']});
+  w.globalAlpha = 0.5; w.globalCompositeOperation = 'color'; w.fillStyle = '#406974'; w.fillRect(0, 0, river.out.width, river.out.height);
+  w.globalCompositeOperation = 'source-over'; w.globalAlpha = 1;
+  const px1 = (xx, yy, col) => { w.fillStyle = col; w.fillRect(xx * d, (yy - y0) * d, d, d); };
+  const mouth = millMouth(top); // no vão da roda a margem se abre: ali o rio recebe a queda
   if (t % 50 === 0 && river.ripples.length < 6) river.ripples.push({ x: Math.random() * W + G.cam.x, y: top + 4 + Math.random() * Math.max(4, rows - 10), t: 0 });
+  const RAD = [[1, 0], [2, 1], [4, 2], [6, 3], [8, 4]];
   river.ripples = river.ripples.filter(rp => (rp.t += 1) < 60);
-  for (const rp of river.ripples) FFAgua.anel(w, rp.x - G.cam.x, rp.y, 12, rp.t / 60, '#d5e4d4');
-  for (let i = 0; i < 7; i++) { // faíscas de luz, uma por vez em cada ponto
-    const at = t + i * 23, k = Math.floor(at / 70), f = at % 70 / 26; if (f >= 1) continue;
-    w.globalAlpha = Math.sin(f * Math.PI); w.fillStyle = '#ffffff'; FFVfx.estrela(w, hash2(i + k * 7, 53) * W, top + 4 + hash2(i * 3 + k, 71) * Math.max(3, rows - 9), 1.6 + 1.5 * hash2(i, k));
-  }
-  w.restore(); w.globalAlpha = 1;
-  // Idhrí atrás da água: abertura macia (0,2 s para abrir e fechar)
+  for (const rp of river.ripples) { const [rx, ry] = RAD[Math.min(4, Math.floor(rp.t / 12))], cx = rp.x - G.cam.x; for (let a = 0; a < 2 * Math.PI; a += 0.35) px1(Math.round(cx + Math.cos(a) * rx), Math.round(rp.y + Math.sin(a) * ry), rp.t > 36 ? '#699796' : '#81aaa0'); }
+  for (let i = 0; i < 20; i++) { const life = (t + i * 7) % 36; if (life < 22) { const gx = Math.floor(((i * 97 + Math.floor((t + i * 7) / 36) * 53) % W)), gy = top + 2 + ((i * 37 + Math.floor((t + i * 7) / 36) * 11) % Math.max(3, rows - 4)); px1(gx, gy, '#d5e4d4'); if (life > 6 && life < 16) { px1(gx + 1, gy, '#d5e4d4'); px1(gx - 1, gy, '#81aaa0'); } } }
+  // Idhrí atrás da água: abertura em dither (0,2 s para abrir e fechar)
   const p = G.player, px = p ? p.x - G.cam.x : -999, py = p ? p.y + (p.swimming?1:-12) - G.cam.y : -999;
   river.see += ((p && py + 12 > top - 4 ? 1 : 0) - river.see) * 0.25;
   // Reveal both swimmers through the water tint while preserving the surface.
   const buddy=G.ents.find(e=>e.id==='llewlas'&&e.swimming);
   if(buddy){
-    const m=riverMask(26),r=m.R;
+    const m=riverMask(26,d),r=m.width/2;
     w.globalCompositeOperation='destination-out';
     w.globalAlpha=.67;
-    w.drawImage(m,(buddy.x-G.cam.x-r)*d,(buddy.y-G.cam.y-r-y0)*d,r*2*d,r*2*d);
+    w.drawImage(m,Math.round(buddy.x-G.cam.x-r)*d,Math.round(buddy.y-G.cam.y-r-y0)*d,m.width*d,m.height*d);
     w.globalAlpha=1;
     w.globalCompositeOperation='source-over';
   }
   const reach = (18 + 16) * river.see;
-  if (reach > 0.5) { const m = riverMask(reach), R = m.R; w.globalCompositeOperation = 'destination-out'; w.drawImage(m, (px - R) * d, (py - R - y0) * d, R * 2 * d, R * 2 * d); w.globalCompositeOperation = 'source-over'; }
-  x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+  if (reach > 0.5) { const m = riverMask(reach, d), R = m.width / 2; w.globalCompositeOperation = 'destination-out'; w.drawImage(m, Math.round(px - R) * d, Math.round(py - R - y0) * d, m.width * d, m.height * d); w.globalCompositeOperation = 'source-over'; }
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false;
   x.drawImage(river.out, 0, Math.round(y0 * d));
   if (mouth) drawMillFall(x, d, mouth, top, t, [buddy && { x: buddy.x - G.cam.x, y: buddy.y - G.cam.y, r: 26, a: .67 }, reach > .5 && { x: px, y: py, r: reach, a: 1 }]);
   x.setTransform(d, 0, 0, d, 0, 0);
@@ -16809,8 +16909,8 @@ function drawRegionalFixtures(context,map,cam) {
     const {left,top,index,style,face}=bounds;
     if (left+style.w<cam.x || left>cam.x+W || top+style.h<cam.y || top>cam.y+H) continue;
     const phase=fixtureFlameFrame(left,top);
-    const image=Art.cell('flames_'+item.kind,index*6+phase,style.w*2,style.h*2,6)
-      || Art.cell('fixture_'+item.kind,index,style.w*2,style.h*2,4);
+    const quieta=item.kind!=='lamp'&&Art.cell('fixture_'+item.kind,index,style.w*2,style.h*2,4); // o fogo é da camada lisa
+    const image=quieta||Art.cell('flames_'+item.kind,index*6+phase,style.w*2,style.h*2,6);
     if (!image) continue;
     if(item.kind==='chandelier'){
       const ceiling=FA_ceilingY(map,item), attach=top+(fixtureThemes[item.kind][index].top || 0);
@@ -16819,7 +16919,10 @@ function drawRegionalFixtures(context,map,cam) {
         drawFixtureChain(context,x,y,attach-cam.y);
       }
     }
+    const boca=quieta&&item.kind==='torch'?[8.5,8,9,7.5][index]:0; // da tocha entra só o suporte, da boca para baixo
+    if(boca){context.save();context.beginPath();context.rect(left-cam.x-1,top-cam.y+boca,style.w+2,style.h-boca+1);context.clip();}
     drawFixtureSprite(context,image,left-cam.x,top-cam.y,style.w,style.h,face);
+    if(boca)context.restore();
   }
   context.restore();
 }
@@ -16846,8 +16949,8 @@ function drawLocalBloom(ctx,x,y,r,color,amount) {
   ctx.restore();
 }
 function drawFlame(ctx,kind,x,y,seed){
-  const hearth=kind==='hearth',size=hearth?52:kind==='torch'?36:18;
-  FFVfx.laco(ctx,hearth?'fogueira':'chama',x,y+(hearth?4:2),G.tick+Math.round(seed*7),{size});
+  const hearth=kind==='hearth';
+  FFVfx.fogo(ctx,hearth?'lareira':kind==='torch'?'tocha':'vela',x,y+(hearth?3.5:kind==='torch'?2.5:1.6),G.tick,{seed,escala:hearth?.82:1});
 }
 function drawRegionalFlames(ctx,cam,fogo=ctx) {
   for (const light of G.lights) {
@@ -17138,9 +17241,8 @@ ENT.witchHearth=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
     const x=Math.round(this.x-G.cam.x),y=Math.round(this.y-G.cam.y);
-    const frame=Art.cell('witch_hearth_flames',fixtureFlameFrame(this.x,this.y),46,36,6);
     drawLocalBloom(ctx,x,y-3,27,'#cf6a2e',.30);
-    if(frame)ctx.drawImage(frame,x-11,y-15,23,18);
+    const brasa=FFVfx.sob(ctx);FFVfx.clareia(brasa,x,y-2,22,'#ff7a28',1.3,false);FFVfx.fogo(brasa,'lareira',x,y+1,G.tick,{seed:3,escala:.9});
   }
 });
 
@@ -19138,11 +19240,30 @@ function locateFalls(map) {
   return [];
 }
 
+const waterfallAtlas = {
+  "w": 96,
+  "h": 122,
+  "columns": 10,
+  "frames": 60,
+  "lip": [
+    48,
+    12
+  ],
+  "sheetWidth": 26,
+  "sheetHeight": 92,
+  "fps": 30
+}
+;
 function drawMyriaddWaterfall(ctx, x, y, width, height, tick) {
   if (x + width + 25 < 0 || x - 25 > W || y + height + 20 < 0 || y > H + 15) return;
-  const c = FFVfx.fundo(ctx); c.save(); c.globalAlpha *= ctx.globalAlpha;
-  FFAgua.queda(c, x - 1, y, width + 2, height, tick, {seed: Math.round(width * 3 + height), fino: 1.2, rasga: 1, grao: 1.9});
-  c.restore();
+  const art = Art.get('myriadd_waterfall');
+  if (!art) return;
+  const {w, h, columns, frames, lip, sheetWidth, sheetHeight} = waterfallAtlas;
+  const frame = Math.floor(tick / 2) % frames;
+  const sx = width / sheetWidth, sy = height / sheetHeight;
+  ctx.drawImage(art, frame % columns * w, Math.floor(frame / columns) * h, w, h,
+    Math.round(x + width / 2 - lip[0] * sx), Math.round(y - lip[1] * sy),
+    Math.round(w * sx), Math.round(h * sy));
 }
 
 const myriaddReflection = mkc(1, 1);
@@ -19195,24 +19316,35 @@ function drawMyriaddCanalSurface(ctx, x, y, width, tick, depth = 21, structure, 
   water.addColorStop(1, '#336976');
   ctx.fillStyle = water;
   ctx.fillRect(x, y, width, depth);
-  ctx.imageSmoothingEnabled = true;
-  for (let row = 1; row < depth; row += .5) { // reflexo liso: faixas de meia unidade que ondulam sem degrau
-    const sourceY = y - 1 - row / .68;
+  for (let row = 1; row < depth; row++) {
+    const sourceY = Math.floor(y) - 1 - Math.floor(row / .68);
     if (sourceY < top || sourceY >= bottom) continue;
-    const shift = Math.min(2, .23 * row) * Math.sin(tick * .032 + row * .52);
+    const shift = Math.round(Math.min(2, .23 * row) * Math.sin(tick * .032 + row * .52) * 2) / 2;
     const u = Math.max(0, left - 2), span = Math.min(W, right + 2) - u;
     ctx.globalAlpha = .59 - row / depth * .24;
-    ctx.drawImage(myriaddReflection, u * scale, (sourceY - top) * scale, span * scale, scale, u + shift, y + row, span, .5);
+    ctx.drawImage(myriaddReflection, u * scale, (sourceY - top) * scale,
+      span * scale, scale, u + shift, Math.round((y + row) * scale) / scale, span, 1);
   }
   ctx.globalAlpha = .19;
   ctx.fillStyle = '#5fb6b7';
   ctx.fillRect(x, y, width, depth);
+  const strokes = Math.ceil(width / 12);
+  for (let i = 0; i < strokes; i++) {
+    const phase = (tick * .47 + i * 22) % 106 / 106;
+    const px = x + (hash2(i, 85) * width + (phase - .5) * 18 + width) % width;
+    const py = y + 2 + hash2(i, 327) * Math.max(0, depth - 4);
+    const len = 3 + Math.round(hash2(i, 710) * 13);
+    ctx.globalAlpha = Math.sin(Math.PI * phase) * (i % 4 ? .28 : .53);
+    ctx.fillStyle = i % 4 ? '#c9eded' : '#f1f9e3';
+    ctx.fillRect(Math.round(px * 2) / 2, Math.round(py * 2) / 2, len, .5);
+    if (i % 4 === 0) ctx.fillRect(Math.round(px * 2) / 2 + 1.5, Math.round(py * 2) / 2 + .5, len * .48, .5);
+  }
+  ctx.globalAlpha = .62;
+  ctx.fillStyle = '#ddf8e8';
+  for (let col = 0; col < width; col += 5) {
+    if (Math.sin((col + tick * .3) * .14) > -.02) ctx.fillRect(x + col, y + .5, 4, .5);
+  }
   ctx.restore();
-}
-
-function drawCanalGlints(c, x, y, width, tick, depth) {
-  FFAgua.reflexos(c, x, y, width, depth, tick, {cores: ['#c9eded', '#ffffff'], alfa: .8, n: Math.ceil(width / 9)});
-  FFAgua.linha(c, x, x + width, y + .3, tick, {cor: '#e6fbf0'});
 }
 
 function drawMyriaddWater(ctx, map, camera) {
@@ -19235,7 +19367,7 @@ function drawMyriaddWater(ctx, map, camera) {
     ctx.moveTo(left+11,rim+2);ctx.lineTo(left+width-11,rim+2);
     ctx.lineTo(left+width-24,bottom-10);ctx.lineTo(left+24,bottom-10);
     ctx.closePath();ctx.clip();
-    drawMyriaddCanalSurface(ctx,left+11,rim+2,width-22,tick,h-10);drawCanalGlints(ctx,left+11,rim+2,width-22,tick,h-10);
+    drawMyriaddCanalSurface(ctx,left+11,rim+2,width-22,tick,h-10);
     ctx.restore();
     drawMyriaddWaterfall(ctx,outlet,bottom-7,15,canal.depth,tick);
     if(frame.naturalWidth)ctx.drawImage(frame,left-2,rim,w,h);
@@ -19249,8 +19381,16 @@ function drawMyriaddSpillways(ctx, map, camera) {
     const x = f.x-camera.x, y = f.y-camera.y, height = f.bottom-f.y;
     if(x+f.width+10<0 || x-10>W) continue;
     if(map.id==='terr'){
-      if(y>H || y+height+40<0)continue;
-      FFAgua.queda(FFVfx.fundo(ctx),x-1,y+2,f.width+2,height,tick,{seed:f.x%17,fino:1.5,rasga:1,grao:1.9}); // sai de dentro da nuvem
+      const atlas=waterfallAtlas, art=Art.get('myriadd_waterfall');
+      if(!art || y>H || y+height+40<0)continue;
+      const frame=Math.floor(tick/2)%atlas.frames;
+      // Start with falling strands inside the cloud, discarding the crest in the source image.
+      const start=atlas.lip[1]+12, remaining=atlas.sheetHeight-12;
+      const u=(frame%atlas.columns)*atlas.w, v=Math.floor(frame/atlas.columns)*atlas.h;
+      const scale=f.width/atlas.sheetWidth;
+      ctx.drawImage(art,u,v+start,atlas.w,atlas.h-start,
+        Math.round(x+f.width/2-atlas.lip[0]*scale),Math.round(y),
+        Math.round(atlas.w*scale),Math.round((atlas.h-start)*height/remaining));
     }else drawMyriaddWaterfall(ctx,x,y,f.width,height,tick);
   }
 }
@@ -19261,12 +19401,16 @@ function drawWaterContact(ctx,map,camera,p) {
     const tick=quietWeather.matches?28:G.tick;
     const cx=Math.round(Math.max(f.x,Math.min(p.x,f.x+f.width))-camera.x);
     const cy=Math.round(Math.max(f.y,p.y-17)-camera.y);
-    FFVfx.liso(ctx,c=>{
-      for(let i=0;i<12;i++){
-        const phase=((tick+i*7)%19)/19,dx=(i%2?1:-1)*(2+phase*(5+i%4))+p.vx*phase,dy=phase*phase*16-phase*(12+i%5);
-        c.globalAlpha=1-phase;c.fillStyle=i%3?'#ffffff':'#a6d6f2';FFVfx.ponto(c, cx+dx,cy+dy,1.1-phase*.5);
-      }
-    });
+    ctx.save();
+    for(let i=0;i<12;i++){
+      const phase=((tick+i*7)%19)/19;
+      const dx=(i%2?1:-1)*(2+phase*(5+i%4))+p.vx*phase;
+      const dy=phase*phase*16-phase*(12+i%5);
+      ctx.globalAlpha=1-phase;
+      ctx.fillStyle=i%3?'#edf9fa':'#99d5e4';
+      ctx.fillRect(cx+Math.round(dx),cy+Math.round(dy),2,1+Math.round(phase));
+    }
+    ctx.restore();
   }
 }
 
@@ -19506,7 +19650,7 @@ function drawDistantWater(ctx,map,w,h,x,y){
     for(let i=0;i<6;i++){
       const t=(G.tick*.009+i*.173)%1;
       ctx.globalAlpha=.44*Math.sin(t*Math.PI);
-      ctx.beginPath();FFVfx.gota(ctx,x+u*w+(i%3)-1,y+(v+length*t)*h+3,0,-4,.5);ctx.fill();
+      ctx.fillRect(Math.round(x+u*w+(i%3)-1),Math.round(y+(v+length*t)*h),1,3);
     }
   }
   ctx.restore();
@@ -19514,14 +19658,6 @@ function drawDistantWater(ctx,map,w,h,x,y){
 
 function updateWaterCrossing(map,p){
   const wet=myriaddFalls(map).some(f=>p.x+6>=f.x&&p.x-6<=f.x+f.width&&p.y>=f.y&&p.y-p.h<=f.bottom);
-  if(wet && (p.waterMap!==map.id || !p.inCascade || G.tick%6===0)){
-    const burst=p.waterMap!==map.id||!p.inCascade;
-    for(let i=0;i<(burst?16:4);i++){
-      const side=i%2?1:-1;
-      G.fx.push({x:p.x+side*4,y:p.y-p.h*(.24+(i%5)*.13),vx:side*(.65+i%4*.46)+p.vx*.25,
-        vy:-.65-i%3*.55+p.vy*.1,g:.13,s:i%3?1:2,col:i%2?'#ddfaff':'#a5dfef',life:13+i%6});
-    }
-  }
   p.inCascade=wet;p.waterMap=wet?map.id:null;
 }
 
@@ -20189,7 +20325,7 @@ Object.assign(pixelFxAtlases,{"pixelfx_oracle_candle":{"w":28,"h":28,"count":48,
 ENT.roomFixtureEffect=e=>Object.assign(e,{
   layer:0,
   draw(ctx){
-    FFVfx.laco(FFVfx.sob(ctx),'chama',this.x-G.cam.x,this.y-G.cam.y+3*this.scale,G.tick+this.offset*3,{size:19*this.scale});
+    FFVfx.fogo(FFVfx.sob(ctx),'vela',this.x-G.cam.x,this.y-G.cam.y+2*this.scale,G.tick,{seed:this.offset,escala:1.25*this.scale});
   }
 });
 function roomFixtureEffect(room,x,y,effect,offset,scale){
@@ -22270,6 +22406,160 @@ function installV119() {
     cloudBraking = braking;
     return airBefore(vx, target, acc);
   };
+  /* ---------- Quedas d'água de Myriadd: pixel a pixel, sem esticar ----------
+     Antes, um atlas de 26×92 era esticado em escala fracionária e diferente em cada eixo (até 0,5× por 5,8×).
+     Agora cada queda é gerada no tamanho real (método do codixel): fios verticais de ruído em loop que descem
+     em duas velocidades, rampa em faixas com dither só na borda entre faixas, bordas translúcidas em degraus
+     e um fim que se desfaz nas nuvens. 48 quadros a 30 qps, laço sem emenda, 1 px por passo de 60 Hz. */
+  // Gerador de quedas d'água em pixel art (método do codixel: valor por pixel = perfil + ruído em loop,
+  // rampa em faixas com dither só nas bordas das faixas, transparência em degraus). Sem dependências.
+  function makeFallFrames(w, P, T, seed, ramp) {
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+    const hash = (x, y) => { let h = (x * 374761393 + y * 668265263 + seed * 2654435761) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const sm = t => t * t * (3 - 2 * t);
+    // ruído de valor periódico em y (período py células)
+    const noise = (x, y, py, salt) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+      const h = (a, b) => hash(a + salt * 131, ((b % py) + py) % py + salt * 977);
+      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    };
+    const rgb = ramp.map(c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
+    const n = rgb.length, frames = [];
+    for (let f = 0; f < T; f++) {
+      const px = new Uint8ClampedArray(w * P * 4);
+      for (let y = 0; y < P; y++) for (let x = 0; x < w; x++) {
+        const u = ((x + .5) / w) * 2 - 1, au = Math.abs(u);
+        const core = 1 - Math.pow(au, 1.7);
+        // dois trens de fios: o do meio cai 2 períodos por volta, o das bordas 1 (movimento misto)
+        const yA = (y - f * 2 * P / T), yB = (y - f * P / T);
+        const a = noise(x / 1.6, yA / 24, P / 24, 1) * .6 + noise(x / .9, yA / 12, P / 12, 2) * .4;
+        const b = noise(x / 4, yB / 48, P / 48, 3);
+        let v = .22 + .48 * core + .7 * (a - .5) + .25 * (b - .5);
+        v = Math.max(0, Math.min(.999, v));
+        const bay = BAYER[(y & 3) * 4 + (x & 3)];
+        const i = Math.max(0, Math.min(n - 1, Math.floor((v + (bay - .5) * .28 / n) * n)));
+        // bordas translúcidas, em degraus
+        let al = au > .86 ? .45 : au > .66 ? .72 : .9;
+        if (i >= n - 2) al = Math.max(al, .97);
+        const o = (y * w + x) * 4;
+        px[o] = rgb[i][0]; px[o + 1] = rgb[i][1]; px[o + 2] = rgb[i][2]; px[o + 3] = Math.round(al * 255);
+      }
+      frames.push(px);
+    }
+    return frames;
+  }
+  // máscara de fim: some em degraus com dither ordenado nos últimos `len` pixels
+  function tailAlpha(x, yFromEnd, len) {
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const m = Math.max(0, Math.min(1, yFromEnd / len));
+    const steps = 4, q = Math.floor(m * steps + ((BAYER[(yFromEnd & 3) * 4 + (x & 3)] + .5) / 16 - .5) * .9);
+    return Math.max(0, Math.min(steps, q)) / steps;
+  }
+  const FALL_RAMP = ['#3d7484', '#4f95a2', '#6fb8bd', '#9dd6d4', '#cdeee8', '#f4fbee'], FALL_P = 48, FALL_T = 48, FALL_TAIL = 36;
+  const fallSets = new Map(), fallMasks = new Map(), fallScratch = document.createElement('canvas');
+  function fallFrames(w) {
+    if (!fallSets.has(w)) fallSets.set(w, makeFallFrames(w, FALL_P, FALL_T, 7 + w, FALL_RAMP).map(px => {
+      const c = document.createElement('canvas'); c.width = w; c.height = FALL_P;
+      c.getContext('2d').putImageData(new ImageData(px, w, FALL_P), 0, 0); return c;
+    }));
+    return fallSets.get(w);
+  }
+  function fallMask(w, h) {
+    const key = w + 'x' + h;
+    if (!fallMasks.has(key)) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'), img = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) img.data[(y * w + x) * 4 + 3] = Math.round(255 * tailAlpha(x, h - 1 - y, FALL_TAIL));
+      g.putImageData(img, 0, 0); fallMasks.set(key, c);
+    }
+    return fallMasks.get(key);
+  }
+  drawMyriaddWaterfall = function (ctx, x, y, width, height, tick) {
+    if (x + width + 25 < 0 || x - 25 > W || y + height + 20 < 0 || y > H + 15) return;
+    const w = Math.max(4, Math.round(width)), h = Math.max(8, Math.round(height));
+    const frames = fallFrames(w), frame = frames[(Math.floor(tick / 2) + w * 7) % FALL_T];
+    if (fallScratch.width !== w) fallScratch.width = w;
+    if (fallScratch.height < h) fallScratch.height = h;
+    const g = fallScratch.getContext('2d');
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, fallScratch.height);
+    for (let ty = 0; ty < h; ty += FALL_P) g.drawImage(frame, 0, ty);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(fallMask(w, h), 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(fallScratch, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+    ctx.restore();
+  };
+  // Terraços: a queda nasce dentro da nuvem; a nuvem do mapa cobre o começo.
+  const spillBefore = drawMyriaddSpillways;
+  drawMyriaddSpillways = function (ctx, map, camera) {
+    if (map.id !== 'terr') return spillBefore(ctx, map, camera);
+    const tick = quietWeather.matches ? 28 : G.tick;
+    for (const f of myriaddFalls(map)) drawMyriaddWaterfall(ctx, f.x - camera.x, f.y - camera.y, f.width, f.bottom - f.y, tick);
+  };
+  v119.fall = { makeFallFrames, sets: fallSets };
+
+  /* ---------- Idhrí dentro da queda ----------
+     Mesmo método da queda (valor por pixel, rampa em faixas, dither só na passagem entre faixas): a água bate na
+     cabeça e nos ombros, abre um chapéu que escorre para os dois lados e se rasga em fios; gotas saltam do ponto
+     de impacto. Só existe água onde a queda cobre o corpo: quem entra de lado molha um lado só. */
+  const QW = 72, QH = 64, QX = 36, QT = 20, contatoTela = mkc(QW, QH), contatoRgb = FALL_RAMP.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+  const QBAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+  const qruido = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, f = u * u * (3 - 2 * u), g = v * v * (3 - 2 * v), h = (i, j) => hash2(i & 1023, 4000 + (j & 1023)); const p = h(a, b), q = h(a + 1, b), r = h(a, b + 1), t = h(a + 1, b + 1); return p + (q - p) * f + (r - p) * g + (p - q - r + t) * f * g; };
+  const salpicos = []; let molhado = null, contatoMarca = '', contatoMapa = null;
+  // lança gotas em coordenadas do mapa; vivem fora da queda também
+  const salpica = (x, y, n, vx, forca) => { for (let i = 0; i < n && salpicos.length < 90; i++) { const lado = Math.random() * 2 - 1; salpicos.push({ x: x + lado * 9, y: y + (Math.random() - .5) * 11, vx: vx * .5 + lado * (.5 + Math.random() * 1.3) * forca, vy: -(.4 + Math.random() * 1.7) * forca, t: Math.floor(Math.random() * 5), vida: 20 + Math.random() * 16, tom: 3 + Math.floor(Math.random() * 3) }); } };
+  drawWaterContact = function (ctx, map, camera, p) {
+    const quedas = myriaddFalls(map); if (contatoMapa !== map) { contatoMapa = map; salpicos.length = 0; molhado = null; } if (!quedas.length) { salpicos.length = 0; molhado = null; return; }
+    const parado = quietWeather.matches, tick = parado ? 28 : G.tick, corpo = idhriSprite(playerFrame(p), G.rings)[p.face > 0 ? 0 : 1], topo = p.grip ? p.grip.y - 3 : p.y - corpo.height + FA_bounds(corpo).y + 1;
+    const f = quedas.find(q => p.x + 9 > q.x && p.x - 9 < q.x + q.width && p.y > q.y && topo < q.bottom);
+    if (!parado && G.state === 'play') {
+      if (f && !molhado) { salpica(p.x, topo + 6, 18, p.vx, 1.25); salpica(p.x, topo + 16, 10, p.vx, 1); }
+      if (!f && molhado) salpica(p.x, topo + 14, 16, p.vx, .9); // sai pingando
+      if (f && tick % 3 === 0) salpica(Math.max(f.x, Math.min(p.x, f.x + f.width)), topo + 2, 2, p.vx, .85);
+    }
+    molhado = f || null;
+    if (f) {
+      const l = f.x - p.x, r = f.x + f.width - p.x, passo = Math.floor(tick / 2), marca = [passo, Math.round(l), Math.round(p.vx * 2)].join();
+      if (marca !== contatoMarca) {
+        contatoMarca = marca; const g = contatoTela.getContext('2d'), img = g.createImageData(QW, QH), d = img.data, vento = Math.max(-3, Math.min(3, p.vx)), t = passo;
+        for (let i = 0; i < QW; i++) {
+          const u = i + .5 - QX, lado = u < 0 ? -1 : 1, au = Math.abs(u);
+          // quanto da água que caiu deste lado do corpo já passou por esta coluna
+          const cheio = lado < 0 ? Math.max(0, Math.min(0, r) - l) : Math.max(0, r - Math.max(0, l)), farto = Math.min(1, cheio / 6); if (!farto) continue;
+          for (let j = 0; j < QH; j++) {
+            const y = j - QT; let v = -1, a = 0;
+            // chapéu: parábola que nasce na cabeça, engrossa na queda e se rasga em fios
+            const quina = 7, linha = au < quina ? au * au * .07 - 1 : 2.4 + Math.pow(au - quina, 1.75) * .62 - (lado * vento > 0 ? 1.4 : 0), alcance = 17 + 5 * qruido(lado * 9 + t * .09, 3.5) + lado * vento * 2;
+            const dentro = y - linha, grossura = 1.9 + au * .15 + 1.4 * qruido(u * .5, t * .35);
+            if (au < alcance && dentro > -1.2 && dentro < grossura) {
+              const corre = qruido(au * .42 - t * .62, u * .13 + y * .08 + 20 * lado), fim = Math.max(0, (au - alcance * .55) / (alcance * .45));
+              if (corre > .2 + fim * .5) { v = .86 - Math.max(0, dentro) / grossura * .42 + (corre - .5) * .75; a = fim > .5 ? .66 : .86; }
+            }
+            // véu: fios que descem rente ao corpo, dos ombros para baixo
+            if (v < 0 && y > 4 && y < 40 && au > 5.5 && au < 12.5) {
+              const fio = qruido(u * .85 + 40, y * .11 - t * .34), some = (y - 4) / 36; if (fio > .46 + some * .3) { v = .35 + (fio - .46) * 1.5; a = some > .55 ? .5 : .78; }
+            }
+            // coroa: pontas que pulam na batida
+            if (v < 0 && y < 0 && y > -11 && au < 13) { const salto = 2 + 8.5 * Math.pow(qruido(u * .55 + 70, t * .3), 2.2) * (1 - au / 14) * farto; if (-y < salto && qruido(u * .9, y * .5 + t * .5) > .34) { v = .9 + y * .03; a = .92; } }
+            if (v < 0) continue;
+            const b = QBAY[(j & 3) * 4 + (i & 3)], k = Math.max(0, Math.min(5, Math.floor((v + (b - .5) * .1) * 6))); if (farto < 1 && b > farto) continue;
+            const o = (j * QW + i) * 4; d[o] = contatoRgb[k][0]; d[o + 1] = contatoRgb[k][1]; d[o + 2] = contatoRgb[k][2]; d[o + 3] = 255 * a;
+          }
+        }
+        g.putImageData(img, 0, 0);
+      }
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(contatoTela, Math.round(p.x - camera.x) - QX, Math.round(topo - camera.y) - QT); ctx.restore();
+    }
+    ctx.save();
+    for (let i = salpicos.length; i--;) {
+      const o = salpicos[i]; if (G.state === 'play' && o.visto !== G.tick) { o.visto = G.tick; o.t++; o.x += o.vx; o.y += o.vy; o.vy += .16; o.vx *= .985; }
+      if (o.t > o.vida) { salpicos.splice(i, 1); continue; }
+      const x = Math.round(o.x - camera.x), y = Math.round(o.y - camera.y), fim = o.t / o.vida; ctx.fillStyle = FALL_RAMP[Math.max(1, o.tom - (fim > .6 ? 1 : 0))];
+      if (fim < .45) { ctx.fillRect(x, y, 2, 2); if (o.vy > 1.2) ctx.fillRect(x, y - 1, 1, 1); } else ctx.fillRect(x, y, 1, o.vy > 1.4 ? 2 : 1);
+    }
+    ctx.restore();
+  };
+
   /* ---------- Silhuetas de primeiro plano com volume ----------
      Antes: perfis vetoriais numa tinta chapada quase preta, esticados para larguras arbitrárias; no topo da tela
      liam como um bloco preto. Agora cada peça é rasterizada no tamanho em que aparece (1:1), a borda é limpa
@@ -23668,6 +23958,16 @@ function escChoice148() {
             const f = k < .38 ? 1 : k < .62 ? 2 : 3;
             ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, 0); if (left) ctx.scale(-1, 1);
             ctx.drawImage(img, f * 84, 0, 84, 68, -21, y - 34, 42, 34); ctx.restore();
+          }
+          // Ao romper a crista e ao mergulhar, o Nuvelho levanta tufos da nuvem; as camadas da frente escondem a base do estouro.
+          for (let i = 0; i < 3; i++) {
+            const onde = k => (left ? w - x0 : x0) + (k * 110 - i * 30) * (left ? -1 : 1);
+            for (const volta of [0, 1]) {
+              const crista = Math.min(h, (window.FFTerraceCrest?.(onde(volta ? .85 : .15) + c.x) ?? h) - c.y), falta = (h + 9 - crista) / 216;
+              if (falta < 0 || falta > .24) continue;
+              const k = .5 + (volta ? 1 : -1) * Math.sqrt(.25 - falta);
+              FFVfx.estouro(ctx, onde(k), crista + 5, t - i * 26 - k * 84, { r: volta ? 21 : 17, seed: round * 7 + i * 2 + volta, vx: left ? -.8 : .8 });
+            }
           }
         }
         return base.apply(this, arguments);
@@ -25944,7 +26244,7 @@ function updateWet153(){
   const cause=permanent?'rain':source;
   if(cause&&cause!=='river'&&(falling?source!==p.wetSource153:!wasWet)&&G.tick-(p.soakedAt??-999)>90){Snd.soaked(!!falling);p.soakedAt=G.tick;} // no rio, quem avisa é o mergulho
   p.wetRain153=permanent;
-  if(falling && !quietWeather.matches && (source!==p.wetSource153 || G.tick%8===0)){
+  if(falling && falling===roof && !quietWeather.matches && (source!==p.wetSource153 || G.tick%8===0)){
     const x=clamp(p.x,falling.x,falling.x+falling.width);
     puffFx(x,Math.max(falling.y,p.y-p.h+4),4,['#ebfdff','#a9d9e7','#66a9ba'],1.3,16,.09);
   }

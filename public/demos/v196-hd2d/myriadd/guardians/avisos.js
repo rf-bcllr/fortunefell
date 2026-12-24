@@ -24,7 +24,7 @@
     c.stroke();
   }
   function gem(c,x,y,r,[dark,body,light]) { // losango lapidado
-    const R=r+1; poly(c,[[x,y-R],[x+R,y],[x,y+R],[x-R,y]],INK); poly(c,[[x,y-r],[x,y],[x-r,y]],light); poly(c,[[x,y-r],[x+r,y],[x,y]],body); poly(c,[[x-r,y],[x,y],[x,y+r]],body); poly(c,[[x,y],[x+r,y],[x,y+r]],dark);
+    const R=r+1; poly(c,[[x,y-R],[x+R,y],[x,y+R],[x-R,y]],rgba(body,.45)); poly(c,[[x,y-r],[x,y],[x-r,y]],light); poly(c,[[x,y-r],[x+r,y],[x,y]],body); poly(c,[[x-r,y],[x,y],[x,y+r]],body); poly(c,[[x,y],[x+r,y],[x,y+r]],dark);
   }
   // pincelada: afina nas duas pontas, com um fio de luz por dentro. pts = [x0,y0, cx,cy, x1,y1]
   function stroke(c,pts,thick,body,light,alpha=1) {
@@ -63,10 +63,10 @@
 
   const mira = liso((c,x,y,t,color='#ffda88',radius=12) => {
     const r=radius+(still.matches?0:Math.sin(t*.12)*1.2), tone=['#7a4a22',color,'#fffbe6'], some=k=>{const u=(k*4+.5)%1;return u>.2&&u<.8;};
-    ring(c,x,y,r,r,rgba(INK,.55),some,1.5); ring(c,x,y,r,r,rgba(color,.95),some,.6);
+    ring(c,x,y,r,r,rgba(color,.28),some,2.4); ring(c,x,y,r,r,rgba(color,.95),some,.6);
     const len=clamp(r*.42,2.5,6);
     for (let q=0;q<4;q++) { c.save(); c.translate(x,y); c.rotate(q*Math.PI/2); c.translate(0,-(r-2.5)); // ponta de lança virada para o centro
-      const w=1.7, m=-len*.3; poly(c,[[0,.9],[w+.8,m],[0,-len-1],[-w-.8,m]],INK); poly(c,[[0,0],[-w,m],[0,-len]],tone[2]); poly(c,[[0,0],[w,m],[0,-len]],tone[1]); poly(c,[[w*.45,m*.8],[w,m],[0,-len]],tone[0]); c.restore(); }
+      const w=1.7, m=-len*.3; poly(c,[[0,.9],[w+.8,m],[0,-len-1],[-w-.8,m]],rgba(color,.4)); poly(c,[[0,0],[-w,m],[0,-len]],tone[2]); poly(c,[[0,0],[w,m],[0,-len]],tone[1]); poly(c,[[w*.45,m*.8],[w,m],[0,-len]],tone[0]); c.restore(); }
   });
 
   const barra = liso((c,x,y,width,fraction,color) => {
@@ -85,7 +85,7 @@
   const facho = liso((c,x0,y0,x1,y1,color,charge,t) => { // charge 0..1
     const len=Math.hypot(x1-x0,y1-y0), q=ease(clamp(charge,0,1)); if (len<=16) return;
     c.translate(x0,y0); c.rotate(Math.atan2(y1-y0,x1-x0)); const w=.5+q*.5, linha=(col,a,wide)=>{ const g=c.createLinearGradient(16,0,len,0); g.addColorStop(0,rgba(col,0)); g.addColorStop(Math.min(.5,14/(len-16)),rgba(col,a)); g.addColorStop(.75,rgba(col,a*.45)); g.addColorStop(1,rgba(col,0)); c.fillStyle=g; c.fillRect(16,-wide/2,len-16,wide); };
-    linha(INK,.45,w+1); linha(color,.4+q*.6,w);
+    linha(color,.22,w+2); linha(color,.4+q*.6,w);
     if (!still.matches) for (let d=(t*5)%64;d<len;d+=64) if (d>20) stroke(c,[d-16,0,d-5,0,d+4,0],w*1.8,color,'#fffbe6',(1-d/len)**.6); // brilho corrente
   });
 
@@ -115,6 +115,6 @@
       const em=k=>{const b=a-k*.055,v=u-k*.006;return [x+Math.cos(b)*wide,y-v*up+Math.sin(b)*5];}, [hx,hy]=em(0), [mx,my]=em(2), [ex,ey]=em(5.5);
       stroke(c,[ex,ey,mx,my,hx,hy],1.5,i%3?'#d59bf2':'#e8b45e','#fff3c8',alpha); c.globalAlpha=base*alpha; c.fillStyle='#fff3c8'; dot(c,hx,hy,.55); c.globalAlpha=base; }
   });
-  const mostrador = liso((c,x,y,r,color,light) => { ring(c,x,y,r,r,rgba(INK,.8),null,2); ring(c,x,y,r,r,color,null,1); ring(c,x,y,r-3,r-3,rgba(light,.55),k=>(k*60)%1<.5); });
+  const mostrador = liso((c,x,y,r,color,light) => { ring(c,x,y,r,r,rgba(color,.3),null,2.6); ring(c,x,y,r,r,color,null,1); ring(c,x,y,r-3,r-3,rgba(light,.55),k=>(k*60)%1<.5); });
   window.FFAvisos = {mostrador,chao,mira,barra,choque,facho,sopro,veu,frente,areias,stroke,TONES};
 })();
