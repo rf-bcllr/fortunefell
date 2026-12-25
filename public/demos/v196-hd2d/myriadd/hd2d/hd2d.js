@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=50';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=51';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
-import {createArena} from './arena.js?v=12';
+import {createArena} from './arena.js?v=13';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=7';
@@ -313,8 +313,10 @@ function start() {
       const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:true,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
     const well = m.id==='id' && m.ents.find(e=>e.type==='door'&&e.label==='d_secret'); // boca do poço embaixo do balde
     if (well) { const x=well.tx*TS+8, y=well.ty*TS, top=tops.find(t=>x>=t[0]&&x<=t[1]&&Math.abs(t[2]-y)<TS*2);
-      if (top) { const g=new T.PlaneGeometry(34,23); g.rotateX(-Math.PI/2); g.translate(x,-top[2]+.4,DEPTH.low+1);
-        const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:WELL_F,defines:{MAXL},uniforms:{...U,uWell:{value:new T.Vector3(x,0,DEPTH.low+1)}},side:T.DoubleSide})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); } }
+      if (top) { const RX=35, RZ=19, ALTO=11, z=-25, base=-top[2]+.2, boca=new T.PlaneGeometry(RX*2+2,RZ*2+2), mureta=new T.CylinderGeometry(1,1,ALTO,64,1,true);
+        boca.rotateX(-Math.PI/2); boca.translate(x,base+ALTO,z); mureta.scale(RX,1,RZ); mureta.translate(x,base+ALTO/2,z);
+        [mureta,boca].forEach((g,i)=>{ const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:WELL_F,defines:i?{MAXL}:{MAXL,MURETA:1},side:i?T.DoubleSide:T.FrontSide,
+          uniforms:{...U,uWell:{value:new T.Vector3(x,base+ALTO,z)},uBoca:{value:new T.Vector3(RX,RZ,ALTO)}}})); a.frustumCulled=false; a.renderOrder=-53+i*.1; group.add(a); }); } }
     let spikes=null; if (thorns.i.length) { const g=spikes=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(thorns.p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(thorns.u,2)); g.setIndex(thorns.i);
       const s=surface(tTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/pw,.5/ph); const a=new T.Mesh(g,s); a.frustumCulled=false; a.renderOrder=-50; group.add(a);
       const b=new T.Mesh(g,caster(tTex)); b.frustumCulled=false; dark.add(b); }

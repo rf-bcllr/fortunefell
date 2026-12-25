@@ -493,7 +493,7 @@ function room(id, w, h, theme, music) {
   b.put('checkpoint', 1).flat(3);
   b.put('sign', -1, { key: 's_p4' }); hp(2); hp(6); hp(10); hp(14); b.gap(18);
   b.flat(2);
-  b.put('door', 6, { to: 'ih', spawn: 'secret', label: 'd_secret', sets: 'secret_iomadh', kind: 'arch' }).flat(9); // saída pelo poço; a cabeceira agora fica nas Matas Altas
+  b.put('door', 4, { to: 'ih', spawn: 'secret', label: 'd_secret', sets: 'secret_iomadh', kind: 'arch' }).flat(9); // saída pelo poço; a cabeceira agora fica nas Matas Altas
   m.spawns.head = [b.x + 8, 16];
 
   // Segredo opcional: exige Tempo, para quem volta depois de Gileád.
@@ -2331,7 +2331,7 @@ function grade(c, sat = 1.32, con = 1.12) {
 }
 HAIR.red.splice(0, 3, '#ffb24a', '#ef7226', '#a93a1c'); HAIR.white.splice(0, 3, '#fff8f2', '#d9cddf', '#9682b0');
 Object.assign(IDLOOK, { skin: '#f6ab6c', skinS: '#c96a43', tun: '#2f8245', tunS: '#174a3c', tunH: '#5cb45c', gold: '#f8c044', goldS: '#b86a22', cape: '#26663f', capeS: '#123c34', fur: '#fff2e4', furS: '#d3a8bc', boot: '#7c4424', bootS: '#4c2436' });
-Object.assign(RING_COL, { tempo: ['#c9a0ff', '#8a4ad8'], perc: ['#ffd27a', '#ff9a36'] });
+Object.assign(RING_COL, { tempo: ['#c9a0ff', '#8a4ad8'], perc: ['#ff8a3c', '#f2560f'] });
 // Paletas de cena mais vivas, com sombra ameixa
 Object.assign(THEMES.myriadd, { body: ['#c47a46', '#8a4a38', '#54293f'], top: ['#d4ec62', '#6fb23c'], deep: '#2e1832', rock: '#d8a884' });
 Object.assign(THEMES.iomadh, { body: ['#c8783e', '#8e4a30', '#55283a'], top: ['#e4e85a', '#82b238'], deep: '#2e1a2c', rock: '#d8b07a' });
@@ -3408,10 +3408,12 @@ function updatePlayer(p) {
   if (inStasis && !G.lock && !G.dead) {
     const tapped = I.pressed('interact'), held = G.opts.assist && I.down('interact');
     p.stasisPulse=tapped?9:Math.max(0,(p.stasisPulse||0)-1);
+    p.stasisHand=tapped||held?24:Math.max(0,(p.stasisHand||0)-1);
     p.guardianStasis = Math.max(0, p.guardianStasis - 1 - (tapped ? 30 : held ? 3 : 0));
     if(p.guardianStasis===0){
       p.guardianTimeTail={x:p.x,y:p.y-23,t:22};
       Snd.fx('shatter');
+      if(!p.stasisHand)hurtPlayer(1,null,'boss'); // o relógio se quebrou sozinho: quem não lutou contra ele se fere
     }
     p.buffer = 0;
   }
@@ -5344,7 +5346,7 @@ const VILLAGERS = {
   merchA: [['Ferramenta de Airgeád, a melhor que existe: os Dvernara entendem de metal como ninguém. Se a ponte reabrir, faço preço bom.', 'Tools from Airgeád, the best there are. The Dvernara know metal like no one else. If the bridge reopens, I will make you a good price.'], ['Minha última carga chegou de Airgeád na véspera do ataque. Quando acabar, não sei o que vou pôr na banca.', 'My last load came from Airgeád the day before the attack. When it runs out, I do not know what I will sell.']],
   merchB: [['Ervas de Nemet, colhidas antes do ataque. Com a ponte selada, não tenho como repor. Estão acabando.', 'Herbs from Nemet, picked before the attack. With the bridge sealed, I cannot restock. They are running out.'], ['Vou ao conselho pedir uma taxa menor. Peço todo ano. Perco todo ano.', 'I am going to the council to ask for a lower tax. I ask every year. I lose every year.']],
   dwellerA: [['Minha família veio de Fiódhor faz três gerações. Aqui ninguém pergunta de onde. Mas a ponte de lá está selada, e eu ainda escrevo cartas que não têm por onde ir.', 'My family came from Fiódhor three generations ago. Here no one asks where from. But the bridge there is sealed, and I still write letters with nowhere to go.'], ['As plantas das Matas Altas mordem quem passa perto. Meu primo tem a cicatriz.', 'The Highwoods plants bite anyone who passes close. My cousin has the scar.']],
-  dwellerB: [['Sinto falta da água de Morgwang. Lá, ela era fria e salgada. Aqui em Iomadh é terrosa e morna e, desde que a ponte foi selada, só vem de balde.', 'I miss the water of Morgwang. There, it was cold and salty. Here in Iomadh it is earthy and warm and, since the bridge was sealed, it only comes by the bucket.'], ['Votei a favor de deixar você entrar. Agora não me faça arrepender.', 'I voted to let you in. Now do not make me regret it.']],
+  dwellerB: [['Sinto falta da água de Morgwang. Lá, ela era fria e salgada. Aqui em Iomadh é terrosa e morna, e vem de balde.', 'I miss the water of Morgwang. There, it was cold and salty. Here in Iomadh it is earthy and warm, and it comes by the bucket.'], ['Votei a favor de deixar você entrar. Agora não me faça arrepender.', 'I voted to let you in. Now do not make me regret it.']],
   childI: [['Minha mãe diz que as Matas Altas não são lugar de criança. Eu já fui duas vezes.', 'My mother says the Highwoods are no place for children. I have been twice.'], ['A governante me deixou segurar a bandeira uma vez.', 'The governor let me hold the banner once.']],
   councilC: [['Conselho bom é o que discute. Este aqui é ótimo.', 'A good council is one that argues. This one is excellent.'], ['Em Airgeád eu seria só mais um ferreiro. Aqui tenho voto.', 'In Airgeád I would be just another smith. Here I have a vote.']],
   gateGuardI: [['Daqui se vai às Matas Altas. O conselho decide quem passa.', 'This way leads to the Highwoods. The council decides who passes.'], ['Fui eleito guarda, acredita? Até isso aqui tem voto.', 'I was elected guard, can you believe it? Even that goes to a vote here.']],
@@ -5973,6 +5975,7 @@ function FA_installCharacters() {
       const face = type === 'npc' ? (this.dirFace > 0 ? 0 : 1) : (this.tx % 2);
       const s = (window.npcMoveSprite?.(this, face)) || npcSprite(this.look, (G.tick + this.tx * 13 >> 5) & 1, this.tx*13+this.ty*29)[face];
       if (!s) return old.call(this, x);
+      this.rastroNoChao?.(x);
       const cx = Math.round(this.x - G.cam.x), base = Math.round(this.y - G.cam.y);
       x.globalAlpha = .3; x.fillStyle = '#120b1a';
       x.fillRect(cx - 8, base - 2, 16, 3); x.fillRect(cx - 5, base + 1, 10, 1); x.globalAlpha = 1;
@@ -8248,7 +8251,7 @@ function drawRevealPlanes(x,c){
     else{x.moveTo(r.x-c.x+r.r,r.y-c.y);x.arc(r.x-c.x,r.y-c.y,r.r,0,7);}
   }
   x.clip();
-  x.fillStyle='#ffb36a';x.globalAlpha=.13;for(const r of G.reveals)if(r.startX==null){if(r.area)x.fillRect(r.area.x-c.x,r.area.y-c.y,r.area.w,r.area.h);else x.fillRect(r.x-c.x-r.r,r.y-c.y-r.r,r.r*2,r.r*2);}x.globalAlpha=1;
+  x.fillStyle='#ff7a2a';x.globalAlpha=.13;for(const r of G.reveals)if(r.startX==null){if(r.area)x.fillRect(r.area.x-c.x,r.area.y-c.y,r.area.w,r.area.h);else x.fillRect(r.x-c.x-r.r,r.y-c.y-r.r,r.r*2,r.r*2);}x.globalAlpha=1;
   for(const e of G.ents)if(e.drawHidden)e.drawHidden(x);
   x.restore();
   for(const r of G.reveals){
@@ -8388,7 +8391,7 @@ function drawWorldBase(x, capture) {
       else{x.moveTo(r.x-c.x+r.r,r.y-c.y);x.arc(r.x-c.x,r.y-c.y,r.r,0,7);}
     }
     x.clip();
-    x.fillStyle='#ffb36a';x.globalAlpha=.13;for(const r of G.reveals)if(r.startX==null){if(r.area)x.fillRect(r.area.x-c.x,r.area.y-c.y,r.area.w,r.area.h);else x.fillRect(r.x-c.x-r.r,r.y-c.y-r.r,r.r*2,r.r*2);}x.globalAlpha=1;
+    x.fillStyle='#ff7a2a';x.globalAlpha=.13;for(const r of G.reveals)if(r.startX==null){if(r.area)x.fillRect(r.area.x-c.x,r.area.y-c.y,r.area.w,r.area.h);else x.fillRect(r.x-c.x-r.r,r.y-c.y-r.r,r.r*2,r.r*2);}x.globalAlpha=1;
     for (const e of G.ents) if (e.drawHidden) e.drawHidden(x);
     x.restore();
     for(const r of G.reveals){
@@ -9447,7 +9450,7 @@ function revealSparks(x, r, c) { // Percepção: o aro de luz abre com o círcul
   const cx=r.x-c.x,cy=r.y-c.y,fade=Math.min(1,r.t/30);
   if(r.r<2||cx+r.r<-12||cy+r.r<-12||cx-r.r>W+12||cy-r.r>H+12)return;
   x.save();x.globalAlpha*=fade;
-  FFVfx.aro(x,cx,cy,r.r,REVEAL_FRAMES-r.t,{tom:'fogo',seq:r.t<14?[7]:[5,6,5,6]});
+  FFVfx.aro(x,cx,cy,r.r,REVEAL_FRAMES-r.t,{tom:'percepcao',seq:r.t<14?[7]:[5,6,5,6]});
   x.restore();
 }
 function drawFountains(x, c) { // água discreta presa aos fios do próprio PNG (42×38): brilho que desce, respingos e cintilar das bacias
@@ -11122,7 +11125,7 @@ function drawWellRope(x, d) {
   if (ceilingArt) x.drawImage(ceilingArt, cx - 12, top - 4);
   else { x.fillStyle = '#0d0810'; x.fillRect(cx - 9, top - 3, 18, 4); x.fillStyle = '#5a4a3a'; x.fillRect(cx - 10, top, 20, 1); }
   x.globalCompositeOperation = 'lighter';
-  for (let y = top; y < base; y++) { const f = (y - top) / (base - top), w = 6 + Math.round(f * 10); x.globalAlpha = .1 * (1 - f * .6) + .03 * Math.sin(G.tick * .04 + y * .2); x.fillStyle = '#ffe0a0'; x.fillRect(cx - w, y, w * 2, 1); }
+  for (let y = top; y < base; y++) { const f = (y - top) / (base - top), w = 8 + Math.round(f * 16); x.globalAlpha = .1 * (1 - f * .6) + .03 * Math.sin(G.tick * .04 + y * .2); x.fillStyle = '#ffe0a0'; x.fillRect(cx - w, y, w * 2, 1); }
   x.restore();
   x.fillStyle = '#2a1a14'; x.fillRect(cx + sway - 1, top, 3, by - top); x.fillStyle = '#b08850'; x.fillRect(cx + sway, top, 1, by - top); // corda
   if (!window.FFHD2D) { // cavidade no chão com a água do poço, logo embaixo do balde (em profundidade, hd2d.js a deita no piso)
@@ -11139,7 +11142,7 @@ function drawWellRope(x, d) {
     x.restore();
   }
   x.drawImage(bucket, cx + sway - Math.floor(bucket.width / 2), by);
-  if (G.near === d) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .4 + .2 * Math.sin(G.tick * .1); x.fillStyle = '#ffd77a'; x.fillRect(cx - 8, base - 2, 16, 1); x.restore(); }
+  if (G.near === d) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .4 + .2 * Math.sin(G.tick * .1); x.fillStyle = '#ffd77a'; x.fillRect(cx - 14, base - 12, 28, 1); x.restore(); }
 }
 
 /* ---------- Terraços de Nuvens: parte do chão vira nuvem ----------
@@ -13364,6 +13367,11 @@ ENT.npc = function (entity) {
       this.dirFace=-1;
       const line=this.x<21*TS?riverSurface(this.x):null;
       this.y=line===null?20*TS:line-2*Math.abs(Math.sin(this.x*.16));
+      if(line===null){ // a poeira da investida de Idhrí, um rastro a cada passada longa
+        const pos=this.poeira??=[]; let ultima=pos.at(-1);
+        if(!ultima||Math.abs(ultima.fim-ultima.ini)>=PASSADA_PODHRAIC)pos.push(ultima={ini:this.x+10,fim:this.x+10,at:G.tick});
+        ultima.fim=this.x;
+      }
       if(line!==null&&Math.floor(this.x/4)%4===0)
         puffFx(this.x+3,line,6,['#cce5db','#91bec3'],1.6,16,.17);
       if(this.x===target){
@@ -13375,9 +13383,18 @@ ENT.npc = function (entity) {
     }
     previousUpdate.call(this);
   };
-  npc.draw = function (context) { if (present()) previousDraw.call(this, context); };
+  npc.draw = function (context) {
+    if (present()) previousDraw.call(this, context);
+  };
+  npc.rastroNoChao = function (context) { // chamado pelo desenho final dos NPCs
+    if (!this.poeira || quietWeather.matches) return;
+    const ink = tread171[surface171({x: this.x, y: 20 * TS})] || tread171.stone;
+    for (const p of this.poeira) FFVfx.rastro(context, 'poeira', p.ini - G.cam.x, p.fim - G.cam.x, 20 * TS - G.cam.y + 1, G.tick - p.at,
+      {tom: [ink[0], ink[1], ink[3], null], dur: 58, indo: p === this.poeira.at(-1) ? PASSADA_PODHRAIC : 0});
+  };
   return npc;
 };
+const PASSADA_PODHRAIC = 64;
 NAMES.podhraic = ['Pódhraic', 'Pódhraic'];
 const CHANCELLERY_LETTERS = [
   { id: 'river', kingdom: 'iomadh', requires: 'auth_iomadh', cost: 25, approval: 8,
@@ -14479,7 +14496,13 @@ setT(LEVELS.em,42,10,54,10,T_ONEWAY);
  Talk[village]=()=> (function*(){
   // Village resident does not claim a Council vote.
   heard('v_dwellerB_village');
-  yield* sayAt148(1,village,'Sinto falta da água de Morgwang. Lá, ela era fria e salgada. Aqui em Iomadh é terrosa e morna e, desde que a ponte foi selada, só vem de balde.','I miss the water of Morgwang. There, it was cold and salty. Here in Iomadh it is earthy and warm and, since the bridge was sealed, it only comes by the bucket.');
+  if(flag('secret_iomadh')&&!flag('well_witness')){
+   yield* sayAt148(1,village,'Eu vi você sair de dentro do poço. Fique tranquilo, não vou contar para ninguém. Prometo.','I saw you climb out of the well. Do not worry, I will not tell a soul. I promise.');
+   yield* sayAt148(1,village,'Só me diga uma coisa: você não tomou banho lá dentro, tomou? É que eu acabei de encher o balde.','Just tell me one thing: you did not bathe in there, did you? I have only just filled my bucket.');
+   setFlag('well_witness');saveGame();
+   return;
+  }
+  yield* sayAt148(1,village,'Sinto falta da água de Morgwang. Lá, ela era fria e salgada. Aqui em Iomadh é terrosa e morna, e vem de balde.','I miss the water of Morgwang. There, it was cold and salty. Here in Iomadh it is earthy and warm, and it comes by the bucket.');
  }());
  Talk.dwellerB=()=> (function*(){
   // Preserve the existing Council remark and its existing progress behaviour.
@@ -15738,7 +15761,7 @@ for (const [id, line] of Object.entries(ARCANA_PODHRAIC_RUMORS)) {
       saveGame();
       return;
     }
-    if (!flag('podhraic_returned') && !flag('rumor_' + id)) {
+    if (!flag('podhraic_returned') && !flag('rumor_' + id) && !(id === 'dwellerB_village' && flag('secret_iomadh') && !flag('well_witness'))) {
       yield* sayAt148(1,id, line[0], line[1]);
       setFlag('rumor_' + id);
       saveGame();
@@ -26730,7 +26753,16 @@ function normalizedSprite159(source,height,feet=0){
   ctx.drawImage(source,box.x,box.y,box.w,box.h,width/2+left,out.height-feet-height,w,height);
   return out;
 }
-const heroHeight159={idle0:78,idle1:78,jump:76,fall:76,hurt:78,melee0:78,melee1:72,melee2:72,dash:76};
+const heroHeight196={ // idle, passo ×4, corrida, salto, queda, dor, soco ×3, investida
+  idhri_0: {run:[78,74,76,76],sprint:75,jump:76,fall:74,hurt:72,melee:[78,72,78],dash:52},
+  idhri_v: {run:[78,78,78,78],sprint:78,jump:76,fall:76,hurt:72,melee:[78,76,76],dash:56},
+  idhri_o: {run:[78,72,75,74],sprint:75,jump:75,fall:73,hurt:71,melee:[78,73,78],dash:50},
+  idhri_ov:{run:[76,68,75,71],sprint:78,jump:74,fall:75,hurt:69,melee:[78,70,76],dash:52}
+};
+function poseHeight196(hair,frame){
+  const h=heroHeight196[hair]||heroHeight196.idhri_0, m=/^(run|sprint|melee)(\d)$/.exec(frame);
+  return frame.startsWith('idle')?78:m?(m[1]==='sprint'?h.sprint:h[m[1]][m[2]]):h[frame];
+}
 const heroGripHeight159={gripReach:82,gripHang:73,gripPull:81};
 function normalizedGrip159(source,height){
   const box=FA_bounds(source);
@@ -26751,35 +26783,19 @@ installFinalArt=function(){
     const hib = hibHeroPair(frame, rings);
     if (hib) return hib;
     const pair=before.call(this,frame,rings);
-    // Preserve facial scale across forward lean and crouch. Units are 2x art pixels.
+    // Todas as poses com a cabeça do tamanho da do quadro parado (alturas em px de arte 2x, medidas pose a pose).
     const hair=artHairState(rings);
-    const motionScale={idhri_0:[72,52],idhri_v:[72,56],idhri_o:[72,52],idhri_ov:[74,52]}[hair];
-    const poseHeight=frame==='dash'?motionScale?.[1]:frame.startsWith('sprint')?motionScale?.[0]:null;
-    const height=poseHeight??heroHeight159[frame]??heroGripHeight159[frame]??
-      (/^(?:sprint|run)\d$/.test(frame)?78:frame.startsWith('swim')?70:frame.startsWith('tread')?78:0);
+    const height=heroGripHeight159[frame]??poseHeight196(hair,frame)??
+      (frame.startsWith('swim')?70:frame.startsWith('tread')?78:0);
     if(!height)return pair;
     if(!normalizedHero159.has(pair[0]))normalizedHero159.set(pair[0],new Map());
     const poses=normalizedHero159.get(pair[0]);
     if(!poses.has(frame)){
       const detail=spriteDetail.get(pair[0]);
       if(!detail)return pair;
-      const normalized=(!poseHeight&&nativePose177(frame,rings))||(heroGripHeight159[frame]?normalizedGrip159(detail,height):
-        normalizedSprite159(nativePose177(frame,rings)||detail,height,heroWaterFeet159[frame]||0));
-      // One canonical head per dual-resonance pose. The flowing ends remain
-      // part of each animation cell, behind the crown and jaw.
-      if(hair==='idhri_ov'&&poseHeight){
-        const ref=spriteDetail.get(idhriSprite('idle0',rings)[0]);
-        const dash=frame==='dash', phase=Number(frame.slice(-1));
-        const dx=dash?14:[-1,-2,-1,0,0,0][phase],dy=dash?31:6;
-        const b=normalized.getContext('2d');
-        b.save();b.translate(normalized.width/2-52,normalized.height-96);
-        b.clearRect(dash?61:46,0,56,dash?72:48);
-        if(dash){b.clearRect(52,0,15,57);b.clearRect(18,0,35,49)}else b.clearRect(0,0,49,phase===1||phase===2||phase===5?36:39);
-        b.translate(dx,dy);
-        b.beginPath();b.moveTo(32,16);b.lineTo(76,16);b.lineTo(76,43);b.lineTo(53,43);b.lineTo(51,38);b.lineTo(36,42);b.closePath();b.clip();
-        b.drawImage(ref,52-ref.width/2,96-ref.height);
-        b.restore();
-      }
+      const native=nativePose177(frame,rings);
+      const normalized=heroGripHeight159[frame]?native||normalizedGrip159(detail,height):native&&/^(swim|tread)/.test(frame)?native:
+        normalizedSprite159(native||detail,height,heroWaterFeet159[frame]||0);
       const logical=mkRead(normalized.width/2,normalized.height/2);
       const ctx=logical.getContext('2d');ctx.imageSmoothingEnabled=false;
       ctx.drawImage(normalized,0,0,logical.width,logical.height);

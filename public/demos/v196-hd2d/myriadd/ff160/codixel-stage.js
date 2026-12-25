@@ -46,8 +46,6 @@ function paletteTexture(P, entries, accents) {
   ctx.imageSmoothingEnabled = false;
   const atlasFrame = {
     'hydra-motion': [0, 0, 196, 190],
-    'cary-fill': [0, 0, 76, 112],
-    'cary-stream': [0, 0, 12, 106],
     'cary-broken': [0, 0, 192, 160]
   };
   entries.forEach(([name, base, fine, times], index) => {

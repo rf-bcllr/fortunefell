@@ -23,12 +23,12 @@
     i: {name:'Jörmadhra', title:['A Serpente do Mundo','The World Serpent'], height:195, life:[3.45,4.6,3.45,4.6,3.45], central:174, rotate:45, warning:48, lunge:32},
     e: {name:'Nwyasách', title:['O Atlas das Nuvens','The Cloud Atlas'], height:219, maxHp:96, arrowDamage:3, warning:[60,54,38], clampHP:3, plateWindow:420}
   };
-  const wheelNames = ['2x/fortune-wheel-0','2x/fortune-wheel-1','2x/fortune-wheel-2'];
+  const wheelNames = ['4x/fortune-wheel-0','4x/fortune-wheel-1','4x/fortune-wheel-2'];
   const shared = ['guardian-cores','guardian-shards'];
   const imgNames = {
-    g:['base','crown','past','past-front','present','present-side','future','future-front','cary-cap','cary-plinth','cary-cradle','glass-empty','cary-fill','cary-stream','cary-broken'],
+    g:[], // Caryaxis só existe no modelo de ff160/caryaxis3d.js
     i:['hydra','hydra-motion','dwynara','dvernara','aelvara','fiadhra','morghara','jor-neck'],
-    e:['atlas','atlas-open','atlas-dark-core','atlas-core-singularity','chain','atlas-fissure','atlas-anchor']
+    e:['atlas','atlas-open','atlas-dark-core','atlas-core-singularity','chain','atlas-anchor']
   };
   const cueIndex={"stoneTurn":[0.0,0.8],"stoneLock":[0.85,0.25],"glassTurn":[1.15,0.89],"sandWarn":[2.09,0.32],"sandFall":[2.46,0.49],"woodTravel":[3.0,0.25],"maskLock":[3.3,0.25],"maskWarn":[3.6,0.43],"maskLunge":[4.08,0.33],"maskShot":[4.46,0.29],"maskBreak":[4.8,0.5],"chainLift":[5.35,0.55],"chainSweep":[5.95,0.51],"chainFall":[6.51,0.6],"gravityWarn":[7.16,0.66],"armorOpen":[7.87,0.49],"kingStep":[8.41,0.24],"kingJump":[8.7,0.33],"kingLand":[9.08,0.56],"kingStrike":[9.69,0.38],"claspBreak":[10.12,0.44]};
   let foleyData, foleyBuffer, foleyDecode;
@@ -65,45 +65,37 @@
     return true;
   }
   load([...wheelNames]);
-  let glassDraw, loadingGlass, glassGeneration=0;
-  function initGlass() {
-    if (loadingGlass) return;
-    const generation=glassGeneration;
-    loadingGlass = import(new URL('hourglass.js?v=135',directory)).then(mod=>{
-      if(generation===glassGeneration) glassDraw=mod.makeHourglass();
-    }).catch(()=>{ if(generation===glassGeneration) glassDraw=null; });
-  }
-  let caryPreview, caryModel, caryLoad;
-  function prepareCaryaxisPreview() {
-    if (!caryPreview || caryLoad) return;
-    const load = caryPreview();
+  // Caryaxis: o modelo é pedido assim que o santuário abre e não há desenho de reserva; se a placa de vídeo o derrubar, ele é refeito.
+  let caryFactory, caryModel, caryLoad, caryWanted=false, caryTries=0;
+  function prepareCaryaxis() {
+    if (!caryWanted || !caryFactory || caryLoad || caryTries>=4) return;
+    caryTries++;
+    const load = caryFactory();
     caryLoad = load;
     load.then(model=>{
-      if (caryLoad===load) caryModel=model;
-      else model?.dispose();
-    }).catch(()=>{});
+      if (caryLoad!==load) model?.dispose();
+      else if (model) { caryModel=model; caryTries=0; }
+      else caryLoad=null;
+    }).catch(()=>{ if (caryLoad===load) caryLoad=null; });
   }
   function paintCaryaxis(ctx,data) {
-    prepareCaryaxisPreview();
-    if (!caryModel) return false;
+    prepareCaryaxis();
+    if (!caryModel) return;
     try {
-      if (caryModel.draw(ctx,data)) return true;
-    } catch {
-      // Retain the original sprite if the render target fails or loses its context.
-    }
+      if (caryModel.draw(ctx,data)) return;
+    } catch { /* contexto perdido: refaz abaixo */ }
     caryModel.dispose();
-    caryModel=null;
-    return false;
+    caryModel=caryLoad=null;
   }
-  let jormadhraFactory, jormadhraModel, jormadhraLoad;
+  let jormadhraFactory, jormadhraModel, jormadhraLoad, jormadhraFalhou=false;
   function paintJormadhra(ctx,pose) {
     if(jormadhraFactory && !jormadhraLoad){
       const pending=jormadhraFactory();
       jormadhraLoad=pending;
       pending.then(model=>{
-        if(jormadhraLoad===pending) jormadhraModel=model;
-        else model?.dispose();
-      }).catch(()=>{});
+        if(jormadhraLoad!==pending) model?.dispose();
+        else if(!(jormadhraModel=model)) jormadhraFalhou=true;
+      }).catch(()=>{ jormadhraFalhou=true; });
     }
     if(!jormadhraModel) return false;
     try {
@@ -112,7 +104,7 @@
       // Keep the arena playable after a graphics context loss.
     }
     jormadhraModel.dispose();
-    jormadhraModel=null;
+    jormadhraModel=null; jormadhraFalhou=true;
     return false;
   }
 
@@ -197,10 +189,12 @@
     atlas(ctx,'guardian-cores',(t>>2)%8,kind,34,34,x,y,diameter,diameter);
   }
   function wheel(ctx,x,y,r,rotation,damage) {
-    const col=((Math.round(rotation*48/(2*Math.PI))%48)+48)%48;
-    const size=Math.round(r*138/65);
-    return atlas(ctx,wheelNames[Math.min(2,Math.max(0,damage|0))],
-      col%6,0,276,276,x,y,size,size);   // oito raios: os 48 passos repetem 6 quadros
+    const roda=images[wheelNames[Math.min(2,Math.max(0,damage|0))]], size=Math.round(r*138/65);
+    if(!ready(roda)) return false;
+    ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.rotate(rotation);
+    ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+    ctx.drawImage(roda,-size/2,-size/2,size,size); ctx.restore();
+    return true;
   }
   function arc(ctx,x,y,rx,ry,rotation,start,end,color,width=1) {
     ctx.beginPath();
@@ -578,23 +572,6 @@
       }
     });
   }
-  const caryBrokenParts=['past','present','present-side','future','crown','glass-empty','past-front','future-front'];
-  function brokenPart(ctx,name,x,bottom,fall,side,alpha) {
-    const art=images[name];
-    if(!ready(art) || !ready(images['cary-broken'])) return;
-    const row=caryBrokenParts.indexOf(name), sw=art.naturalWidth, sh=art.naturalHeight;
-    for(let half=0;half<2;half++){
-      const direction=half===0?-1:1;
-      ctx.save();
-      ctx.globalAlpha*=alpha;
-      ctx.translate(x+direction*fall*(name==='crown'?28:13),bottom-sh/2+fall*(direction===1?22:-6));
-      ctx.rotate(side*direction*fall*(half===0?.49:.72));
-      ctx.drawImage(images['cary-broken'],half*192+Math.floor((192-sw)/2),
-        row*168+Math.floor((168-sh)/2),sw,sh,-Math.round(sw/2),-Math.round(sh/2),sw,sh);
-      ctx.restore();
-    }
-  }
-
   const caryaxisCrack=[
     [3,-12],[2,-11],[2,-10],[1,-9],[0,-8],[0,-7],[1,-6],[2,-5],[2,-4],
     [1,-3],[0,-2],[-1,-1],[-1,0],[-2,1],[-3,2],[-3,3],[-2,4],[-2,5],
@@ -712,12 +689,24 @@
             bottom:Math.round(-18+depth*4),mirror:!front && part.sideFacesLeft!==(offset>0)};
         });
       },
+      // Onde a areia bate: o chão e, de baixo para cima, cada plataforma que a cortina anterior não alcança.
+      pousos(lane) {
+        const m=api.G.map, a=m.gileadArena, pes=[this.y];
+        if(!a) return pes;
+        for(let row=a.floor-1;row>=a.top;row--) {
+          if(row*16>pes.at(-1)-96+1) continue;
+          for(let col=Math.floor((lane.x-lane.width/2)/16);col<=Math.floor((lane.x+lane.width/2)/16);col++)
+            if(m.t[row*m.w+col]===2) { pes.push(row*16); break; }
+        }
+        return pes;
+      },
       coreOpen() {
         return this.phase<2 && core.hp>0 && api.G.rings.includes('perc') && api.isRevealed(core.x,core.y,1);
       },
       update() {
         this.debris();
         if(!this.active||this.done) return;
+        if(!caryModel && caryLoad && (this.espera=(this.espera||0)+1)<600) return; // a luta só anda com o Guardião em cena
         this.tick++;
         const p=api.G.player;
         this.coreHit=Math.max(0,this.coreHit-1);
@@ -725,12 +714,13 @@
         for (const lane of this.lanes) {
           lane.t--;
           if(lane.t===0) {
-            this.cue('sandFall',lane.x,'slam'); this.impact(lane.x,this.y); api.shake(3);
-            this.burst(lane.x,this.y-3,13,lavender);
-            if(Math.abs(p.x-lane.x)<lane.width/2+3 && p.y>this.y-108) api.hurtPlayer(1,lane.x,'boss');
+            const pes=lane.pes??=this.pousos(lane);
+            this.cue('sandFall',lane.x,'slam'); api.shake(3);
+            for(const pe of pes) { this.impact(lane.x,pe); this.burst(lane.x,pe-3,13,lavender); }
+            if(Math.abs(p.x-lane.x)<lane.width/2+3 && p.y>pes.at(-1)-108) api.hurtPlayer(1,lane.x,'boss');
           }
         }
-        for(const lane of this.lanes) if(lane.t===5) quedas.push({x:lane.x,at:this.tick});
+        for(const lane of this.lanes) if(lane.t===5) for(const pe of lane.pes??=this.pousos(lane)) quedas.push({x:lane.x,y:pe,at:this.tick});
         this.lanes=this.lanes.filter(lane=>lane.t>-14);
         if(this.reset>0){
           this.reset--;
@@ -762,7 +752,7 @@
           api.caption(api.TR('As areias estão no fim','The sands are running out'),66);
         }
         if(this.remaining===0){
-          p.guardianStasis=p.guardianStasisMax=spec.stasis; p.stasisPulse=0;
+          p.guardianStasis=p.guardianStasisMax=spec.stasis; p.stasisPulse=p.stasisHand=0;
           p.buffer=0; p.vx=0;
           this.invert=54;
           this.remaining=spec.sand[this.phase];
@@ -903,32 +893,7 @@
           const old=rewind ? collapsePose.back : this.collapseSupports;
           collapsePose.fall=fall;
           renderPose.collapse=collapsePose;
-          if(!paintCaryaxis(ctx,renderPose)){
-            sprite(ctx,'base',x,y+1);
-            for(let i=0;i<3;i++){
-              const part=old[i];
-              if(!part) continue;
-              const {art,offset}=part;
-              const side=i===1?(this.phase===2?1:-1):(Math.sign(offset)||1);
-              const bx=x+offset+side*fall*(35+i*9), by=y+part.bottom;
-              ctx.save();
-              ctx.translate(bx,by-45*fall);
-              ctx.rotate(side*(.10+fall*1.32));
-              if(part.mirror) ctx.scale(-1,1);
-              brokenPart(ctx,art,0,45*fall,fall,side,1-fall*.34);
-              ctx.restore();
-            }
-            ctx.save();
-            ctx.translate(x+13*fall,y+crownBottom+83*fall);
-            ctx.rotate(fall*.77);
-            brokenPart(ctx,'crown',0,0,fall,1,1-fall*.24);
-            ctx.restore();
-            ctx.save();
-            ctx.translate(x-30*fall,y-93+33*fall);
-            ctx.rotate(-fall*1.21);
-            brokenPart(ctx,'glass-empty',0,60,fall,-1,1-fall*.58);
-            ctx.restore();
-          }
+          paintCaryaxis(ctx,renderPose);
           if(rewind && !quietHits.matches) this.drawRewind(ctx,x,y,rewind);
           ctx.restore();
           this.drawDebris(ctx);
@@ -947,43 +912,9 @@
         renderPose.fill=fill;
         renderPose.orbit=rotating;
         renderPose.collapse=null;
-        if(!paintCaryaxis(ctx,renderPose)){
-          sprite(ctx,'base',x,y+1);
-          const back=parts.filter(part=>(part.depth??0)<=.3);
-          const front=parts.filter(part=>(part.depth??0)>.3);
-          const drawSupport=part=>{
-            const sx=x+part.offset, bottom=y+part.bottom;
-            sprite(ctx,'cary-plinth',sx,bottom+4);
-            ctx.save();
-            const pulse=caryHitLight(hit[part.i]);
-            if(pulse) ctx.filter=`contrast(${1-pulse*.54}) brightness(${1+pulse*1.85})`;
-            sprite(ctx,part.art,sx,bottom,0,0,1,part.mirror);
-            ctx.restore();
-            sprite(ctx,'cary-cap',sx,bottom-supportHeight+5);
-          };
-
-          ctx.globalAlpha=1;
-          back.forEach(drawSupport);
-          ctx.save(); ctx.translate(x,y-101-rise);
-          ctx.rotate(this.flip*Math.PI+turn);
-          const sandFrame=Math.round(limit(fill,0,1)*40);
-          ctx.save();
-          if(this.flip) ctx.rotate(Math.PI);
-          atlas(ctx,'cary-fill',sandFrame%8,Math.floor(sandFrame/8),76,112,0,0);
-          if(fill>.012&&this.invert===0){
-            atlas(ctx,'cary-stream',(this.tick>>2)%12,0,12,106,0,1);
-          }
-          ctx.restore();
-          glassDraw?.(ctx);
-          sprite(ctx,'glass-empty',0,71);
-          ctx.restore();
-          sprite(ctx,'cary-cradle',x,y-22);
-          sprite(ctx,'cary-cradle',x,y-162,0,0,1);
-          sprite(ctx,'crown',x,y+crownBottom);
-          front.forEach(drawSupport);
-          ctx.globalAlpha=1;
-        }
+        paintCaryaxis(ctx,renderPose);
         ctx.restore();
+        if(!caryModel){ctx.restore();return;} // sem corpo em cena, nada de miras e barras soltas
         // Encaixe: os cristais da base e do topo da cariátide do centro acendem num clarão.
         const locked=center>=0&&this.lockAt!=null&&parts.find(part=>part.i===center);
         if(locked){
@@ -1008,24 +939,26 @@
         if(this.remaining<72 || this.invert) areias(ctx,x,y-34,58,132,this.tick,this.invert?1:1-this.remaining/72);
         for(const lane of this.lanes){
           const lx=lane.x-api.G.cam.x;
-          if(lane.t>0) floorMark(ctx,lx,y,lane.width,this.tick,0,lane.t<10,1-lane.t/(lane.span??=Math.max(lane.t,1)));
+          const pes=(lane.pes??=this.pousos(lane)).map(pe=>Math.round(pe-api.G.cam.y));
+          lane.span??=Math.max(lane.t,1);
+          if(lane.t>0) for(const pe of pes) floorMark(ctx,lx,pe,lane.width,this.tick,0,lane.t<10,1-lane.t/lane.span);
           const impact=lane.t<=0, age=-lane.t;
           ctx.globalAlpha=impact?limit(1-age/15,0,1):1;
-          if(lane.t>5) FFVfx.fiapo(ctx,lx,y,lane.width,110,this.tick);
-          if(impact){
+          if(lane.t>5) for(const pe of pes) FFVfx.fiapo(ctx,lx,pe,lane.width,110,this.tick);
+          if(impact) for(const pe of pes){
             // Only the actual impact sends grains along the floor of the marked lane.
             for(let grain=0;grain<14;grain++){
               const side=grain%2?-1:1;
               const spread=lane.width*(.22+(grain%7)*.04);
               const px=lx+side*(spread+age*(.75+(grain%3)*.26));
-              const py=y-1-Math.max(0,age*(1.15+(grain%5)*.26)-age*age*.11);
+              const py=pe-1-Math.max(0,age*(1.15+(grain%5)*.26)-age*age*.11);
               FFVfx.grao(ctx,px,py,grain%4===0?.9:.55,grain%3===0?'#ffedbd':'#ba8ac8');
             }
           }
           ctx.globalAlpha=1;
         }
         // A areia aparece cinco quadros antes do dano: o bloco desce e bate no instante do golpe.
-        for(let i=quedas.length;i--;){ const t=this.tick-quedas[i].at; if(t<0||t>40) quedas.splice(i,1); else FFVfx.areia(ctx,quedas[i].x-api.G.cam.x,y,t); }
+        for(let i=quedas.length;i--;){ const t=this.tick-quedas[i].at; if(t<0||t>40) quedas.splice(i,1); else FFVfx.areia(ctx,quedas[i].x-api.G.cam.x,quedas[i].y-api.G.cam.y,t); }
         this.drawDebris(ctx);
         ctx.restore();
 
@@ -1573,7 +1506,7 @@
           x:x+offset,y:y+1,boss:this,socketX:sx-api.G.cam.x+offset,socketY:sy-api.G.cam.y,heads
         });
         if(offset)ctx.translate(offset,0);
-        if(!painted){
+        if(!painted && !(jormadhraLoad && !jormadhraModel && !jormadhraFalhou)){
           for(const m of masks){
             if(m.dead || (m.state==='center' && Math.hypot(m.x-sx,m.y-sy)<7)) continue;
             const [offset,anchorY]=roots[m.i];
@@ -2246,12 +2179,8 @@
         }
         if(this.phase===1&&this.revealed()){
           const fracture=Math.min(2,Math.floor((spec.maxHp-this.hp)*3/plateBreakHp));
-          atlas(ctx,'atlas-fissure',(this.tick>>3)%4,fracture,48,56,px,py);
-          ctx.save();
-          ctx.globalCompositeOperation='lighter';
-          ctx.globalAlpha=.40;
-          atlas(ctx,'atlas-fissure',(this.tick>>3)%4,fracture,48,56,px,py);
-          ctx.restore();
+          FFVfx.clareia(ctx,px,py,30+fracture*12,anilLuz,.5+.12*Math.sin(this.tick*.12));
+          FFVfx.laco(ctx,'rachadura'+fracture,px,py,this.tick,{size:88,passo:6,seq:[0,1,2,1],tom:'anil'});
           target(ctx,px,py,this.tick,'#ffc777',22);
         }else if(this.phase===2){
           if(this.pitsOpen()&&!this.cavingIn()){
@@ -2299,26 +2228,22 @@
     },
     leaveGilead() {
       caryModel?.dispose();
-      caryModel=null;
-      caryLoad=null;
-      glassGeneration++;
-      glassDraw?.dispose();
-      glassDraw=null;
-      loadingGlass=null;
+      caryModel=caryLoad=null;
+      caryWanted=false; caryTries=0;
     },
     setJormadhraModel(factory) { jormadhraFactory=factory; },
     leaveIomadh() {
-      jormadhraLoad=null;
+      jormadhraLoad=null; jormadhraFalhou=false;
       jormadhraModel?.dispose();
       jormadhraModel=null;
     },
-    setCaryaxisPreview(factory) { caryPreview=factory; },
+    setCaryaxisPreview(factory) { caryFactory=factory; prepareCaryaxis(); },
     create(e,api) {
       if(!tune[e.kind]) return null;
       prepareFoley(api.Snd);
       load([...shared,...imgNames[e.kind]].filter(name=>!images[name]));
       if(e.kind==='g') {
-        if (!new URLSearchParams(location.search).has('sem3d')) initGlass();
+        caryWanted=true; prepareCaryaxis();
         return caryaxis(e,api);
       }
       if(e.kind==='i') return jormadhra(e,api);
