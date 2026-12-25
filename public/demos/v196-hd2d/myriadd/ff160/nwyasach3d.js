@@ -103,37 +103,43 @@ async function build() {
 
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, metalness: .3, roughness: .5, ...o });
   const mGold = mat(0xe8b04a, { metalness: .45, roughness: .32 });
-  const markLight = new T.MeshBasicMaterial({color:0xc9a8ff});
-  const markDark = new T.MeshBasicMaterial({color:0x8972bf});
   const artMat = tex => new T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(.42, .42, .46), alphaTest: .5 });
   // Cada peça móvel leva só a própria arte, recortada pela borda das placas: a manopla (mão, punho e estandarte)
-  // sai da arte do corpo, e as lâminas do ombro terminam numa ponta arredondada, com o mesmo contorno escuro.
+  // sai da arte do corpo.
   // Pontos em pixels da arte de 4x.
   const GLOVES = [
     [[-9,-5],[171,-5],[171,93],[133,126],[133,147],[123,157],[124,178],[139,195],[138,201],[127,209],[112,218],[94,224],[94,334],[79,351],[69,390],[-9,390]],
     [[444,-5],[444,93],[481,128],[494,137],[494,147],[503,160],[504,178],[495,193],[494,200],[499,205],[514,213],[529,219],[541,224],[541,334],[556,351],[566,390],[637,390],[637,-5]]];
-  const SHOULDERS = [[[127,209],[104,222],[94,246],[94,300],[97,325],[106,331]], [[508,209],[531,222],[541,246],[541,300],[538,325],[529,331]]];
-  const cut = (img, gloves) => {
+  // Borda de fora da ombreira. As lâminas azuis pintadas para lá dela são do braço: saem do corpo, e quem aparece
+  // ali é o braço de cima articulado (mUpper), que gira inteiro, sem borda cortada.
+  const SHOULDERS = [[[140,192], [132.6,216], [131.6,222.4], [137,227.6], [149,232.4], [158,244], [160,260], [161.6,266.8], [168,268], [182,268], [194,276], [203.6,288], [208.4,300], [210.6,308], [222,302.4], [235.6,301.2], [235.2,309], [227.2,322.8], [213.2,336.8], [194,348.4], [172.4,350], [172.5,368], [177.5,369], [177.5,400]],
+    [[502.6,184], [496,197], [504.6,206], [504.8,218], [504.6,228], [493.4,235.6], [487.6,247], [486.8,265.6], [477,266.4], [461.4,272.4], [452.4,284.4], [449,298.4], [448.2,306.8], [439,302.8], [427.4,296.4], [416,297.6], [417.4,301.2], [425,318.4], [439,334.4], [455,345.6], [481,349.2], [481.5,368], [477,369], [477,400]]];
+  const HOLLOWS = [[[190,265],[198,266],[226,292],[242,300],[238,316],[218,340],[194,353],[188,348],[183,332],[181,310],[183,286]],
+    [[465,266],[459,266],[431,292],[411,296],[415,316],[435,338],[457,350],[465,347],[470,332],[471,310],[469,286]]]; // o escuro por dentro da ombreira, atrás do braço
+  const cut = (img, part = 'body') => {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = img.width; c.height = img.height;
     const trace = pts => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); };
     x.drawImage(img, 0, 0);
-    x.globalCompositeOperation = gloves ? 'destination-in' : 'destination-out';
-    if (gloves) { x.beginPath(); for (const pts of GLOVES) { pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill(); return c; }
-    // O traço leva os fiapos da borda, menos onde a manopla encosta na ombreira (ali as duas peças têm de se tocar).
-    x.lineWidth = 4; GLOVES.forEach((pts, i) => { trace(pts); x.closePath(); x.fill(); trace(pts.slice(0, i ? 8 : 9)); x.stroke(); trace(pts.slice(12)); x.stroke(); });
+    const only = { gloves: GLOVES, hollow: HOLLOWS }[part];
+    x.globalCompositeOperation = only ? 'destination-in' : 'destination-out';
+    if (only) { x.beginPath(); for (const pts of only) { pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill(); if (part === 'hollow') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(8,6,18,.82)'; x.fillRect(0, 0, c.width, c.height); } return c; }
+    x.lineWidth = 4; for (const pts of GLOVES) { trace(pts); x.closePath(); x.fill(); x.stroke(); } // o traço leva os fiapos da borda
     SHOULDERS.forEach((pts, i) => {
-      const smooth = () => { x.moveTo(...pts[0]); for (let k = 1; k < pts.length - 1; k++) x.quadraticCurveTo(...pts[k], (pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2); x.lineTo(...pts.at(-1)); };
-      x.globalCompositeOperation = 'destination-out'; x.beginPath(); smooth(); x.lineTo(i ? 560 : 75, 331); x.lineTo(i ? 560 : 75, 209); x.fill();
-      x.globalCompositeOperation = 'source-atop'; x.beginPath(); smooth(); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#0a0912'; x.stroke();
+      const fora = i ? 565 : 70; // sai junto a aba que pendia da ombreira antiga
+      x.globalCompositeOperation = 'destination-out'; trace(pts); x.lineTo(fora, 400); x.lineTo(fora, 192); x.closePath(); x.fill();
+      x.globalCompositeOperation = 'source-atop'; trace(pts); x.lineWidth = 3; x.lineJoin = 'round'; x.strokeStyle = '#0a0912'; x.stroke();
     });
+    // Na chapa da ombreira, que fica à frente do braço, não entra nada do tronco que passa por baixo dela.
+    if (part === 'shoulder') { x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 340, 172, 436); x.fillRect(481.5, 340, 146.5, 436); }
     return c;
   };
   const mArt = artMat(rawTex(cut(artImg))), mOpen = artMat(rawTex(cut(openImg)));
-  const mGlove = artMat(rawTex(cut(artImg, true))); mGlove.opacity = .9; mGlove.blending = T.NoBlending;
+  const mGlove = artMat(rawTex(cut(artImg, 'gloves'))); mGlove.opacity = .9; mGlove.blending = T.NoBlending;
   // Braços: mesma arte, com alfa 0.9 no alvo de render (marca para o contorno da segunda camada).
-  const mArm = artMat(mArt.map); mArm.opacity = .9; mArm.blending = T.NoBlending;   // sem NoBlending o three força alfa 1 em material opaco
+  const mArm = artMat(rawTex(cut(artImg, 'shoulder'))); mArm.opacity = .9; mArm.blending = T.NoBlending;   // sem NoBlending o three força alfa 1 em material opaco
   // Braço de cima e cotovelo: a arte 2D não mostra essa parte (fica sob as ombreiras), então ela usa uma peça
   // própria (nwyasach-braco.png, 24×52, gerada no Nano Banana a partir da arte e reduzida ao pixel do jogo).
+  const mHollow = artMat(rawTex(cut(artImg, 'hollow'))); mHollow.opacity = .9; mHollow.blending = T.NoBlending;
   const mUpper = artMat(rawTex(upperImg)); mUpper.opacity = .9; mUpper.blending = T.NoBlending;
 
   const mesh = (geo, m, parent, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
@@ -173,9 +179,8 @@ async function build() {
     const sh = new T.Group(); sh.position.set(side * 31, 62, 0); torso.add(sh);
     mesh(new T.SphereGeometry(22, 12, 8), mArm, sh).scale.set(1.05, .9, .95);
     const upper = new T.Group(); sh.add(upper);
-    mesh(new T.CylinderGeometry(9, 7, 40, 10), mUpper, upper, 0, -20, -6);
+    mesh(new T.PlaneGeometry(24, 52), mUpper, upper, 0, -26, 2); // a peça inteira, com a própria silhueta: braço e cotovelo
     const elbow = new T.Group(); elbow.position.y = -40; upper.add(elbow);
-    mesh(new T.SphereGeometry(11, 10, 8), mUpper, elbow);
     const fore = new T.Group(); elbow.add(fore);
     mesh(plate([[-12,0],[12,0],[15,42],[13,55],[8,62],[-8,62],[-14,52],[-15,34]], 13, 1), mGlove, fore);
     // Por dentro da manopla, a mesma armadura do braço de cima: fecha o vão entre o cotovelo e o punho.
@@ -217,12 +222,14 @@ async function build() {
     sheet(A.hand, mGlove, -2, L ? -78.5 : 31, L ? -36 : 78.5, 160, 194);
     sheet(A.fore, mGlove, -.5, L ? -78.5 : 43, L ? -43 : 78.5, 97, 162);
     sheet(A.sh, mArm, 2.5, L ? -58 : 28, L ? -28 : 60, 95, 153);
+    sheet(A.sh, mHollow, 0, L ? -58 : 17, L ? -17 : 60, 95, 153);
+    sheet(torso, mArt, -10, L ? -58 : 28, L ? -28 : 60, 86, 112); // o pano da cintura, atrás do braço
   }
   G.updateMatrixWorld(true);
   const tmpV = new T.Vector3(), m4 = new T.Matrix4(), q4 = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
   const front = v => { const k = dist / (dist - v.z); v.x *= k; v.y = cy + (v.y - cy) * k; return v; }; // onde a câmera vê o ponto: parado, o modelo é a própria arte
   G.traverse(o => {
-    if (!o.isMesh || (o.material !== mArt && o.material !== mOpen && o.material !== mArm && o.material !== mGlove)) return;
+    if (!o.isMesh || (o.material !== mArt && o.material !== mOpen && o.material !== mArm && o.material !== mGlove && o.material !== mHollow)) return;
     o.geometry = o.geometry.clone();
     const pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) {
@@ -241,7 +248,7 @@ async function build() {
       for (let i = 0; i < pos.count; i++) {
         tmpV.fromBufferAttribute(pos, i).applyMatrix4(mw);
         uv[i * 2] = (tmpV.x + 12) / 24; uv[i * 2 + 1] = 1 + tmpV.y / 52;
-        if (o.userData.tube) { uv[i * 2] = .5 + pos.getX(i) / 24; uv[i * 2 + 1] = .5 + pos.getY(i) / 48; }
+        if (o.userData.tube) { uv[i * 2] = .5 + pos.getX(i) / 38; uv[i * 2 + 1] = .5 + pos.getY(i) / 48; }
       }
       o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
     });
@@ -354,39 +361,10 @@ async function build() {
     for(let i=0;i<current.length;i++)current[i]=lerp(from[i],desired[i],blend);
   }
 
-  // Two small shared batches anchor to existing wrist sockets. All timing is tick-based.
-  const fxGs=[new T.BoxGeometry(1,1,1),new T.BoxGeometry(1,1,1)];
-  const fxBatches=[new T.InstancedMesh(fxGs[0],markLight,9),new T.InstancedMesh(fxGs[1],markDark,9)];
-  for(const batch of fxBatches){batch.frustumCulled=false;G.add(batch);}
   const wrist=[new T.Vector3(),new T.Vector3()];
-  const fxPos=new T.Vector3(), fxScale=new T.Vector3();
   const chainStart=new T.Vector3(), chainEnd=new T.Vector3(), chainPoint=new T.Vector3();
   const anchorLinkSize=new T.Vector3();
-  const chainRot=new T.Euler(), fxRot=new T.Euler();
-  function drawMarks(b) {
-    const count=Math.ceil(S.power*9);
-    for(let layer=0;layer<2;layer++){
-      const batch=fxBatches[layer];batch.count=count;batch.visible=count>0;
-      for(let i=0;i<count;i++){
-        const side=S.socket<0?i%2:S.socket, sign=side===0?-1:1;
-        const fxSocket=wrist[side];
-        const k=((b.tick+3*i)%20)/20, cross=(i%5-2)*3, tail=4+8*k;
-        let dx=0,dy=0,rot=0,sx=1.5,sy=2.5;
-        if(S.shape===0){dx=cross;dy=-k*17;sy=tail;}
-        else if(S.shape===1){dx=sign*k*24;dy=cross*.33;sx=tail;sy=1.5;}
-        else if(S.shape===2){dx=sign*k*14+cross;dy=k*18;rot=sign*.72;sy=4;}
-        else if(S.shape===3){dx=(1-k)*sign*17;dy=-cross*(1-k);rot=sign*.9;sx=2;sy=tail*.65;}
-        else if(S.shape===4){dx=sign*(4+k*15);dy=-(i%3)*6+4*k;rot=sign*.55;sy=4;}
-        else {dx=sign*k*16;dy=-k*k*12+cross*.42;rot=sign*1.15;sy=tail*.7;}
-        fxPos.set(Math.round(fxSocket.x+dx),Math.round(fxSocket.y+dy-layer*1.6),fxSocket.z+2-layer);
-        fxScale.set(sx+(layer?1:0),sy+(layer?1:0),1);
-        fxRot.set(0,0,rot);q4.setFromEuler(fxRot);
-        m4.compose(fxPos,q4,fxScale);batch.setMatrixAt(i,m4);
-      }
-      if(count)batch.instanceMatrix.needsUpdate=true;
-    }
-  }
-
+  const chainRot=new T.Euler();
   function apply(b) {
     const tk = b.tick, ts = tk / 60, p = current, breath = Math.sin(ts * 1.6);
     body.position.y = Math.round(breath * 1.5) - p[CROUCH];
@@ -414,7 +392,7 @@ async function build() {
     }
     if(motes.visible)motes.instanceMatrix.needsUpdate=true;
     const hurt = Math.max(0, b.flash || 0) / 11, em = .42 + hurt * .9;
-    mArt.emissive.setRGB(em, em, em + .04); mOpen.emissive.copy(mArt.emissive); mArm.emissive.copy(mArt.emissive); mGlove.emissive.copy(mArt.emissive); mBase.emissive.copy(mArt.emissive); mBaseOpen.emissive.copy(mArt.emissive); mUpper.emissive.copy(mArt.emissive);
+    mArt.emissive.setRGB(em, em, em + .04); mOpen.emissive.copy(mArt.emissive); mArm.emissive.copy(mArt.emissive); mHollow.emissive.copy(mArt.emissive); mGlove.emissive.copy(mArt.emissive); mBase.emissive.copy(mArt.emissive); mBaseOpen.emissive.copy(mArt.emissive); mUpper.emissive.copy(mArt.emissive);
     mGold.emissive.setRGB(hurt * .9, hurt * .8, hurt);
     // Correntes: das mãos até as presilhas, frouxas como no jogo quando a fenda está aberta.
     G.updateMatrixWorld(true);
@@ -443,7 +421,6 @@ async function build() {
       }
       c.links.instanceMatrix.needsUpdate = true;
     }
-    drawMarks(b);
   }
 
   // Acabamento na placa de vídeo, sem ler pixels de volta: a pintura passa inteira, sem reduzir as cores,

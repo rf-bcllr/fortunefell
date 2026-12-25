@@ -8204,7 +8204,7 @@ function drawWorldPlanes(plane) {
         window.HIB.drawMid(street,G.map,c,quietWeather.matches?0:G.tick);street.restore();
       }
       const back=plane('back');
-      drawArenaBay(back,c);drawArenaMounts(back,c,false);
+      drawArenaBay(back,c);
       drawRealmLight(id==='highwoods_river'?sky:id==='ga'?plane('actors'):back); // inclui o palácio do jardim, a torre dos Arquivos e o santuário de Iomadh
       drawArenaRain(back,c);
       if(G.map.drawBehindTerrain)G.map.drawBehindTerrain(back,c);
@@ -8233,7 +8233,7 @@ function drawWorldPlanes(plane) {
         drawTerrainEtching(x,G.map,c,(G.mapC,terrainSurfaces.get(G.map)),G.mapC,'ground');
       drawPalacePaving(x,G.map,c);
     }
-    drawArenaMounts(low,c,true); // as presilhas ficam na parede, atrás das correntes do Guardião
+    if(id==='ed')for(const front of [false,true])drawArenaMounts(plane('guardian'),c,front); // placa e garra juntas, logo atrás das correntes do Guardião
     for(const e of G.ents)if(e.layer===0&&e.draw){const p=HD2D_BEHIND.has(e.type)?low:e.type==='boss'&&['gd','id','ed'].includes(id)?plane('guardian'):x;if(e.defeatAge!=null&&e.drawDefeat)e.drawDefeat(p);else e.draw(p);}
     drawClaspTargets(x);drawShrineDecks(x,G.map,c); // plataformas em que se pisa: plano do jogador
    
