@@ -8070,7 +8070,7 @@ const galleries177=(()=>{
       for(let i=0;i<(dx||roomed?11:16);i++){
         const t=(age/(forge?95:310+i*9)+i*.618)%1;
         const x=((i*137+43-dx+4000)%400)+Math.sin(i+t*4)*5;
-        const y=roomed?168-cy-12-(i*13%32)-t*39:32+i*73%192-t*35;
+        const y=roomed?(room==='oracle_tower'?440:168)-cy-12-(i*13%32)-t*39:32+i*73%192-t*35;
         c.globalAlpha=base*Math.min(1,Math.sin(t*Math.PI)*alpha*.8);
         if(forge){FFVfx.risco(c,x,y,Math.sin(i+t*4)*.6,-2.4,.55);}
         else if(i%4===0)FFVfx.estrela(c,x,y,1.9);else{FFVfx.ponto(c, x,y,.55);}
@@ -8260,8 +8260,8 @@ function drawWorldPlanes(plane) {
       drawRealmAir(front);
       drawNearScenery(plane('near'),G.map,c);
     }else if(G.map.roomFloor&&!quietWeather.matches){
-      const floor=G.map.roomFloor*TS, depth=id==='workshop'||id==='oracle_tower'?101:79;
-      front.save();front.beginPath();front.rect(48-c.x,floor-depth-c.y,304,depth-5);front.clip();front.globalAlpha=.36;
+      const tall=id==='oracle_tower', floor=G.map.roomFloor*TS, depth=tall?300:id==='workshop'?101:79;
+      front.save();front.beginPath();front.rect((tall?66:48)-c.x,floor-depth-c.y,tall?380:304,depth-5);front.clip();front.globalAlpha=.36;
       galleries177.sparks(front,G.tick,1.65,c.x);front.restore();
     }
     return {x:c.x,y:c.y,room:!!room};
@@ -8461,8 +8461,8 @@ function drawWorldBase(x, capture) {
     drawRealmAir(x);sceneGrade(x);drawSoftVignette(x);
   }else if(G.map.roomFloor&&!quietWeather.matches){
     const floor=G.map.roomFloor*TS;
-    const depth=G.map.id==='workshop'||G.map.id==='oracle_tower'?101:79;
-    x.save();x.beginPath();x.rect(48-c.x,floor-depth-c.y,304,depth-5);x.clip();
+    const tall=G.map.id==='oracle_tower', depth=tall?300:G.map.id==='workshop'?101:79;
+    x.save();x.beginPath();x.rect((tall?66:48)-c.x,floor-depth-c.y,tall?380:304,depth-5);x.clip();
     x.globalAlpha=.36;
     galleries177.sparks(x,G.tick,1.65,c.x);
     x.restore();
@@ -19850,8 +19850,8 @@ const roomPlates = {
 };
 // Primeira linha visível das artes na escala lógica de 400×225.
 const roomArtTops={witchhut:70,workshop:85,vault:90,royal_bed:77,royal_kitchen:67,chancery_room:82,irlyn_room:86,oracle_tower:38};
-ART_PNG.oracle_tower_windows = 'terrenos/canone-gilead/torre-janelas.png';
-ASSET_SPEC.oracle_tower_windows = {width:800,height:448,alpha:true,category:'decoration'};
+ART_PNG.oracle_tower_windows = 'terrenos/canone-gilead/torre-sala.webp';
+ASSET_SPEC.oracle_tower_windows = {width:1024,height:1024,alpha:true,category:'decoration'};
 // The exported plates carry a black matte outside the room silhouette.
 const roomSilhouettes = new WeakMap();
 function roomSilhouette(image) {
@@ -19890,25 +19890,42 @@ function drawOracleTowerVista(ctx, cam) {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   ctx.beginPath();
-  ctx.rect(96, 62, 22, 77);
-  ctx.rect(282, 62, 22, 77);
+  ctx.rect(122, 172, 31, 220);
+  ctx.rect(359, 172, 31, 220);
   ctx.clip();
   ctx.imageSmoothingEnabled = false;
-  const scale = .67;
-  const horizon = 111;
+  const scale = 1;
+  const horizon = 322;
   for (const [index, layer] of oracleVista.entries()) {
     const drift = quietWeather.matches ? 0 : G.tick * (layer.drift || 0);
     const offset = Math.round((cam.x * layer.par + drift + index * 32) * scale);
     const width = Math.ceil(layer.c.width * scale);
     const left = -((offset % width + width) % width);
-    for (let x = left; x < 305; x += width) {
+    for (let x = left; x < 392; x += width) {
       ctx.drawImage(layer.c, x, horizon - 150 * scale, width, Math.ceil(layer.c.height * scale));
     }
   }
   ctx.restore();
 }
 const centeredRooms=new Set(Object.keys(roomArtTops));
+/* A torre é mais alta que a tela: ao entrar, a vista desce do teto até Idhrí; parado, ele ergue os olhos para o vitral. */
+const TOWER_VIEW={left:47,right:64,top:52,glass:128,floor:223};
+ENT.towerView=e=>Object.assign(e,{
+  age:0, still:0, view:TOWER_VIEW.top,
+  update(){
+    const p=pl(); if(!p||G.fade>.6)return;
+    const moved=Math.abs(p.vx||0)>.05||Math.abs(p.vy||0)>.3||!p.onGround;
+    const busy=G.lock||Math.abs(p.x-374)<34||p.x<112; // perto da Oráculo ou da porta, a vista fica com ele
+    this.still=moved||busy?0:this.still+1; this.age++;
+    const arriving=this.age<200&&!moved&&!G.lock;
+    const goal=quietWeather.matches||!(this.still>330)?TOWER_VIEW.floor:TOWER_VIEW.glass;
+    if(arriving&&!quietWeather.matches){const t=clamp((this.age-24)/160,0,1);this.view=lerp(TOWER_VIEW.top,TOWER_VIEW.floor,t*t*(3-2*t));}
+    else this.view+=clamp((goal-this.view)*.05,goal<this.view?-.55:-6,6);
+  },
+  draw(){},
+});
 function roomCamera(map) {
+  if(map.id==='oracle_tower')return {x:clamp(Math.round((pl()?.x??256)-W/2),TOWER_VIEW.left,TOWER_VIEW.right),y:Math.round(G.ents.find(e=>e.type==='towerView')?.view??TOWER_VIEW.top)};
   if (!Object.hasOwn(roomArtTops,map.id)) return null;
   if (centeredRooms.has(map.id)) {
     const plate = Art.get(map.id === 'oracle_tower' ? 'oracle_tower_windows' : palaceRoomPlate(map.id));
@@ -19933,7 +19950,7 @@ for (const [id, pt, en] of palaceRooms) {
   ent(m,'door',4,12,{to:'castle',spawn:'royalStairs',label:'d_toHall',kind:'arch'});
 }
 ZONES.oracle_tower = ['Torre do Oráculo','Oracle Tower'];
-const oracleTower = room('oracle_tower',28,14,'gileadC','gilead');
+const oracleTower = room('oracle_tower',32,32,'gileadC','oracle');
 oracleTower.name = 'oracle_tower';
 oracleTower.spawns.door = [6, 12];
 LEVELS.gc.spawns.oracleTower = [32.5,11];
@@ -20245,6 +20262,7 @@ function paintRefinedPalace(ctx,map,surface,native) {
 }
 
 const renovationExports=window.FF_RENOVATION_ART;
+delete renovationExports?.gatehouse_gilead; // o pórtico novo vem de canone-gilead
 Object.assign(ASSET_SPEC,{"gilead_oracle_room":{"width":896,"height":448,"alpha":false,"category":"decoration"},"halberd_room":{"width":896,"height":448,"alpha":false,"category":"decoration"},"hall28_myriadd_master_2x":{"width":104,"height":168,"alpha":true,"category":"decoration"},"hollow_king_clean_3x":{"width":9216,"height":288,"alpha":true,"category":"decoration"},"mir_isle_airgead":{"width":236,"height":230,"alpha":true,"category":"decoration"},"mir_isle_ehrein":{"width":236,"height":199,"alpha":true,"category":"decoration"},"mir_isle_fiodhor":{"width":236,"height":220,"alpha":true,"category":"decoration"},"mir_isle_gilead":{"width":236,"height":210,"alpha":true,"category":"decoration"},"mir_isle_iomadh":{"width":236,"height":224,"alpha":true,"category":"decoration"},"mir_isle_morgwang":{"width":236,"height":227,"alpha":true,"category":"decoration"},"mir_isle_myriadd":{"width":296,"height":302,"alpha":true,"category":"decoration"},"mir_isle_nemet":{"width":236,"height":208,"alpha":true,"category":"decoration"},"palace_ashlar_2x":{"width":768,"height":256,"alpha":false,"category":"decoration"},"palace_balcony_refined_2x":{"width":192,"height":96,"alpha":true,"category":"decoration"},"palace_balcony_upper_2x":{"width":192,"height":96,"alpha":true,"category":"decoration"},"palace_bevel_2x":{"width":315,"height":22,"alpha":false,"category":"decoration"},"podhraic_matched_2x":{"width":256,"height":80,"alpha":true,"category":"decoration"},"portrait_smidrin":{"width":128,"height":128,"alpha":true,"category":"decoration"},"royal_bedroom":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_chancery_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_irlyn_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_vault_room":{"width":768,"height":448,"alpha":false,"category":"decoration"},"smidrin_guard_2x":{"width":80,"height":80,"alpha":true,"category":"decoration"},"throne_ehrein_refined_2x":{"width":90,"height":136,"alpha":true,"category":"decoration"},"throne_gilead_refined_2x":{"width":96,"height":136,"alpha":true,"category":"decoration"},"throne_myriadd_refined_2x":{"width":76,"height":136,"alpha":true,"category":"decoration"}});
 Object.assign(ASSET_SPEC,{"gilead_heart_master_2x":{"width":92,"height":96,"alpha":true,"category":"decoration"},"gilead_oracle_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"halberd_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"hollow_king_clean_3x":{"width":9216,"height":288,"alpha":true,"category":"decoration"},"mirante_cinematic_static":{"width":400,"height":225,"alpha":false,"category":"decoration"},"palace_ashlar_ivory_2x":{"width":768,"height":256,"alpha":false,"category":"decoration"},"palace_ashlar_lavender_2x":{"width":461,"height":128,"alpha":false,"category":"decoration"},"palace_bevel_ivory_2x":{"width":315,"height":22,"alpha":false,"category":"decoration"},"palace_bevel_lavender_2x":{"width":273,"height":28,"alpha":false,"category":"decoration"},"palace_step_2x":{"width":36,"height":16,"alpha":true,"category":"decoration"},"podhraic_matched_2x":{"width":320,"height":96,"alpha":true,"category":"decoration"},"portrait_smidrin":{"width":128,"height":128,"alpha":true,"category":"decoration"},"royal_bedroom":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_chancery_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_irlyn_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_vault_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"smidrin_guard_2x":{"width":80,"height":96,"alpha":true,"category":"decoration"}});
 Object.assign(ASSET_SPEC,{"chancery_pigeon_2x":{"width":176,"height":36,"alpha":true,"category":"decoration"},"gilead_oracle_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"halberd_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"hall28_ehrein_master_2x":{"width":112,"height":166,"alpha":true,"category":"decoration"},"hall28_gilead_master_2x":{"width":112,"height":164,"alpha":true,"category":"decoration"},"hall28_iomadh_master_2x":{"width":112,"height":156,"alpha":true,"category":"decoration"},"hollow_king_native_2x":{"width":8976,"height":280,"alpha":true,"category":"decoration"},"irlyn_bedroom_hair_2x":{"width":680,"height":129,"alpha":true,"category":"decoration"},"irlyn_bedroom_scene_2x":{"width":800,"height":450,"alpha":false,"category":"decoration"},"irlyn_toy_coach_2x":{"width":63,"height":57,"alpha":true,"category":"decoration"},"myrdhorin_pedestal_2x":{"width":67,"height":50,"alpha":true,"category":"decoration"},"oracle_scepter_2x":{"width":11,"height":76,"alpha":true,"category":"decoration"},"palace_step_2x":{"width":88,"height":24,"alpha":true,"category":"decoration"},"podhraic_matched_2x":{"width":320,"height":96,"alpha":true,"category":"decoration"},"royal_bedroom":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_chancery_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_irlyn_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"royal_vault_room":{"width":800,"height":448,"alpha":false,"category":"decoration"},"smidrin_guard_2x":{"width":80,"height":96,"alpha":true,"category":"decoration"},"treasury_relic_2x":{"width":41,"height":18,"alpha":true,"category":"decoration"},"treasury_sacks_2x":{"width":57,"height":43,"alpha":true,"category":"decoration"}});
@@ -20332,7 +20350,7 @@ installFinalArt=function(){
       };
     }
     door.draw=function(ctx){
-      if(G.map?.id==='vault'&&Art.get('vault153_room'))return;
+      if(G.map?.id==='vault'&&Art.get('vault153_room')||G.map?.id==='oracle_tower')return; // porta já desenhada na sala
       const master=Art.get(fit.art);
       if(!master)return original.call(this,ctx);
       const src=FA_bounds(master);
@@ -20413,6 +20431,13 @@ installFinalArt=function(){
 const enclosedRooms=['vault','workshop','royal_kitchen','royal_bed','chancery_room','irlyn_room','oracle_tower'];
 for(const id of enclosedRooms){
   const room=LEVELS[id];
+  if(id==='oracle_tower'){ // sala alta: 32×32 blocos, com a porta no recuo do fundo
+    room.t.fill(T_SOLID);room.roomFloor=27;carve(room,4,4,27,26);
+    for(const entity of room.ents)entity.ty=27;
+    room.ents.find(entity=>entity.type==='door').tx=(94-8)/TS;
+    room.spawns.door=[7.5,27];room.walkLeft=74;room.walkRight=438;ent(room,'towerView',0,0);
+    continue;
+  }
   resize(room,W/TS);
   room.t.fill(T_SOLID);
   const floor=id==='workshop'?12:10;
@@ -20430,7 +20455,7 @@ const forgeApprentice=LEVELS.workshop.ents.find(entity=>entity.look==='smith');
 forgeApprentice.tx=15.8;
 const workshopSmith=LEVELS.workshop.ents.find(entity=>entity.id==='artificer');
 Object.assign(workshopSmith,{tx:(176-8)/TS,face:1});
-LEVELS.oracle_tower.ents.find(entity=>entity.id==='oracle').tx=18.25;
+LEVELS.oracle_tower.ents.find(entity=>entity.id==='oracle').tx=(374-8)/TS;
 LEVELS.vault.ents.find(entity=>entity.type==='pedestal').tx=14;
 LEVELS.castle.deco=LEVELS.castle.deco.filter(item=>item.kind!=='column');
 
@@ -20444,39 +20469,22 @@ ENT.roomFixtureEffect=e=>Object.assign(e,{
 function roomFixtureEffect(room,x,y,effect,offset,scale){
   ent(LEVELS[room],'roomFixtureEffect',(x-8)/TS,y/TS,{effect,offset,scale});
 }
-const incenseMist = memo('oracle:incense-mist', () => {
-  const c = mkc(64,24), ctx = c.getContext('2d');
-  ctx.translate(32,12);
-  ctx.scale(1,.375);
-  const mist = ctx.createRadialGradient(0,0,0,0,0,32);
-  mist.addColorStop(0,'rgba(255,255,255,.55)');
-  mist.addColorStop(.46,'rgba(255,255,255,.28)');
-  mist.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle = mist;
-  ctx.fillRect(-32,-32,64,64);
-  return c;
-});
-ENT.oracleIncenseMist = e => Object.assign(e,{
+/* Fumaça de incenso: oito poses desenhadas (vfx/incenso.json), cada incensário no seu tempo. */
+const INCENSE_SMOKE=['#7d6a9c','#cbbbe2','#fbf4ff',null];
+ENT.oracleIncenseSmoke=e=>Object.assign(e,{
   layer:0,
-  draw(ctx) {
-    const x = this.x - G.cam.x, y = this.y - G.cam.y;
-    const t = quietWeather.matches ? 0 : G.tick * .004;
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    for (let i=0; i<7; i++) {
-      const age = (t+i/7)%1;
-      const width = 7+age*46, height = 4+age*11;
-      const drift = age*25+Math.sin(age*4+i*1.3)*age*7;
-      ctx.globalAlpha = Math.sin(age*Math.PI)*.48;
-      ctx.drawImage(incenseMist,x+drift-width/2,y-age*9-height/2,width,height);
-    }
-    ctx.restore();
+  draw(ctx){
+    const c=FFVfx.sob(ctx);
+    c.save();c.globalAlpha*=this.alpha;
+    FFVfx.laco(c,'incenso',this.x-G.cam.x,this.y-G.cam.y,G.tick+this.offset,{size:this.size,flip:this.flip,tom:INCENSE_SMOKE});
+    c.restore();
   }
 });
-ent(LEVELS.oracle_tower,'oracleIncenseMist',(162-8)/TS,130/TS);
+for(const [i,[x,y,size]] of [[114.5,177.5,120],[132.5,232,150],[208,178.5,120],[303,177.5,120],[379.5,216.5,150],[397.5,190,120],[207,398,170]].entries())
+  ent(LEVELS.oracle_tower,'oracleIncenseSmoke',(x-8)/TS,y/TS,{size,offset:i*29,flip:i%2?-1:1,alpha:i===6?.5:.42});
 roomFixtureEffect('chancery_room',201,126,'pixelfx_oracle_candle',5,.67);
 roomFixtureEffect('chancery_room',208,128,'pixelfx_oracle_candle',27,.40);
-for(const [x,y,offset,scale] of [[173.1,130.6,2,0.52],[175.25,127.6,17,0.75],[177.25,132.4,29,0.46],[243.25,128.6,36,0.5],[245.5,132.5,8,0.43],[247.5,127.5,23,0.53]])
+for(const [x,y,offset,scale] of [[221.3,396.6,2,.5],[224.3,395.2,17,.75],[227,399,29,.42],[311.2,394.4,36,.52],[314,399.6,8,.4],[316.8,393.8,23,.55]])
   roomFixtureEffect('oracle_tower',x,y,'pixelfx_oracle_candle',offset,scale);
 
 const palaceLowerLanding=PALACE_DAIS_END+86;
@@ -20697,17 +20705,7 @@ function paintResourceOverlay(active,density){
   layer.hidden=!G.goldFlights.length&&!G.heartBreaks.length;
 }
 
-ENT.oracleScepter=e=>Object.assign(e,{
-  layer:0,
-  draw(ctx){
-    const art=window.HIB?.sprite('oracle_scepter_2x')||Art.get('oracle_scepter_2x');
-    if(!art)return;
-    ctx.drawImage(art,Math.round(this.x-G.cam.x-art.width/4),this.y-G.cam.y,art.width/2,art.height/2);
-  }
-});
-ent(LEVELS.oracle_tower,'oracleScepter',(318-8)/TS,95/TS);
-ent(LEVELS.oracle_tower,'oracleScepter',(331-8)/TS,95/TS);
-
+// Os dois cetros continuam na parede da torre: agora fazem parte da arte da sala.
 const installBeforeGuardianMaster=installFinalArt;
 installFinalArt=function(){
   installBeforeGuardianMaster();
@@ -20744,6 +20742,7 @@ monumentField.ents.find(door=>door.type==='door'&&door.to==='gh').tx=3;
 monumentField.deco.find(item=>item.kind==='monument'&&item.x===6).x=7;
 LEVELS.out.deco=LEVELS.out.deco.filter(item=>item.kind!=='column'||item.x!==167);
 
+// Pórtico aberto de Gileád, na mesma pedra lilás da Torre do Oráculo.
 const gatehouseRoutes={
   garden:{out:'gatehouse_myriadd'},
   out:{garden:'gatehouse_myriadd',terr:'gatehouse_myriadd'},
@@ -20775,6 +20774,8 @@ installFinalArt=function(){
 
 Object.assign(ASSET_SPEC,{"gatehouse_myriadd":{"width":252,"height":280,"alpha":true,"category":"decoration"},"gatehouse_gilead":{"width":269,"height":280,"alpha":true,"category":"decoration"},"mirante_tower_2x":{"width":260,"height":827,"alpha":true,"category":"decoration"},"mirante_arrival_2x":{"width":450,"height":405,"alpha":true,"category":"decoration"},"iomadh_ballot_urn":{"width":64,"height":88,"alpha":true,"category":"decoration"},"mirante_rail_2x":{"width":304,"height":42,"alpha":true,"category":"decoration"},"iomadh_wind_oak":{"width":329,"height":244,"alpha":true,"category":"decoration"},"iomadh_wind_oak_0":{"width":104,"height":90,"alpha":true,"category":"decoration"},"iomadh_wind_oak_1":{"width":59,"height":73,"alpha":true,"category":"decoration"},"iomadh_wind_oak_2":{"width":56,"height":68,"alpha":true,"category":"decoration"},"iomadh_wind_oak_3":{"width":61,"height":68,"alpha":true,"category":"decoration"},"iomadh_wind_oak_4":{"width":80,"height":86,"alpha":true,"category":"decoration"},"iomadh_wind_oak_5":{"width":111,"height":101,"alpha":true,"category":"decoration"},"iomadh_wind_oak_6":{"width":108,"height":94,"alpha":true,"category":"decoration"},"iomadh_wind_oak_inside":{"width":329,"height":244,"alpha":true,"category":"decoration"},"iomadh_wind_maple":{"width":214,"height":266,"alpha":true,"category":"decoration"},"iomadh_wind_maple_0":{"width":70,"height":95,"alpha":true,"category":"decoration"},"iomadh_wind_maple_1":{"width":53,"height":65,"alpha":true,"category":"decoration"},"iomadh_wind_maple_2":{"width":47,"height":67,"alpha":true,"category":"decoration"},"iomadh_wind_maple_3":{"width":44,"height":64,"alpha":true,"category":"decoration"},"iomadh_wind_maple_4":{"width":64,"height":56,"alpha":true,"category":"decoration"},"iomadh_wind_maple_5":{"width":64,"height":81,"alpha":true,"category":"decoration"},"iomadh_wind_maple_6":{"width":74,"height":99,"alpha":true,"category":"decoration"},"iomadh_wind_maple_inside":{"width":214,"height":266,"alpha":true,"category":"decoration"},"iomadh_wind_rowan":{"width":254,"height":218,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_0":{"width":74,"height":82,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_1":{"width":58,"height":55,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_2":{"width":43,"height":58,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_3":{"width":53,"height":52,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_4":{"width":58,"height":63,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_5":{"width":81,"height":84,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_6":{"width":82,"height":83,"alpha":true,"category":"decoration"},"iomadh_wind_rowan_inside":{"width":254,"height":218,"alpha":true,"category":"decoration"}});
 
+ART_PNG.gatehouse_gilead='terrenos/canone-gilead/portico.webp';
+ASSET_SPEC.gatehouse_gilead={width:366,height:270,alpha:true,category:'decoration'};
 const lookout=LEVELS.mir;
 const lookoutFloor=lookout.ents.find(e=>e.type==='door'&&e.to==='out').ty*TS;
 const lookoutOldParapet=lookout.deco.filter(item=>item.kind==='parapet');

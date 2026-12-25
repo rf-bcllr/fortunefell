@@ -1,6 +1,6 @@
 // Trilha: cada faixa é um arquivo próprio, baixado só quando toca pela primeira vez.
 (()=>{
-const snd=window.__ff.Snd, game=window.__ff.G, tracks=Object.fromEntries(["title","gilead","iomadh","ehrein","court","history","tension","shadow","ring","bridge","fall","myriadd_palace","myriadd_out","gilead_wild","gilead_shrine","boss_gilead","iomadh_wild","iomadh_shrine","boss_iomadh","ehrein_wild","ehrein_shrine","boss_ehrein"].map(k=>[k,'musica/'+k+'.mp3?v=1']));
+const snd=window.__ff.Snd, game=window.__ff.G, tracks=Object.fromEntries(["title","gilead","iomadh","ehrein","court","history","tension","shadow","ring","bridge","fall","myriadd_palace","myriadd_out","gilead_wild","gilead_shrine","oracle","boss_gilead","iomadh_wild","iomadh_shrine","boss_iomadh","ehrein_wild","ehrein_shrine","boss_ehrein"].map(k=>[k,'musica/'+k+'.mp3?v=1']));
 const original=snd.tickMusic.bind(snd), failed=new Set(), voices={};
 // v118: troca de trilha com crossfade de 1,4 s; cada faixa volta de onde parou.
 const FADE=1.4;
