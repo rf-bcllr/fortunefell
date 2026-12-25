@@ -577,12 +577,12 @@ const Art = {
     for (const key of ['palace_demo_left_hd','palace_demo_center_hd','palace_demo_right_hd','hollow_king_native_2x']) delete ART_PNG[key];
     const entries = Object.entries(ART_PNG), total = entries.length;
     let done = 0;
-    const bar = document.getElementById('bootFill'), msg = document.getElementById('bootText');
-    if (msg) msg.textContent = TR('Iluminando as ilhas…', 'Lighting the islands…');
+    const msg = document.getElementById('bootText');
+    if (msg && !window.FFAbertura?.falhou) msg.textContent = TR('Iluminando as ilhas…', 'Lighting the islands…');
     let percent = 0;
     function progress() {
-      const next = 42 + Math.floor(54 * (total ? done / total : 1));
-      if (next!==percent && bar) bar.style.width = next + '%';
+      const next = 60 + Math.floor(34 * (total ? done / total : 1));
+      if (next!==percent) window.FFAbertura?.marco(next / 100, .95);
       percent=next;
     }
     progress();
@@ -1539,7 +1539,7 @@ function drawMyriaddCistern(ctx,camera,index,tick){
 
 function drawMyriaddForeground(ctx,map,cam){
   if(hd2dSink||window.HIB?.map(map.id))return; // o mapa pintado já traz a grama; em HD-2D ela é volume
-  if(!G.mapCNative||!['terr','garden'].includes(map.id))return;
+  if(!G.mapNative||!['terr','garden'].includes(map.id))return;
   const pieces=myriaddTerrain[map.id];
   if(!pieces?.every(piece=>piece.image.naturalWidth))return;
   ctx.save();
@@ -1590,14 +1590,22 @@ function drawMyriaddForeground(ctx,map,cam){
 }
 const HD2D_STAND=new Set(['pond_bridge','cloudplat']); // decoração em que se pisa: fica com o terreno
 let hd2dPart=null; // 'deco' | 'terrain': partes separadas para o renderizador HD-2D
+// O terreno-base de um mapa é o mesmo em todas as montagens (1×, 2× e volume HD-2D): pinta uma vez e reaproveita enquanto a grade não mudar.
+function baseTerrain(m){
+  const k=baseTerrain.done.get(m);
+  if(k&&k.t.length===m.t.length&&k.t.every((v,i)=>v===m.t[i]))return k.c;
+  const c=terrainLayer(m); baseTerrain.done.set(m,{t:m.t.slice(),c}); return c;
+}
+baseTerrain.done=new WeakMap();
 function buildMapCanvas(m, density=1) {
-  const T=THEMES[m.theme], c=mkc(m.w*TS*density,m.h*TS*density), scene=c.getContext('2d');
+  // As partes do HD-2D são lidas pixel a pixel logo depois: ficam na memória, sem ida e volta à placa de vídeo.
+  const T=THEMES[m.theme], c=(hd2dPart?mkRead:mkc)(m.w*TS*density,m.h*TS*density), scene=c.getContext('2d');
   scene.setTransform(density,0,0,density,0,0);
   scene.imageSmoothingEnabled=false;
   if (density===2) masterContext(scene);
   for(const d of m.deco)if(!FRONT_DECO.has(d.kind)&&(!hd2dPart||(hd2dPart==='terrain')===HD2D_STAND.has(d.kind)))stampDeco(scene,d,m.theme,m);
   if(hd2dPart==='deco'){for(const d of m.deco)if(FRONT_DECO.has(d.kind)&&!(m.id==='terr'&&d.kind==='cloudplat'))stampDeco(scene,d,m.theme,m);return c;}
-  const base=terrainLayer(m), surface=mkc(m.w*TS,m.h*TS);
+  const base=baseTerrain(m), surface=mkc(m.w*TS,m.h*TS);
   const x=surface.getContext('2d',{willReadFrequently:true});
   x.drawImage(base,0,0);
   Art.paintMyriaddTerrain(x,m);
@@ -4844,7 +4852,7 @@ var SHRINES_FORTUNE = {
   gilead:   { realm: 'Gileád',   resonance: ['Tempo', 'Time'],                     name: ['Santuário da Fortuna Atemporal', 'Shrine of Timeless Fortune'],         tenet: ['Fortuna Atemporal', 'Timeless Fortune'] },
 };
 const ZONES = {
-  castle: ['Myriadd · A Corte das Nuvens', 'Myriadd · The Cloudcourt'], out: ['Palácio Real de Myriadd · Exterior', 'Royal Palace of Myriadd · Grounds'], terr: ['Myriadd · Terraços de Nuvens', 'Myriadd · Cloud Terraces'],
+  castle: ['Myriadd · A Corte das Nuvens', 'Myriadd · The Cloudcourt'], out: ['Myriadd · Arredores do Palácio', 'Myriadd · Palace Outskirts'], terr: ['Myriadd · Terraços de Nuvens', 'Myriadd · Cloud Terraces'],
   gh: ['Gileád · Mnemona', 'Gileád · Mnemona'], gc: ['Gileád · Corte da Rainha Niobhán', 'Gileád · Queen Niobhán’s Court'], ga: ['Gileád · Os Arquivos de Mnemona', 'Gileád · Mnemona’s Archives'], gm: ['Gileád · Campo dos Monumentos', 'Gileád · Field of Monuments'], gd: ['Gileád · Santuário da Fortuna Atemporal', 'Gileád · Shrine of Timeless Fortune'],
   ih: ['Iomadh · A Praça do Povo', 'Iomadh · Peoples’ Plaza'], ic: ['Iomadh · A Sede do Conselho', 'Iomadh · The Council Hall'], im: ['Iomadh · As Matas Altas', 'Iomadh · The Highwoods'], id: ['Iomadh · Santuário da Fortuna Desvelada', 'Iomadh · Shrine of Unveiled Fortune'],
   eh: ['Éhrein · Vila Murada', 'Éhrein · Walled Town'], ec: ['Éhrein · Corte', 'Éhrein · Court'], em: ['Éhrein · As Charnecas', 'Éhrein · The Moors'], ed: ['Éhrein · Santuário da Fortuna Irrestrita', 'Éhrein · Shrine of Boundless Fortune'],
@@ -4852,7 +4860,7 @@ const ZONES = {
 const DOORS = {
   d_ga: () => TR('Entrar nos Arquivos', 'Enter the Archives'), d_gc: () => TR('Entrar na Corte', 'Enter the Court'), d_ic: () => TR('Entrar na Sede do Conselho', 'Enter the Council Hall'), d_ec: () => TR('Entrar na Corte', 'Enter the Court'),
   d_toCity: () => TR('Voltar à cidade', 'Back to the city'), d_field: () => TR('Ir ao Campo dos Monumentos', 'Go to the Field of Monuments'), d_forest: () => TR('Ir às Matas Altas', 'Go to the Highwoods'), d_moor: () => TR('Ir às Charnecas', 'Go to the Moors'),
-  d_fort: () => TR('Ir à fortaleza do Santuário', 'Go to the Shrine fortress'), d_back: () => TR('Voltar', 'Go back'), d_terr: () => TR('Subir aos Terraços de Nuvens', 'Climb to the Cloud Terraces'), d_backOut: () => TR('Voltar ao exterior do palácio', 'Back to the palace grounds'),
+  d_fort: () => TR('Ir à fortaleza do Santuário', 'Go to the Shrine fortress'), d_back: () => TR('Voltar', 'Go back'), d_terr: () => TR('Subir aos Terraços de Nuvens', 'Climb to the Cloud Terraces'), d_backOut: () => TR('Voltar aos arredores do palácio', 'Back to the palace outskirts'),
   d_vault: () => (flag('audienceDone') ? TR('Entrar no cofre', 'Enter the vault') : TR('Cofre Real (trancado)', 'Royal Vaults (locked)')), d_workshop: () => TR('Entrar na oficina', 'Enter the workshop'), d_toHall: () => TR('Voltar à Corte das Nuvens', 'Back to the Cloudcourt'), d_down: () => TR('Descer da Torre Branca', 'Climb down the White Tower'),
   d_out: () => TR('Sair aos jardins', 'Out to the gardens'), d_garden: () => TR('Entrar nos Jardins Suspensos', 'Enter the Hanging Gardens'), d_toPlaza: () => TR('Ir à Torre Branca', 'Go to the White Tower'), d_castle: () => TR('Entrar no Palácio Real', 'Enter the Royal Palace'), d_toMyriadd: () => TR('Atravessar para Myriadd', 'Cross to Myriadd'),
   d_shrine: () => TR('Ir ao Santuário', 'Go to the Shrine'), d_toHub: () => TR('Voltar à cidade', 'Back to the city'), d_secret: () => TR('Passagem estreita de volta à cidade', 'Narrow passage back to the city'), d_backBridge: () => TR('Voltar pela ponte', 'Back over the bridge'),
@@ -6482,20 +6490,31 @@ const canvas = $('game'), ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const _mapCache = {}, _bgCache = {};
 
+/* Em HD-2D as chapas planas do mapa quase nunca aparecem. mapC e mapCNative guardam a receita e só montam a imagem
+   na primeira leitura; mapNative diz se existe a de 2× sem montá-la. */
+function buildFlatMap(m,density){
+  const sink=hd2dSink,part=hd2dPart; hd2dSink=hd2dPart=null;
+  try{return buildMapCanvas(m,density);}finally{hd2dSink=sink;hd2dPart=part;}
+}
+const flatMaps={mapC:null,mapCNative:null};
+for(const key of Object.keys(flatMaps))Object.defineProperty(G,key,{configurable:true,enumerable:true,
+  get(){const v=flatMaps[key];return typeof v==='function'?flatMaps[key]=v():v;}, set(v){flatMaps[key]=v;}});
+Object.defineProperty(G,'mapNative',{get:()=>!!flatMaps.mapCNative});
 function loadMap(id, spawn, wx, wy) {
   restoreArenaFloor();
   arenaStorm=null;
   if (G.map?.id === 'gd' && id !== 'gd') window.FFGuardians?.leaveGilead();
   if (G.map?.id === 'id' && id !== 'id') window.FFGuardians?.leaveIomadh();
   const m = LEVELS[id];
+  window.FFGuardians?.approach(id);
   vaultSmoke154=null;
   syncWitchRequest();
   visitNimbus(id);
   G.map = m;
   window.HIB?.enter(m);
-  G.mapC = _mapCache[id] || (_mapCache[id] = buildMapCanvas(m));
+  G.mapC = _mapCache[id] || (() => _mapCache[id] = buildFlatMap(m,1));
   if (G.mapCNativeOwner !== id) {
-    G.mapCNative = masterMapIds.has(id) ? buildMapCanvas(m,2) : null;
+    G.mapCNative = masterMapIds.has(id) ? () => buildFlatMap(m,2) : null;
     G.mapCNativeOwner = id;
   }
   const bgKey = m.id === 'ga' ? 'gilead_archive' : (m.bgTheme || m.theme); // um mapa pode ter o piso de um tema e o panorama de outro (ex.: terraço da Torre Branca)
@@ -6614,7 +6633,7 @@ function continueRun(sv) {
 }
 const CHAPTERS = [
   { n: ['Audiência em Myriadd', 'Audience in Myriadd'], go() { startNew(); } },
-  { n: ['Exterior do Palácio Real', 'Royal Palace Grounds'], go() { warp({ audienceDone: 1, hasBow: 1 }, [], 'out', 'castle'); } },
+  { n: ['Arredores do Palácio', 'Palace Outskirts'], go() { warp({ audienceDone: 1, hasBow: 1 }, [], 'out', 'castle'); } },
   { n: ['Torre Branca e escolha de rota', 'White Tower and route choice'], go() { warp({ audienceDone: 1, hasBow: 1 }, [], 'out', 'mirante', true); } },
   { n: ['Terraços de Nuvens', 'Cloud Terraces'], go() { warp({ audienceDone: 1, hasBow: 1 }, [], 'terr', 'door'); } },
   { n: ['Gileád: Mnemona e Corte', 'Gileád: Mnemona and Court'], go() { warp({ audienceDone: 1, hasBow: 1, mirante: 1 }, [], 'gh', 'bridge'); } },
@@ -8207,12 +8226,13 @@ function drawWorldPlanes(plane) {
     drawHighwoodsLeaves(plane('lume'),G.map,c);
     drawArenaFloorLight(low,c);drawArenaStormLightning(plane('vfx'),c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
     if(!room){
-      if(!G.map.outdoor&&!(G.mapCNative&&regionalGroundArt(G.map))&&((id!=='castle'&&id!=='mir')||!Art.get('palace_ashlar_2x'))&&(!G.mapCNative||!myriaddSheets[id]?.every(i=>i.naturalWidth)))
-        drawTerrainEtching(x,G.map,c,terrainSurfaces.get(G.map),G.mapC,'ground');
+      if(!G.map.outdoor&&!(G.mapNative&&regionalGroundArt(G.map))&&((id!=='castle'&&id!=='mir')||!Art.get('palace_ashlar_2x'))&&(!G.mapNative||!myriaddSheets[id]?.every(i=>i.naturalWidth)))
+        drawTerrainEtching(x,G.map,c,(G.mapC,terrainSurfaces.get(G.map)),G.mapC,'ground');
       drawPalacePaving(x,G.map,c);
     }
+    drawArenaMounts(low,c,true); // as presilhas ficam na parede, atrás das correntes do Guardião
     for(const e of G.ents)if(e.layer===0&&e.draw){const p=HD2D_BEHIND.has(e.type)?low:e.type==='boss'&&['gd','id','ed'].includes(id)?plane('guardian'):x;if(e.defeatAge!=null&&e.drawDefeat)e.drawDefeat(p);else e.draw(p);}
-    drawArenaMounts(x,c,true);drawShrineDecks(x,G.map,c); // plataformas em que se pisa: plano do jogador
+    drawClaspTargets(x);drawShrineDecks(x,G.map,c); // plataformas em que se pisa: plano do jogador
    
     if(G.reveals.length)drawRevealPlanes(x,c);
     if(!room)drawRegionalFlames(low,c,plane('vfx'));
@@ -8325,11 +8345,11 @@ function drawWorldBase(x, capture) {
     x.restore();
   }
   else{
-    const world = G.mapCNative || G.mapC, scale = G.mapCNative ? 2 : 1;
+    const world = G.mapCNative || G.mapC, scale = G.mapNative ? 2 : 1;
     if (!capture) drawTerraceCloudCurrent(x,G.map,c);
     if (!capture) drawMyriaddSpillways(x,G.map,c);
     x.save();
-    if (G.mapCNative && myriaddSheets[G.map.id]?.every(image=>image.naturalWidth)) {
+    if (G.mapNative && myriaddSheets[G.map.id]?.every(image=>image.naturalWidth)) {
       x.filter='none';
       x.imageSmoothingEnabled=false;
     }
@@ -8341,10 +8361,10 @@ function drawWorldBase(x, capture) {
     x.restore();
 
 
-    if (!window.HIB?.map(G.map.id) && !(G.mapCNative && regionalGroundArt(G.map)) &&
+    if (!window.HIB?.map(G.map.id) && !(G.mapNative && regionalGroundArt(G.map)) &&
         ((G.map.id!=='castle'&&G.map.id!=='mir')||!Art.get('palace_ashlar_2x')) &&
-        (!G.mapCNative || !myriaddSheets[G.map.id]?.every(image=>image.naturalWidth))) {
-      drawTerrainEtching(x,G.map,c,terrainSurfaces.get(G.map),G.mapC,'ground');
+        (!G.mapNative || !myriaddSheets[G.map.id]?.every(image=>image.naturalWidth))) {
+      drawTerrainEtching(x,G.map,c,(G.mapC,terrainSurfaces.get(G.map)),G.mapC,'ground');
     }
     if(!window.HIB?.map(G.map.id)){drawPalacePaving(x, G.map, c);
     drawMyriaddCypresses(x, G.map, c);}
@@ -8376,12 +8396,13 @@ function drawWorldBase(x, capture) {
   drawArenaStormLightning(x,c,true);
   drawArenaPits(x,c);
   drawArenaCaveIn(x,c);
+  drawArenaMounts(x,c,true);
   const baked = e => hibOn && (G.map.id==='im' ? e.to!=='id' : ['ic','ih','out','castle','terr','oracle_tower'].includes(G.map.id)) && ['door','kbanner','sign'].includes(e.type);
   for (const e of G.ents) if (e.layer === 0 && e.draw && !baked(e)) {
     if(e.defeatAge!=null && e.drawDefeat) e.drawDefeat(x);
     else e.draw(x);
   }
-  drawArenaMounts(x,c,true);
+  drawClaspTargets(x);
   drawShrineDecks(x,G.map,c);
   // Áreas de Percepção: clarão, e o que está oculto só aparece dentro delas.
   if (G.reveals.length) {
@@ -8623,12 +8644,11 @@ $('dlgP').width = 128; $('dlgP').height = 192;
 }
 (async()=>{
   const boot=$('boot');
-  $('bootFill').style.width='38%';
   try { await SPR_READY; await Art.preload(); } catch (e) { console.error('Erro no carregador de arte:',e); }
   const query = new URLSearchParams(location.search);
   const captura = query.get('mascara') ?? query.get('captura');
   if (captura !== null) {
-    $('bootFill').style.width = '100%';
+    FFAbertura.marco(1);
     if (!Object.hasOwn(LEVELS, captura)) {
       $('bootText').textContent = 'Mapa desconhecido: ' + captura;
       return;
@@ -8671,17 +8691,16 @@ $('dlgP').width = 128; $('dlgP').height = 192;
     }, 'image/png');
     return;
   }
-  $('bootFill').style.width='100%';
-  $('bootText').textContent=TR('As Ilhas da Fortuna','The Fortune Isles');
+  // O título só aparece pronto: letras e logotipo já decodificados (com limite, para nunca prender quem está sem rede).
+  await Promise.race([Promise.allSettled([$('logo').querySelector('img').decode(),document.fonts.load('600 16px "Alegreya SC"'),document.fonts.load('italic 500 16px Alegreya'),document.fonts.load('500 16px Alegreya')]),new Promise(ok=>setTimeout(ok,1500))]);
+  if (FFAbertura.falhou) return; // sem um dos arquivos o jogo abriria quebrado: fica a tela que oferece tentar de novo
+  FFAbertura.marco(1); FFAbertura.fecha();
   openTitle();
   requestAnimationFrame(frame);
-  // O título já está ativo durante a dissolução. Não atrasar a entrada no jogo.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    boot.style.pointerEvents='none';
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {boot.hidden=true;return;}
-    boot.classList.add('done');
-    setTimeout(()=>{boot.hidden=true},340);
-  }));
+  // O título já está ativo enquanto o logotipo desliza até o lugar dele; qualquer comando encerra a passagem na hora.
+  const some=()=>{boot.hidden=true;for(const n of ['keydown','pointerdown'])removeEventListener(n,some,true);};
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return some();
+  setTimeout(()=>{boot.classList.add('done');for(const n of ['keydown','pointerdown'])addEventListener(n,some,true);setTimeout(some,1000);},260);
 })();
 
 // Ganchos de teste e avaliação: não alteram o jogo sem chamada explícita.
@@ -14966,7 +14985,7 @@ function arcanaIconFor(label, fallback = 'd_star') {
     [/confirmar|confirm/, 'c_confirm'], [/cancelar|cancel/, 'c_cancel'], [/revisar|review/, 'c_scroll'], [/decidir depois|decide later|agora n[aã]o|not now/, 'c_cancel'], [/voltar|^back|go back|return/, 'm_back'],
     [/gile[aá]d|monumentos|monuments|arquivo|archive/, 'k_gilead'], [/iomadh|matas? altas?|high ?woods/, 'k_iomadh'], [/[eé]hrein|charneca|moor/, 'k_ehrein'],
     [/airge[aá]d/, 'k_airgead'], [/nemet/, 'k_nemet'], [/fi[oó]dhor/, 'k_fiodhor'], [/morgwang?/, 'k_morgwang'],
-    [/myriadd|torre branca|white tower|terra[cç]os|terraces|audi[eê]ncia|audience|exterior/, 'k_myriadd'],
+    [/myriadd|torre branca|white tower|terra[cç]os|terraces|audi[eê]ncia|audience|exterior|arredores|outskirts/, 'k_myriadd'],
   ];
   for (const [re, icon] of rules) if (re.test(t)) return icon;
   return fallback;
@@ -21252,6 +21271,7 @@ function installV118() {
     const onscreen = e => e.x >= G.cam.x && e.x <= G.cam.x + W;
     return group.find(e => e === G.near && onscreen(e)) || group.find(onscreen) || group[0] || null;
   }
+  Dlg.actorOf = who => { const a = findSpeaker(who); return a && { actor: a, head: headOf(a).y }; }; // as cartas de escolha usam a mesma medida dos balões
   function measureSpeech() {
     speechW = dialogue.offsetWidth;
     speechH = dialogue.offsetHeight;
@@ -21762,7 +21782,7 @@ function installV118() {
     const src = G.mapCNative || G.mapC; let glow = null;
     if (src && src.width) {
       const k = src.width / (map.w * TS), sw = Math.ceil(map.w * TS / 4), sh = Math.ceil(map.h * TS / 4);
-      const small = mkc(sw, sh), g = small.getContext('2d', { willReadFrequently: true });
+      const small = mkc(sw, sh), g = small.getContext('2d'); // reduz primeiro, lê depois: só a miniatura volta da placa de vídeo
       g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, src.width, src.height, 0, 0, sw, sh);
       const img = optionalPixels(g,0,0,sw,sh);
       if (!img) { emissiveCache.set(map,null); return null; }
@@ -21783,7 +21803,7 @@ function installV118() {
   }
   function drawEmissive(ctx, cam, dark) {
     if (dark < 1 || !G.map) return;
-    const glow = emissiveFor(G.map); if (!glow) return;
+    const glow = emissiveFor(G.map.hd2dBase || G.map); if (!glow) return; // chão quebrado: as luzes do mapa são as mesmas
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = .2 + .04 * Math.sin(G.tick * .02);
     ctx.drawImage(glow, cam.x / 4, cam.y / 4, W / 4, H / 4, 0, 0, W, H);
@@ -21971,7 +21991,7 @@ function installV118() {
 #dlgChoices .tarot.on:nth-child(n) { translate:calc(var(--u)*3) 0 !important; box-shadow: inset calc(var(--u)*1.2) 0 0 #f5cb55, 0 calc(var(--u)*1.5) calc(var(--u)*4) #08061166; }
 #dlg:not(.narr) #dlgBody { max-width: calc(var(--u)*300); }
 #dlgText { text-wrap: pretty; }
-#skip { font-size: calc(var(--u)*7.5); color:#f6ecdf; background:#140e20cc; border:var(--u) solid #bd966888; padding: calc(var(--u)*1.5) calc(var(--u)*4); border-radius: calc(var(--u)*2); }
+#skip { font-size: calc(var(--u)*7.5); color:#fff; background:none; border:0; box-shadow:none; padding:0; text-shadow:0 1px 3px #000c; } /* só a tecla e a legenda, sobre o vídeo */
 
 /* Chancelaria: cartas abertas espalhadas sobre a mesa */
 #menu.chancery #menuItems > .mi.letter { display:grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr auto; column-gap: calc(var(--u)*3); align-content:start; text-align:left;
@@ -27286,7 +27306,8 @@ function restoreArenaFloor(){
 }
 function breakArenaFloor(storm, returning=false){
   if(storm.intact)return;
-  const b=storm.boss, {map,mapC,mapCNative}=G;
+  const b=storm.boss, map=G.map, once=f=>{let v;return()=>v||=f();}, plate=v=>typeof v==='function'?once(v):()=>v;
+  const mapC=plate(flatMaps.mapC), mapCNative=plate(flatMaps.mapCNative);
   storm.intact={map,mapC,mapCNative};
   // Isolate the encounter from LEVELS and both cached terrain resolutions.
   const ruins={...map,t:map.t.slice()};
@@ -27294,25 +27315,31 @@ function breakArenaFloor(storm, returning=false){
   const split=source=>{
     if(!source)return source;
     const out=mkc(source.width,source.height),g=out.getContext('2d');
-    const scale=source.width/(map.w*TS);
     g.drawImage(source,0,0);
+    holes(source.width/(map.w*TS),out.height,(x,y,w,h)=>g.clearRect(x,y,w,h));
+    return out;
+  };
+  // Os mesmos vãos, abertos numa tela ou direto na memória dos pixels.
+  function holes(scale,height,clear){
     for(const pit of b.pits){
-      g.clearRect(pit.left*scale,(b.y-1)*scale,(pit.right-pit.left)*scale,out.height);
+      clear(pit.left*scale,(b.y-1)*scale,(pit.right-pit.left)*scale,height);
       // Break the exposed stone along mortar joints below the collision lip.
       for(let dy=3;dy<map.h*TS-b.y;dy++){
         for(const side of [-1,1]){
           const v=(dy+(side>0?9:0))%17;
           const chip=Math.min(dy-2,Math.round(4*Math.exp(-Math.abs(v-7)*.37))+(dy*7%5===1?1:0));
-          if(chip)g.clearRect((side<0?pit.left-chip:pit.right)*scale,(b.y+dy)*scale,chip*scale,scale);
+          if(chip)clear((side<0?pit.left-chip:pit.right)*scale,(b.y+dy)*scale,chip*scale,scale);
         }
       }
     }
-    return out;
-  };
+  }
   ruins.hd2dBase=map;ruins.hd2dSplit=split;
+  ruins.hd2dSplitPixels=(px,w,h)=>{holes(w/(map.w*TS),h,(x,y,cw,ch)=>{
+    for(let r=Math.max(0,Math.round(y)),end=Math.min(h,Math.round(y+ch));r<end;r++)px.fill(0,(r*w+Math.round(x))*4,(r*w+Math.round(x+cw))*4);
+  });return px;};
   G.map=ruins;
-  G.mapC=split(mapC);
-  G.mapCNative=split(mapCNative);
+  G.mapC=()=>split(mapC());
+  G.mapCNative=()=>split(mapCNative());
   terrainSurfaces.set(ruins,split(terrainSurfaces.get(map)));
   // A lightning creature cannot keep a patrol route across a missing slab.
   for(const e of G.ents)if(e.arenaStormBoss===b){
@@ -27610,8 +27637,8 @@ function drawArenaMounts(ctx, camera, front){
     else ctx.drawImage(arenaMountCache.get(frame),-21,-21);
     ctx.restore();
   }
-  if(front)boss.drawClaspTargets(ctx);
 }
+function drawClaspTargets(ctx){if(arenaStorm&&G.map.id==='ed')arenaStorm.boss.drawClaspTargets(ctx);} // vida de cada presilha: aviso de jogo, à frente
 
 function arenaBreachScreen(camera){
   const {rightClasp}=arenaStorm;
@@ -27664,7 +27691,7 @@ function drawArenaPits(ctx,camera){
   if(!boss||(!arenaStorm.intact&& !boss.cavingIn()))return;
   const floor=boss.y-camera.y,dt=boss.ruinAge-boss.collapseAt;
   const intact=arenaStorm.intact;
-  const surface=intact&&(intact.mapCNative||intact.mapC),scale=intact?.mapCNative?2:1;
+  const surface=intact&&(intact.mapCNative()||intact.mapC()),scale=intact?.mapCNative?2:1;
   const atlas=Art.get('nwyasach_masonry');
   if(dt>=49||dt>=0&&quietWeather.matches)return;
   ctx.save();ctx.imageSmoothingEnabled=false;

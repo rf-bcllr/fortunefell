@@ -179,4 +179,3 @@
 /* Tesouro Real: ao lado das moedas, no mesmo formato, só com o baú e o número */
 #stage#stage#stage#stage #arcanaVault { top:var(--hud-inset,calc(var(--u)*7)) !important; right:calc(var(--hud-inset,calc(var(--u)*7)) + var(--ouro-w,0px) + var(--u)*9) !important; }
 #stage#stage#stage#stage #arcanaVault b { font-size:calc(var(--u)*9.4) !important; }
-#stage#stage#stage#stage #dlg.mao.mao-alta { top:calc(var(--u)*22) !important; }

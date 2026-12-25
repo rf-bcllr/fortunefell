@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=51';
-import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
-import {createArena} from './arena.js?v=13';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=53';
+import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from './nature.js?v=20';
+import {createArena} from './arena.js?v=15';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=7';
@@ -185,6 +185,16 @@ function start() {
     t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.premultiplyAlpha = true; t.colorSpace = T.NoColorSpace;
     return t;
   }
+  function pixels(px, w, h) { // sobe a memória já lida, sem passar por outra tela
+    const t = new T.DataTexture(new Uint8Array(px.buffer,px.byteOffset,px.byteLength),w,h);
+    t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.premultiplyAlpha = true; t.flipY = true; t.colorSpace = T.NoColorSpace; t.needsUpdate = true;
+    return t;
+  }
+  // o mesmo que uma tela oferece a trim(): recorte e devolução de pixels
+  const folha = (px,W0) => ({
+    getImageData(x,y,w,h) { const data=new Uint8ClampedArray(w*h*4); for(let r=0;r<h;r++){const o=((y+r)*W0+x)*4;data.set(px.subarray(o,o+Math.min(w,W0-x)*4),r*w*4);} return {data,width:w,height:h}; },
+    putImageData(img,x,y) { const w=Math.min(img.width,W0-x)*4; for(let r=0;r<img.height;r++)px.set(img.data.subarray(r*img.width*4,r*img.width*4+w),((y+r)*W0+x)*4); },
+  });
   function layPlane(p, name, cx, cy) {
     if (name==='deco' && p.at) { cx=p.at.x; cy=p.at.y; }
     const a = p.mesh.geometry.attributes.position.array;
@@ -205,10 +215,12 @@ function start() {
   function buildGround(m) {
     const parts = E.parts(m), pw = m.w*TS, ph = m.h*TS;
     const natural=m.outdoor&&m.id!=='mir'||m.id==='witchclearing', isles = ['out','terr'].includes(m.id); // ilhas de Myriadd: beiradas finas e pontas que passam da grade
-    const land = document.createElement('canvas'); land.width=parts.terrain.width; land.height=parts.terrain.height; const lx=land.getContext('2d',{willReadFrequently:true}); lx.drawImage(parts.terrain,0,0);
-    const tTex = texture(land), dTex = texture(parts.deco);
-    for (const t of [tTex,dTex]) t.magFilter = t.minFilter = T.LinearFilter;
-    const img = lx.getImageData(0,0,land.width,land.height), px = img.data;
+    const tela = ['garden','terr','im'].includes(m.id); // só estes redesenham trechos do terreno; os outros trabalham direto nos pixels
+    const land = tela ? document.createElement('canvas') : {width:parts.terrain.width,height:parts.terrain.height}; let lx=parts.terrain.getContext('2d');
+    if (tela) { land.width=parts.terrain.width; land.height=parts.terrain.height; lx=land.getContext('2d',{willReadFrequently:true}); lx.drawImage(parts.terrain,0,0); }
+    // Laje quebrada na luta: abre os vãos nos pixels que a arena inteira já tem, sem esperar a placa de vídeo devolver nada.
+    const whole = m.hd2dSplitPixels && !tela && !(m.outdoor&&m.id!=='mir') ? guardados.find(g=>g.map===m.hd2dBase)?.tex.image : null;
+    const img = whole?.width===land.width ? {data:m.hd2dSplitPixels(new Uint8ClampedArray(whole.data),land.width,land.height)} : lx.getImageData(0,0,land.width,land.height), px = img.data;
     const alpha = (x,y) => x<0||y<0||x>=pw||y>=ph ? 0 : px[((y*2|0)*land.width+(x*2|0))*4+3];
     const at = (i,j) => i<0||i>=m.w||j>=m.h ? T_SOLID : j<0 ? 0 : m.t[j*m.w+i];
     const skin = (i,j) => { for (const x of [2,8,13]) for (const y of [2,5,9]) if (alpha(i*TS+x,j*TS+y)>100) return true; return false; };
@@ -217,8 +229,9 @@ function start() {
       for (let i=1;i<m.w;i++) for (const s of [-1,1]) { const ii=s<0?i:i-1, oi=s<0?i-1:i; let top=0;
         for (let j=0;j<m.h;j++) { if (!real(ii,j)||at(oi,j)===T_SOLID) { top=j+1; continue; }
           for (let Y=j*TS*2;Y<(j+1)*TS*2;Y++) { const y=Y/2, c=Math.round(ragged(i*TS+s,y,y-top*TS)*2); for (let k=-6;k<c;k++) { const X=i*TS*2+(s<0?k:-1-k); px[(Y*land.width+X)*4+3]=0; } } } }
-      lx.putImageData(img,0,0);
+      if (tela) lx.putImageData(img,0,0);
     }
+    const tTex = pixels(px,land.width,land.height), dTex = texture(parts.deco); dTex.magFilter = dTex.minFilter = T.LinearFilter;
     let fTex=tTex, puffs=null, decoTex=dTex; const tops=[], thins=[], pos=[], uv=[], nor=[], edge=[], idx=[];
     const face = (v, u, n, e) => { const b=pos.length/3; v.forEach((p,k)=>{pos.push(...p);uv.push(...u[k]);nor.push(...n);edge.push(...(Array.isArray(e[0])?e[k]:e));}); idx.push(b,b+1,b+2,b,b+2,b+3); };
     // parede lateral: acompanha a mesma curva do topo, e a normal gira com ela
@@ -270,7 +283,8 @@ function start() {
     }
     // relva: só cresce onde a borda pintada do terreno já é vegetal (hd2d/nature.js)
     const realm=E.kingdom(m.theme), grown=natural?meadow(realm,tops,thins,px,land.width,['out','terr'].includes(m.id)):[], fields=m.id==='garden'?adro.corta(grown):grown;
-    if(fields.length){ // o contorno escuro da borda pertence à vista chapada; com topo real ele viraria um tracejado no meio do chão
+    if(fields.length&&!tela){ const f=px.slice(); trim(folha(f,land.width),fields,land.width,land.height,(x,y)=>real(Math.floor(x/TS),Math.floor(y/TS)),realm!=='myriadd',realm==='myriadd'); fTex=pixels(f,land.width,land.height); }
+    else if(fields.length){ // o contorno escuro da borda pertence à vista chapada; com topo real ele viraria um tracejado no meio do chão
       const front=document.createElement('canvas'); front.width=land.width; front.height=land.height;
       const fx=front.getContext('2d',{willReadFrequently:true}); fx.drawImage(land,0,0); trim(fx,fields,front.width,front.height,(x,y)=>real(Math.floor(x/TS),Math.floor(y/TS)),realm!=='myriadd',realm==='myriadd');
       if (m.id==='garden') adro.limpa(fx,land);
@@ -371,7 +385,7 @@ function start() {
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark); if(weeds)dark.add(weeds.dark);
-    return {id:m.id, map:m, tex:tTex, size:new T.Vector2(pw,ph), lamps:lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -385,11 +399,17 @@ function start() {
     for(const a of all){ if(out.some(o=>Math.hypot(o.x-a.x,o.y-a.y)<44))continue; out.push(a); }
     return out.map(a=>({...a,power:Math.min(1,.28+a.n/70),r:46}));
   }
+  const guardados = [];
   function ensureGround(m, room) {
     const id = room ? null : m;
     if ((ground?.map ?? null) === id) return;
-    if (ground) { scene.remove(ground.group); shadowScene.remove(ground.dark); ground.free(); ground=null; }
-    if (id) { ground = buildGround(m); scene.add(ground.group); shadowScene.add(ground.dark); }
+    if (ground) { // o mapa de onde se veio fica guardado: voltar por uma porta não monta nada de novo
+      scene.remove(ground.group); shadowScene.remove(ground.dark);
+      if (ground.map.hd2dSplit) ground.free(); else { guardados.push(ground); if (guardados.length>2) guardados.shift().free(); }
+      ground=null; }
+    if (id) {
+      const k = guardados.findIndex(g=>g.map===m); ground = k<0 ? buildGround(m) : guardados.splice(k,1)[0];
+      scene.add(ground.group); shadowScene.add(ground.dark); }
   }
 
   /* ---- alvos e passes ---- */
@@ -499,6 +519,31 @@ function start() {
     stats.ms = stats.ms*.9+(performance.now()-t0)*.1; pace();
     return true;
   }
+  /* Na tela de título, a placa de vídeo já compila (em paralelo) todos os shaders dos mapas e das arenas. Sem isso, cada
+     material novo travava a primeira entrada. Os materiais ficam guardados: é o que mantém os programas vivos. */
+  const quentes = [];
+  function aquece() {
+    if (failed || quentes.length || G.map) return;
+    resize(q.scale);
+    for (const n of [...Object.keys(DEPTH),'near']) plane(n).imageSmoothingEnabled;
+    for (const p of Object.values(planes)) p.used = p.clean = false;
+    const nada = new T.DataTexture(new Uint8Array(4),1,1), S = (defines,o={}) => surface(nada,{...o,defines}); nada.needsUpdate = true;
+    const mistura = {transparent:true,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor};
+    const G_ = (defines,o) => new T.ShaderMaterial({vertexShader:GRASS_V,fragmentShader:GRASS_F,side:T.DoubleSide,defines:{MAXL,...defines},...o});
+    const poco = (defines,side) => new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:WELL_F,defines,side});
+    const claros = [S({BLOCK:1},{vs:PLANE_V,blend:false}), S({SHARP:1}), S({SHARP:1,ROCK:1}), S({FLAT:1,SHARP:1}), S({SIDE:1}), ...DEFINES.map(([d,o])=>G_(d,{...mistura,...o})),
+      new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},side:T.DoubleSide,transparent:true}), poco({MAXL},T.DoubleSide), poco({MAXL,MURETA:1},T.FrontSide)];
+    const bloco = caster(nada,PLANE_V); bloco.defines = {BLOCK:1};
+    const sombras = [caster(nada), bloco, G_({CARD:1,CAST:1},{})];
+    const junta = l => { const s = new T.Scene(); for (const m of l) s.add(new T.Mesh(quad.geometry,m)); quentes.push(...l); return s; };
+    const [luta,vulto] = arena.aquece();
+    const faz = (alvo,cena,c) => { gl.setRenderTarget(alvo); gl.compile(cena,c); };
+    faz(targets.main,junta(claros),cam); faz(targets.main,scene,cam); faz(targets.main,luta,cam);
+    faz(shadowRT,junta(sombras),sun); faz(shadowRT,shadowScene,sun); faz(shadowRT,vulto,sun);
+    faz(targets.half,junta([P.half,P.blur,P.bright,P.gauss,P.rays]),flat); faz(null,junta([P.final,planes.near.mat]),flat);
+  }
+  adianta(); // folhas de relva
+  if (document.readyState==='complete') setTimeout(aquece,300); else addEventListener('load',()=>setTimeout(aquece,300),{once:true});
   /* Silhuetas do primeiro plano por cima da água do rio, com o mesmo desfoque e a mesma abertura em torno de Idhrí. */
   let nearTint = null, veil = null;
   function overWater(x) {
@@ -525,5 +570,5 @@ function start() {
   const farShore = level => { const k=DIST/(DIST-BACK); return EYE+(level-G.cam.y-EYE)*k+G.cam.y; }; // onde a margem de trás de um tanque aparece, em coordenadas do mapa
   // ponto da superfície de um tanque visto na tela: f vai da margem de trás (0) à da frente (1)
   const pond = (gx,level,f) => { const z=BACK+(FRONT-BACK)*f, k=DIST/(DIST-z); return [W/2+(gx-G.cam.x-W/2)*k, EYE+(level-G.cam.y-EYE)*k, k]; };
-  const api = window.FFHD2D = {farShore, pond, arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get ground(){return ground;}};
+  const api = window.FFHD2D = {farShore, pond, arena, frame, mouth, overWater, stats, planes, lock:false, quality(s){q.scale=s;api.lock=true;}, get programs(){return gl.info.programs.length;}, get ground(){return ground;}};
 }

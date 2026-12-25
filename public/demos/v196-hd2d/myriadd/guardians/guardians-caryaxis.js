@@ -2226,6 +2226,15 @@
       const angle=Math.atan2(dy,dx), delta=Math.atan2(Math.sin(angle-player.aim),Math.cos(angle-player.aim));
       return Math.abs(delta)<.29?angle:player.aim;
     },
+    // Mapas ao lado dos santuários: a arte do Guardião já vai sendo baixada e decodificada.
+    approach(id) {
+      const kind={gm:'g',ga:'g',gh:'g',im:'i',ih:'i',em:'e',eh:'e'}[id];
+      if(!kind) return;
+      setTimeout(()=>{
+        load([...shared,...imgNames[kind]].filter(name=>!images[name]));
+        if(kind==='g') caryFactory?.preload?.(); else if(kind==='i') jormadhraFactory?.preload?.();
+      },900);
+    },
     leaveGilead() {
       caryModel?.dispose();
       caryModel=caryLoad=null;

@@ -6,12 +6,11 @@
 
 /* ---------- Mão de cartas ---------- */
 #stage#stage#stage#stage #dlg.mao {
-  left:var(--mao-x,50%) !important; transform:none !important; top:auto !important; right:auto; bottom:calc(var(--u)*3) !important;
+  left:var(--mao-x,50%) !important; transform:none !important; top:var(--mao-y,auto) !important; right:auto; bottom:auto !important;
   translate:-50% 0; width:max-content !important; min-width:0 !important; max-width:calc(100% - var(--u)*10) !important; min-height:0;
   display:flex; align-items:flex-end; gap:calc(var(--u)*3); padding:0 !important; margin:0;
   background:none !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; overflow:visible; text-align:left;
 }
-#stage#stage#stage#stage #dlg.mao.mao-alta { top:calc(var(--u)*18) !important; bottom:auto !important; }
 #stage#stage#stage#stage #dlg.mao::before, #stage#stage#stage#stage #dlg.mao::after { content:none; }
 /* Penumbra curta sob a mão: separa as cartas do primeiro plano desfocado, sem caixa. */
 #stage #dlg.mao .mao-pergunta::before {
@@ -36,7 +35,7 @@
   background:linear-gradient(90deg,transparent,var(--mt-filete) 25% 75%,transparent);
 }
 
-#stage:has(#dlg.mao:not([hidden])) #arcanaToasts { bottom:calc(var(--u)*66) !important; }
+#stage:has(#dlg.mao.mao-baixo:not([hidden])) #arcanaToasts { bottom:calc(var(--u)*66) !important; }
 
 /* Retrato: a carta de quem fala, na mesma altura da mão. */
 #stage#stage#stage#stage #dlg.mao .speech-tarot {

@@ -1,7 +1,7 @@
 // Arenas de guardião em HD-2D. O corpo vem pronto de ff160/*3d.js (mesmos pixels de sempre) e ganha aqui
 // normais e profundidade do próprio modelo, sombra no chão e na parede, luz dos ataques, névoa e fachos.
 // O corpo fica no plano z=0: o ponto de acerto é exatamente o que se vê. O volume entra só na luz.
-import {SURFACE_V, SHADOW_F, LIT_F} from './shaders.js?v=51';
+import {SURFACE_V, SHADOW_F, LIT_F} from './shaders.js?v=53';
 
 const LIGHTING = LIT_F.slice(LIT_F.indexOf('uniform vec3 uSunDir'), LIT_F.indexOf('#ifdef BLOCK'));
 const LIN = `vec3 toLin(vec3 c){return pow(max(c,0.),vec3(2.2));}`;
@@ -154,6 +154,7 @@ export function createArena({T, G, U, MAXL, W, H, still, scene, shadowScene, pla
       return true;
     },
     get kit(){return kit;}, get wall(){return wall;}, off:false, // teste: true desliga só o tratamento da arena
+    aquece() { kit ||= build(); return [group,dark]; },
     begin(map) { live = !api.off && !!SETS[map.id]; set = SETS[map.id]; body = null; return live; },
     frame(cx, cy, scale) {
       group.visible = dark.visible = live;

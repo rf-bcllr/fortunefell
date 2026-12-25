@@ -6,9 +6,12 @@ window.FFAguas = (() => {
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16 - .5);
   const mod = (a, n) => ((a % n) + n) % n;
   const h = (i, j, s) => { const v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
-  // ruído de valor que se repete a cada `p` células na vertical
+  // ruído de valor que se repete a cada `p` células na vertical; o sorteio de cada célula é feito uma vez e guardado
+  const LX = 512, tabelas = new Map();
+  function tabela(p, s) { const id = p * 1024 + s; let t = tabelas.get(id); if (!t) tabelas.set(id, t = new Float64Array(LX * p).fill(-1)); return t; }
   function ruido(u, v, p, s) {
-    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b), k = (x, y) => h(x, mod(y, p), s);
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, f = a * a * (3 - 2 * a), g = b * b * (3 - 2 * b), t = tabela(p, s);
+    const k = (x, y) => { y = mod(y, p); if (x < -64 || x >= LX - 64) return h(x, y, s); const o = y * LX + x + 64, q = t[o]; return q >= 0 ? q : t[o] = h(x, y, s); };
     return (k(i, j) * (1 - f) + k(i + 1, j) * f) * (1 - g) + (k(i, j + 1) * (1 - f) + k(i + 1, j + 1) * f) * g;
   }
   const lum = (p, o) => p[o] * .3 + p[o + 1] * .59 + p[o + 2] * .11;
@@ -48,7 +51,9 @@ window.FFAguas = (() => {
     for (let x = 0; x < w; x++) col[x] = n[x] ? Math.max(0, Math.min(1, col[x] / n[x])) : .5;
     const folha = document.createElement('canvas'), cols = Math.min(T, Math.floor(4000 / w)); folha.width = w * cols; folha.height = H * Math.ceil(T / cols);
     const fg = folha.getContext('2d'), quadro = fg.createImageData(w, H), fio = d.fio || 2.2;
-    for (let t = 0; t < T; t++) {
+    const feito = new Uint8Array(T);
+    const faz = t => { // cada quadro é pintado na primeira vez em que aparece
+      if (feito[t]) return; feito[t] = 1;
       const q = quadro.data, a = t / T; q.fill(0);
       for (const i of pts) {
         const x = i % w, y = (i / w) | 0, o = i * 4; let v;
@@ -81,8 +86,8 @@ window.FFAguas = (() => {
         const o = (Y * w + X) * 4, c = R[vida < .6 ? N - 1 : N - 2]; q[o] = c[0]; q[o + 1] = c[1]; q[o + 2] = c[2]; q[o + 3] = 255;
       }
       fg.putImageData(quadro, (t % cols) * w, ((t / cols) | 0) * H);
-    }
-    return { x: d.x, y: d.y, w, h: H, T, cols, folha };
+    };
+    return { x: d.x, y: d.y, w, h: H, T, cols, folha, faz };
   }
 
   const Q = (x, y, x1, y1, k) => Object.assign({ x, y, w: x1 - x, h: y1 - y, tipo: 'queda', some: 14, boca: 6 }, k);
@@ -102,7 +107,7 @@ window.FFAguas = (() => {
     if (!feitas.has(img)) feitas.set(img, lista.map((d, i) => peca(img, d, T, P, 11 + i * 17)).filter(Boolean));
     return feitas.get(img);
   }
-  const pinta = (ctx, ps, x, y, e, t) => { for (const p of ps) { const k = mod(t, p.T); ctx.drawImage(p.folha, (k % p.cols) * p.w, ((k / p.cols) | 0) * p.h, p.w, p.h, x + p.x / e, y + p.y / e, p.w / e, p.h / e); } };
+  const pinta = (ctx, ps, x, y, e, t) => { for (const p of ps) { const k = mod(t, p.T); p.faz(k); ctx.drawImage(p.folha, (k % p.cols) * p.w, ((k / p.cols) | 0) * p.h, p.w, p.h, x + p.x / e, y + p.y / e, p.w / e, p.h / e); } };
   return {
     // fundo de Myriadd: `w` é a largura em que a vista é desenhada
     fundo(ctx, id, img, x, y, w, tick) { const l = FUNDOS[id]; if (!l || img.width !== 1040) return false; pinta(ctx, monta(img, l, 48, 96), x, y, img.width / w, Math.floor(tick / 4)); return true; },

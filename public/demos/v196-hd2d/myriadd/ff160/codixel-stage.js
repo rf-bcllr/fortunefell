@@ -23,11 +23,18 @@ function loadCodixel() {
 const DOBRO = new Set(['hydra-motion', 'jor-neck', 'dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara',
   'past', 'past-front', 'present', 'present-side', 'future', 'future-front', 'crown', 'base', 'glass-empty',
   'cary-cap', 'cary-plinth', 'cary-cradle', 'cary-broken']);
-async function loadImage(path) {
-  const img = new Image();
-  img.src = new URL('../guardians/' + path + '.webp' + (path.startsWith('4x/') ? '?v=2' : ''), import.meta.url).href;
-  await img.decode();
-  return img;
+// Cada imagem é pedida uma vez só; o mapa vizinho já a deixa pronta (preloadArt) antes de o jogador entrar no santuário.
+const pending = new Map();
+function loadImage(path) {
+  if (!pending.has(path)) {
+    const img = new Image();
+    img.src = new URL('../guardians/' + path + '.webp' + (path.startsWith('4x/') ? '?v=2' : ''), import.meta.url).href;
+    pending.set(path, img.decode().then(() => img, error => { pending.delete(path); throw error; }));
+  }
+  return pending.get(path);
+}
+export function preloadArt(art, fourfold) {
+  for (const name of art) loadArt(name, fourfold.includes(name)).catch(() => {});
 }
 async function loadArt(name, quad) {
   const folder = quad ? '4x/' : DOBRO.has(name) ? '2x/' : '';
@@ -168,9 +175,10 @@ const pixelShader = `
   }
 `;
 
-export async function createPixelStage({width, height, baseline, art, accents = [], fourfold = []}) {
-  const density = fourfold.length ? 4 : 2;
-  const [P, entries] = await Promise.all([loadCodixel(), Promise.all(art.map(name => loadArt(name, fourfold.includes(name))))]);
+// `outline`: a cor do contorno, já medida. Em 4x a tabela de cores não entra no desenho, então nem a paleta é calculada.
+export async function createPixelStage({width, height, baseline, art, accents = [], fourfold = [], outline}) {
+  const density = fourfold.length ? 4 : 2, direct = density === 4 && outline;
+  const [P, entries] = await Promise.all([direct ? null : loadCodixel(), Promise.all(art.map(name => loadArt(name, fourfold.includes(name))))]);
   const images = Object.fromEntries(entries);
   const fines = Object.fromEntries(entries.map(([name,, fine]) => [name, fine]));
   // A arte em 4x traz a própria largura; as outras continuam medindo pela de 1x.
@@ -196,7 +204,7 @@ export async function createPixelStage({width, height, baseline, art, accents = 
   rim.position.set(145, 50, -75);
   scene.add(ambient, key, rim);
 
-  const {texture: lut, ink} = paletteTexture(P, entries, accents);
+  const {texture: lut, ink} = direct ? {texture: new T.DataTexture(new Uint8Array(4), 1, 1), ink: new T.Vector3(...outline.map(v => v / 255))} : paletteTexture(P, entries, accents);
   const target = new T.WebGLRenderTarget(pixelsW, pixelsH, {
     type: T.HalfFloatType,
     magFilter: T.NearestFilter,
@@ -338,6 +346,20 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     return true;
   }
 
+  // Compila os shaders em paralelo e sobe as texturas uma a uma: o primeiro quadro do Guardião não trava o jogo.
+  async function ready() {
+    gl.setRenderTarget(target);
+    const jobs = [gl.compileAsync(scene, camera)];
+    gl.setRenderTarget(null);
+    jobs.push(gl.compileAsync(post, postCamera), gl.compileAsync(relief, postCamera));
+    for (const map of [...textures.values()]) {
+      await new Promise(done => setTimeout(done));
+      if (disposed) return;
+      gl.initTexture(map);
+    }
+    await Promise.all(jobs);
+  }
+
   function dispose() {
     disposed = true;
     scene.traverse(object => {
@@ -354,5 +376,5 @@ export async function createPixelStage({width, height, baseline, art, accents = 
     gl.dispose();
   }
 
-  return {T, scene, images, fines, sizes, texture, projected, paint, dispose};
+  return {T, scene, images, fines, sizes, texture, projected, paint, ready, dispose};
 }

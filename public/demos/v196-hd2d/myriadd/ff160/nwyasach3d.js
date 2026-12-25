@@ -106,7 +106,30 @@ async function build() {
   const markLight = new T.MeshBasicMaterial({color:0xc9a8ff});
   const markDark = new T.MeshBasicMaterial({color:0x8972bf});
   const artMat = tex => new T.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: new T.Color(.42, .42, .46), alphaTest: .5 });
-  const mArt = artMat(rawTex(artImg)), mOpen = artMat(rawTex(openImg));
+  // Cada peça móvel leva só a própria arte, recortada pela borda das placas: a manopla (mão, punho e estandarte)
+  // sai da arte do corpo, e as lâminas do ombro terminam numa ponta arredondada, com o mesmo contorno escuro.
+  // Pontos em pixels da arte de 4x.
+  const GLOVES = [
+    [[-9,-5],[171,-5],[171,93],[133,126],[133,147],[123,157],[124,178],[139,195],[138,201],[127,209],[112,218],[94,224],[94,334],[79,351],[69,390],[-9,390]],
+    [[444,-5],[444,93],[481,128],[494,137],[494,147],[503,160],[504,178],[495,193],[494,200],[499,205],[514,213],[529,219],[541,224],[541,334],[556,351],[566,390],[637,390],[637,-5]]];
+  const SHOULDERS = [[[127,209],[104,222],[94,246],[94,300],[97,325],[106,331]], [[508,209],[531,222],[541,246],[541,300],[538,325],[529,331]]];
+  const cut = (img, gloves) => {
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = img.width; c.height = img.height;
+    const trace = pts => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); };
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = gloves ? 'destination-in' : 'destination-out';
+    if (gloves) { x.beginPath(); for (const pts of GLOVES) { pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); } x.fill(); return c; }
+    // O traço leva os fiapos da borda, menos onde a manopla encosta na ombreira (ali as duas peças têm de se tocar).
+    x.lineWidth = 4; GLOVES.forEach((pts, i) => { trace(pts); x.closePath(); x.fill(); trace(pts.slice(0, i ? 8 : 9)); x.stroke(); trace(pts.slice(12)); x.stroke(); });
+    SHOULDERS.forEach((pts, i) => {
+      const smooth = () => { x.moveTo(...pts[0]); for (let k = 1; k < pts.length - 1; k++) x.quadraticCurveTo(...pts[k], (pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2); x.lineTo(...pts.at(-1)); };
+      x.globalCompositeOperation = 'destination-out'; x.beginPath(); smooth(); x.lineTo(i ? 560 : 75, 331); x.lineTo(i ? 560 : 75, 209); x.fill();
+      x.globalCompositeOperation = 'source-atop'; x.beginPath(); smooth(); x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#0a0912'; x.stroke();
+    });
+    return c;
+  };
+  const mArt = artMat(rawTex(cut(artImg))), mOpen = artMat(rawTex(cut(openImg)));
+  const mGlove = artMat(rawTex(cut(artImg, true))); mGlove.opacity = .9; mGlove.blending = T.NoBlending;
   // Braços: mesma arte, com alfa 0.9 no alvo de render (marca para o contorno da segunda camada).
   const mArm = artMat(mArt.map); mArm.opacity = .9; mArm.blending = T.NoBlending;   // sem NoBlending o three força alfa 1 em material opaco
   // Braço de cima e cotovelo: a arte 2D não mostra essa parte (fica sob as ombreiras), então ela usa uma peça
@@ -129,7 +152,10 @@ async function build() {
   // ---------- O guardião (mesmas peças do protótipo; origem = centro da base da arte) ----------
   const G = new T.Group(); scene.add(G);
   const body = new T.Group(); G.add(body);
-  const skirt = mesh(new T.LatheGeometry([[0, 0], [72, 0], [66, 14], [52, 40], [42, 62], [38, 72], [0, 72]].map(([x, y]) => new T.Vector2(x, y)), 16), mArt, G); skirt.rotation.y = Math.PI / 16;
+  const flare = [[72, 0], [66, 14], [52, 40], [42, 62], [38, 72]], profile = [[0, 0]];
+  flare.forEach(([x, y], i) => { if (!i) return profile.push([x, y]); const [a, b] = flare[i - 1]; for (let k = 1; k <= 4; k++) profile.push([a + (x - a) * k / 4, b + (y - b) * k / 4]); });
+  profile.push([0, 72]);
+  const skirt = mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 32), mArt, G); skirt.rotation.y = Math.PI / 16;
   const torso = new T.Group(); torso.position.y = 64; body.add(torso);
   mesh(plate([[-30, 0], [30, 0], [34, 40], [40, 64], [32, 78], [-32, 78], [-40, 64], [-34, 40]], 34, 3), mOpen, torso);
   const MOTES = 28, motes = new T.InstancedMesh(new T.BoxGeometry(1.6, 1.6, 1.6), new T.MeshBasicMaterial({ color: 0xc9a8ff }), MOTES);
@@ -151,11 +177,13 @@ async function build() {
     const elbow = new T.Group(); elbow.position.y = -40; upper.add(elbow);
     mesh(new T.SphereGeometry(11, 10, 8), mUpper, elbow);
     const fore = new T.Group(); elbow.add(fore);
-    mesh(plate([[-12,0],[12,0],[15,42],[13,55],[8,62],[-8,62],[-14,52],[-15,34]], 13, 1), mArm, fore);
+    mesh(plate([[-12,0],[12,0],[15,42],[13,55],[8,62],[-8,62],[-14,52],[-15,34]], 13, 1), mGlove, fore);
+    // Por dentro da manopla, a mesma armadura do braço de cima: fecha o vão entre o cotovelo e o punho.
+    mesh(new T.CylinderGeometry(11, 8, 46, 14), mUpper, fore, side * 4, 23, -9).userData.tube = true;
     const hand = new T.Group(); hand.position.y = 60; fore.add(hand);
-    mesh(new T.BoxGeometry(30, 14, 16), mArm, hand, 0, 7, 0);
-    for (let f = 0; f < 4; f++) mesh(new T.BoxGeometry(6, 20, 7), mArm, hand, side * (-10 + f * 7), 22 - Math.abs(f - 1.5) * 2, 0);
-    mesh(new T.BoxGeometry(6, 14, 7), mArm, hand, -side * 16, 12, 2).rotation.z = side * .5;
+    mesh(new T.BoxGeometry(30, 14, 16), mGlove, hand, 0, 7, 0);
+    for (let f = 0; f < 4; f++) mesh(new T.BoxGeometry(6, 20, 7), mGlove, hand, side * (-10 + f * 7), 22 - Math.abs(f - 1.5) * 2, 0);
+    mesh(new T.BoxGeometry(6, 14, 7), mGlove, hand, -side * 16, 12, 2).rotation.z = side * .5;
     return { sh, upper, fore, hand, side };
   });
   const REST = .8;
@@ -174,22 +202,31 @@ async function build() {
   };
   sheet(helm, mArt, -12, -28, 36, 142, 187);
   sheet(torso, mArt, -14, -36, 43, 66, 100);
-  const hem = sheet(G, mArt, 0, -78, 78.5, 0, 72);
+  const hem = mesh(new T.PlaneGeometry(156.5, 72, 1, 18).translate(.25, 36, 0), mArt, G);
+  // A base não é uma peça solta: a cintura segue o tronco e o pé fica no chão, com a passagem suave entre os dois.
+  // Assim a arte continua inteira quando ele se abaixa ou se inclina, sem linha de corte.
+  const restWaist = torso.matrixWorld.clone().invert(), waist = { value: new T.Matrix4() };
+  const follows = m => { const f = m.clone(); f.onBeforeCompile = sh => { sh.uniforms.waist = waist;
+    sh.vertexShader = 'uniform mat4 waist;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      { vec4 at = modelMatrix * vec4(transformed, 1.); float w = smoothstep(4., 62., at.y);
+        transformed = (inverse(modelMatrix) * vec4(mix(at.xyz, (waist * at).xyz, w), 1.)).xyz; }
+      #include <project_vertex>`); }; return f; };
+  const mBase = follows(mArt), mBaseOpen = follows(mOpen);
   for (const A of arms) {
     const L = A.side < 0;
-    sheet(A.hand, mArm, -2, L ? -78.5 : 31, L ? -36 : 78.5, 160, 194);
-    sheet(A.fore, mArm, -3, L ? -78.5 : 58, L ? -60 : 78.5, 124, 162);
-    sheet(A.sh, mArm, -4, L ? -42.5 : 28, L ? -28 : 44.8, 139, 153);
-    sheet(A.sh, mArm, -16, L ? -47 : 33, L ? -30 : 50, 95, 113);
+    sheet(A.hand, mGlove, -2, L ? -78.5 : 31, L ? -36 : 78.5, 160, 194);
+    sheet(A.fore, mGlove, -.5, L ? -78.5 : 43, L ? -43 : 78.5, 97, 162);
+    sheet(A.sh, mArm, 2.5, L ? -58 : 28, L ? -28 : 60, 95, 153);
   }
   G.updateMatrixWorld(true);
   const tmpV = new T.Vector3(), m4 = new T.Matrix4(), q4 = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
+  const front = v => { const k = dist / (dist - v.z); v.x *= k; v.y = cy + (v.y - cy) * k; return v; }; // onde a câmera vê o ponto: parado, o modelo é a própria arte
   G.traverse(o => {
-    if (!o.isMesh || (o.material !== mArt && o.material !== mOpen && o.material !== mArm)) return;
+    if (!o.isMesh || (o.material !== mArt && o.material !== mOpen && o.material !== mArm && o.material !== mGlove)) return;
     o.geometry = o.geometry.clone();
     const pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) {
-      tmpV.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      front(tmpV.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
       uv[i * 2] = (tmpV.x + 78.5) / ART_W; uv[i * 2 + 1] = tmpV.y / ART_H;
     }
     o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
@@ -204,6 +241,7 @@ async function build() {
       for (let i = 0; i < pos.count; i++) {
         tmpV.fromBufferAttribute(pos, i).applyMatrix4(mw);
         uv[i * 2] = (tmpV.x + 12) / 24; uv[i * 2 + 1] = 1 + tmpV.y / 52;
+        if (o.userData.tube) { uv[i * 2] = .5 + pos.getX(i) / 24; uv[i * 2 + 1] = .5 + pos.getY(i) / 48; }
       }
       o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
     });
@@ -363,7 +401,7 @@ async function build() {
     }
     // Fase 3: a placa se partiu, as metades recolhem e fica o peito vazio (o núcleo é o do jogo, por cima).
     const open = S.open;
-    skirt.material = hem.material = open > .5 ? mOpen : mArt;   // a ponta de baixo do rasgo desce pela saia da torre
+    skirt.material = hem.material = open > .5 ? mBaseOpen : mBase;   // a ponta de baixo do rasgo desce pela saia da torre
     for (const c of chest) { const k = Math.min(1, open * 1.4); c.hinge.position.x = c.s * (30 + k * 10); c.hinge.position.z = 23 - k * 29; c.hinge.rotation.y=-c.s*k*.61; c.hinge.visible = k < .98; }
     coreLight.position.set(0, 64 + 34 + body.position.y, 50);
     coreLight.intensity = open * (5000 + Math.sin(ts * 9) * 1200) * (b.done ? 0 : 1);
@@ -376,10 +414,11 @@ async function build() {
     }
     if(motes.visible)motes.instanceMatrix.needsUpdate=true;
     const hurt = Math.max(0, b.flash || 0) / 11, em = .42 + hurt * .9;
-    mArt.emissive.setRGB(em, em, em + .04); mOpen.emissive.copy(mArt.emissive); mArm.emissive.copy(mArt.emissive); mUpper.emissive.copy(mArt.emissive);
+    mArt.emissive.setRGB(em, em, em + .04); mOpen.emissive.copy(mArt.emissive); mArm.emissive.copy(mArt.emissive); mGlove.emissive.copy(mArt.emissive); mBase.emissive.copy(mArt.emissive); mBaseOpen.emissive.copy(mArt.emissive); mUpper.emissive.copy(mArt.emissive);
     mGold.emissive.setRGB(hurt * .9, hurt * .8, hurt);
     // Correntes: das mãos até as presilhas, frouxas como no jogo quando a fenda está aberta.
     G.updateMatrixWorld(true);
+    waist.value.multiplyMatrices(torso.matrixWorld, restWaist);
     for(let i=0;i<arms.length;i++)wrist[i].setFromMatrixPosition(arms[i].hand.matrixWorld);
     for (const c of chains) {
       const cl=b.clamps?.[c.s<0?0:1];
@@ -388,7 +427,8 @@ async function build() {
       chainStart.copy(wrist[c.s<0?0:1]);
       chainStart.y+=6;
       // The wall-mounted jaw is on a plane behind the arms and breastplate.
-      chainEnd.set(cl ? cl.x-b.x : c.s*122,cl ? b.y-cl.y : 58,-40);
+      const far=(dist+40)/dist; // compensa a perspectiva: a ponta cai no centro da presilha
+      chainEnd.set((cl ? cl.x-b.x : c.s*122)*far,cy+((cl ? b.y-cl.y : 58)-cy)*far,-40);
       const n=c.links.count, angle=Math.atan2(chainEnd.y-chainStart.y,chainEnd.x-chainStart.x);
       const sag=18+Math.sin(ts*1.3+c.s)*3;
       for(let i=0;i<n;i++){
@@ -504,5 +544,5 @@ async function build() {
   };
   R.ready = true;
   window.__n3dStatus = 'preview';
-  window.__n3d = { S, render, ms, canvas: gl.domElement, update: R.update };
+  window.__n3d = { S, render, ms, canvas: gl.domElement, update: R.update, color: () => R.color() };
 }

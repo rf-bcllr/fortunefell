@@ -12,37 +12,50 @@
   banner.innerHTML = '<b></b><span></span>';
   box.before(banner);
 
-  // Rosto de quem fala (ou de Idhrí) embaixo da mão? Então ela sobe para o alto da tela.
-  function place() {
-    const height = stage.clientHeight, hand = (dlg.offsetHeight + banner.offsetHeight) / height * GROUND + 10;
-    const faces = [G.player, G.ents.find(e => e.id === Dlg.who)].filter(Boolean)
-      .map(e => e.y - G.cam.y - FACE).filter(y => y > 0 && y < GROUND);
-    dlg.classList.toggle('mao-alta', !G.paint && faces.some(y => y > GROUND - hand));
-    center();
-  }
-
-  // Com quem ou com o quê é a conversa. Sem alvo claro (ou numa ilustração de tela cheia), vale o centro da tela.
-  let target = null;
-  function findTarget() {
+  /* As cartas pertencem a alguém: a quem está conversando ou, quando a decisão é do protagonista, a Idhrí.
+     Ficam logo acima ou logo abaixo dele, do lado em que a câmera deixa mais espaço, e o acompanham se a câmera ainda estiver parando. */
+  const GAP = 8, EDGE = 4, PEOPLE = new Set(['npc', 'fig', 'courierPost', 'moorCompanion']);
+  let owner = null, up = true, size = null;
+  function findOwner() {
     if (G.paint || !G.player || !G.map) return null;
-    const near = (a, b) => Math.abs(a.x - G.player.x) - Math.abs(b.x - G.player.x), seen = e => e.x > G.cam.x && e.x < G.cam.x + 400;
-    const who = Dlg.who && Dlg.who !== 'idhri' && G.ents.filter(e => e.id === Dlg.who && seen(e)).sort(near)[0];
-    const it = who || (G.lastNear && G.ents.includes(G.lastNear) && seen(G.lastNear) && Math.abs(G.lastNear.x - G.player.x) < 64 ? G.lastNear : null);
-    return it ? (it.x - G.cam.x) / 400 : null;
+    const seen = e => e.x > G.cam.x && e.x < G.cam.x + 400 && e.y > G.cam.y && e.y - 40 < G.cam.y + GROUND;
+    const who = Dlg.who && Dlg.who !== 'idhri' && Dlg.actorOf?.(Dlg.who);
+    if (who && seen(who.actor)) return who;
+    const near = G.lastNear;
+    if (!Dlg.who && near && PEOPLE.has(near.type) && G.ents.includes(near) && seen(near) && Math.abs(near.x - G.player.x) < 64) return { actor: near, head: 42 };
+    return { actor: G.player, head: 42 };
   }
-  // As cartas (não o conjunto com o retrato) ficam centradas no alvo; só cedem o necessário para nada sair da tela.
-  function center() {
-    const W = stage.clientWidth, hand = dlg.offsetWidth, body = document.getElementById('dlgBody'), gap = Math.min(16, W * .015);
-    const inner = body.offsetLeft + body.offsetWidth / 2 - hand / 2;                    // quanto as cartas ficam à direita do meio do conjunto
+  const sides = () => { const feet = owner.actor.y - G.cam.y; return { feet, above: feet - owner.head - GAP - EDGE, below: GROUND - feet - GAP - EDGE }; };
+  const bannerRoom = () => banner.offsetHeight + parseFloat(getComputedStyle(banner).marginBottom);
+  function measure() {
+    const body = document.getElementById('dlgBody');
+    size = { W: stage.clientWidth, H: stage.clientHeight, w: dlg.offsetWidth, h: dlg.offsetHeight, face: banner.offsetWidth, top: bannerRoom(),
+      inner: body.offsetLeft + body.offsetWidth / 2 - dlg.offsetWidth / 2 }; // quanto as cartas ficam à direita do meio do conjunto
+  }
+  function place() { measure(); put(); }
+  function put() {
+    const { W, H, w, h, inner } = size, u = H / GROUND, gap = Math.min(16, W * .015);
     const clamp = (v, half) => half * 2 + gap * 2 >= W ? W / 2 : Math.max(half + gap, Math.min(W - half - gap, v));
-    const x = clamp((target ?? .5) * W - inner, hand / 2), cards = x + inner;
-    dlg.style.setProperty('--mao-x', x / W * 100 + '%');
-    banner.style.setProperty('--faixa-x', clamp(cards, banner.offsetWidth / 2) - cards + 'px'); // a pergunta também cabe inteira
+    // As cartas (não o conjunto com o retrato) ficam centradas no dono; só cedem o necessário para nada sair da tela.
+    const x = clamp((owner ? (owner.actor.x - G.cam.x) / 400 : .5) * W - inner, w / 2), cards = x + inner;
+    let y = H - h - 3 * u;
+    if (owner) { const { feet, above, below } = sides(), need = h / u + size.top / u;
+      if ((up ? above : below) < need && (up ? below : above) > (up ? above : below)) up = !up; // ele se moveu e o lado deixou de caber
+      y = up ? (feet - owner.head - GAP) * u - h : (feet + GAP) * u + size.top;
+      y = Math.max(size.top + EDGE * u, Math.min(H - h - EDGE * u, y)); }
+    dlg.style.setProperty('--mao-x', Math.round(x) + 'px');
+    dlg.style.setProperty('--mao-y', Math.round(y) + 'px');
+    banner.style.setProperty('--faixa-x', clamp(cards, size.face / 2) - cards + 'px'); // a pergunta também cabe inteira
+  }
+  function follow() {
+    if (!owner || !Dlg.choices || !dlg.classList.contains('mao')) return;
+    put(); requestAnimationFrame(follow);
   }
   // Toda carta tem proporção de carta (5:7). Quem cede ao texto é o tamanho da mão inteira e, por último, a letra; nunca a forma.
   function fit(cards) {
     const u = stage.clientHeight / GROUND, face = dlg.querySelector('.speech-tarot')?.offsetWidth || 0;
-    const room = (stage.clientWidth - face) / u - 14, most = Math.min(Math.max(54, 104 / u), room / cards.length - 1.6);
+    const tall = owner ? Math.max(34, ((up ? sides().above : sides().below) - bannerRoom() / u) * 5 / 7) : 1e9; // cabe entre o personagem e a borda da tela
+    const room = (stage.clientWidth - face) / u - 14, most = Math.min(Math.max(54, 104 / u), room / cards.length - 1.6, tall);
     const over = () => cards.some(c => { const t = c.querySelector('.tc-name'), b = t.parentElement;
       return c.scrollHeight > c.clientHeight + 1 || t.scrollWidth > b.clientWidth + 1; });
     for (const letter of [1, .92, .84, .76]) for (let w = Math.min(40, most); ; w = Math.min(w + 2, most)) {
@@ -79,11 +92,13 @@
       card.style.setProperty('--leque', cards.length > 1 ? spread / (cards.length - 1) : 0);
     });
     box.style.setProperty('--n', cards.length);
-    fit(cards);
     banner.firstChild.textContent = this.who ? document.getElementById('dlgName').textContent : '';
     banner.lastChild.textContent = this.full || '';
-    target = findTarget(); // fixo enquanto a escolha estiver aberta
-    place();
+    owner = findOwner(); // dono e lado não mudam enquanto a escolha estiver aberta
+    if (owner) { const r = sides(); up = r.above >= r.below; }
+    dlg.classList.toggle('mao-baixo', !owner || !up);
+    fit(cards);
+    place(); follow();
     return out;
   };
 
@@ -107,7 +122,7 @@
   };
 
   const open = Dlg.open, close = Dlg.close;
-  Dlg.open = function (...args) { dlg.classList.remove('mao', 'mao-alta'); return open.apply(this, args); };
-  Dlg.close = function (...args) { const out = close.apply(this, args); dlg.classList.remove('mao', 'mao-alta'); return out; };
+  Dlg.open = function (...args) { dlg.classList.remove('mao', 'mao-baixo'); return open.apply(this, args); };
+  Dlg.close = function (...args) { const out = close.apply(this, args); dlg.classList.remove('mao', 'mao-baixo'); return out; };
   window.FFMao = true;
 })();

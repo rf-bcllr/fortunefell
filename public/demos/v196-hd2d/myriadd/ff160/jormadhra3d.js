@@ -1,4 +1,4 @@
-import { createPixelStage } from './codixel-stage.js?v=199';
+import { createPixelStage, preloadArt } from './codixel-stage.js?v=200';
 
 const MASKS = ['dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara'];
 const BODY_WIDTH = 196;
@@ -104,6 +104,7 @@ export async function makeJormadhraModel() {
     width: 440, height: 238, baseline: 8,
     art: ['hydra-motion', 'jor-cipo', ...MASKS],
     fourfold: ['hydra-motion', 'jor-cipo', ...MASKS],
+    outline: [2, 1, 0],
     accents: [[44,27,38],[79,42,31],[114,64,40],[152,83,42],[184,107,42]]
   });
   if (!stage) return null;
@@ -308,5 +309,6 @@ export async function makeJormadhraModel() {
 }
 
 if (!new URLSearchParams(location.search).has('sem3d')) {
+  makeJormadhraModel.preload = () => preloadArt(['hydra-motion', 'jor-cipo', ...MASKS], ['hydra-motion', 'jor-cipo', ...MASKS]);
   window.FFGuardians?.setJormadhraModel(makeJormadhraModel);
 }

@@ -49,6 +49,10 @@ function sheet(name,repeat){
   cache.set(name,t); return t;
 }
 
+/** Folhas de relva dos quatro reinos, pedidas já na abertura; e os shaders que elas usam. */
+export function adianta(){ for(const r of ['myriadd','gilead','iomadh','ehrein']){ for(const n of ['tufos-','folha-'])sheet(n+r); sheet('chao-'+r,true); } for(const r of ['gilead','ehrein'])sheet('caminho-'+r,true); }
+export const DEFINES=[[{LAWN:1},{transparent:false,blending:T.NoBlending}],[{LAWN:1,PATH:1},{transparent:false,blending:T.NoBlending}],[{CARD:1},{}],[{LOOSE:1},{depthWrite:false}]];
+
 /** Trechos de cada topo cuja borda pintada é relva, em passos de 8 px: [x0,x1,y,fino]. */
 export function meadow(realm,runs,thins,px,stride,whole){
   const R=REALMS[realm], out=[]; if(!R)return out;

@@ -1,4 +1,4 @@
-import {createPixelStage} from './codixel-stage.js?v=199';
+import {createPixelStage, preloadArt} from './codixel-stage.js?v=200';
 
 const STATUES = ['past', 'past-front', 'present', 'present-side', 'future', 'future-front'];
 const BROKEN_ROWS = ['past', 'present', 'present-side', 'future', 'crown', 'glass-empty', 'past-front', 'future-front'];
@@ -157,6 +157,7 @@ export async function makeCaryaxisModel() {
   const stage = await createPixelStage({
     width: 300, height: 252, baseline: 6, art: ART, fourfold: FINE,
     // Iris and glint sampled from the original, opaque Future portrait.
+    outline: [12, 11, 9],
     accents: [[162, 102, 203], [211, 159, 237], [255, 243, 208], [255, 211, 147]]
   });
   if (!stage) return null;
@@ -246,17 +247,19 @@ export async function makeCaryaxisModel() {
     return piece;
   }
 
-  const fragments = Object.fromEntries(BROKEN_ROWS.map((name, row) => {
-    const {naturalWidth: w, naturalHeight: h} = images[name];
-    return [name, [0,1].map(half => {
+  const fragments = {};
+  for (const [row, name] of BROKEN_ROWS.entries()) {
+    await new Promise(done => setTimeout(done)); // uma estátua por vez: o jogo segue correndo
+    const {naturalHeight: h} = images[name];
+    fragments[name] = [0,1].map(half => {
       const pivot = new T.Group();
       const part = projected(name, {source: brokenHalf(name, row, half), depth: 4, bevel: 1, seam: true});
       part.position.y = -h / 2;
       pivot.add(part);
       scene.add(pivot);
       return pivot;
-    })];
-  }));
+    });
+  }
   const shardGroups = Object.values(fragments).flat();
 
   function scatter(name, x, y, z, side, spread, tilt, fall, mirror = false) {
@@ -335,6 +338,7 @@ export async function makeCaryaxisModel() {
     }
   }
 
+  await stage.ready();
   let poseKey, poseRest, poseTick;
   return {
     draw(ctx, data) {
@@ -357,5 +361,6 @@ export async function makeCaryaxisModel() {
 }
 
 if (!new URLSearchParams(location.search).has('sem3d')) {
+  makeCaryaxisModel.preload = () => preloadArt(ART, FINE);
   window.FFGuardians?.setCaryaxisPreview(makeCaryaxisModel);
 }

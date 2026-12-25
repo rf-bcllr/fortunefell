@@ -231,7 +231,7 @@ void main(){ float u=floor(vP.x/3.)*3., t=uTime*30., row=floor((13.-vP.z+floor(t
 /* Poço do santuário de Iomadh: mureta redonda de pedras (MURETA), borda, parede que desce, água funda, a luz do dia que cai pela abertura e as ondas do balde.
    uWell = centro da boca (y = altura da borda); uBoca = raio da boca em x e em z, altura da mureta. */
 export const WELL_F = `varying vec2 vUv; varying vec3 vP; uniform vec3 uWell,uBoca; ${LIGHTING}
-vec3 pedra(float s,float fila){ float n=floor(s), k=fract(sin(n*41.3+fila*17.7)*437.5); return mix(vec3(.50,.41,.43),vec3(.78,.68,.61),k); }
+vec3 pedra(float s,float fila){ float n=floor(s), k=fract(sin(n*41.3+fila*17.7)*437.5); return mix(vec3(.58,.20,.08),vec3(.86,.38,.17),k); }
 const vec3 JUNTA=vec3(.21,.09,.08);
 void main(){ float X=floor((vP.x-uWell.x)*2.+.5)/2., t=uTime, sh; vec3 c;
   #ifdef MURETA

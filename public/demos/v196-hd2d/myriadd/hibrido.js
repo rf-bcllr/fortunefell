@@ -2,7 +2,7 @@
 if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has(key))) {
 (() => {
   let enabled = true;
-  let manifest = {}, current, images = new Map(); const groveBox = new Map();
+  let manifest = {}, current, images = new Map(), reserva = new Map(); const groveBox = new Map();
   const ok = i => i && i.complete && i.naturalWidth > 0;
   const layerPath = key => 'hib/' + key + '.png';
 
@@ -11,8 +11,8 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
     const next = new Map();
     function load(src) {
       if (!src || next.has(src)) return;
-      const image = images.get(src) || new Image();
-      if (!images.has(src)) image.src = src;
+      const image = images.get(src) || reserva.get(src) || new Image();
+      if (!image.src) image.src = src;
       next.set(src, image);
     }
     function preload(entry, id) {
@@ -46,12 +46,22 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
     }
     images = next;
   }
+  // Na tela de título, com a rede livre, a arte dos outros mapas vai chegando em fila: ninguém entra numa sala incompleta.
+  function adianta() {
+    const fila = [];
+    for (const [id, e] of Object.entries(manifest)) {
+      if (!e || typeof e !== 'object' || Array.isArray(e)) continue;
+      for (const s of [e.mapa, e.mid?.src, e.mid?.boat, e.mid?.crowd?.src, e.over?.src, e.near?.src, e.portao, e.fachada, e.bosque, e.rodaMoinho, ...(e.moveis || []).map(p => p.src), ...(e.camadas || []).map(layerPath), ...(e.entidades || []).map(n => 'hib/ent/' + id + '/' + n + '.png')]) if (s && !fila.includes(s)) fila.push(s);
+    }
+    const um = () => { const src = fila.shift(); if (!src) return; if (images.has(src) || reserva.has(src)) return um(); const i = new Image(); i.onload = i.onerror = um; i.src = src; reserva.set(src, i); };
+    for (let k = 0; k < 3; k++) um();
+  }
 
   // Uma troca durante o fetch deve usar o último mapa visitado.
   fetch('hib/manifesto.json?v=196f')
     .then(response => response.ok ? response.json() : {})
     .catch(() => ({}))
-    .then(data => { manifest = data; refresh(); retratos(); });
+    .then(data => { manifest = data; refresh(); retratos(); if (document.readyState === 'complete') setTimeout(adianta, 500); else addEventListener('load', () => setTimeout(adianta, 500), { once: true }); });
   // Retratos em pincel: hib/retratos/<chave>.png substitui o retrato pixel (e a variante _up) enquanto o pintado estiver ligado.
   const painted = new Map();
   function retratos() {
@@ -218,7 +228,7 @@ if (!['captura', 'mascara'].some(key => new URLSearchParams(location.search).has
   const IOM = { ...B, mirante: 1, auth_iomadh: 1 };
   const EHR = { ...B, mirante: 1, auth_gilead: 1, auth_iomadh: 1, credential_gilead: 1, credential_iomadh: 1, g_won: 1, i_won: 1, cut_gilead: 1, crossed: 1, auth_ehrein: 1 };
   const REINOS = [
-    ['Myriadd', B, [], [['out','Exterior do Palácio','castle'],['castle','Corte das Nuvens','throne'],['garden','Jardins Suspensos','west'],['terr','Terraços de Nuvens','door'],['mir','Torre Branca','up'],
+    ['Myriadd', B, [], [['out','Arredores do Palácio','castle'],['castle','Corte das Nuvens','throne'],['garden','Jardins Suspensos','west'],['terr','Terraços de Nuvens','door'],['mir','Torre Branca','up'],
       ['vault','Cofre Real','door'],['workshop','Oficina','door'],['royal_kitchen','Cozinha Real','door'],['royal_bed','Aposentos Reais','door'],['chancery_room','Chancelaria','door'],['irlyn_room','Quarto de Írlyn','door']]],
     ['Gileád', GIL, [], [['gh','Mnemona','bridge'],['gc','Corte','door'],['oracle_tower','Torre do Oráculo','door'],['ga','Os Arquivos de Mnemona','door'],['gm','Campo dos Monumentos','hub'],['gd','Santuário da Fortuna Atemporal','hub']]],
     ['Iomadh', IOM, ['tempo'], [['ih','Cidade','bridge'],['ic','Sala do Conselho','door'],['im','As Matas Altas','hub'],['id','Santuário da Fortuna Desvelada','hub'],['highwoods_river','Rio','entrance']]],
