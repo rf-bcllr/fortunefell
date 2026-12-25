@@ -191,7 +191,11 @@ window.FFVfx = (() => {
   /* Vendaval: coluna desenhada em seis poses. (x, y) = pé no chão; alto = altura em unidades. */
   function vendaval(c, x, y, alto, tick, { tom = 'vento', dir = 1, forca = 1 } = {}) {
     const clip = clips.vendaval; if (!clip) return; const i = still.matches ? 0 : GIRO[Math.floor(tick / 4) % GIRO.length], k = alto / VENDAVAL.alto, w = 640 * k + 24, h = alto + 40;
-    const spr = pintado('vendaval' + [i, alto, tom].join('/'), w, h, w / 2, alto + 20, s => { s.scale(k, k); s.translate(0, -VENDAVAL.pe); veste(s, clip.quadros[i], tom, k, 12); });
+    const spr = pintado('vendaval' + [i, alto, tom].join('/'), w, h, w / 2, alto + 20, s => { s.scale(k, k); s.translate(0, -VENDAVAL.pe); 
+      // o miolo cheio: as mesmas pinceladas, de outras poses, dão a volta por trás em tons mais escuros
+      const volta = (passo, lado, escala, cor) => { s.save(); s.translate(0, VENDAVAL.pe); s.scale(lado * escala, escala); s.translate(0, -VENDAVAL.pe); veste(s, clip.quadros[GIRO[(GIRO.indexOf(i) + passo) % GIRO.length]], cor, k, 0); s.restore(); };
+      volta(3, -1, .88, MIOLO[0]); volta(4, 1, .92, MIOLO[0]); volta(2, -1, .97, MIOLO[1]);
+      veste(s, clip.quadros[i], tom, k, 12); });
     poe(c, x, y, s => { s.globalAlpha *= forca; s.scale(dir, 1); s.imageSmoothingEnabled = true; s.drawImage(spr, -w / 2, -alto - 20, spr.width / 4, spr.height / 4); });
   }
   /* Pose larga (vórtice do chão, rastro de investida): larg = largura da célula em unidades; (x, y) = meio do desenho, no piso.
@@ -221,7 +225,7 @@ window.FFVfx = (() => {
     // a ponta do desenho acompanha o corpo; enquanto a investida corre, o tamanho já é o do percurso inteiro
     const d = x1 < x0 ? -1 : 1, T = Math.max(L, indo), cel = Math.max(30, T * 1.5); return largo(c, name, i, x0 + d * (T + 5 - cel * .43), y, cel, { tom, flip: d });
   }
-  const VENDAVAL = { pe: 463, alto: 945 }, GIRO = [0, 3, 2, 4, 1, 5];
+  const VENDAVAL = { pe: 463, alto: 945 }, GIRO = [0, 3, 2, 4, 1, 5], MIOLO = [['#5a3020', '#7f4a2c', '#a0683e', null], ['#74412a', '#a5683c', '#cf9760', null]];
   /* Rajada rente ao piso: (x, y) = meio do seu caminho, no chão; comp = comprimento em unidades. O começo se desfaz para não haver corte. */
   function rasteira(c, x, y, comp, t, { dir = 1, tom = 'vento', dur = 34, forca = 1 } = {}) {
     const clip = clips.rajadachao; if (!clip || !(t >= 0) || t >= dur || still.matches) return; const i = clip.fim.findIndex(b => t / dur < b); if (i < 0) return;
@@ -347,6 +351,6 @@ window.FFVfx = (() => {
     if (!fila.length) return; const k = x.canvas.width / 400, now = fila; fila = [];
     for (const [u, v, alpha, draw, [a, b, c, d] = [1, 0, 0, 1]] of now) { x.save(); x.setTransform(a * k, b * k, c * k, d * k, u * k, v * k); x.globalAlpha = alpha; x.globalCompositeOperation = 'source-over'; draw(x); x.restore(); }
   }
-  const pronto = Promise.allSettled(['golpe', 'faisca', 'flecha', 'corte', 'baque', 'areia', 'chama', 'fogueira', 'respingo', 'raio', 'choque', 'magia', 'clarao', 'espuma', 'agulha', 'nevoa', 'vortice', 'manopla', 'vendaval', 'rajada', 'rajadachao', 'detrito', 'labareda', 'fardo', 'fardovida', 'fardovento', 'nucleo', 'boca', 'raiobrecha', 'poeira', 'ressonancia'].map(n => carrega(n, `vfx/${n}.json?v=8`)));
+  const pronto = Promise.allSettled(['golpe', 'faisca', 'flecha', 'corte', 'baque', 'areia', 'chama', 'fogueira', 'respingo', 'raio', 'choque', 'magia', 'clarao', 'espuma', 'agulha', 'nevoa', 'vortice', 'manopla', 'vendaval', 'nuvem0', 'nuvem1', 'nuvem2', 'broto0', 'broto1', 'broto2', 'capulho0', 'capulho1', 'capulho2', 'rajada', 'rajadachao', 'detrito', 'labareda', 'fardo', 'fardovida', 'fardovento', 'nucleo', 'boca', 'raiobrecha', 'poeira', 'ressonancia', ...['presas', 'mare', 'brasa', 'sopro', 'centelha'].flatMap(n => [n, n + '-bate'])].map(n => carrega(n, `vfx/${n}.json?v=9`)));
   return { fogo, estouro, clareia, luzes, mistura, toca, laco, raio, vendaval, largo, brecha, rastro, rajada, rasteira, relampago, agulha, aro, aura, choque, solta, soltas, impacto, corte, baque, caco, fagulha, liso, recorta, areia, fiapo, grao, estrela, folha, ponto, gota, risco, selo, quadro, espiral, still, atras: c => c,  pinta, carrega, pronto, clips, TONS };
 })();

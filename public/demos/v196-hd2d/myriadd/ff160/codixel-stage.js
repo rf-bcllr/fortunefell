@@ -31,7 +31,9 @@ async function loadImage(path) {
 }
 async function loadArt(name, quad) {
   const folder = quad ? '4x/' : DOBRO.has(name) ? '2x/' : '';
-  const [img, fine] = await Promise.all([loadImage(name), folder ? loadImage(folder + name).catch(() => null) : null]);
+  const [own, fine] = await Promise.all([loadImage(name).catch(error => { if (!quad) throw error; return null; }), folder ? loadImage(folder + name).catch(() => null) : null]);
+  const img = own || fine;
+  if (!img) throw Error('arte ausente: ' + name);
   return [name, img, fine, quad && fine ? 4 : 2];
 }
 
@@ -255,7 +257,7 @@ export async function createPixelStage({width, height, baseline, art, accents = 
       const fine = fines[name];
       let source = fine || images[name];
       if (frame) {
-        const [sx, sy, w, h] = fine ? frame.map(n => n * 2) : frame;
+        const times = fine ? (fourfold.includes(name) ? 4 : 2) : 1, [sx, sy, w, h] = frame.map(n => n * times);
         const crop = document.createElement('canvas');
         crop.width = w;
         crop.height = h;

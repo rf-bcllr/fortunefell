@@ -1188,26 +1188,6 @@
       });
       return {angle,turn,fold,scale,axis,lean,heads,sy,opacity:1-ease(limit((t-.57)/.37,0,1))};
     }
-    function windRibbons(ctx,x,y,pose,dir,front){
-      // Alternating near and far passes wrap behind the coils and across the chest.
-      ctx.save();
-      for(let i=0;i<3;i++){
-        const radius=(105-8*i)*(1-pose.fold*(.38+.15*i));
-        const lead=pose.angle+i*2.1;
-        const at=v=>[x+radius*Math.sin(v),y-148+i*48+Math.cos(v)*radius*.17+(lead-v)*dir*6];
-        for(let j=0;j<22;j++){
-          const a=lead-dir*j*.15, next=a-dir*.15;
-          if((Math.cos(a)>0)!==front)continue;
-          const [ax,ay]=at(a), [bx,by]=at(next);
-          ctx.globalAlpha=pose.turn*pose.opacity*(1-j/22)*(front?.94:.46);
-          path(ctx,[[ax,ay],[bx,by]],'#e98e39',j<9?4:2);
-          if(j<12)path(ctx,[[ax,ay-1],[bx,by-1]],'#fff0b3',1);
-          if(j<6)path(ctx,[[ax,ay+4],[bx,by+4]],'#ffcd78',1);
-          if(j===0)rect(ctx,ax-1,ay-2,3,3,'#fff7c8');
-        }
-      }
-      ctx.restore();
-    }
     return Object.assign(b,{
       masks, center:-1, centralClock:0, direction:-1, velocity:0, headShift:0,
       moveClock:60, stride:0, facing:-1, turn:0, attackClock:94, attackCursor:1,
@@ -1566,7 +1546,6 @@
         const vanish=1-this.windStrength();
         if(vanish<=0){this.drawWind(ctx,x,y);ctx.restore();return;}
         const spin=windPose(this,x,y,sx-api.G.cam.x,sy-api.G.cam.y);
-        if(spin)windRibbons(ctx,x,y,spin,this.windDirection,false);
         ctx.save();
         ctx.globalAlpha*=spin?spin.opacity:vanish;
         if(spin){
@@ -1623,7 +1602,6 @@
           }
         }
         ctx.restore();
-        if(spin)windRibbons(ctx,x,y,spin,this.windDirection,true);
         if(this.wind<0)this.drawTracks(ctx,y);
         this.drawWind(ctx,x,y);
         if(vanish<.5){ctx.restore();return;}

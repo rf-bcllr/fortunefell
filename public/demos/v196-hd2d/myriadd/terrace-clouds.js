@@ -13,7 +13,6 @@
     const body = mix([.84, .79, .97], [1, .88, .88], depth), lit = mix([.98, .95, .99], [1, .985, .94], depth);
     return { down, spread, seed, speed, depth, body: css(body), lit: css(lit), shade: css(mix([.72, .66, .9], [.93, .78, .86], depth)) };
   });
-  const STEM = '#78a35c', LEAF = '#78a35c', GLOW = '#ccde85';
 
   // Nuvem de uma coluna: bolas [x, y, raio] em coordenadas do mapa; a primeira é a do alto, onde o broto nasce.
   function cumulus(L, col, left, beat) {
@@ -32,33 +31,26 @@
     const p = Math.acos(u), s = Math.acos(v); g.beginPath(); g.arc(x, y, r, a + p, a - p + TAU); g.arc(x + dx, y + dy, q, a + Math.PI + s, a + Math.PI - s, true); g.closePath(); g.fill();
   }
 
-  // Folha em dois tons chapados: gota cheia que sai da haste, com um crescente de luz no lado de cima.
-  function leaf(g, x, y, angle, len, wide, droop, side) {
-    const c = Math.cos(angle), s = Math.sin(angle), at = (u, n) => { const m = (n - droop * u * u * len) * side; return [x + c * u * len - s * m, y - (s * u * len + c * m)]; };
-    const edge = u => wide * Math.sin(Math.PI * u ** .8) ** .8, N = 9;
-    for (const [color, low] of [[LEAF, u => -edge(u)], [GLOW, u => edge(u) * Math.min(1, Math.max(-.2, .55 - .75 * Math.sin(Math.PI * u)))]]) {
-      g.beginPath(); for (let i = 0; i <= N; i++) g.lineTo(...at(i / N, i % N ? edge(i / N) : 0)); for (let i = N - 1; i > 0; i--) g.lineTo(...at(i / N, low(i / N))); g.closePath(); g.fillStyle = color; g.fill();
-    }
-  }
-
-  // Broto com raiz em (x, y). A rajada atravessa o terraço; a haste dobra primeiro e as folhas respondem depois.
-  function sprout(g, x, y, id, time) {
-    const size = 1.35 + .6 * hash(id * 3.1 + 4), kind = hash(id * 5.7 + 9) > .5, turn = hash(id * 2.3 + 1) > .5 ? 1 : -1, wave = (p, l) => (.5 + .5 * Math.sin(p)) ** 2 * .75 + .25 * (.5 + .5 * Math.sin(p * 2.3 + id + l));
-    const phase = time * 1.25 - x * .021, gust = wave(phase, 0), late = wave(phase - .55, .46), bend = -.05 * gust + .008 * Math.sin(time * 3.1 + id * 4) + turn * .012, flutter = .16 * late * Math.sin(time * 6.3 + id * 7);
-    const tall = kind ? 7.6 : 5.2, last = kind ? 4 : 2; g.save(); g.translate(x, y); g.scale(size, size);
-    g.strokeStyle = STEM; g.lineCap = 'round'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 1); g.quadraticCurveTo(0, -tall * .5, bend * tall * tall, -tall); g.stroke();
-    for (let k = 0; k <= last; k++) {
-      const tip = k === last, side = k % 2 ? -turn : turn, at = tip ? tall - .3 : kind ? 1.9 + k * 1.5 : 3 + k * 1.1, lift = (tip ? 1.2 : .38 + .1 * k) + flutter * (1 + .25 * k) - .3 * late * side, len = tip ? 2.9 : kind ? 4.6 - k * .45 : 5.6 - k * .5;
-      leaf(g, bend * at * at, -at, side > 0 ? lift : Math.PI - lift, len, tip ? .95 : len * .29, tip ? .05 : .15 + .1 * late, side);
-    }
-    g.restore();
+  /* Nuvens e brotos desenhados à mão (vfx/nuvem*.json e broto*.json). Cada forma tem suas poses coerentes, escolhidas pelo vento;
+     base = altura do pé da nuvem no clipe; raiz = onde o broto maior nasce, por pose; larg = largura do desenho em relação ao espaço entre colunas. */
+  const FORMAS = [{ base: -11, larg: 1.9, raiz: { 0: [-4, -253], 1: [-21, -244], 2: [-1, -235] }, poses: [0, 1, 2] }, { base: 58, larg: 1.3, raiz: { 0: [-40, -342], 1: [-43, -333] }, poses: [0, 1] }, { base: -4, larg: 1.65, raiz: { 1: [-2, -289], 2: [17, -294] }, poses: [1, 2] }], CEL = 872, OLIVA = '#8d8a34', OLIVA_LUZ = '#c9bd58';
+  const carimbos = new Map();
+  function carimbo(L, n, pose) {
+    const id = [L.seed, n, pose].join(); let c = carimbos.get(id); if (c) return c;
+    const V = window.FFVfx?.clips, nuvem = V?.['nuvem' + n]?.quadros[pose], broto = V?.['broto' + n]?.quadros[pose], capulho = V?.['capulho' + n]?.quadros[pose]; if (!nuvem || !broto || !capulho) return null;
+    const k = L.spread * FORMAS[n].larg / CEL, tela = (caixa, draw) => {
+      const [l, t, r, b] = caixa, m = 6, e = document.createElement('canvas'); e.width = Math.ceil((r - l + m * 2) * k * density); e.height = Math.ceil((b - t + m * 2) * k * density);
+      const g = e.getContext('2d'); g.scale(k * density, k * density); g.translate(m - l, m - t); draw(g); return { e, x: (l - m) * k, y: (t - m - FORMAS[n].base) * k, w: e.width / density, h: e.height / density };
+    };
+    c = { k, nuvem: tela(nuvem[0].caixa, g => [L.shade, L.body, L.lit].forEach((cor, i) => { g.fillStyle = cor; g.fill(nuvem[i], 'evenodd'); })),
+      broto: tela([0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(broto[0].caixa[i], capulho[0].caixa[i] || broto[0].caixa[i])), g => { [L.shade, L.body, L.lit].forEach((cor, i) => { g.fillStyle = cor; g.fill(capulho[i], 'evenodd'); }); g.fillStyle = OLIVA; g.fill(broto[0], 'evenodd'); g.clip(broto[0], 'evenodd'); g.translate(-3.5, -4.5); g.fillStyle = OLIVA_LUZ; g.fill(broto[0], 'evenodd'); }) };
+    carimbos.set(id, c); return c;
   }
 
   function paint(g, L, x0, width, top, time, beat) {
     const { spread, seed, depth } = L, drift = time * L.speed + seed * 13, first = Math.floor((x0 + drift) / spread) - 1, end = Math.floor((x0 + width + drift) / spread) + 1, nuvens = [];
     for (let col = first; col <= end; col++) {
-      const balls = cumulus(L, col, col * spread - drift, beat), [x, y, r] = balls[0]; nuvens.push([balls, hash(col * 6.3 + seed)]);
-      if (depth > .35 && hash(col + seed) > .43) sprout(g, x, y - r + 1.6, col + seed, time);
+      const balls = cumulus(L, col, col * spread - drift, beat), [x, y, r] = balls[0]; nuvens.push([balls, hash(col * 6.3 + seed), [0, 2, 1, 0, 2][Math.floor(hash(col * 8.9 + seed) * 5)], .86 + .22 * hash(col * 9.7 + seed)]);
       if (hash(col * 4.1 + seed) > .45) for (let k = 0; k < 2; k++) { // tufos: gota cheia que se esvazia em crescente e some
         const h = hash(col * 7.3 + k * 3.1 + seed), t = beat * (.13 + .05 * h) + h * 7, age = t - Math.floor(t), side = k ? 1 : -1, q = (k ? 1.5 : 3) * (.8 + .5 * h) * smooth(0, .12, age) * (1 - age) ** .7; if (q < .15) continue;
         const X = x + side * r * (.6 + .7 * age), Y = y - r * (.86 + .12 * h) + 1 - 12 * age, bite = q * (age - .12) * 1.5; g.fillStyle = L.lit;
@@ -66,15 +58,13 @@
       }
     }
     g.fillStyle = L.shade; g.beginPath(); g.moveTo(x0 - 4, top + height + 4); for (let x = x0 - 4; x <= x0 + width + 8; x += 12) g.lineTo(x, curve(x) + L.down + spread * .3); g.lineTo(x0 + width + 8, top + height + 4); g.closePath(); g.fill();
-    // a luz vem do alto, à esquerda: a mesma nuvem, deslocada para baixo e para a direita dentro da própria silhueta, faz o corpo e a sombra
-    const massa = (balls, dx, dy, k) => { g.beginPath(); for (const [x, y, r] of balls) { g.moveTo(x + dx + r * k, y + dy); g.arc(x + dx, y + dy, r * k, 0, TAU); } };
     nuvens.sort((a, b) => a[1] - b[1]);
-    for (const [balls, h] of nuvens) {
-      g.save(); massa(balls, 0, 0, 1); g.fillStyle = L.lit; g.fill(); g.clip();
-      massa(balls, spread * .045, spread * .085, 1); g.fillStyle = L.body; g.fill();
-      massa(balls, spread * .1, spread * .25, 1.02); g.fillStyle = L.shade; g.fill();
-      // volutas: poucas luas de luz soltas no corpo, cada uma de um tamanho, onde uma bola passa à frente da outra
-      g.fillStyle = L.lit; for (const i of h > .5 ? [2, 5] : [3, 6, 1]) { const [x, y, r] = balls[i], q = r * (.62 + .3 * hash(h * 91 + i)); crescent(g, x + r * .22, y + r * (.62 + .3 * hash(h * 57 + i)), q, q * .2, q * .3, q * .93); }
+    for (const [balls, h, n, tam] of nuvens) {
+      const [cx, chao] = balls.at(-1), vento = (.5 + .5 * Math.sin(beat * 1.25 - cx * .021)) ** 1.5, F = FORMAS[n].poses, pose = F[Math.min(F.length - 1, Math.floor(vento * F.length))], c = carimbo(L, n, pose); if (!c) continue;
+      const respiro = 1 + .018 * Math.sin(beat * .8 + h * TAU), pe = chao + 2; g.save(); g.translate(cx, pe); g.scale(tam, tam * respiro);
+      // o broto nasce por trás do tufo: a raiz some na nuvem; só algumas nuvens têm broto
+      if (depth > .35 && h > .42) { const [rx, ry] = FORMAS[n].raiz[pose], X = rx * c.k, Y = (ry - FORMAS[n].base) * c.k, s = .14 * (vento * F.length % 1 - .5); g.save(); g.translate(X, Y + spread * .02); g.transform(.82, 0, -s, .82, 0, 0); g.drawImage(c.broto.e, c.broto.x - X, c.broto.y - Y, c.broto.w, c.broto.h); g.restore(); }
+      g.drawImage(c.nuvem.e, c.nuvem.x, c.nuvem.y, c.nuvem.w, c.nuvem.h);
       g.restore();
     }
   }

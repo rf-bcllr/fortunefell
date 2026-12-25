@@ -166,7 +166,7 @@ function arena(m, ax, floor, top, w, exitFloor, key) {
   resize(m, r.x + 1);
 }
 
-{ // Jardins do palácio: o palácio no meio; o portão oeste dá para a cidade, o leste para a praça das pontes.
+{ // Jardins do palácio: o palácio no meio; o portão oeste dá para a cidade, o leste para a Torre Branca.
   // O portão leste fica fechado desde o ataque até a rota ser decidida na Torre Branca.
   const m = mk('garden', 72, 20, { theme: 'myriadd', music: 'myriadd_palace', name: 'jardins', outdoor: true });
   const r = route(m, 0, 13, { outdoor: true, thick: 5 });
@@ -4852,7 +4852,7 @@ const DOORS = {
   d_toCity: () => TR('Voltar à cidade', 'Back to the city'), d_field: () => TR('Ir ao Campo dos Monumentos', 'Go to the Field of Monuments'), d_forest: () => TR('Ir às Matas Altas', 'Go to the Highwoods'), d_moor: () => TR('Ir às Charnecas', 'Go to the Moors'),
   d_fort: () => TR('Ir à fortaleza do Santuário', 'Go to the Shrine fortress'), d_back: () => TR('Voltar', 'Go back'), d_terr: () => TR('Subir aos Terraços de Nuvens', 'Climb to the Cloud Terraces'), d_backOut: () => TR('Voltar ao exterior do palácio', 'Back to the palace grounds'),
   d_vault: () => (flag('audienceDone') ? TR('Entrar no cofre', 'Enter the vault') : TR('Cofre Real (trancado)', 'Royal Vaults (locked)')), d_workshop: () => TR('Entrar na oficina', 'Enter the workshop'), d_toHall: () => TR('Voltar à Corte das Nuvens', 'Back to the Cloudcourt'), d_down: () => TR('Descer da Torre Branca', 'Climb down the White Tower'),
-  d_out: () => TR('Sair aos jardins', 'Out to the gardens'), d_garden: () => TR('Entrar nos Jardins Suspensos', 'Enter the Hanging Gardens'), d_toPlaza: () => TR('Ir à praça das pontes', 'Go to the bridge plaza'), d_castle: () => TR('Entrar no Palácio Real', 'Enter the Royal Palace'), d_toMyriadd: () => TR('Atravessar para Myriadd', 'Cross to Myriadd'),
+  d_out: () => TR('Sair aos jardins', 'Out to the gardens'), d_garden: () => TR('Entrar nos Jardins Suspensos', 'Enter the Hanging Gardens'), d_toPlaza: () => TR('Ir à Torre Branca', 'Go to the White Tower'), d_castle: () => TR('Entrar no Palácio Real', 'Enter the Royal Palace'), d_toMyriadd: () => TR('Atravessar para Myriadd', 'Cross to Myriadd'),
   d_shrine: () => TR('Ir ao Santuário', 'Go to the Shrine'), d_toHub: () => TR('Voltar à cidade', 'Back to the city'), d_secret: () => TR('Passagem estreita de volta à cidade', 'Narrow passage back to the city'), d_backBridge: () => TR('Voltar pela ponte', 'Back over the bridge'),
 };
 
@@ -4955,7 +4955,7 @@ function* audience() {
   yield () => sol.walkTo === null;
   shake(5); Snd.music('tension'); Snd.fx('slam');
   G.overlay = (x, t) => { x.fillStyle = '#c0304a'; x.globalAlpha = (Math.sin(t * .09) + 1) * .1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }; G.overlayT = 0;
-  yield* sayAt148(0,'soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da praça viram o arco-íris apagar de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch in the square saw the rainbow go dark from end to end!', 'shout');
+  yield* sayAt148(0,'soldier', 'Majestade! A ponte de Éhrein caiu! Os vigias da Torre Branca viram uma sombra apagar o arco-íris de uma ponta à outra!', 'Your Majesty! The bridge to Éhrein has fallen! The watch at the White Tower saw a shadow put out the rainbow from end to end!', 'shout');
   yield* sayAt148(0,'idhri', 'Destruída? Essas pontes resistem desde Mhoirín.', 'Destroyed? Those bridges have stood since Mhoirín.', 'surprise');
   yield* sayAt148(0,'courtHerald', 'Sem a ponte, Éhrein fica isolada, Majestade.', 'Without the bridge, Éhrein is cut off, Your Majesty.');
   yield* sayAt148(0,'courtHerald', 'Majestade, Mhoirín, seu antepassado, usou os sete anéis e o arco de Mhóira para erguer estas pontes há oitocentos anos. Desde então, Myrdhórin fica guardado em nosso cofre, e os anéis, nos Santuários de cada reino.', 'Your Majesty, Mhoirín, your ancestor, used the seven rings and the bow of Mhóira to raise these bridges eight hundred years ago. Since then, Myrdhórin has been kept in our vault, and the rings in the Shrines of each realm.');
@@ -11064,8 +11064,8 @@ installFinalArt = function () {
   NAMES.gardenGuard = ['Guarda do jardim', 'Garden Guard'];
   Talk.gardenGuard = () => (function* () {
     if (!flag('mirante')) {
-      yield* sayAt148(0,'gardenGuard', 'O portão leste dá para a praça das pontes, Majestade. Está fechado desde o ataque.', 'The east gate opens onto the bridge plaza, Your Majesty. It has been closed since the attack.');
-      yield* sayAt148(1,'gardenGuard', 'O comandante só o abre depois que a rota for escolhida no alto da Torre Branca. Saia pelo portão oeste.', 'The commander will only open it once the route is chosen atop the White Tower. Leave by the west gate.');
+      yield* sayAt148(0,'gardenGuard', 'Este portão dá para a Torre Branca, Majestade. Os vigias de lá viram a sombra atacar a ponte e mandaram trancá-lo.', 'This gate leads to the White Tower, Your Majesty. The watch there saw the shadow strike the bridge and ordered it locked.');
+      yield* sayAt148(1,'gardenGuard', 'Fica trancado até o perigo passar, para que a sombra não invada o palácio. Vossa Majestade pode sair pelo portão oeste.', 'It stays locked until the danger has passed, so the shadow cannot break into the palace. Your Majesty may leave by the west gate.');
     } else yield* sayAt148(1,'gardenGuard', 'A rota está decidida. O portão leste fica aberto para Vossa Majestade.', 'The route is decided. The east gate stays open for Your Majesty.');
   }());
   FA_wrapEntity('door', o => { // no meio dos jardins, a porta do palácio é a própria fachada real

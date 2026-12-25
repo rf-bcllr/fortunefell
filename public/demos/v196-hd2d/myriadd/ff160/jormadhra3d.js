@@ -1,14 +1,11 @@
-import { createPixelStage } from './codixel-stage.js?v=197';
+import { createPixelStage } from './codixel-stage.js?v=198';
 
 const MASKS = ['dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara'];
 const BODY_WIDTH = 196;
 const BODY_HEIGHT = 190;
-const LINK_SIZE = 26;
-const LINK_SPACING = 10;
-const MAX_LINKS = 60 * MASKS.length;
 const ARC_SAMPLES = 36;
 const FLANK_SWITCH = .20;
-const RIBS = 8;
+const VINE_LENGTH = 240, VINE_HEIGHT = 40, VINE_POSES = 4;
 const gestures = [
   { yaw: .76, dip: .18, coil: 33, bank: .22, breath: .042 },
   { yaw: .38, dip: .08, coil: 23, bank: .11, breath: .034 },
@@ -89,35 +86,24 @@ function coilRelief(x, y, centerX, centerY, radiusX, radiusY) {
   return bump((Math.hypot((x - centerX) / radiusX, (y - centerY) / radiusY) - .84) / .39);
 }
 
-function makeTube(T, material) {
-  const geometry = new T.BufferGeometry();
-  const count = (ARC_SAMPLES + 1) * (RIBS + 1);
-  const positions = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage);
-  const uv = new Float32Array(count * 2);
-  const faces = [];
-  for (let i = 0; i <= ARC_SAMPLES; i++) {
-    for (let j = 0; j <= RIBS; j++) {
-      const index = i * (RIBS + 1) + j;
-      uv[index * 2] = i / ARC_SAMPLES;
-      uv[index * 2 + 1] = j / RIBS;
-      if (i < ARC_SAMPLES && j < RIBS) {
-        const next = index + RIBS + 1;
-        faces.push(index, index + 1, next, index + 1, next + 1, next);
-      }
-    }
-  }
-  geometry.setAttribute('position', positions);
-  geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
+function makeRibbon(T, material) {
+  const geometry = new T.BufferGeometry(), count = (ARC_SAMPLES + 1) * 2, faces = [];
+  const live = size => new T.BufferAttribute(new Float32Array(count * size), size).setUsage(T.DynamicDrawUsage);
+  for (let i = 0; i < ARC_SAMPLES; i++) faces.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  geometry.setAttribute('position', live(3));
+  geometry.setAttribute('uv', live(2));
+  geometry.setAttribute('normal', new T.BufferAttribute(new Float32Array(Array.from({ length: count }, () => [0, 0, 1]).flat()), 3));
   geometry.setIndex(faces);
-  const tube = new T.Mesh(geometry, material);
-  tube.frustumCulled = false;
-  return tube;
+  const ribbon = new T.Mesh(geometry, material);
+  ribbon.frustumCulled = false;
+  return ribbon;
 }
 
 export async function makeJormadhraModel() {
   const stage = await createPixelStage({
     width: 440, height: 238, baseline: 8,
-    art: ['hydra-motion', 'jor-neck', ...MASKS],
+    art: ['hydra-motion', 'jor-cipo', ...MASKS],
+    fourfold: ['hydra-motion', 'jor-cipo', ...MASKS],
     accents: [[44,27,38],[79,42,31],[114,64,40],[152,83,42],[184,107,42]]
   });
   if (!stage) return null;
@@ -158,24 +144,17 @@ export async function makeJormadhraModel() {
     }).catch(() => {});
   });
 
-  const wood = new Uint8Array(64 * 8 * 4);
-  const colors = [[63,34,37],[83,44,33],[111,58,34],[140,74,39],[166,91,42]];
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 64; x++) {
-      const ridge = Math.sin(x * .88 + y * .54) + .42 * Math.sin(x * 2.4 - y);
-      const value = Math.max(0, Math.min(4, Math.round(2 + ridge)));
-      wood.set([...colors[value],255], (y * 64 + x) * 4);
-    }
-  }
-  const bark = new T.DataTexture(wood, 64, 8);
-  bark.colorSpace = T.SRGBColorSpace;
-  bark.needsUpdate = true;
-  const neckMaterial = new T.MeshLambertMaterial({
-    map: bark, side: T.DoubleSide,
-    emissiveMap: bark, emissive: new T.Color(.23,.17,.17)
-  });
-  const tubes = MASKS.map(() => {
-    const tube = makeTube(T, neckMaterial);
+  // Pescoços: três fitas de casca soltas, desenhadas em quatro poses, que acompanha a curva.
+  // A faixa corre da máscara para o corpo na sua escala real: o pescoço curto só mostra menos cipó.
+  const vineSkins = Array.from({ length: VINE_POSES }, (_, pose) => texture('jor-cipo', [0, pose * VINE_HEIGHT, VINE_LENGTH, VINE_HEIGHT]));
+  // Pescoço mais longo que o desenho: o cipó continua espelhado, sem emenda e sem esticar.
+  vineSkins.forEach(skin => { skin.wrapS = T.MirroredRepeatWrapping; });
+  const vineMaterials = MASKS.map(() => new T.MeshLambertMaterial({
+    map: vineSkins[0], emissiveMap: vineSkins[0], emissive: new T.Color(.62,.60,.60),
+    side: T.DoubleSide, alphaTest: .5
+  }));
+  const tubes = MASKS.map((_, index) => {
+    const tube = makeRibbon(T, vineMaterials[index]);
     scene.add(tube);
     return tube;
   });
@@ -193,33 +172,12 @@ export async function makeJormadhraModel() {
     return { mesh: mask, pixelOffset: w % 2 / 2 };
   });
 
-  const links = [7, 6, 5].map((radius, band) => {
-    const link = projected('jor-neck', {
-      seam: true,
-      frame: [0, band * LINK_SIZE, LINK_SIZE, LINK_SIZE],
-      geometry: relief(T, LINK_SIZE, LINK_SIZE, 8, 12, (x, y) => {
-        const side = (y - LINK_SIZE / 2) / radius;
-        return 1 + radius * Math.sqrt(Math.max(0, 1 - side * side)) * bump(x / 15);
-      })
-    });
-    link.geometry.translate(0, -LINK_SIZE / 2, 0);
-    const segments = new T.InstancedMesh(link.geometry, link.material, MAX_LINKS);
-    segments.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    segments.frustumCulled = false;
-    segments.count = 0;
-    scene.add(segments);
-    return segments;
-  });
-
-  const transform = new T.Object3D();
   const path = Array.from({ length: ARC_SAMPLES + 1 }, () => new T.Vector3());
   const lengths = new Float32Array(path.length);
-  const last = new T.Vector3();
-  const next = new T.Vector3();
   const neckPivot = new T.Vector3();
   let previousFrameKey;
 
-  function neck(head, centerX, groundY, seated, pose) {
+  function neck(head, centerX, groundY, seated, pose, boss) {
     const startX = head.rootX - centerX;
     const startY = groundY - head.rootY;
     const endX = head.chinX - centerX;
@@ -251,42 +209,22 @@ export async function makeJormadhraModel() {
     const tube = tubes[head.i];
     tube.visible = !seated;
     if (seated) return;
-    const vertices = tube.geometry.getAttribute('position');
+    const pose4 = Math.floor((head.frozen ? head.poseTick : boss.tick) / 9 + head.i * 1.7) % VINE_POSES;
+    tube.material.map = tube.material.emissiveMap = vineSkins[pose4];
+    tube.material.color.setScalar(head.tangible ? 1 : .86);
+    const vertices = tube.geometry.getAttribute('position'), uv = tube.geometry.getAttribute('uv');
+    const length = lengths[ARC_SAMPLES], offset = (head.i * 37) % 60 / VINE_LENGTH;
     for (let i = 0; i < path.length; i++) {
       const prev = path[Math.max(0, i - 1)], after = path[Math.min(ARC_SAMPLES, i + 1)];
       const angle = Math.atan2(after.y - prev.y, after.x - prev.x) + Math.PI / 2;
-      const t = i / ARC_SAMPLES;
-      const radius = (6.8 - t * 3.6) * (1 + .06 * Math.sin(t * 19 + still));
-      for (let j = 0; j <= RIBS; j++) {
-        const ring = j * 2 * Math.PI / RIBS;
-        const side = Math.cos(ring) * radius;
-        vertices.setXYZ(i * (RIBS + 1) + j, path[i].x + Math.cos(angle) * side,
-          path[i].y + Math.sin(angle) * side, path[i].z + Math.sin(ring) * radius);
+      const half = VINE_HEIGHT / 2, u = (length - lengths[i]) / VINE_LENGTH + offset;
+      for (let j = 0; j < 2; j++) {
+        const across = j ? half : -half;
+        vertices.setXYZ(i * 2 + j, path[i].x + Math.cos(angle) * across, path[i].y + Math.sin(angle) * across, path[i].z);
+        uv.setXY(i * 2 + j, u, j);
       }
     }
-    vertices.needsUpdate = true;
-    tube.geometry.computeVertexNormals();
-
-    const length = lengths[ARC_SAMPLES];
-    if (length < 1) return;
-    const count = Math.min(60, Math.ceil(length / LINK_SPACING));
-    last.copy(path[0]);
-    let sample = 1;
-    for (let i = 1; i <= count; i++) {
-      const distance = length * i / count;
-      while (sample < ARC_SAMPLES && lengths[sample] < distance) sample++;
-      const span = lengths[sample] - lengths[sample - 1];
-      next.lerpVectors(path[sample - 1], path[sample], span ? (distance - lengths[sample - 1]) / span : 1);
-      const progress = (i - .5) / count;
-      const band = progress < .36 ? 0 : progress < .74 ? 1 : 2;
-      const mesh = links[band];
-      transform.position.copy(last).lerp(next, .5);
-      transform.rotation.set(.18 * Math.sin(progress * 8 + still), 0,
-        Math.atan2(next.y - last.y, next.x - last.x), 'ZXY');
-      transform.updateMatrix();
-      mesh.setMatrixAt(mesh.count++, transform.matrix);
-      last.copy(next);
-    }
+    vertices.needsUpdate = uv.needsUpdate = true;
   }
 
   return {
@@ -321,16 +259,17 @@ export async function makeJormadhraModel() {
         baked.forEach(mesh => { if (mesh) mesh.visible = false; });
         masks.forEach(({mesh}) => { mesh.visible = false; });
         tubes.forEach(tube => { tube.visible = false; });
-        links.forEach(mesh => { mesh.count = 0; });
         for (const head of heads) {
           const {mesh: mask, pixelOffset} = masks[head.i];
           const seated = head.state === 'center' && Math.hypot(head.x - socketX, head.y - socketY) < 7;
           const pose = poseFor(head, boss);
-          neck(head, centerX, y, seated, pose);
+          neck(head, centerX, y, seated, pose, boss);
           const direction = Math.sign(head.x - head.rootX) || boss.facing;
           const { form, impulse, strike, warning, docking } = pose;
           const yoked = seated ? 0 : 1 - docking;
-          const yaw = yoked * (direction * (warning * -.34 + impulse * form.yaw) * (head.i >= 2 ? .3 : 1) + pose.still * .12);
+          // De perfil, girar muito esconderia justamente o rosto que encara Idhrí.
+          const giro = head.i >= 2 ? .3 : 1;
+          const yaw = yoked * (direction * (warning * -.34 + impulse * form.yaw) * giro + pose.still * .12);
           const pitch = yoked * (warning * -.14 + impulse * form.dip);
           const roll = yoked * direction * (warning * form.bank - strike * .24);
           const shell = baked[head.i];
@@ -342,13 +281,13 @@ export async function makeJormadhraModel() {
           else color.setRGB(.52,.67,.87);
           visible.visible = true;
           visible.position.set(Math.round(head.x) + pixelOffset - centerX, y - Math.round(head.y) - 19, seated ? 44 : 27 + head.i);
+          visible.scale.x = head.olha || 1; // máscaras de perfil encaram Idhrí
           visible.rotation.set(pitch, yaw, roll, 'YXZ');
           // Turn about the center of the mask so the carved chin stays on its neck.
           const pivot = neckPivot.set(0, images[MASKS[head.i]].naturalHeight / 2, 0);
           visible.position.add(pivot).sub(pivot.applyEuler(visible.rotation));
           mask.material.emissiveIntensity = head.tangible ? (head.hit > 5 ? 1.46 : 1.13) : .65;
         }
-        for (const mesh of links) mesh.instanceMatrix.needsUpdate = mesh.count > 0;
         previousFrameKey = key;
       }
       return paint(ctx, centerX, y, key);
@@ -356,7 +295,6 @@ export async function makeJormadhraModel() {
     dispose() {
       disposed = true;
       baked.forEach(mesh => mesh?.material.map.dispose());
-      bark.dispose();
       stage.dispose();
     }
   };
