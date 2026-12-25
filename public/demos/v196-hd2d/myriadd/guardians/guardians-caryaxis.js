@@ -1085,18 +1085,21 @@
   function jorBolt(api,m,angle,color,floor) {
     const tiro=jorTiro[m.i], v=tiro.vel;
     const shot=api.newShot(m.x,m.y,Math.cos(angle)*v,Math.sin(angle)*v,0,color,tiro.raio,'boss');
-    shot.jorBolt=true;
+    shot.jorBolt=true;let vida=0,cravou=false;
     // A água de Morghara encharca; sobre quem já está molhado, o raio de Aelvara paralisa.
     if(m.i===4)shot.onDamage=p=>api.molha(p);
+    // As presas cravam em Idhrí com um impacto verde; no piso, deixam só a rachadura por um tempo.
+    if(m.i===3)shot.onDamage=()=>{cravou=true;};
     if(m.i===2){shot.electric159=true;shot.onDamage=p=>api.eletriza(p);}
-    const move=shot.update;let vida=0;
+    const move=shot.update;
     shot.update=function(){
       if(!(this.frozenT>0))vida++;
       const antes=api.G.fx.length;move.call(this);
       if(!this.dead||!FFVfx.clips[tiro.voo+'-bate'])return;
       if(api.G.fx.length>antes&&this.life>0)api.G.fx.length=antes; // o choque desenhado ocupa o lugar do pozinho
       const rente=Math.abs(this.y-floor)<16;
-      if(this.life>0)FFVfx.solta(tiro.voo+'-bate',this.x,rente?floor+1:this.y+tiro.bate*.18,api.G.tick,{size:tiro.bate,tom:tiro.chao||tiro.voo,dur:rente?tiro.dura:Math.min(26,tiro.dura),flip:this.vx<0?-1:1});
+      if(m.i===3&&(cravou||!rente)){if(this.life>0)FFVfx.solta('golpe',this.x,this.y,api.G.tick,{size:78,rot:Math.atan2(this.vy,this.vx),tom:'presas',dur:16});return;}
+      if(this.life>0)FFVfx.solta(tiro.voo+'-bate',this.x,rente?floor+(m.i===3?-4:1):this.y+tiro.bate*.18,api.G.tick,{size:tiro.bate,tom:tiro.chao||tiro.voo,dur:rente?tiro.dura:Math.min(26,tiro.dura),flip:this.vx<0?-1:1});
     };
     shot.draw=function(ctx){
       const x=this.x-api.G.cam.x,y=this.y-api.G.cam.y,frozen=this.frozenT>0,a=Math.atan2(this.vy,this.vx),tom=frozen?'tempo':tiro.voo;
