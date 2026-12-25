@@ -146,8 +146,9 @@ export function createArena({T, G, U, MAXL, W, H, still, scene, shadowScene, pla
     // Tudo que já foi pintado (roda, correntes de trás) vai para o plano de trás; o que vier depois fica na frente do corpo.
     body(ctx, canvas, x, y, w, h) {
       const aura=plane('aura'), m=ctx.getTransform();
-      aura.save(); aura.setTransform(1,0,0,1,0,0); aura.drawImage(ctx.canvas,0,0); aura.restore();
-      ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.globalCompositeOperation='copy'; ctx.fillStyle='rgba(0,0,0,0)'; ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height); ctx.restore();
+      const c=ctx.canvas, [l,t,r,b]=planes.guardian.az.area(), X=Math.round(l*c.width), Y=Math.round(t*c.height), w0=Math.round(r*c.width)-X, h0=Math.round(b*c.height)-Y;
+      if (w0&&h0) { aura.save(); aura.setTransform(1,0,0,1,0,0); aura.drawImage(c,X,Y,w0,h0,X,Y,w0,h0); aura.restore(); }
+      ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,c.width,c.height); ctx.restore();
       const at=(u,v)=>[(m.a*u+m.c*v+m.e)/2,(m.b*u+m.d*v+m.f)/2];
       body={canvas, alpha:ctx.globalAlpha, q:[at(x,y),at(x+w,y),at(x,y+h),at(x+w,y+h)], w, h, skew:Math.abs(m.b)+Math.abs(m.c)>.02||Math.abs(m.a/m.d)<.6};
       return true;

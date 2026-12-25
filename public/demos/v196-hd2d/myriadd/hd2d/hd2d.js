@@ -5,7 +5,7 @@
 import * as T from '../guardians/three.module.min.js';
 import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=50';
 import {meadow, trim, plant, shore, slab, STEPS, ragged} from './nature.js?v=19';
-import {createArena} from './arena.js?v=11';
+import {createArena} from './arena.js?v=12';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=7';
@@ -55,7 +55,7 @@ function start() {
      Os planos lisos têm a densidade da tela final e quase sempre estão vazios. Cada desenho marca os azulejos que tocou;
      só eles, e os do quadro anterior, que precisam ser apagados, sobem para a placa de vídeo. */
   const AZ = 100, GERAL = new Set(['copy','source-in','source-out','destination-in','destination-atop']);
-  function azulejos(c, ctx) {
+  function azulejos(c, ctx, folga=0) {
     const cols = Math.ceil(c.width/AZ), rows = Math.ceil(c.height/AZ), agora = new Uint8Array(cols*rows), antes = new Uint8Array(cols*rows);
     let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9;
     const proto = CanvasRenderingContext2D.prototype, abre = () => { x0=y0=1e9; x1=y1=-1e9; };
@@ -71,7 +71,7 @@ function start() {
     };
     const soma = (l,t,r,q) => { x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,r);y1=Math.max(y1,q); };
     const sobra = m => 2 + ctx.shadowBlur*1.6 + Math.max(Math.abs(ctx.shadowOffsetX),Math.abs(ctx.shadowOffsetY)) + (ctx.filter==='none'||!ctx.filter?0:60);
-    const pinta = (l,t,r,q,g=0) => { if (GERAL.has(ctx.globalCompositeOperation)) return void agora.fill(1); const k=sobra()+g; marca(l-k,t-k,r+k,q+k); };
+    const pinta = (l,t,r,q,g=0) => { if (GERAL.has(ctx.globalCompositeOperation)) return void agora.fill(1); const k=sobra()+g+folga; marca(l-k,t-k,r+k,q+k); };
     const traco = m => ctx.lineWidth*Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d))*(ctx.lineJoin==='miter'?2:.75);
     const troca = (name, antesDe) => { const f=proto[name]; ctx[name]=function(...a){ antesDe(a); return f.apply(ctx,a); }; };
     troca('beginPath',abre);
@@ -98,14 +98,14 @@ function start() {
       },
       vazio: () => !agora.includes(1),
       envia(tex) {
-        const w = gl.properties.get(tex).__webglTexture, g = gl.getContext();
+        const vira = tex.flipY, w = gl.properties.get(tex).__webglTexture, g = gl.getContext();
         if (!w) { tex.needsUpdate = true; antes.set(agora); return; } // primeira vez: a textura inteira
         const guarda = [g.UNPACK_FLIP_Y_WEBGL,g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,g.UNPACK_COLORSPACE_CONVERSION_WEBGL].map(k=>[k,g.getParameter(k)]);
         gl.state.activeTexture(g.TEXTURE0); gl.state.bindTexture(g.TEXTURE_2D,w);
-        g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE); g.pixelStorei(g.UNPACK_ROW_LENGTH,c.width);
+        g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,vira); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE); g.pixelStorei(g.UNPACK_ROW_LENGTH,c.width);
         const suja = (i,j) => agora[j*cols+i] || antes[j*cols+i], feito = new Uint8Array(cols*rows);
-        const lista = [], sobe = (l,t,r,b) => { const X=l*AZ, Y=t*AZ; g.pixelStorei(g.UNPACK_SKIP_PIXELS,X); g.pixelStorei(g.UNPACK_SKIP_ROWS,Y);
-          g.texSubImage2D(g.TEXTURE_2D,0,X,Y,Math.min(c.width,(r+1)*AZ)-X,Math.min(c.height,(b+1)*AZ)-Y,g.RGBA,g.UNSIGNED_BYTE,c); };
+        const lista = [], sobe = (l,t,r,b) => { const X=l*AZ, h=Math.min(c.height,(b+1)*AZ)-t*AZ, Y=vira?c.height-t*AZ-h:t*AZ; g.pixelStorei(g.UNPACK_SKIP_PIXELS,X); g.pixelStorei(g.UNPACK_SKIP_ROWS,Y);
+          g.texSubImage2D(g.TEXTURE_2D,0,X,Y,Math.min(c.width,(r+1)*AZ)-X,h,g.RGBA,g.UNSIGNED_BYTE,c); };
         for (let j=0;j<rows;j++) for (let i=0;i<cols;i++) { // junta azulejos vizinhos num retângulo só
           if (feito[j*cols+i] || !suja(i,j)) continue;
           let a=i, b=j; while (a+1<cols && !feito[j*cols+a+1] && suja(a+1,j)) a++;
@@ -114,7 +114,7 @@ function start() {
           lista.push([i,j,a,b]);
         }
         // cada envio tem um custo fixo: vários pedaços viram uma caixa só
-        if (lista.length>2) sobe(...lista.reduce((p,q)=>[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[2],q[2]),Math.max(p[3],q[3])])); else for (const q of lista) sobe(...q);
+        if (lista.length>(vira?1:2)) sobe(...lista.reduce((p,q)=>[Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[2],q[2]),Math.max(p[3],q[3])])); else for (const q of lista) sobe(...q);
         for (const k of [g.UNPACK_ROW_LENGTH,g.UNPACK_SKIP_PIXELS,g.UNPACK_SKIP_ROWS]) g.pixelStorei(k,0);
         for (const [k,v] of guarda) g.pixelStorei(k,v);
         antes.set(agora);
@@ -124,6 +124,7 @@ function start() {
 
   /* ---- planos dinâmicos ---- */
   const planes = {};
+  const PARTES = new Set(['actors','back','low','front','aura','guardian','near']); // quase sempre vazios fora de um canto: sobem por azulejos
   function plane(name) {
     let p = planes[name];
     if (!p) {
@@ -136,7 +137,7 @@ function start() {
         ? new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:NEAR_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false, uniforms:{uMap:{value:tex}, uTint:{value:new T.Color()}, uHero:{value:new T.Vector2()}}})
         : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0,ceu:0,vfx:0,lume:0,frente:0}[name] ?? 1, onTop:['actors','front','aura','guardian','lume','frente'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
       if (mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1/c.width,1/c.height);
-      p = planes[name] = {c, ctx, tex, mat, z, pad, d, used:false}; if (liso) { tex.flipY = false; p.az = azulejos(c,ctx); }
+      p = planes[name] = {c, ctx, tex, mat, z, pad, d, used:false}; if (liso) { tex.flipY = false; p.az = azulejos(c,ctx); } else if (PARTES.has(name)) p.az = azulejos(c,ctx,6); // 6: alcance do contorno e da luz de borda
       if (!near) {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(new Float32Array(12),3));
@@ -191,7 +192,7 @@ function start() {
     let x0 = ex+(cx-m-ex)*k, x1 = ex+(cx+W+m-ex)*k, y0 = ey+(cy-m-ey)*k, y1 = ey+(cy+H+m-ey)*k;
     if (p.az) {
       const [l,t,r,b] = p.az.area(), w=x1-x0, h=y1-y0; x1=x0+w*r; x0+=w*l; y1=y0+h*b; y0+=h*t;
-      for (const g of [p.mesh.geometry,p.over?.geometry]) if (g) { g.attributes.uv.array.set([l,t, r,t, l,b, r,b]); g.attributes.uv.needsUpdate = true; }
+      for (const g of [p.mesh.geometry,p.over?.geometry]) if (g) { g.attributes.uv.array.set(p.tex.flipY ? [l,1-t, r,1-t, l,1-b, r,1-b] : [l,t, r,t, l,b, r,b]); g.attributes.uv.needsUpdate = true; }
     }
     a.set([x0,-y0,p.z, x1,-y0,p.z, x0,-y1,p.z, x1,-y1,p.z]);
     p.mesh.geometry.attributes.position.needsUpdate = true;
@@ -446,7 +447,7 @@ function start() {
     resize(q.scale); ensureGround(m, view.room);
     const {x:cx, y:cy} = view, mood = moodFor(m, G, E.kingdom);
     for (const [name,p] of Object.entries(planes)) {
-      if (p.used && p.az?.vazio()) p.used = false; // o que ficou na textura só é apagado quando o plano voltar a ser usado
+      if (p.used && name!=='actors' && p.az?.vazio()) p.used = false; // o que ficou na textura só é apagado quando o plano voltar a ser usado
       if (p.mesh) { p.mesh.visible = p.used; if (p.over) p.over.visible = p.used; if (p.solid) p.solid.visible = p.used; if (p.shadow) p.shadow.visible = p.used; }
       if (!p.used) continue;
       if (p.az) p.az.envia(p.tex); else if (p.fresh) p.tex.needsUpdate = true; if (p.mesh) layPlane(p,name,cx,cy);
@@ -511,7 +512,7 @@ function start() {
   // Mede o ritmo real dos quadros; em máquinas lentas cai para 800×450, que ainda é a densidade nativa da arte.
   let lastT=0; const stats={ms:0,fps:60,get scale(){return q.scale;}};
   function pace() {
-    const t=performance.now(), d=t-lastT; lastT=t; if (d>200||d<4) return;
+    const t=performance.now(), d=t-lastT; lastT=t; if (d>200||d<4||G.state!=='play') return; // na pausa o desenho é espaçado de propósito
     stats.fps=stats.fps*.95+1000/d*.05; frames++;
     if (frames>150&&q.scale>2&&!api.lock) { slow = stats.fps<46?slow+1:0; if (slow>60) { q.scale=q.scale>3?3:2; frames=0; slow=0; } }
   }

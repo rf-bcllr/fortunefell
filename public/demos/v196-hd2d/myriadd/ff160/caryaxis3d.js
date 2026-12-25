@@ -1,4 +1,4 @@
-import {createPixelStage} from './codixel-stage.js?v=198';
+import {createPixelStage} from './codixel-stage.js?v=199';
 
 const STATUES = ['past', 'past-front', 'present', 'present-side', 'future', 'future-front'];
 const BROKEN_ROWS = ['past', 'present', 'present-side', 'future', 'crown', 'glass-empty', 'past-front', 'future-front'];
@@ -61,9 +61,8 @@ function glassVolume(T) {
 }
 
 // O vidro da peça antiga (fio lilás e crescente com brilho creme), liso e na frente da areia.
-// O perfil é o vão interno da moldura dourada, medido na própria peça de 2 em 2 unidades.
-const GLASS_EDGE = [2.6, 2.6, 2.7, 2.9, 3.3, 4, 5.2, 7.4, 10.2, 13.2, 16.4, 19.2, 21.8, 24.4, 26.8, 28.7,
-  29.3, 29.4, 29.2, 28.7, 27.9, 26.8, 25.5, 23.6, 21, 18, 13.4, 7, 0];
+// O perfil é o vão interno da moldura dourada, medido de 2 em 2 unidades, com uma folga que entra por baixo do aro.
+const GLASS_EDGE = [2.9, 2.9, 3, 3.2, 3.7, 4.5, 5.8, 8.3, 11.3, 14.3, 17.5, 20.3, 22.9, 25.5, 27.9, 29.8, 30.4, 30.5, 30.3, 29.8, 29, 27.9, 26.6, 24.7, 22.1, 19.1, 14.5, 7.8, 0];
 function glassFace(T) {
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false,
@@ -336,12 +335,13 @@ export async function makeCaryaxisModel() {
     }
   }
 
-  let poseKey;
+  let poseKey, poseRest, poseTick;
   return {
     draw(ctx, data) {
       const {tick, orbitClock, reset, invert, flip, phase} = data.boss;
-      const key = `${tick}/${orbitClock}/${reset}/${invert}/${flip}/${phase}/${data.hit.join()}/${data.supports.join()}`;
-      if (key === poseKey) return stage.paint(ctx, data.x, data.y, key);
+      const rest = `${reset}/${invert}/${flip}/${phase}/${data.hit.join()}/${data.supports.join()}`, key = `${tick}/${orbitClock}/${rest}`;
+      // Só girando devagar e escorrendo areia, o modelo é refeito a 30 por segundo; inversão, golpe e quebra seguem a 60.
+      if (key === poseKey || (rest === poseRest && !data.collapse && tick - poseTick === 1)) return stage.paint(ctx, data.x, data.y, poseKey);
       for (const shard of shardGroups) shard.visible = false;
       if (data.collapse) {
         if (!drawCollapse(data)) return false;
@@ -349,7 +349,7 @@ export async function makeCaryaxisModel() {
         drawAssembly(data);
       }
       const painted = stage.paint(ctx, data.x, data.y, key);
-      if (painted) poseKey = key;
+      if (painted) { poseKey = key; poseRest = rest; poseTick = tick; }
       return painted;
     },
     dispose() { stage.dispose(); }

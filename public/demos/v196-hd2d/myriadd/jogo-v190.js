@@ -8544,13 +8544,18 @@ function render() {
   if (G.flash > 0) { x.fillStyle = '#fff5e0'; x.globalAlpha = Math.min(1, G.flash); x.fillRect(0, 0, W, H); x.globalAlpha = 1; G.flash -= .05; }
   if (G.fade > 0) { x.fillStyle = '#120b1a'; x.globalAlpha = G.fade; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
 }
-let last = 0, acc = 0;
+const STEP = 1000 / 60;
+let last = 0, acc = 0, still = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   if (!last) last = t;
   acc = Math.min(acc + (t - last), 100); last = t;
-  if (acc < 1000 / 60) return;
-  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  // A tela nunca chega em 16,67 ms exatos: sem folga, o quadro que vem um triz antes era pulado e o movimento engasgava.
+  // O que foi adiantado fica descontado em acc, então a velocidade do jogo não muda.
+  if (acc < STEP - 4) return;
+  while (acc >= STEP - 4) { update(); acc -= STEP; }
+  // Com o jogo pausado nada se move atrás do menu: 15 quadros por segundo bastam.
+  if (G.state !== 'paused') still = 0; else if (still++ % 4) return;
   render();
 }
 

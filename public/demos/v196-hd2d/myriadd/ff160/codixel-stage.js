@@ -25,7 +25,7 @@ const DOBRO = new Set(['hydra-motion', 'jor-neck', 'dwynara', 'dvernara', 'aelva
   'cary-cap', 'cary-plinth', 'cary-cradle', 'cary-broken']);
 async function loadImage(path) {
   const img = new Image();
-  img.src = new URL('../guardians/' + path + '.webp', import.meta.url).href;
+  img.src = new URL('../guardians/' + path + '.webp' + (path.startsWith('4x/') ? '?v=2' : ''), import.meta.url).href;
   await img.decode();
   return img;
 }

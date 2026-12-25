@@ -1,4 +1,4 @@
-import { createPixelStage } from './codixel-stage.js?v=198';
+import { createPixelStage } from './codixel-stage.js?v=199';
 
 const MASKS = ['dwynara', 'dvernara', 'aelvara', 'fiadhra', 'morghara'];
 const BODY_WIDTH = 196;
@@ -175,7 +175,8 @@ export async function makeJormadhraModel() {
   const path = Array.from({ length: ARC_SAMPLES + 1 }, () => new T.Vector3());
   const lengths = new Float32Array(path.length);
   const neckPivot = new T.Vector3();
-  let previousFrameKey;
+  let previousFrameKey, drawnTick, drawnRest;
+  const seen = MASKS.map(() => [0, 0]);
 
   function neck(head, centerX, groundY, seated, pose, boss) {
     const startX = head.rootX - centerX;
@@ -233,6 +234,11 @@ export async function makeJormadhraModel() {
       const centerX = Math.round(ctx.canvas.width / (2 * ctx.getTransform().a));
       const frame = Math.floor(boss.stride) % bodyFrames.length;
       const key = `${boss.tick}|${x}|${y}|${centerX}|${frame}`;
+      // Calmo, o modelo é refeito a 30 por segundo. Bote, golpe, vento, câmera andando ou máscara ligeira: a 60.
+      const rest = `${x}|${y}|${centerX}|${frame}|${boss.facing}|${heads.map(head => head.i + head.state + head.tangible).join()}`;
+      if (boss.tick - drawnTick === 1 && rest === drawnRest && !(boss.windStrength?.() > 0) && heads.every(head =>
+        head.state !== 'warn' && head.state !== 'strike' && !(head.hit > 0) && Math.hypot(head.x - seen[head.i][0], head.y - seen[head.i][1]) < 1.5))
+        return paint(ctx, centerX, y, previousFrameKey);
       if (key !== previousFrameKey) {
         body.position.set(x - centerX, 0, 0);
         body.scale.x = -boss.facing;
@@ -288,7 +294,8 @@ export async function makeJormadhraModel() {
           visible.position.add(pivot).sub(pivot.applyEuler(visible.rotation));
           mask.material.emissiveIntensity = head.tangible ? (head.hit > 5 ? 1.46 : 1.13) : .65;
         }
-        previousFrameKey = key;
+        previousFrameKey = key; drawnTick = boss.tick; drawnRest = rest;
+        for (const head of heads) { seen[head.i][0] = head.x; seen[head.i][1] = head.y; }
       }
       return paint(ctx, centerX, y, key);
     },

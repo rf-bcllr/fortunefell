@@ -2,12 +2,17 @@
 const search = new URLSearchParams(location.search);
 const ON = !search.has('sem3d');
 const W = 361, H = 280, BASE = 6;                 // tela do modelo, em pixels do jogo; BASE = folga abaixo do chão
-const ART_W = 157, ART_H = 194;
+const ART_W = 157, ART_H = 194, FINO = 4;        // FINO: pontos da tela por pixel do jogo, na medida da arte
 const ART = /\/atlas(-open)?\.webp(\?|$)/;
 const R = { ready: false };
 
 let loading;
-if (ON) hook();
+const FACES = ['atlas', 'atlas-open', 'nwyasach-braco'].map(n => new URL('../guardians/4x/' + n + '.webp?v=1', import.meta.url).href);
+if (ON) {
+  hook();
+  // As imagens chegam antes do encontro, sem disputar com a abertura do jogo.
+  setTimeout(() => { for (const src of FACES) new Image().src = src; }, 8000);
+}
 function fallback() {
   R.ready = false;
   window.__n3dStatus = 'sprite';
@@ -62,29 +67,10 @@ function wrap(b) {
 
 async function build() {
   const T = await import('../guardians/three.module.min.js');
-  if (!globalThis.P) await new Promise((ok, no) => {
-    const s = document.createElement('script'); s.src = new URL('codixel-pixel.js', import.meta.url).href;
-    s.onload = ok; s.onerror = no; document.head.appendChild(s);
-  });
-  const P = globalThis.P;
-  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = new URL(src, import.meta.url).href; });
-  // Arte com o dobro de pixels em guardians/2x (a de 1x segue valendo para o desenho plano de reserva).
-  const [artImg, openImg, upperImg] = await Promise.all(['atlas', 'atlas-open', 'nwyasach-braco'].map(n => loadImg('../guardians/2x/' + n + '.webp')));
-  const rawTex = img => { const t = new T.Texture(img); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
-
-  // Paleta: as cores das duas artes (fechada e aberta), pelo Codixel, mais o roxo do núcleo.
-  const pal = (() => {
-    const c = document.createElement('canvas'); c.width = ART_W * 2; c.height = ART_H * 4;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(artImg, 0, 0, ART_W * 2, ART_H * 2); x.drawImage(openImg, 0, ART_H * 2, ART_W * 2, ART_H * 2);
-    const buf = new P.Buf(ART_W * 2, ART_H * 4); buf.px.set(new Uint32Array(x.getImageData(0, 0, ART_W * 2, ART_H * 4).data.buffer));
-    return P.quantize(buf, 80).palette.concat([[185, 140, 255], [226, 210, 255], [120, 80, 200]]);
-  })();
-  const LUT = new Uint32Array(32768);
-  for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
-    const p = pal[P.nearest(pal, [r * 8 + 4, g * 8 + 4, b * 8 + 4])];
-    LUT[(r << 10) | (g << 5) | b] = P.rgb(p[0], p[1], p[2]);
-  }
-
+  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  // Arte com quatro vezes os pixels em guardians/4x (a de 1x segue valendo para o desenho plano de reserva).
+  const [artImg, openImg, upperImg] = await Promise.all(FACES.map(loadImg));
+  const rawTex = img => { const t = new T.Texture(img); t.magFilter = t.minFilter = T.LinearFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 
   // ---------- Renderização: câmera de frente, 1 unidade = 1 pixel do jogo no plano z = 0 ----------
   const scene = new T.Scene();
@@ -97,14 +83,14 @@ async function build() {
   renderCanvas.addEventListener('webglcontextlost', fallback);
   const gl = new T.WebGLRenderer({canvas:renderCanvas,context,antialias:false,alpha:true,preserveDrawingBuffer:true});
   gl.debug.onShaderError=()=>{throw new Error('Falha na compilação do shader Codixel');};
-  gl.setPixelRatio(2); gl.setSize(W, H, false);
+  gl.setPixelRatio(FINO); gl.setSize(W, H, false);
   gl.setClearColor(0,0);
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
   const gpu = gl.getContext();
   if (!gpu.getExtension('EXT_color_buffer_float')) { gl.dispose(); return fallback(); }
   gl.domElement.addEventListener('webglcontextlost', fallback);
-  const rt = new T.WebGLRenderTarget(W*2, H*2, { magFilter: T.NearestFilter, minFilter: T.NearestFilter, type: T.HalfFloatType });
-  rt.depthTexture = new T.DepthTexture(W*2, H*2);
+  const rt = new T.WebGLRenderTarget(W*FINO, H*FINO, { magFilter: T.NearestFilter, minFilter: T.NearestFilter, type: T.HalfFloatType });
+  rt.depthTexture = new T.DepthTexture(W*FINO, H*FINO);
   gl.setRenderTarget(rt);
   let complete = false;
   if (gpu.checkFramebufferStatus(gpu.FRAMEBUFFER) === gpu.FRAMEBUFFER_COMPLETE) {
@@ -420,64 +406,38 @@ async function build() {
     drawMarks(b);
   }
 
-  // Camada Codixel na placa de vídeo, sem ler pixels de volta: cada pixel vai para a cor mais próxima
-  // da paleta da arte (tabela de 5 bits por canal) e passa pela limpeza do P.cleanup: pixel sem vizinho
-  // some; pixel cuja cor não se repete em volta adota a cor da maioria dos vizinhos, se for próxima.
-  const lutTex = new T.DataTexture(new Uint8Array(LUT.buffer), 1024, 32, T.RGBAFormat);
-  lutTex.magFilter = lutTex.minFilter = T.NearestFilter; lutTex.needsUpdate = true;
+  // Acabamento na placa de vídeo, sem ler pixels de volta: a pintura passa inteira, sem reduzir as cores,
+  // e só os braços ganham sombra de contato onde passam na frente do corpo.
   const post = new T.Scene(), postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   post.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { src: { value: rt.texture }, lut: { value: lutTex }, depth: { value: rt.depthTexture },
-      ink: { value: new T.Vector3(...pal.reduce((a, c) => (c[0] + c[1] + c[2] < a[0] + a[1] + a[2] ? c : a)).map(v => v / 255)) },
+    uniforms: { src: { value: rt.texture }, depth: { value: rt.depthTexture },
+      ink: { value: new T.Vector3(.07, .055, .13) },
       near: { value: cam.near }, far: { value: cam.far } },
     depthTest: false, depthWrite: false,
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `
-      precision highp float; uniform sampler2D src; uniform sampler2D lut; uniform sampler2D depth;
+      precision highp float; uniform sampler2D src; uniform sampler2D depth;
       uniform vec3 ink; uniform float near; uniform float far;
-      const ivec2 SZ = ivec2(${W*2}, ${H*2});
+      const ivec2 SZ = ivec2(${W*FINO}, ${H*FINO});
       vec3 toSrgb(vec3 v){ return mix(v * 12.92, 1.055 * pow(max(vec3(0.0001), v), vec3(1. / 2.4)) - .055, step(.0031308, v)); }
-      vec3 paletteColor(vec3 rgb){
-        ivec3 q = ivec3(floor(clamp(rgb, 0., 1.) * 255. + .5)) >> 3;
-        return mix(texelFetch(lut, ivec2(q.g * 32 + q.b, q.r), 0).rgb, rgb, .30);
-      }
       vec4 snapAt(ivec2 p){
         if (p.x < 0 || p.y < 0 || p.x >= SZ.x || p.y >= SZ.y) return vec4(0.);
         vec4 c = texelFetch(src, p, 0); if (c.a < .5) return vec4(0.);
-        return vec4(paletteColor(toSrgb(clamp(c.rgb, 0., 1.))), 1.);
-      }
-      bool same(vec4 a, vec4 b){ return a.a > 0. && b.a > 0. && all(lessThan(abs(a.rgb - b.rgb), vec3(.002))); }
-      vec4 clean(ivec2 p){
-        vec4 c = snapAt(p);
-        if (c.a == 0.) return vec4(0.);
-        vec4 n[4]; n[0] = snapAt(p + ivec2(-1, 0)); n[1] = snapAt(p + ivec2(1, 0)); n[2] = snapAt(p + ivec2(0, 1)); n[3] = snapAt(p + ivec2(0, -1));
-        if (n[0].a + n[1].a + n[2].a + n[3].a == 0.) return vec4(0.);
-        if (same(n[0], c) || same(n[1], c) || same(n[2], c) || same(n[3], c) ||
-            same(snapAt(p + ivec2(-1, 1)), c) || same(snapAt(p + ivec2(1, 1)), c) ||
-            same(snapAt(p + ivec2(-1, -1)), c) || same(snapAt(p + ivec2(1, -1)), c)) return c;
-        vec4 top = c; int best = 0;
-        for (int i = 0; i < 4; i++) {
-          if (n[i].a == 0.) continue;
-          int k = 0; for (int j = 0; j < 4; j++) if (same(n[j], n[i])) k++;
-          if (k > best) { best = k; top = n[i]; }
-        }
-        vec3 d = (c.rgb - top.rgb) * 255.;
-        return dot(d, d) <= 3600. ? top : c;
+        return vec4(toSrgb(clamp(c.rgb, 0., 1.)), 1.);
       }
       float zAt(ivec2 p){
         if (p.x < 0 || p.y < 0 || p.x >= SZ.x || p.y >= SZ.y) return far;
         float z = texelFetch(depth, p, 0).r * 2. - 1.;
         return 2. * near * far / (far + near - z * (far - near));
       }
-      // Contorno seletivo Codixel. Uma sombra de contato acompanha a profundidade real das placas.
-      // A cor fica na paleta original e a silhueta não recebe pixels extras.
+      // Contorno seletivo: a sombra de contato acompanha a profundidade real das placas; a silhueta não ganha pixels.
       void main(){
         ivec2 p = ivec2(gl_FragCoord.xy);
-        vec4 c = clean(p);
+        vec4 c = snapAt(p);
         if (c.a == 0. || texelFetch(src, p, 0).a > .95) { gl_FragColor = c; return; }   // só pixels de braço
         float z = zAt(p), jump = 0.;
         ivec2 behind = p;
-        ivec2 o4[4]; o4[0] = ivec2(-1, 0); o4[1] = ivec2(1, 0); o4[2] = ivec2(0, 1); o4[3] = ivec2(0, -1);
+        ivec2 o4[4]; o4[0] = ivec2(-3, 0); o4[1] = ivec2(3, 0); o4[2] = ivec2(0, 3); o4[3] = ivec2(0, -3);
         for (int i = 0; i < 4; i++) {
           ivec2 q = p + o4[i];
           if (q.x < 0 || q.y < 0 || q.x >= SZ.x || q.y >= SZ.y || texelFetch(src, q, 0).a < .5) continue;
@@ -488,7 +448,7 @@ async function build() {
           vec3 neighbor = snapAt(behind).rgb;
           float sameFinish = 1. - smoothstep(.14, .32, length(c.rgb - neighbor));
           vec3 joint = mix(c.rgb, neighbor, sameFinish * .25);
-          c.rgb = paletteColor(mix(joint, ink, mix(.17, .54, smoothstep(6., 34., jump))));
+          c.rgb = mix(joint, ink, mix(.17, .54, smoothstep(6., 34., jump)));
         }
         gl_FragColor = c;
       }`,
@@ -501,11 +461,11 @@ async function build() {
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `
       precision highp float; uniform sampler2D depth; uniform float near, far, dist;
-      float zAt(ivec2 p){ float z = texelFetch(depth, clamp(p, ivec2(0), ivec2(${W*2-1}, ${H*2-1})), 0).r * 2. - 1.; return dist - 2. * near * far / (far + near - z * (far - near)); }
+      float zAt(ivec2 p){ float z = texelFetch(depth, clamp(p, ivec2(0), ivec2(${W*FINO-1}, ${H*FINO-1})), 0).r * 2. - 1.; return dist - 2. * near * far / (far + near - z * (far - near)); }
       float slope(float a, float c, float b){ float l = c - a, r = b - c; return abs(l) < abs(r) ? l : r; }
       void main(){
         ivec2 p = ivec2(gl_FragCoord.xy); float z = zAt(p);
-        float dx = slope(zAt(p - ivec2(2,0)), z, zAt(p + ivec2(2,0))), dy = slope(zAt(p - ivec2(0,2)), z, zAt(p + ivec2(0,2)));
+        float dx = slope(zAt(p - ivec2(4,0)), z, zAt(p + ivec2(4,0))), dy = slope(zAt(p - ivec2(0,4)), z, zAt(p + ivec2(0,4)));
         vec3 n = normalize(vec3(-clamp(vec2(dx, dy), -2.5, 2.5), 1.));
         gl_FragColor = vec4(n.xy * .5 + .5, clamp((z + 64.) / 128., 0., 1.), 1.);
       }`,
@@ -536,8 +496,11 @@ async function build() {
     if(gpu.isContextLost())throw new Error('WebGL context lost');
     if(b===S.boss&&b.tick===S.lastTick&&b.phase===S.phase&&S.rendered)return;
     const start=performance.now();
+    const change=b.phase!==S.phase||b.mode!==S.mode||b.effect!==S.effect||b!==S.boss||!!b.flash;
     step(b);S.lastTick=b.tick;
-    apply(b);render();S.rendered=true;ms.total=performance.now()-start;
+    // A pose anda a 60 por segundo; o modelo é redesenhado a 30, menos na troca de golpe e quando ele é atingido.
+    if(S.rendered&&!change&&b.tick-S.drawnTick===1)return;
+    apply(b);render();S.rendered=true;S.drawnTick=b.tick;ms.total=performance.now()-start;
   };
   R.ready = true;
   window.__n3dStatus = 'preview';
