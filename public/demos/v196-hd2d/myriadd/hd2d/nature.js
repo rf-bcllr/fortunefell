@@ -26,8 +26,8 @@ const REALMS={
   iomadh:{green:[[190,130,9],[215,158,7],[236,186,8]], wind:1, loose:26},
   myriadd:{thin:9, green:[[100,79,30],[120,98,26],[140,116,22],[172,141,15],[200,161,18],[238,187,30]], wind:.7, loose:14},
 };
-// caminhos de pedra: [frente, fundo] em z; Éhrein é molhado de chuva
-const PATHS={gh:{wet:0},eh:{wet:.3}}, PATH_Z=[10,-22], PATH_W=1024, PATH_H=26;
+// caminhos de pedra: [frente, fundo] em z; Éhrein é molhado de chuva; `ilhas` limita as pedras a esses trechos (x em unidades)
+const PATHS={gh:{wet:0},eh:{wet:.3},garden:{wet:0},out:{wet:0,ilhas:[[16,256],[2352,2912]]},terr:{wet:0,ilhas:[[1408,1600]]}}, PATH_Z=[10,-22], PATH_W=1024, PATH_H=26;
 const hash=(a,b=0,c=0)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);};
 const wave=(x,s)=>{const i=Math.floor(x),f=x-i,k=f*f*(3-2*f);return hash(i,s)*(1-k)+hash(i+1,s)*k;};
 
@@ -50,7 +50,7 @@ function sheet(name,repeat){
 }
 
 /** Folhas de relva dos quatro reinos, pedidas já na abertura; e os shaders que elas usam. */
-export function adianta(){ for(const r of ['myriadd','gilead','iomadh','ehrein']){ for(const n of ['tufos-','folha-'])sheet(n+r); sheet('chao-'+r,true); } for(const r of ['gilead','ehrein'])sheet('caminho-'+r,true); }
+export function adianta(){ for(const r of ['myriadd','gilead','iomadh','ehrein']){ for(const n of ['tufos-','folha-'])sheet(n+r); sheet('chao-'+r,true); } for(const r of ['myriadd','gilead','ehrein'])sheet('caminho-'+r,true); }
 export const DEFINES=[[{LAWN:1},{transparent:false,blending:T.NoBlending}],[{LAWN:1,PATH:1},{transparent:false,blending:T.NoBlending}],[{CARD:1},{}],[{LOOSE:1},{depthWrite:false}]];
 
 /** Trechos de cada topo cuja borda pintada é relva, em passos de 8 px: [x0,x1,y,fino]. */
@@ -116,9 +116,9 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS},
 
   // cartões, uma malha instanciada por fileira para intercalar com os planos do jogo
   // caminho de pedras das cidades: só no passo de Idhrí, com margem irregular na própria arte
-  const paved=PATHS[map.id];
+  const paved=PATHS[map.id], stony=f=>!!paved&&!f[3]&&(!paved.ilhas||paved.ilhas.some(([a,b])=>f[0]<b&&f[1]>a));
   if(paved){ const pos=[],uv=[],idx=[], [zf,zb]=PATH_Z;
-    for(const [a0,a1,y,thin,el=0,er=0,,ga=null,gb=null] of fields){ if(thin)continue;
+    for(const [a0,a1,y,,el=0,er=0,,ga=null,gb=null] of fields.filter(stony)){
       slab(a0-el,a1+er,ga,gb,false,zf,zb).forEach(([z,l,r],k)=>{ const b=pos.length/3, v=(zf-z)/(zf-zb); pos.push(l,-y+.3,z, r,-y+.3,z); uv.push(l*2/PATH_W,v, r*2/PATH_W,v); if(k)idx.push(b-2,b-1,b+1,b-2,b+1,b); }); }
     if(idx.length){ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx);
       add(group,g,mat({LAWN:1,PATH:1},{uMap:{value:sheet('caminho-'+realm,true)},uDeco:{value:deco},uMapSize:{value:size},uWet:{value:paved.wet},uSheet:{value:new T.Vector2(PATH_W,PATH_H)}},{transparent:false,blending:T.NoBlending}),-60.5); } }
@@ -137,8 +137,8 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS},
   const castMat=new T.ShaderMaterial({vertexShader:V,fragmentShader:F,side:T.DoubleSide,defines:{MAXL:LIGHTS,CARD:1,CAST:1},uniforms:{...own,uMap:{value:atlas},uSheet:{value:new T.Vector2(CELL_W*FRAMES,CELL_H*KINDS)}}}); junk.push(castMat);
   const thick=fields.filter(f=>!f[3]), slim=fields.filter(f=>f[3]);
   for(const [rows,list] of crevices?[[CREVICES,thick]]:[[ROWS,thick],[THIN_ROWS,slim]])for(const row of rows){
-    if(paved&&rows===ROWS&&row.z<PATH_Z[0]&&row.z>PATH_Z[1]-1)continue; // nada cresce sobre as pedras
-    const {at,kind,box,n}=bed(row,list); if(!n)continue;
+    const clear=paved&&rows===ROWS&&row.z<PATH_Z[0]&&row.z>PATH_Z[1]-1; // nada cresce sobre as pedras
+    const {at,kind,box,n}=bed(row,clear?list.filter(f=>!stony(f)):list); if(!n)continue;
     const g=new T.InstancedBufferGeometry(); g.index=card.index; g.setAttribute('position',card.attributes.position); g.setAttribute('uv',card.attributes.uv); g.instanceCount=n;
     g.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(at),3)); g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(kind),4)); g.setAttribute('box',new T.InstancedBufferAttribute(new Float32Array(box),3));
     add(group,g,cardMat,row.z>0?25+row.z*.01:row.z); if(row.z<0)add(dark,g,castMat,0);

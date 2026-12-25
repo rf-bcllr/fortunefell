@@ -8212,6 +8212,7 @@ function drawWorldPlanes(plane) {
       const deco=plane(id==='bean_cloud'?'actors':'deco'); // na nuvem, pisa-se no próprio adereço
       drawSourceScenery(deco,G.map,c);
       drawTerraceCloudCurrent(back,G.map,c);drawMyriaddSpillways(back,G.map,c);
+      if(id==='garden')drawPalaceBalconies(deco,c); // presas à fachada: atrás das árvores do jardim
       drawMyriaddCypresses(deco,G.map,c);
       if(id==='mir')drawLookoutRail(deco,c);
       drawRegionalFacade(deco,G.map,c);
@@ -8223,6 +8224,8 @@ function drawWorldPlanes(plane) {
       if(G.map.drawRaisedTerrain)G.map.drawRaisedTerrain(plane('actors'),c);
     }
     const x=plane('actors'), low=room?x:plane('low'); // nos aposentos a parede é uma só chapa: portas e fogo ficam à frente dela
+    if(id==='garden')drawPalaceBrackets(x);
+    if(id==='terr')drawWarehouseLeaks159(low,c,window.__ff.v148.storesRise);
     drawHighwoodsLeaves(plane('lume'),G.map,c);
     drawArenaFloorLight(low,c);drawArenaStormLightning(plane('vfx'),c,true);drawArenaPits(low,c);drawArenaCaveIn(low,c);
     if(!room){
@@ -24099,6 +24102,7 @@ function escChoice148() {
      Um vão de 8 tiles (128 px; o pulo alcança uns 84 px) separa a última ilha (tiles 68–79) de uma
      ilha nova (tiles 88–99, chão na linha 11, mesma peça pintada da última ilha). Com a verba, uma ponte de nuvem cobre o vão e
      os telhados aparecem consertados. */
+  const STORES_RISE = v148.storesRise = 6; // no gramado em HD-2D o pé do armazém sobe da rocha para a relva
   const storesFunded = () => G.flags.chancellery?.letters?.interrupted_audience === 'attended';
   {
     const T = LEVELS.terr, X0 = 88, X1 = 99, SHIFT = 20, newW = 101;
@@ -24115,19 +24119,21 @@ function escChoice148() {
     // está sempre lá. A fase do Nuvelho de Ouro (carta, armazém destruído, luta) vem depois.
     const storesIntact = () => !G.flags.goldenNuvelhoLetter;
     PROP_STATES_148.terrStores = () => storesIntact() && Art.get('terr_stores_repaired_2x') ? 'terr_stores_repaired_2x' : 'terr_stores_damaged_2x';
-    // Desenhado atrás do terreno (depois do fundo), para a base afundar no chão da ilha em vez de
-    // parecer pousada por cima dele.
+    // Em HD-2D a relva tem volume e cobria a base: como o coreto, o armazém fica no plano dos adereços, de pé
+    // no gramado. Na vista chapada continua atrás do terreno, com a base afundada no chão.
     {
       const maskingTerrace = new URLSearchParams(location.search).has('mascara');
       const before = T.drawBehindTerrain, cx = (X0 + X1) / 2 * TS + 8, base = 11 * TS + 7;
-      T.drawBehindTerrain = function (ctx, c) {
-        before?.call(this, ctx, c);
+      const stores = (ctx, c, foot) => {
         if(maskingTerrace)return; // O armazém muda de estado.
         const state = PROP_STATES_148.terrStores();
         const image = window.HIB?.sprite(state) || Art.get(state); if (!image) return;
         const w = image.width / 2, h = image.height / 2;
-        ctx.drawImage(image, Math.round(cx - c.x - w / 2), Math.round(base - c.y - h), w, h);
+        ctx.drawImage(image, Math.round(cx - c.x - w / 2), Math.round(foot - c.y - h), w, h);
       };
+      const ground = T.drawOnGround;
+      T.drawOnGround = function (ctx, c) { ground?.call(this, ctx, c); stores(ctx, c, base - STORES_RISE); };
+      T.drawBehindTerrain = function (ctx, c) { before?.call(this, ctx, c); if (!hd2dSink) stores(ctx, c, base); };
     }
     ENT.cloudBridge148 = e => Object.assign(e, {
       layer: 0,
@@ -24923,6 +24929,7 @@ function escChoice148() {
   const ledge149 = p => {
     const drawHidden = p.drawHidden;
     p.drawHidden = function (x) {
+      if (palaceArt('degrauA')) return; // já desenhado na fachada, atrás das árvores
       const img = Art.get('garden_step_ledge_2x');
       if (!img) return drawHidden.call(this, x);
       x.save(); x.imageSmoothingEnabled = false;
@@ -24952,6 +24959,105 @@ function escChoice148() {
     }
     return drawWorldBeforeGarden149.apply(this, arguments);
   };
+}
+
+/* 22b. Varandas da fachada (v196): cada peça foi desenhada para o lugar em que está presa. O que uma árvore
+   cobre fica no plano do palácio, atrás dos ciprestes; o parapeito e a laje passam à frente de Idhrí. O plano do palácio
+   está 24 unidades atrás do dela (hd2d.js), por isso a posição na tela segue a perspectiva da fachada. */
+const PALACE_PIECES = { // deck: do alto da arte ao piso; la: início da laje dentro da arte; frente: quanto passa à frente de Idhrí
+  torre:      {w: 477, h: 246, deck: 22.9, la: 1.1, x: 1094.5, y: 112, pw: 117, frente: 61.5},
+  vitral:     {w: 488, h: 277, deck: 32,   la: 1,   x: 1279.5, y: 176, pw: 120, frente: 69.25}, // meia-lua em volta do vitral
+  estandarte: {w: 498, h: 223, deck: 22.9, la: 1.2, x: 1493.5, y: 224, pw: 122, frente: 33}, // as mísulas ficam atrás do cipreste
+  elevador:   {w: 235, h: 133, deck: .2,   la: .6,  x: 1212.5, y: 112, pw: 57},
+  degrauA:    {w: 165, h: 133, deck: 0,    la: .7,  x: 1375,   y: 288, pw: 40},
+  degrauB:    {w: 165, h: 133, deck: 0,    la: .6,  x: 1456,   y: 256, pw: 40},
+};
+const PALACE_K = 520 / 544, PALACE_EYE = -34; // DIST/(DIST+24) e EYE de hd2d.js
+const palaceArt = k => Art.get('varanda_' + k);
+const palaceX = x => { const o = G.cam.x + W / 2; return o + (x - o) * PALACE_K; }; // onde a fachada põe este ponto no plano de Idhrí
+function drawPalaceBalconies(x, c) {
+  const o = c.y + PALACE_EYE, up = y => o + (y - o) / PALACE_K;
+  const put = (k, y) => { const p = PALACE_PIECES[k], img = palaceArt(k); if (!img) return; const z = .25 / PALACE_K;
+    x.drawImage(img, p.x + p.pw / 2 - (p.la + p.pw / 2) / PALACE_K - c.x, up(y - p.deck) - c.y, p.w * z, p.h * z); };
+  x.save(); x.imageSmoothingEnabled = true;
+  if (G.reveals.length) { // degraus que só a Percepção mostra
+    x.beginPath();
+    const px = v => { const m = c.x + W / 2; return m + (v - m) / PALACE_K - c.x; };
+    for (const r of G.reveals) { if (r.area) { const a = r.area; x.rect(px(a.x), up(a.y) - c.y, a.w / PALACE_K, a.h / PALACE_K); }
+      else { x.moveTo(px(r.x) + r.r / PALACE_K, up(r.y) - c.y); x.arc(px(r.x), up(r.y) - c.y, r.r / PALACE_K, 0, 7); } }
+    x.clip(); put('degrauA', 288); put('degrauB', 256);
+  }
+  x.restore();
+}
+/* Mísulas da varanda dos estandartes: no mesmo plano da laje, para a sombra dela não as acinzentar, com o
+   contorno dos ciprestes recortado. Roda antes de qualquer personagem, com o plano ainda vazio. */
+function drawPalaceBrackets(x) {
+  const p = PALACE_PIECES.estandarte, img = palaceArt('estandarte'); if (!img) return;
+  const left = palaceX(p.x + p.pw / 2) - p.pw / 2 - p.la - G.cam.x, top = p.y - p.deck - G.cam.y, cut = p.frente * 4, o = G.cam.y + PALACE_EYE;
+  if (left > W + 8 || left + p.w / 4 < -8) return;
+  x.save(); x.imageSmoothingEnabled = true;
+  x.drawImage(img, 0, cut, p.w, p.h - cut, left, top + p.frente, p.w / 4, (p.h - cut) / 4);
+  x.globalCompositeOperation = 'destination-out'; x.imageSmoothingEnabled = false;
+  for (const d of G.map.deco) {
+    const X = d.x * TS + TS / 2; if (d.kind !== 'tree' || X < p.x - 30 || X > p.x + p.pw + 30) continue;
+    const s = cypressStyle(G.map, d); if (!s) continue; const h = s.height, w = Math.round(s.image.width / s.image.height * h);
+    x.drawImage(s.image, palaceX(X - w / 2) - G.cam.x, o + (d.y * TS - h + 1 - o) * PALACE_K - G.cam.y, w * PALACE_K, h * PALACE_K);
+  }
+  x.restore();
+}
+{
+  for (const [k, p] of Object.entries(PALACE_PIECES)) {
+    ART_PNG['varanda_' + k] = 'ff196/varanda-' + k + '.png';
+    ASSET_SPEC['varanda_' + k] = {width: p.w, height: p.h, alpha: true, required: false, category: 'prop'};
+  }
+  const E = LEVELS.garden.ents, move = (e, x) => { e.tx = (x - 8) / TS; if ('x' in e) e.x = x; };
+  for (const e of E) {
+    const k = e.type === 'gardenBalcony' ? {7: 'torre', 11: 'vitral', 14: 'estandarte'}[e.ty] : e.type === 'gardenStoneLift' ? 'elevador' : null;
+    if (k) { const p = PALACE_PIECES[k]; move(e, p.x); e.palace = k; if (k === 'elevador') e.w = p.pw / TS; else e.width = p.pw; }
+    if (e.type === 'gardenTimeCloud') move(e, 1450); // abre espaço para a sacada do vitral
+    if (e.type === 'stash' && e.id === 'garden_palace_upper_treasure') move(e, 1142);
+    if (e.type === 'stash' && e.id === 'garden_palace_first_balcony') move(e, 1562);
+  }
+  E.filter(e => e.type === 'hplat' && e.gardenPerceptionRoute).forEach((e, i) => { const p = PALACE_PIECES[['degrauA', 'degrauB'][i]]; Object.assign(e, {tx: p.x / TS, w: p.pw / TS, palace: true}); });
+  const lift = ENT.gardenStoneLift, stash = ENT.stash;
+  // a arte final reaplica o desenho depois de criada a varanda; por isso a troca é feita ao desenhar, uma vez
+  const parapet = o => { const old = o.draw, p = PALACE_PIECES[o.palace]; o.parapet = true;
+    o.draw = function (x) { const img = p && palaceArt(this.palace); if (!img || G.map?.id !== 'garden') return old.call(this, x);
+      const h = p.frente * 4;
+      x.save(); x.imageSmoothingEnabled = true;
+      x.drawImage(img, 0, 0, p.w, h, palaceX(p.x + p.pw / 2) - p.pw / 2 - p.la - G.cam.x, this.y - p.deck - G.cam.y, p.w / 4, h / 4); x.restore(); }; };
+  const drawWorldBeforePalace = drawWorld;
+  /* Ordem: varanda, nuvem, Idhrí. Só quem está na varanda fica atrás do parapeito dela; a nuvem, solta no
+     jardim, passa sempre à frente da fachada, e Idhrí fica à frente da nuvem em que pisa. */
+  const palaceOrder = () => {
+    const p = G.player, cloud = G.ents.find(e => e.type === 'gardenTimeCloud'); let inside = false;
+    const riding = cloud && p && Math.abs(p.y - cloud.y) < 3 && Math.abs(p.x - cloud.cx) < cloud.width / 2 + 6;
+    for (const e of G.ents) {
+      if (e.type === 'stash' && /^garden_palace_/.test(e.id || '')) e.layer = 0;
+      if (e.type !== 'gardenBalcony' || !e.palace) continue;
+      if (!e.parapet) parapet(e);
+      const near = p && !riding && p.x > e.x - 6 && p.x < e.x + e.width + 6 && p.y < e.y + 3;
+      e.inside = !!near && (e.inside || p.vy >= 0 && p.y > e.y - 25);
+      e.layer = e.inside ? 3 : 1; inside ||= e.inside;
+    }
+    if (!cloud) return;
+    cloud.layer = inside ? 3 : 1;
+    if (cloud.veil == null) { // some um pouco quando cobriria Idhrí na varanda
+      const old = cloud.draw; cloud.veil = 1;
+      cloud.draw = function (x) { x.save(); x.globalAlpha *= this.veil; old.call(this, x); x.restore(); };
+    }
+    const covers = inside && Math.abs(p.x - cloud.cx) < cloud.width / 2 + 6 && p.y > cloud.y - 6 && p.y - 34 < cloud.y + 16;
+    cloud.veil += ((covers ? .4 : 1) - cloud.veil) * .15;
+  };
+  drawWorld = function () { if (G.map?.id === 'garden') palaceOrder(); return drawWorldBeforePalace.apply(this, arguments); };
+  ENT.gardenStoneLift = e => { const o = lift(e);
+    o.draw = function (x) { const p = PALACE_PIECES.elevador, img = palaceArt('elevador'); if (!img) return this.paint(x);
+      const cx = palaceX(p.x + p.pw / 2) - G.cam.x;
+      x.save(); x.imageSmoothingEnabled = true; x.drawImage(img, cx - p.pw / 2 - p.la, this.py - p.deck - G.cam.y, p.w / 4, p.h / 4); x.restore();
+      if (this.frozenT > 0) frozenAura(x, cx, this.py + 4 - G.cam.y, this.pw / 2 + 2, this); };
+    return o; };
+  ENT.stash = e => { const o = stash(e); if (!/^garden_palace_/.test(o.id || '')) return o; const old = o.draw;
+    o.draw = function (x) { x.save(); x.translate(palaceX(this.x) - this.x, 0); try { old.call(this, x); } finally { x.restore(); } }; return o; };
 }
 
 /* 23. Luta com o Nuvelho de Ouro com cara de luta de chefe (v149).
@@ -26987,8 +27093,11 @@ function warehouseContact159(map,p){
 const warehouseBefore159=LEVELS.terr.drawBehindTerrain;
 LEVELS.terr.drawBehindTerrain=function(ctx,camera){
   warehouseBefore159?.call(this,ctx,camera);
-  if(!warehouseLeaksActive159(this)||camera.x+W<1534||camera.x>1565)return;
-  ctx.save();
+  if(!hd2dSink)drawWarehouseLeaks159(ctx,camera,0);
+};
+function drawWarehouseLeaks159(ctx,camera,rise){
+  if(!warehouseLeaksActive159(G.map)||camera.x+W<1534||camera.x>1565)return;
+  ctx.save();ctx.translate(rise?-1:0,-rise);
   for(const drip of warehouseLeaks159){
     const age=(G.tick+drip.offset)%drip.period;
     const x=Math.round(drip.x-camera.x);
@@ -27012,7 +27121,7 @@ LEVELS.terr.drawBehindTerrain=function(ctx,camera){
     }
   }
   ctx.restore();
-};
+}
 
 const stompEnemies159=new Set(['boar','crow','sentinel','moth','thorn','beetle','plant','dog','stormcrow','hollow']);
 const stompUpgrade159={

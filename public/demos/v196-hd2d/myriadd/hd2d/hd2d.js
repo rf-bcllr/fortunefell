@@ -4,7 +4,7 @@
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
 import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=53';
-import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from './nature.js?v=20';
+import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from './nature.js?v=22';
 import {createArena} from './arena.js?v=15';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
