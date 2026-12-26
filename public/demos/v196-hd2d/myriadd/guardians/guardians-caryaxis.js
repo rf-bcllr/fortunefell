@@ -223,7 +223,7 @@
     const b=game.ents?.find(e=>(e.guardianHeight&&e.active&&!e.done)||(e.bossPresentation&&e.kingEngaged&&!e.dead));
     const visible=!!b && game.state==='play' && !game.paint && !game.lock && !b.cavingIn?.();
     if(hud.hidden===visible) hud.hidden=!visible;
-    const stasis=visible && b.kind==='g' && game.player.guardianStasis>0 ? game.player.guardianStasis : 0;
+    const stasis=game.state==='play' && !game.paint && !game.lock && game.player?.guardianStasis>0 ? game.player.guardianStasis : 0; // Caryaxis ou uma Ampulheta Fantasma
     hudEscape.hidden=!stasis;
     if(stasis){
       const stage=hud.parentElement.getBoundingClientRect();
@@ -235,7 +235,7 @@
       hudEscape.style.top=Math.max(hudEscape.offsetHeight+4,y)+'px';
       const label=game.opts.assist?translate('Toque ou segure','Tap or hold'):translate('Pressione repetidamente','Press repeatedly');
       hudEscapeLabel.textContent=label+' ['+actionKey()+']';
-      hudEscapeFill.style.transform='scaleX('+limit(stasis/b.spec.stasis,0,1)+')';
+      hudEscapeFill.style.transform='scaleX('+limit(stasis/(game.player.guardianStasisMax||stasis),0,1)+')';
     }
     if(!visible) return;
     if(trackedBoss!==b){trackedBoss=b;lastHUD='';hudSegments=[];}

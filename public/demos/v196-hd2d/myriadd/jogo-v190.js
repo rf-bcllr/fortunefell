@@ -6996,7 +6996,7 @@ function openFolio(back=()=>Menu.close(),onClose=null) {
   const collator=new Intl.Collator(G.lang==='en'?'en':'pt-BR',{sensitivity:'base'});
   const sortKey=r=>TR(r[1],r[2]).replace(/^(?:[AO]s?|The) /,'');
   for(const list of lists)list.sort((a,b)=>collator.compare(sortKey(a),sortKey(b)));
-  const kind=(tab,entry,[key,pt]=entry)=>tab&&entry.fauna?TR('Criatura pacífica','Peaceful creature'):tab?(key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits')
+  const kind=(tab,entry,[key,pt]=entry)=>tab&&entry.fauna?TR('Criatura pacífica','Peaceful creature'):tab?(pt==='Olho de Jörmadhra'?TR('Não se doura','Cannot be gilded'):key==='burden'?TR('Douramento · 3 acertos nas correntes, 3 na esfera','Gilding · 3 hits on the chains, 3 on the sphere'):key?TR('Douramento · '+ENEMY_DEF[key].hp+' acertos','Gilding · '+ENEMY_DEF[key].hp+' hits')
     :(['Rei Oco','Nuvelho de Ouro'].includes(pt)?TR('Caçada','Hunt'):TR('Guardião do santuário','Shrine guardian')))
     :entry.recipe?TR('Receita de ','Recipe from ')+PALACE_RECIPES[entry.recipe].origin:TR('Anais das Ilhas da Fortuna','Annals of the Fortune Isles');
   let tab=0, shown=null, watch=0, board=null;
@@ -8301,13 +8301,13 @@ function drawWorldPlanes(plane) {
       drawPalacePaving(x,G.map,c);
     }
     if(id==='ed')for(const front of [false,true])drawArenaMounts(plane('guardian'),c,front); // placa e garra juntas, logo atrás das correntes do Guardião
-    for(const e of G.ents)if(e.layer===0&&e.draw){const p=(e.type==='mirante'||e.type==='gardenMemorial')?plane('deco'):HD2D_BEHIND.has(e.type)||e.type==='sign'&&e.key.startsWith('realm_sign_')?low:e.type==='boss'&&['gd','id','ed'].includes(id)?plane('guardian'):x;if(e.defeatAge!=null&&e.drawDefeat)e.drawDefeat(p);else e.draw(p);}
+    for(const e of G.ents)if(e.layer===0&&e.draw){const p=(e.type==='mirante'||e.type==='gardenMemorial')?plane('deco'):HD2D_BEHIND.has(e.type)||e.type==='sign'&&e.key.startsWith('realm_sign_')?low:e.type==='stoneEye'?plane('pedra'):e.type==='boss'&&['gd','id','ed'].includes(id)?plane('guardian'):x;if(e.defeatAge!=null&&e.drawDefeat)e.drawDefeat(p);else e.draw(p);}
     drawClaspTargets(x);drawShrineDecks(x,G.map,c); // plataformas em que se pisa: plano do jogador
    
     if(G.reveals.length)drawRevealPlanes(x,c);
     if(!room)drawRegionalFlames(low,c,plane('vfx'));
     roomStep(x,()=>drawContactShadows(x));drawFountains(low,c);
-    for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)drawEntityIn(e.type==='questitem'&&e.q==='tablet'?plane('fino'):x,e); // a tabuleta tem pixels finos
+    for(const e of G.ents)if(e.layer!==0&&e.layer<3&&e.draw)drawEntityIn(e.fino||e.type==='questitem'&&e.q==='tablet'?plane('fino'):x,e); // a tabuleta tem pixels finos
     drawArchiveRails(x);if(G.player){roomStep(x,()=>drawPlayer(x,G.player));drawArchiveRails(x,G.player);drawWaterContact(x,G.map,c,G.player);}
     drawGardenRailings(x,G.map,c);if(!G.map.outdoor)drawMyriaddGardenLip(x,G.map,c);
     const front=plane('front');
@@ -21411,10 +21411,12 @@ function installV118() {
     for(const ch of parts){
       const mark=marks.find(m=>start+k>=m.lo&&start+k<m.hi);
       const node=document.createElement('span');
-      node.className='speech-letter'+(mark?' '+mark.kind:'');
-      if(ch.length>2&&ch[0]==='['&&ch.at(-1)===']')window.FFTeclas.por(node,ch);else node.textContent=ch;
+      const dot=dialogue.dataset.tone==='thought'&&(ch==='…'||ch==='.'&&/\.\.\.|…/.test(line.slice(Math.max(0,k-2),k+3))); // reticências do pensamento: cada ponto entra sozinho
+      node.className='speech-letter'+(mark?' '+mark.kind:'')+(dot?' dot':'');
+      if(ch==='…'&&dot)for(let i=0;i<3;i++){const point=document.createElement('i');point.textContent='.';point.style.setProperty('--n',i);node.append(point);}
+      else if(ch.length>2&&ch[0]==='['&&ch.at(-1)===']')window.FFTeclas.por(node,ch);else node.textContent=ch;
       fragment.append(node);
-      glyphs[start+k]={node,size:ch.length,first:mark?.lo===start+k,accent:!!mark};
+      glyphs[start+k]={node,size:ch.length,first:mark?.lo===start+k,accent:!!mark,dot};
       k+=ch.length;
     }
     Dlg.shown=start;
@@ -21790,6 +21792,10 @@ function installV118() {
           this._acc-=delay;
           const ch=this.full[this.shown];
           this.shown+=glyph?.size||1;
+          if(glyph?.dot){
+            this._wait=Math.round((ch==='…'?57:19)*TEXT_SPEED.normal/textSpeed());this._acc=0;
+            Snd.fx('text');break;
+          }
           if(this.full[this.shown]===' ' || this.shown===end){
             const scale=TEXT_SPEED.normal/textSpeed();
             if(LONG_PAUSE.test(ch)){this._wait=Math.round((ch==='…'?15:10)*scale);this._acc=0;break;}
@@ -28455,29 +28461,57 @@ function* takeCourtPoem(){
   yield* sayEnd('idhri','Vou mostrar o poema aos três.','I’ll show the poem to all three.');
   requestNotice172(TR('Novo pedido','New request'),110,qName(QUESTS[poemId]));
 }
+// Idhrí conta o que traz e qual verso o fez pensar na pessoa; só então ela responde.
 const poemReaders={
-  gileadScholar:[
+  gileadScholar:{ask:[
+    ['Posso mostrar uma coisa? É um poema de Pódhraic. Ele não disse para quem escreveu.','May I show you something? It’s a poem by Pódhraic. He hasn’t said who he wrote it for.'],
+    ['Aqui: “anotas cada coisa que te deixo”. Ninguém anota mais do que você. Então pensei... É para você?','Here: “note each thing I leave with you in ink”. Nobody notes down more than you do. So I thought… Is it for you?']],
+  lines:[
     ['"Anotas cada coisa que te deixo." Anoto mesmo. Mas a mim ele só deixa livro atrasado.','“And note each thing I leave with you in ink.” I do indeed. But all he leaves me are overdue books.'],
     ['E meu metal, Majestade, é um par de óculos. Não acorda ninguém.','And my metal, Your Majesty, is a pair of spectacles. They won’t wake anyone.']],
-  cook:[
+  after:['Devo anotar isso, Majestade?','Shall I write that down, Your Majesty?'],
+  hush:['Não! Isso, não.','No! Not that.']},
+  cook:{ask:[
+    ['Preciso de ajuda, e desta vez não é fome. Pódhraic escreveu um poema e não disse para quem.','I need your help, and this time it isn’t hunger. Pódhraic wrote a poem and hasn’t said who it’s for.'],
+    ['Diz assim: “guardas a sete voltas o que é caro”. Eu me lembrei da despensa trancada. Será que... é para você?','It says: “you turn the key seven times on all things dear”. I thought of your locked larder. Could it be… for you?']],
+  lines:[
     ['Para mim? Ele devolveu minha sopa duas vezes. Quem ama não devolve sopa.','For me? He sent my soup back twice. Nobody in love sends soup back.'],
     ['E aqui não se guarda nada a sete voltas. Só o açúcar, por causa do javali.','And we don’t turn the key seven times on anything here. Except the sugar, on account of the boar.']],
-  gardenerP:[
+  after:['Eu não ouvi nada, Majestade. Mas, se houver casamento, a sopa é minha.','I heard nothing, Your Majesty. But if there’s a wedding, I’m making the soup.'],
+  hush:['E ele vai tomar tudo. É uma ordem.','And he’ll finish every drop. That’s an order.']},
+  gardenerP:{ask:[
+    ['Suas rosas me lembraram um poema. É de Pódhraic, e ele não disse para quem escreveu.','Your roses reminded me of a poem. It’s by Pódhraic, and he hasn’t said who he wrote it for.'],
+    ['“Trazes o cor-de-rosa da alvorada.” Olhei para este canteiro e... Por acaso é você?','“You wear the rose of dawn.” I looked at these flower beds and… Would that be you, by any chance?']],
+  lines:[
     ['O cor-de-rosa da alvorada... Bonito. Mas as minhas rosas ficam no canteiro. Esse cor-de-rosa aí passa pela sala.','The rose of dawn… Lovely. But my roses stay in their beds. That shade of pink walks through the hall.'],
-    ['Eu procuraria mais em cima, Majestade. Na altura do cabelo.','I’d look a little higher, Your Majesty. About hair height.']]
+    ['Eu procuraria mais em cima, Majestade. Na altura do cabelo.','I’d look a little higher, Your Majesty. About hair height.']],
+  after:['Na altura do cabelo, Majestade. Eu disse.','Hair height, Your Majesty. I did say.'],
+  hush:['Disse. E eu fiquei olhando para o canteiro.','You did. And I went on staring at the flower beds.']}
 };
+function* poemRevelation(who){
+  const {after,hush}=poemReaders[who];
+  yield* say('idhri','Então não é para nenhum dos três...','So it isn’t for any of the three…','thought');
+  yield* say('idhri','Guarda tudo a sete voltas... Anota cada coisa... Tem o cabelo cor-de-rosa...','Turns the key seven times… Writes everything down… Has pink hair…','thought');
+  yield* say('idhri','E, quando passa, a sala inteira ouve o metal...','And when she walks by, the whole hall hears the metal…','thought');
+  yield* say('idhri','...','…','thought');
+  shake(3);
+  yield* say('idhri','ÉRCULLA?!','ÉRCULLA?!','shout');
+  yield* say('idhri','Pódhraic... e Érculla...','Pódhraic… and Érculla…','thought');
+  yield* say('idhri','Mil lacres abertos, e ele foi se apaixonar logo pela guardiã do cofre!','A thousand seals broken, and he goes and falls in love with the keeper of the vault!','surprise');
+  yield* say('idhri','E eu perguntando a meio palácio... Ela estava no salão o tempo todo!','And there I was, asking half the palace… She was in the hall the whole time!','thought');
+  yield* say(who,...after);
+  yield* sayEnd('idhri',...hush);
+}
 function installPoemReaders(){
-for(const [who,lines] of Object.entries(poemReaders)){
+for(const [who,{ask,lines}] of Object.entries(poemReaders)){
   const talk=Talk[who];
   Talk[who]=function*(...args){
     const poem=G.quests[poemId];
     if(!poemActive()||poem.clues.includes(who))return yield* talk(...args);
     const last=poem.n+1>=QUESTS[poemId].need;
+    yield* say('idhri',...ask[0]);yield* say('idhri',...ask[1],'thought');
     yield* say(who,...lines[0]);yield* (last?say:sayEnd)(who,...lines[1]);
-    if(last){
-      yield* say('idhri','Nenhum dos três. Mas quem guarda a sete voltas, anota tudo, tem o cabelo cor-de-rosa e faz a sala inteira ouvir seu metal...','None of the three. But who turns the key seven times, writes everything down, has pink hair, and wakes a whole hall with the ring of metal…');
-      yield* sayEnd('idhri','Érculla. O poema é para Érculla.','Érculla. The poem is for Érculla.');
-    }
+    if(last)yield* poemRevelation(who);
     poem.clues.push(who);questProgress(poemId);saveGame();
   };
 }
@@ -28500,16 +28534,19 @@ function heartCard(){
 function* heartConversation(result){
   const speak=(pt,en)=>say('vaultkeeper',pt,en);
   if(result==='pie'){
+    yield* say('idhri','Érculla, trouxe uma torta de pombo. Brygdel mandou dizer que a ideia não foi dele.','Érculla, I’ve brought you a pigeon pie. Brygdel wants you to know it wasn’t his idea.');
     yield* speak('Isso é... Quem lhe contou?','Is that… Who told you?');
     yield* speak('Minha mãe fazia quando os barcos voltavam todos. Se faltava um, não havia torta. Eu aprendi a contar assim: barcos primeiro, moedas depois.','My mother made it when all the boats came home. If one was missing, there was no pie. That’s how I learned to count. Boats first, coins later.');
     yield* speak('Há vinte anos não provava. Bendita seja a mão que vos assou. Perdão, Majestade. Quando como isto, volto a falar como lá.','I haven’t tasted this in twenty years. Blessed be the hand that baked thee. Forgive me, Your Majesty. When I eat this, I slip back into the speech of home.');
     yield* speak('Brygdel põe sal demais em tudo quando está nervoso. Esta tem sal demais.','Brygdel puts too much salt in everything when he’s nervous. This has too much salt.');
   }else if(result==='poem'){
+    yield* say('idhri','Achei um poema sem assinatura. Perguntei a meio palácio de quem ele falava... É de você, Érculla.','I found an unsigned poem. I asked half the palace who it was about… It’s about you, Érculla.');
     yield* speak('Conheço esta letra. Confiro a conta dela todo mês.','I know this hand. I check its accounts every month.');
     yield* speak('"Sem recibo." Ele sabe que isso me tira o sono.','“Without receipt.” He knows that keeps me up at night.');
     yield* say('idhri','O que vai fazer?','What will you do?');
     yield* speak('O que faço com tudo o que entra aqui, Majestade. Vou guardar. A sete voltas.','What I do with everything that comes in here, Your Majesty. I’ll lock it away. Seven turns of the key.');
   }else if(result==='both'){
+    yield* say('idhri','Érculla, trouxe duas coisas para você. Só fiz a entrega, juro.','Érculla, I’ve brought you two things. I’m only the messenger, I swear.');
     yield* speak('Uma torta e um poema. No mesmo dia.','A pie and a poem. On the same day.');
     yield* speak('Um não assinou o que escreveu. O outro mandou dizer que não foi ideia dele. Que dupla.','One didn’t sign what he wrote. The other sent word that it wasn’t his idea. What a pair.');
     yield* speak('A torta esfria. O poema, não. Vou começar pela torta.','The pie will get cold. The poem won’t. I’ll start with the pie.');
@@ -28653,6 +28690,427 @@ ENT.npc=function(def){
   };
   return npc;
 };
+}
+
+// Inimigos dos santuários: Olhos de Jörmadhra, Fardos de Nwyasách e Ampulhetas Fantasma.
+// Folhas a 4 pixels por unidade (santuarios/*.webp), desenhadas nos planos finos do HD-2D.
+{
+  const FOLHAS = { fardo: ['fardo', 200, 200, 24], ferro: ['fardo-ferro', 200, 200, 15], olho: ['olho', 192, 132, 6], ampulheta: ['ampulheta', 190, 216, 16] };
+  for (const k in FOLHAS) {
+    const [arquivo, w, h, n] = FOLHAS[k];
+    ART_PNG['santuario_' + k] = 'santuarios/' + arquivo + '.webp';
+    ASSET_SPEC['santuario_' + k] = { width: w * n, height: h, alpha: true, required: false, category: 'enemy' };
+  }
+  ART_PNG.santuario_corrente = 'guardians/chain.webp'; ASSET_SPEC.santuario_corrente = { width: 64, height: 16, alpha: true, required: false, category: 'enemy' };
+  const celas = new Map(), ouros = new Map();
+  function cela(folha, i) {
+    const key = folha + i; if (celas.has(key)) return celas.get(key);
+    const img = Art.get('santuario_' + folha); if (!img) return null;
+    const [, w, h] = FOLHAS[folha], c = mkRead(w, h); c.getContext('2d').drawImage(img, i * w, 0, w, h, 0, 0, w, h);
+    celas.set(key, c); return c;
+  }
+  // O ouro cresce por código sobre o quadro que estiver em cena: a animação não depende dele.
+  function dourada(folha, i, passo) {
+    const base = cela(folha, i); if (!base || passo <= 0) return base;
+    const key = folha + i + '/' + passo; let c = ouros.get(key);
+    if (c) { ouros.delete(key); ouros.set(key, c); return c; }
+    c = goldify(base, passo / gildSteps); ouros.set(key, c);
+    if (ouros.size > 72) ouros.delete(ouros.keys().next().value);
+    return c;
+  }
+  const quarto = v => Math.round(v * 4) / 4;
+  function pinta(ctx, img, x, y) { if (img) ctx.drawImage(img, quarto(x), quarto(y), img.width / 4, img.height / 4); }
+
+  Object.assign(ENEMY_DEF, {
+    burden: { art: 'hollow', pal: [], w: 26, h: 26, ai: 'fly', gold: 8, hp: 3 },
+    hourglass: { art: 'hollow', pal: [], w: 18, h: 40, ai: 'glide', gold: 8, hp: 4 },
+  });
+  stompEnemies159.add('hourglass');
+  const PADRAO = { burden: ['fardo', 16], hourglass: ['ampulheta', 8] }, padroes = {};
+  const enemySpriteAntes = enemySprite, instalaAntes = installFinalArt;
+  let spriteBase = enemySpriteAntes;
+  function spriteDoSantuario(kind) {
+    const p = PADRAO[kind]; if (!p) return spriteBase(kind);
+    if (padroes[kind]) return padroes[kind];
+    const fino = cela(...p), w = Math.ceil((fino?.width || 200) / 4), h = Math.ceil((fino?.height || 200) / 4), c = mkRead(w, h);
+    if (fino) c.getContext('2d').drawImage(fino, 0, 0, fino.width / 4, fino.height / 4);
+    const quadro = { n: FA_pair(c), half: FA_pair(c), gold: FA_pair(goldify(c)) }, out = [quadro, quadro];
+    if (fino) padroes[kind] = out;
+    return out;
+  }
+  enemySprite = spriteDoSantuario;
+
+  // Linha de visão que sai de dentro da pedra: só a primeira saída conta; se voltar a entrar em pedra, não vê.
+  function saiDaPedra(x0, y0, x1, y1) {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4); let fora = false;
+    for (let i = 0; i < n; i++) {
+      const pedra = solidPoint(lerp(x0, x1, i / n), lerp(y0, y1, i / n));
+      if (pedra && fora) return false;
+      if (!pedra) fora = true;
+    }
+    return true;
+  }
+  const naTela = (e, r) => e.x > G.cam.x - r && e.x < G.cam.x + W + r && e.y > G.cam.y - r && e.y < G.cam.y + H + r;
+  const livre = p => p && !G.lock && !G.dead;
+  const clarao = e => { if (e.flash > 0) e.flash--; };
+
+  /* ---- Olhos de Jörmadhra: abrem na face da pedra; não há como feri-los, só sair da vista ---- */
+  const OLHO = { ve: 172, abre: 27, mira: 46, carga: 44, descanso: 84, vel: 2.35 };
+  function presaDoOlho(e, p) {
+    const a = Math.atan2(p.y - 12 - e.y, p.x - e.x), v = OLHO.vel;
+    const s = newShot(e.x + e.ix, e.y + e.iy, Math.cos(a) * v, Math.sin(a) * v, 0, '#6fd06a', 4, 'enemy');
+    s.vida = 0; s.dentro = true; s.passo = s.update;
+    s.update = function () {
+      if (!(this.frozenT > 0)) this.vida++;
+      if (this.dentro) { // atravessa a rocha de onde saiu
+        if (solidPoint(this.x, this.y) && this.vida < 60) { if (!(this.frozenT > 0)) { this.x += this.vx; this.y += this.vy; } else this.frozenT--; return; }
+        this.dentro = false;
+      }
+      const antes = G.fx.length; this.passo();
+      if (!this.dead || this.life <= 0) return;
+      if (G.fx.length > antes) G.fx.length = antes;
+      FFVfx.solta('presas-bate', this.x, this.y - (this.vy > 0 ? 9 : 0), G.tick, { size: 58, tom: 'presas', dur: 24, flip: this.vx < 0 ? -1 : 1 });
+    };
+    s.draw = function (x) {
+      const px = this.x - G.cam.x, py = this.y - G.cam.y, gelo = this.frozenT > 0, r = Math.atan2(this.vy, this.vx);
+      FFVfx.laco(x, 'presas', px - Math.cos(r) * 8, py - Math.sin(r) * 8, this.vida, { size: 46, rot: r, sy: this.vx < 0 ? -1 : 1, seq: [0, 1, 2, 3], passo: 4, tom: gelo ? 'tempo' : 'presas' });
+      if (gelo) frozenAura(x, px, py, 8, this);
+    };
+    return s;
+  }
+  function palpebra(ctx) { ctx.beginPath(); ctx.moveTo(-11.4, .3); ctx.bezierCurveTo(-7, -6, -4, -8.2, 0, -8.2); ctx.bezierCurveTo(4, -8.2, 7, -6, 11.6, .3); ctx.bezierCurveTo(7, 6, 4, 7.6, 0, 7.6); ctx.bezierCurveTo(-4, 7.6, -7, 6, -11.4, .3); ctx.closePath(); }
+  ENT.stoneEye = e => Object.assign(e, {
+    layer: 0, abertura: 0, visto: 0, t: 0, ix: 0, iy: 0, brilho: 0,
+    enxerga(p) { return livre(p) && Math.hypot(p.x - this.x, p.y - 12 - this.y) < OLHO.ve && saiDaPedra(this.x, this.y, p.x, p.y - 12); },
+    update() {
+      if (G.lock) return;
+      const p = pl(), ve = naTela(this, 24) && this.enxerga(p);
+      this.visto = ve ? 50 : Math.max(0, this.visto - 1);
+      const antes = this.abertura;
+      this.abertura = clamp(this.abertura + (this.visto ? 1 : -1), 0, OLHO.abre);
+      if (antes === 0 && this.abertura) { Snd.fx('door'); puffFx(this.x, this.y + 8, 9, ['#c98a63', '#8d5a48', '#e9c79a'], .9, 26, .06); }
+      if (this.visto && p) { // o olho gira atrás de Idhrí, em cima ou embaixo
+        const dx = p.x - this.x, dy = p.y - 12 - this.y, m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / 46);
+        this.ix = lerp(this.ix, dx / m * 6 * k, .14); this.iy = lerp(this.iy, dy / m * 4.2 * k, .14);
+      }
+      if (this.abertura < OLHO.abre || !ve) { this.t = Math.min(this.t, OLHO.mira); if (!ve) this.t = 0; return; }
+      if (this.t === 0) logDiscovery(fortuneCreatures.find(r => r[1] === 'Olho de Jörmadhra'), true);
+      this.t++;
+      if (this.t === OLHO.mira) Snd.fx('tink');
+      if (this.t === OLHO.mira + OLHO.carga) { this.brilho = 9; G.ents.push(presaDoOlho(this, p)); Snd.fx('melee'); }
+      if (this.brilho > 0) this.brilho--;
+      if (this.t > OLHO.mira + OLHO.carga + OLHO.descanso) this.t = 1;
+    },
+    draw(x) {
+      if (!naTela(this, 40)) return;
+      const px = quarto(this.x - G.cam.x), py = quarto(this.y - G.cam.y), k = this.abertura / OLHO.abre;
+      if (k < .4) return pinta(x, cela('olho', 0), px - 24, py - 14);
+      if (k < .8) return pinta(x, cela('olho', 1), px - 24, py - 14);
+      pinta(x, cela('olho', 2), px - 24, py - 14);
+      const carga = this.t >= OLHO.mira && this.t < OLHO.mira + OLHO.carga;
+      x.save(); x.translate(px, py); palpebra(x); x.clip();
+      pinta(x, cela('olho', this.brilho > 0 ? 5 : carga ? 4 : 3), this.ix - 24, this.iy - 14);
+      x.restore();
+    },
+  });
+
+  /* ---- Fardos de Nwyasách ---- */
+  const FARDO = { ve: 168, espera: 84, aviso: 36, alcance: 176, puxa: 1.22, prende: 96, giro: 34, gravidade: 118, raio: 158 };
+  // Efeitos do fardo de Nwyasách em miniatura: a esfera pequena tem metade do tamanho da dele.
+  const MINI = .54, SUGA = ['#141a5c', '#3553dc', '#a9bcff', '#5b7cff'];
+  // A corrente dos ataques de Nwyasách em prata, com o gancho do próprio fardo. O ouro avança da esfera para a ponta: um terço por flecha.
+  const elos = {};
+  function corrente(ctx, x0, y0, x1, y1, ouro) {
+    if (!elos.prata) {
+      const img = Art.get('santuario_corrente'), ferro = cela('ferro', 0); if (!img || !ferro) return;
+      const cinza = src => { const w = src.width, h = src.height, c = mkRead(w, h), k = c.getContext('2d'); k.drawImage(src, 0, 0); const d = k.getImageData(0, 0, w, h), a = d.data;
+        for (let i = 0; i < a.length; i += 4) { const l = Math.min(1, (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 190), v = l ** .85; a[i] = 30 + 204 * v; a[i + 1] = 27 + 210 * v; a[i + 2] = 48 + 200 * v; }
+        k.putImageData(d, 0, 0); return c; };
+      const g = mkRead(24, 25); g.getContext('2d').drawImage(ferro, 112, 154, 24, 25, 0, 0, 24, 25);
+      elos.gancho = cinza(g); elos.ganchoOuro = goldify(elos.gancho); elos.ouro = goldify(elos.prata = cinza(img));
+    }
+    const L = Math.hypot(x1 - x0, y1 - y0), alt = 4, passo = Math.round(elos.prata.width * alt / elos.prata.height); if (L < 2) return;
+    const faixa = (img, a, b) => { for (let i = Math.floor(a / (passo - 1)) * (passo - 1); i < b; i += passo - 1) { const de = Math.max(a, i), ate = Math.min(b, i + passo); if (ate <= de) continue; const u = img.width / passo; ctx.drawImage(img, (de - i) * u, 0, (ate - de) * u, img.height, de, -alt / 2, ate - de, alt); } };
+    ctx.save(); ctx.translate(quarto(x0), quarto(y0)); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+    faixa(elos.prata, 0, L); if (ouro > 0) faixa(elos.ouro, 0, L * ouro);
+    ctx.translate(L, 0); ctx.rotate(-Math.PI / 2); ctx.drawImage(ouro >= .99 ? elos.ganchoOuro : elos.gancho, -3, -1.5, 6, 6.25);
+    ctx.restore();
+  }
+  function instalaFardo(o) {
+    const flecha = o.arrowAt, golpe = o.meleeAt; o.fino = true;
+    Object.defineProperties(o, { cx: { get() { return this.x; } }, cy: { get() { return this.y - 25; } } }); // centro da esfera
+    Object.assign(o, {
+      solto: false, quebra: -1, fase: 'espera', t: 40, lx: 0, ly: 0, casaX: o.x, casaY: o.y,
+      box() { return { x: this.x - 12, y: this.cy - 12, w: 24, h: 24 }; },
+      hitBox() { const r = this.solto ? 14 : 15; return { x: this.x - r, y: this.cy - r, w: r * 2, h: r * 2 }; },
+      recolhe() { // solta Idhrí e puxa a corrente de volta, com o ouro à mostra
+        if (this.fase !== 'lanca' && this.fase !== 'puxa') return this.larga();
+        const dx = this.lx - this.cx, dy = this.ly - this.cy; this.comp = Math.hypot(dx, dy) || 1; this.ux = dx / this.comp; this.uy = dy / this.comp; this.fase = 'volta';
+      },
+      larga() { if (this.fase === 'espera') return; this.fase = 'espera'; this.t = 0; },
+      update() {
+        clarao(this);
+        if (this.stage === 2) { // a estátua cai no piso, se houver um embaixo; sobre o abismo, fica suspensa
+          this.larga(); if (this.piso === undefined) { this.piso = null; this.vy = 0; for (let y = this.cy; y < this.cy + 190; y += 4) if (solidPoint(this.x, y)) { this.piso = Math.floor(y / TS) * TS + 10; break; } }
+          if (this.piso != null && this.y < this.piso) { this.vy = Math.min(4, this.vy + .2); this.y = Math.min(this.piso, this.y + this.vy); if (this.y === this.piso) shake(1.5); }
+          return;
+        }
+        this.piso = undefined;
+        if (this.frozenT > 0) { this.frozenT--; this.larga(); return; }
+        if (this.mT > 0 && --this.mT === 0) this.mhp = undefined;
+        if (this.stage === 1 && --this.hitT <= 0) { this.stage = 0; this.hits = 0; }
+        this.anda = (this.anda || 0) + 1; this.t++;
+        this.x = lerp(this.x, this.casaX + Math.sin(this.anda * .013 + this.tx) * 7, .09); this.y = lerp(this.y, this.casaY + Math.sin(this.anda * .031 + this.tx) * 4, .09);
+        if (this.quebra >= 0) { if (++this.quebra >= 42) { this.quebra = -1; this.solto = true; this.t = 20; } return; }
+        const p = pl(); if (!livre(p)) return this.larga();
+        const dx = p.x - this.cx, dy = p.y - 12 - this.cy, dist = Math.hypot(dx, dy) || 1, vale = naTela(this, 30);
+        const alvo = vale && dist < FARDO.ve && stormLineClear153(this.cx, this.cy, p.x, p.y - 12);
+        if (this.fase === 'espera') {
+          if (alvo && this.t > FARDO.espera && !(p.inv > 0)) { this.fase = 'aviso'; this.t = 0; Snd.fx(this.solto ? 'tempo' : 'tink'); }
+        } else if (this.fase === 'aviso') {
+          if (!alvo) this.larga();
+          else {
+            if (this.t < FARDO.aviso - 12) { this.ux = dx / dist; this.uy = dy / dist; } // a mira trava antes do lançamento
+            if (this.t >= FARDO.aviso) { this.fase = this.solto ? 'gravidade' : 'lanca'; this.t = 0; this.comp = 0; Snd.fx(this.solto ? 'door' : 'melee'); if (this.solto) shake(2); }
+          }
+        } else if (this.fase === 'lanca') {
+          this.comp += 6.4; this.lx = this.cx + this.ux * this.comp; this.ly = this.cy + this.uy * this.comp;
+          if (Math.hypot(this.lx - p.x, this.ly - p.y + 12) < 12 && !p.dashLeft && !(p.inv > 0)) { this.fase = 'puxa'; this.t = 0; this.vida0 = G.hp; Snd.fx('tink'); shake(2); }
+          else if (this.comp > FARDO.alcance || solidPoint(this.lx, this.ly)) this.fase = 'volta';
+        } else if (this.fase === 'volta') {
+          this.comp -= 9; this.lx = this.cx + this.ux * this.comp; this.ly = this.cy + this.uy * this.comp;
+          if (this.comp < 10) this.larga();
+        } else if (this.fase === 'puxa') {
+          this.lx = p.x; this.ly = p.y - 12;
+          if (p.dashLeft > 0 || this.t > FARDO.prende || G.hp < this.vida0 || p.inv > 0 || dist > FARDO.alcance + 40) {
+            this.ux = dx / dist; this.uy = dy / dist; this.comp = dist; this.fase = 'volta';
+          } else this.atrai(p, dx, dy, dist, FARDO.puxa);
+        } else if (this.fase === 'gravidade') {
+          if (this.t > FARDO.gravidade) { this.passou = this.anda; this.larga(); }
+          else if (dist < FARDO.raio && alvo && !p.dashLeft) this.atrai(p, dx, dy, dist, .72 + .72 * (1 - dist / FARDO.raio) + Math.min(.25, this.t / 200));
+        }
+        if (!(p.inv > 0) && overlap(boxOf(p), this.box())) { enemyHit159(p, this, 'enemy'); if (this.fase !== 'volta') this.larga(); }
+      },
+      atrai(p, dx, dy, dist, f) {
+        if (Math.abs(dx) > 3) moveX(p, -Math.sign(dx) * Math.min(f, Math.abs(dx)));
+        if (!p.onGround || Math.abs(dx) < 46) p.vy = clamp(p.vy - Math.sign(dy) * (Math.abs(dx) < 46 ? .3 : .09), -2.3, 5); // perto, tira os pés do chão
+      },
+      arrowAt(a) {
+        if (this.solto || a.mode === 'tempo' && !this.solto) { const r = flecha.call(this, a); if (r) this.larga(); return r; }
+        if (!pointIn(a, this.hitBox())) return false;
+        if (a.mode !== 'gold' || this.quebra >= 0) return true;
+        // Três flechas douram só as correntes; na terceira elas se partem.
+        this.gildFrom = this.hits; this.gildAt = G.tick; this.hits++; this.hitT = 300; this.stage = 1; this.flash = 6; this.recolhe();
+        puffFx(a.x, a.y, 8, GOLDC, 1.3, 18); Snd.fx('gild');
+        if (this.hits >= 3) this.parte();
+        return true;
+      },
+      parte() { this.quebra = 0; this.stage = 0; this.hits = 0; this.frozenT = 0; shake(3); Snd.fx('shatter'); puffFx(this.cx, this.cy, 16, GOLDC, 2, 28, .08); },
+      meleeAt(b) {
+        if (this.solto) { const x = this.x, r = golpe.call(this, b); if (!this.dead) this.x = x; return r; }
+        if (this.quebra >= 0 || !overlap(b, this.hitBox())) return false;
+        Snd.fx('tink'); puffFx(this.cx + (pl().x < this.x ? -13 : 13), this.cy, 5, ['#e8e2ee', '#a59db5'], 1.2, 12); // o ferro não cede ao golpe
+        return true;
+      },
+      draw(x) {
+        const ox = this.cx - G.cam.x, oy = this.cy - G.cam.y; if (ox < -240 || ox > W + 240) return;
+        const est = this.stage === 2, gelo = this.frozenT > 0 && !est, parado = est || gelo, T0 = parado ? 0 : this.anda || G.tick;
+        const treme = this.fase === 'aviso' && !this.solto ? (G.tick >> 1 & 1) - .5 : est && G.goldT < 90 ? G.tick >> 1 & 1 : 0;
+        const X = ox - 25 + treme, Y = oy - 23, passo = this.stage ? gildProgress(this, 3) : 0; let img;
+        if (this.quebra >= 0) {
+          const q = 8 + Math.min(6, Math.floor(this.quebra / 6)); img = cela('fardo', q); pinta(x, img, X, Y); pinta(x, dourada('ferro', q, gildSteps), X, Y);
+          if (this.quebra >= 18) FFVfx.toca(x, 'choque', ox, oy, this.quebra - 18, { size: 150 * MINI, tom: 'anil', dur: 18 });
+          FFVfx.clareia(x, ox, oy, 84 * MINI, '#5b7cff', Math.min(1, this.quebra / 18));
+        } else if (!this.solto) {
+          if (['lanca', 'puxa', 'volta'].includes(this.fase)) corrente(x, ox + this.ux * 11, oy + this.uy * 11, this.lx - G.cam.x, this.ly - G.cam.y, passo / gildSteps);
+          const q = Math.floor(T0 / (this.fase === 'espera' ? 7 : 3)) % 8; img = cela('fardo', q);
+          if (this.fase !== 'espera') FFVfx.clareia(x, ox, oy, 84 * MINI, '#5b7cff', this.fase === 'aviso' ? this.t / FARDO.aviso * .9 : .8);
+          pinta(x, img, X, Y); if (passo > 0) pinta(x, dourada('ferro', q, passo), X, Y);
+          if (this.fase === 'lanca' && this.t < 16) FFVfx.toca(x, 'choque', ox, oy, this.t, { size: 100 * MINI, tom: 'anil', dur: 16 });
+        } else {
+          const puxando = !parado && (this.fase === 'gravidade' || this.fase === 'aviso');
+          const s = MINI, T = quietWeather.matches ? 30 : this.anda || 0, pulso = 1 + .035 * Math.sin(T * .42);
+          const forca = !puxando ? 0 : this.fase === 'aviso' ? this.t / FARDO.aviso * .5 : Math.min(1, this.t / 14, (FARDO.gravidade - this.t) / 20);
+          if (forca > .05 && this.fase === 'gravidade') { // o vento corre do lado de Idhrí para a esfera, como no fardo de Nwyasách
+            const lado = pl()?.x > this.x ? -1 : 1;
+            FFVfx.largo(FFVfx.sob(x), 'fardovento', Math.floor(T / 5) % 4, ox - lado * 56 * .66, oy, 240 * .66, { tom: SUGA, flip: lado, brilho: 8 });
+          }
+          if (puxando) FFVfx.clareia(x, ox, oy, 96 * s, '#5b7cff', .4 + forca * .7);
+          const q = puxando ? 20 + Math.floor(T0 / 4) % 4 : 16 + Math.floor(T0 / 7) % 4;
+          img = dourada('fardo', q, est ? gildSteps : passo); pinta(x, img, X, Y);
+          if (puxando) {
+            x.save(); x.globalAlpha *= Math.min(1, .35 + forca * .8); FFVfx.laco(x, 'fardo', ox, oy, T, { size: 146 * s, passo: 4, tom: 'anil', sx: pulso, sy: pulso }); x.restore();
+            if (this.fase === 'gravidade' && this.t < 16) FFVfx.toca(x, 'choque', ox, oy, this.t, { size: 120 * s, tom: 'anil', dur: 16 });
+          }
+          if (this.passou != null && this.anda - this.passou < 16) FFVfx.toca(x, 'choque', ox, oy, this.anda - this.passou, { size: 110 * s, tom: 'anil', dur: 16 }); // a força se recolhe
+        }
+        depois(this, x, img, X, Y, ox, oy - 29, 3);
+      },
+    });
+  }
+
+  /* ---- Ampulhetas Fantasma ---- */
+  const AMP = { acorda: 128, forma: 56, conjura: 58, trava: 16, acerto: 21, prisao: 112, pausa: 250 };
+  let ultimoRelogio = -999;
+  function instalaAmpulheta(o) {
+    const flecha = o.arrowAt, golpe = o.meleeAt; o.fino = true;
+    Object.assign(o, {
+      fase: o.naArena ? 'forma' : 'monte', t: 0, recarga: 70, casaX: o.x, chao: o.y,
+      camo() { return this.fase === 'monte' || this.fase === 'forma' && this.t < 34; },
+      box() { return { x: this.x - 8, y: this.y - 43, w: 16, h: 38 }; },
+      hitBox() { return { x: this.x - 11, y: this.y - 45, w: 22, h: 41 }; },
+      update() {
+        clarao(this);
+        if (this.stage === 2) return;
+        if (this.frozenT > 0) { this.frozenT--; if (this.fase === 'conjura') { this.fase = 'paira'; this.recarga = 90; } return; }
+        if (this.mT > 0 && --this.mT === 0) this.mhp = undefined;
+        if (this.stage === 1 && --this.hitT <= 0) { this.stage = 0; this.hits = 0; }
+        const p = pl(); this.t++; if (this.recarga > 0) this.recarga--;
+        if (!livre(p)) return;
+        const dx = p.x - this.x, dy = p.y - this.y, longe = Math.abs(dx);
+        if (this.fase === 'monte') {
+          if (longe < AMP.acorda && Math.abs(dy) < 70 && stormLineClear153(this.x, this.y - 22, p.x, p.y - 14)) { this.fase = 'forma'; this.t = 0; Snd.fx('tempo'); }
+          return;
+        }
+        if (this.fase === 'forma') { if (this.t === 1 && this.naArena) Snd.fx('tempo'); if (this.t >= AMP.forma) { this.fase = 'paira'; this.t = 0; } return; }
+        this.dir = 1;
+        const preso = p.guardianStasis > 0;
+        if (this.fase === 'paira') {
+          if (!preso) { // chega perto, sem encostar de propósito
+            const v = longe > 84 ? .5 : longe < 52 ? -.36 : 0, passo = Math.sign(dx) * v * (this.stage ? .5 : 1);
+            if (passo && Math.abs(this.x + passo - this.casaX) < (this.naArena ? 999 : 92) && solidPoint(this.x + Math.sign(passo) * 12, this.chao + 2) && !solidPoint(this.x + Math.sign(passo) * 12, this.chao - 8)) this.x += passo;
+          }
+          if (!this.recarga && !preso && !(p.inv > 0) && Math.hypot(dx, dy) < 168 && G.tick - ultimoRelogio > 170 && !this.arena?.ocupado() && stormLineClear153(this.x, this.y - 24, p.x, p.y - 14)) {
+            this.fase = 'conjura'; this.t = 0; ultimoRelogio = G.tick; Snd.fx('tempo');
+          }
+        } else if (this.fase === 'conjura') {
+          if (preso) { this.fase = 'paira'; this.recarga = AMP.pausa; }
+          else {
+            if (this.t < AMP.conjura - AMP.trava) { this.alvoX = p.x; this.alvoY = p.y - 13; }
+            if (this.t >= AMP.conjura) {
+              if (Math.hypot(p.x - this.alvoX, p.y - 13 - this.alvoY) < AMP.acerto && !(p.inv > 0) && !p.dashLeft) {
+                p.guardianStasis = p.guardianStasisMax = AMP.prisao; p.stasisPulse = p.stasisHand = 0; p.buffer = 0; p.vx = 0; shake(3); Snd.fx('gilded');
+              } else { FFVfx.solta('magia', this.alvoX, this.alvoY, G.tick, { size: 48, tom: 'tempo', dur: 26 }); Snd.fx('swap'); }
+              this.fase = 'paira'; this.t = 0; this.recarga = AMP.pausa;
+            }
+          }
+        }
+        if (!preso && !(p.inv > 0) && overlap(boxOf(p), this.box())) enemyHit159(p, this, 'enemy');
+      },
+      arrowAt(a) { if (this.camo()) return false; const r = flecha.call(this, a); if (r && this.fase === 'conjura' && this.stage) { this.fase = 'paira'; this.recarga = 120; } return r; },
+      meleeAt(b) { if (this.camo()) return false; const y = this.y, r = golpe.call(this, b); this.y = y; return r; },
+      estoura() {
+        this.dead = true; const y = this.y - 26, som = G.tick;
+        const cacos = Array.from({ length: 12 }, (_, i) => { const a = i * 2.39996, v = 1.5 + i % 4 * .55; return { x: this.x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.6, s: 3 + i % 3 * 1.6, i, t: 48 + i % 5 * 6 }; });
+        puffFx(this.x, y, quietWeather.matches ? 6 : 22, ['#cdb6f4', '#a78bdc', '#f3eaff'], 2.4, 40, .05);
+        G.ents.push({ type: 'sandBurstFx', x: this.x, y, layer: 3, nasce: som, idade: 0, chao: this.y,
+          update() { this.idade++; for (const c of cacos) { c.x += c.vx; c.y += c.vy; c.vy += .14; c.t--; if (c.y > this.chao - 2) { c.y = this.chao - 2; c.vy *= -.34; c.vx *= .8; } } if (this.idade > 74) this.dead = true; },
+          draw(x) {
+            const X = this.x - G.cam.x, Y = this.y - G.cam.y;
+            FFVfx.toca(x, 'clarao', X, Y, this.idade - 2, { size: 92, tom: 'tempo', dur: 30 }); FFVfx.toca(x, 'golpe', X, Y, this.idade, { size: 120, tom: 'tempo', dur: 28 });
+            for (const c of cacos) if (c.t > 0) FFVfx.caco(x, c.i % 3 ? 'g' : 'tempo', c.x - G.cam.x, c.y - G.cam.y, c.s * 2, c.i, Math.sign(c.vx || 1) * (c.t >> 2), c.t);
+          } });
+      },
+      draw(x) {
+        const ox = this.x - G.cam.x, oy = this.y - G.cam.y; if (ox < -60 || ox > W + 60) return;
+        const est = this.stage === 2, parado = est || this.frozenT > 0, T0 = parado ? 0 : G.tick + (this.tx * 7 | 0);
+        let q = 8 + Math.floor(T0 / 9) % 4, balanco = parado ? 0 : Math.sin(T0 * .06) * .75;
+        if (this.fase === 'monte') { q = 0; balanco = 0; }
+        else if (this.fase === 'forma') { q = Math.min(7, Math.floor(this.t / 7)); balanco = 0; }
+        else if (this.fase === 'conjura' && !parado) q = 12 + Math.min(3, Math.floor(this.t / (AMP.conjura / 4)));
+        const passo = est ? gildSteps : this.stage ? gildProgress(this, 4) : 0, img = dourada('ampulheta', q, passo);
+        const abalo = this.fim != null ? Math.min(1, this.fim / 80) : 0; // cai com Caryaxis: treme e clareia até estourar
+        const X = ox - 23.75 + (abalo ? Math.sin(this.fim * 1.9) * (.5 + abalo * 1.5) : est && G.goldT < 90 ? G.tick >> 1 & 1 : 0), Y = oy - 51.5 + balanco;
+        pinta(x, img, X, Y);
+        if (abalo) { FFVfx.clareia(x, ox, oy - 26, 24 + 30 * abalo, '#cdb6f4', abalo * 1.2); x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = abalo * .7; pinta(x, img, X, Y); x.restore(); return; }
+        depois(this, x, img, X, Y, ox, oy - 53, 4);
+        if (this.fase === 'conjura' && !parado && this.alvoX != null) {
+          const k = this.t / AMP.conjura; // o aro do Tempo se fecha sobre Idhrí; quando trava, é hora de sair
+          FFVfx.aro(x, this.alvoX - G.cam.x, this.alvoY - G.cam.y, AMP.acerto + 26 * (1 - k), G.tick, { tom: 'tempo' });
+        }
+      },
+    });
+  }
+
+  // O que todo inimigo mostra por cima do corpo: rachadura, clarão, vida, acertos de ouro e a aura do Tempo.
+  function depois(e, x, img, X, Y, cx, topo, total) {
+    if (!img) return; const w = img.width / 4, h = img.height / 4;
+    if (e.stage === 2 && e.crack) x.drawImage(rachadura(e, img), quarto(X), quarto(Y), w, h);
+    if (e.flash > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55; pinta(x, img, X, Y); x.restore(); }
+    cx = Math.round(cx); topo = Math.round(topo);
+    if (e.mhp !== undefined) { const mx = ENEMY_DEF[e.kind].hp * 2 + 1, bw = Math.max(10, mx * 3); x.fillStyle = OUTLINE; x.fillRect(cx - (bw >> 1) - 1, topo + 2, bw + 2, 3); x.fillStyle = '#e0475f'; x.fillRect(cx - (bw >> 1), topo + 3, Math.round(bw * e.mhp / mx), 1); }
+    if (e.stage === 1) for (let i = 0; i < total; i++) { x.fillStyle = OUTLINE; x.fillRect(cx - total * 2 + i * 4 - 1, topo, 4, 4); x.fillStyle = i < e.hits ? '#f5cb55' : '#5e4a70'; x.fillRect(cx - total * 2 + i * 4, topo + 1, 2, 2); }
+    if (e.frozenT > 0 && e.stage !== 2) { x.drawImage(tempoTint(img), quarto(X), quarto(Y), w, h); frozenAura(x, X + w / 2, Y + h / 2, 22, e); }
+  }
+  function rachadura(e, img) { return crackArt(e, img, Math.min(e.crack * 2, 5)); }
+
+  installFinalArt = function () {
+    instalaAntes();
+    if (enemySprite !== spriteDoSantuario) { spriteBase = enemySprite; enemySprite = spriteDoSantuario; }
+    FA_wrapEntity('enemy', o => { if (o.kind === 'burden') instalaFardo(o); else if (o.kind === 'hourglass') instalaAmpulheta(o); });
+  };
+
+  /* ---- Arena de Caryaxis ---- */
+  ENT.arenaSands = e => Object.assign(e, {
+    fase: -1, devo: 0,
+    chefe() { return G.ents.find(b => b.type === 'boss' && b.kind === 'g'); },
+    vivas() { return G.ents.filter(a => a.kind === 'hourglass' && a.naArena && !a.dead); },
+    ocupado() { const b = this.chefe(); return !b || b.reset > 0 || b.invert > 0 || b.remaining < 210; }, // nunca dois relógios em sequência
+    update() {
+      const b = this.chefe(); if (!b) return;
+      if (b.done) { // as que sobraram tremem com Caryaxis e estouram no mesmo instante que ele
+        for (const a of this.vivas()) { a.fim = b.defeatAge ?? 88; if (a.fim >= 88) a.estoura(); }
+        return;
+      }
+      if (G.lock) return;
+      if (!b.active || b.reset > 0) return;
+      const primeiro = G.route.first ? G.route.first === 'gilead' : !flag('i_won');
+      if (this.fase !== b.phase) {
+        this.fase = b.phase;
+        this.devo = primeiro ? (b.phase === 0 ? 2 : 0) : b.phase + 1;
+        this.espera = 50;
+        this.devo = Math.min(this.devo, 3 - this.vivas().length); // três vivas é o limite
+      }
+      if (this.devo > 0 && --this.espera <= 0) { this.devo--; this.espera = 26; this.ergue(b); }
+    },
+    ergue(b) {
+      const p = pl(), usadas = this.vivas().map(a => a.x), A = G.map.gileadArena, lados = b.phase === 0 ? [-58, 58, -98, 98] : [-104, 104, -62, 62, -140, 140];
+      const livres = lados.map(d => b.x + d).filter(x => x > (A.left + 2) * TS && x < (A.right - 1) * TS && usadas.every(u => Math.abs(u - x) > 30));
+      const x = livres.find(x => Math.abs(x - p.x) > 46) ?? livres[0]; if (x == null) return;
+      const a = makeEnt({ type: 'enemy', kind: 'hourglass', tx: (x - 8) / TS, ty: b.y / TS, naArena: true }); a.arena = this; a.recarga = 110 + usadas.length * 60; G.ents.push(a);
+    },
+  });
+
+  /* ---- Onde moram ---- */
+  {
+    const mora = (id, tipo, lista) => { for (const [x, y] of lista) ent(LEVELS[id], tipo === 'olho' ? 'stoneEye' : 'enemy', x, y, tipo === 'olho' ? {} : { kind: tipo }); };
+    // Iomadh: na face dos blocos e na laje entre os dois andares, longe dos símbolos das alavancas.
+    mora('id', 'olho', [[19, 32.7], [38, 28], [57, 32.7], [69.5, 31.2], [79, 32.7], [36, 17.7], [62, 17.7], [83, 17.7]]);
+    // Éhrein: ao lado e por cima dos abismos, na boca do poço e no corredor de cima.
+    mora('ed', 'burden', [[20.6, 22.2], [47, 22.6], [71, 22.4], [100, 12.8], [114, 13.4]]);
+    // Gileád: no caminho de ida e no de volta, sempre fora do balanço dos pêndulos.
+    mora('gd', 'hourglass', [[23, 31], [57, 31], [81, 31], [69, 16], [42, 16], [11, 16]]);
+    ent(LEVELS.gd, 'arenaSands', 100, 31);
+    // Montinhos de areia do cenário: [x, piso, profundidade, quanto afunda, virado]. O three.js os planta no chão do santuário.
+    LEVELS.gd.montes = [[11, 31, -30, 3, 0], [14.6, 31, -14, 5.5, 1], [22, 31, -34, 4.5, 1], [29, 29, -26, 4, 0], [34.5, 26, -31, 5, 1], [42, 26, -20, 5.5, 0], [48.5, 31, -33, 3.5, 1],
+      [56, 31, -36, 5, 0], [60, 28, -28, 5.5, 1], [65, 25, -33, 4, 0], [73.5, 25, -24, 4.5, 1], [79.5, 31, -37, 3, 1], [84, 31, -20, 5.5, 0], [86, 31, -35, 4.5, 0],
+      [92, 31, -34, 3, 1], [95.5, 31, -18, 5.5, 0], [103, 31, -38, 4.5, 0], [112, 31, -38, 5, 1], [118.5, 31, -30, 3.5, 0], [122, 31, -16, 5.5, 1],
+      [85, 16, -32, 4, 0], [77, 16, -36, 5, 1], [71.5, 16, -36, 3.5, 0], [67.5, 16, -20, 5.5, 1], [54, 16, -33, 4, 1], [43.5, 16, -36, 4.5, 0], [35, 16, -30, 5, 1], [24, 16, -35, 3.5, 0], [12.5, 16, -36, 4, 1], [8.5, 16, -20, 5.5, 0]];
+  }
+  Object.assign(FOLIO_SHEETS, {
+    'Fardo de Nwyasách': () => ['santuario_fardo', 200, 200, 24, [0, 1, 2, 3, 4, 5, 6, 7], 7, 4],
+    'Ampulheta Fantasma': () => ['santuario_ampulheta', 190, 216, 16, [8, 9, 10, 11], 9, 4],
+    'Olho de Jörmadhra': () => ['olho_inteiro', 192, 132, 1, [0], 60, 4],
+  });
+  const artGet = Art.get;
+  Art.get = function (k) { // o verbete mostra o olho aberto, com a íris no lugar
+    if (k !== 'olho_inteiro') return artGet.apply(this, arguments);
+    if (celas.has(k)) return celas.get(k);
+    const a = cela('olho', 2), b = cela('olho', 3); if (!a) return null;
+    const c = mkRead(192, 132), x = c.getContext('2d'); x.drawImage(a, 0, 0); x.save(); x.scale(4, 4); x.translate(24, 14); palpebra(x); x.clip(); x.scale(.25, .25); x.drawImage(b, -96, -56); x.restore();
+    celas.set(k, c); return c;
+  };
+  window.__ff.santuario = { cela, corrente };
 }
 
 // Capítulos de teste: três atalhos para avaliar o que muda com mais frequência.

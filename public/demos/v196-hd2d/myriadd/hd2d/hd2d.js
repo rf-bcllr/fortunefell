@@ -13,8 +13,8 @@ import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
-const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, fundo:-73, ceu:-1400, vfx:-22.5, lume:-.5, fino:-.5, frente:0, deco:-24, low:-23, room:-1, aura:-1, guardian:0, actors:0, front:7};
-const TRUE_SIZE = new Set(['deco','low','vfx']); // planos em tamanho real de mundo, com margem para a perspectiva
+const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, fundo:-73, ceu:-1400, vfx:-22.5, lume:-.5, fino:-.5, frente:0, deco:-24, low:-23, pedra:-23.2, room:-1, aura:-1, guardian:0, actors:0, front:7};
+const TRUE_SIZE = new Set(['deco','low','pedra','vfx']); // planos em tamanho real de mundo, com margem para a perspectiva
 const LISO = new Set(['ceu','fundo','vfx','lume','frente']); // efeitos de traço liso atrás dos personagens: densidade da tela final e cor própria, sem luz de cena
 
 const canvas = document.createElement('canvas');
@@ -125,11 +125,11 @@ function start() {
 
   /* ---- planos dinâmicos ---- */
   const planes = {};
-  const PARTES = new Set(['actors','fino','back','low','front','aura','guardian','near']); // quase sempre vazios fora de um canto: sobem por azulejos
+  const PARTES = new Set(['actors','fino','back','low','pedra','front','aura','guardian','near']); // quase sempre vazios fora de um canto: sobem por azulejos
   function plane(name) {
     let p = planes[name];
     if (!p) {
-      const pad = TRUE_SIZE.has(name) ? PAD : 0, liso = LISO.has(name), d = liso||name==='fino' ? 4 : 2, c = document.createElement('canvas'); // fino: pixels da tela final com a luz dos personagens
+      const pad = TRUE_SIZE.has(name) ? PAD : 0, liso = LISO.has(name), d = liso||name==='fino'||name==='pedra' ? 4 : 2, c = document.createElement('canvas'); // fino: pixels da tela final com a luz dos personagens
       c.width = (W+pad*2)*d; c.height = (H+pad*2)*d; c.densidade = d; c.folga = pad; c.direto = liso;
       const ctx = c.getContext('2d'), tex = texture(c), sharp = !liso&&(TRUE_SIZE.has(name)||['actors','aura','guardian','fino'].includes(name)); if (sharp||liso) tex.minFilter = tex.magFilter = T.LinearFilter;
       const lit = liso ? 0 : {sky:0, far:.18, mid:.45, street:.8, back:.7, front:.25}[name] ?? 1;
@@ -152,7 +152,7 @@ function start() {
         }
         if (TRUE_SIZE.has(name)) { // o que está preso na parede maciça aparece sobre ela, como no desenho original
           const o = surface(tex,{lit,defines:{...(liso?{}:{SHARP:1}),OVER:1},soft:liso?0:1}); o.uniforms.uTexel.value.set(1/c.width,1/c.height); o.uniforms.uSolid={value:null}; o.uniforms.uSize={value:new T.Vector2(1,1)};
-          p.over = new T.Mesh(g.clone(),o); p.over.frustumCulled=false; p.over.renderOrder = {deco:14,low:15,vfx:15.2}[name]; scene.add(p.over);
+          p.over = new T.Mesh(g.clone(),o); p.over.frustumCulled=false; p.over.renderOrder = {deco:14,low:15,pedra:15.1,vfx:15.2}[name]; scene.add(p.over);
         }
         if (['actors','deco','fino'].includes(name)) { p.shadow = new T.Mesh(g, caster(tex)); p.shadow.frustumCulled = false; shadowScene.add(p.shadow); }
       }
@@ -337,8 +337,17 @@ function start() {
       const s=surface(stepTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(1/c.width,1/c.height);
       const o=new T.Mesh(g,s); o.frustumCulled=false; o.renderOrder=FRONT+.1; group.add(o);
     }
-    let rugTex = null;
+    let rugTex = null, sandTex = null;
     const sideTex = [];
+    const areia = m.montes && E.art('santuario_ampulheta');
+    if (areia) { // montinhos de areia do Tempo: a mesma arte do monte de onde se ergue a Ampulheta Fantasma, plantada em várias profundidades
+      const w=190, h=64, c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(areia,0,145,w,h,0,0,w,h);
+      sandTex=texture(c); sandTex.magFilter=sandTex.minFilter=T.LinearFilter;
+      const mat=surface(sandTex,{soft:1,depthWrite:false,defines:{SHARP:1}}); mat.uniforms.uTexel.value.set(.5/w,.5/h);
+      const p=[], u=[], q=[]; for (const [x,row,z,funda,vira] of [...m.montes].sort((a,b)=>a[2]-b[2])) { const b=p.length/3, X=x*TS+8, y=-row*TS-funda+1, L=vira?w/8:-w/8; p.push(X+L,y+h/4,z, X-L,y+h/4,z, X+L,y,z, X-L,y,z); u.push(0,1,1,1,0,0,1,0); q.push(b,b+2,b+1,b+1,b+2,b+3); }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(u,2)); g.setIndex(q);
+      const o=new T.Mesh(g,mat); o.frustumCulled=false; o.renderOrder=-30; group.add(o);
+    }
     if (m.id==='garden') { // medalhão da estrela à porta do palácio
       rugTex = texture(adro.piso(land)); rugTex.magFilter=rugTex.minFilter=T.LinearFilter;
       const g = new T.BufferGeometry(), yy=-adro.Y+.35; g.setAttribute('position',new T.Float32BufferAttribute([adro.X0+8,yy,BACK, adro.X1-10,yy,BACK, adro.X0+8,yy,FRONT, adro.X1-10,yy,FRONT],3));
@@ -394,7 +403,7 @@ function start() {
     let finas=null; if (natural&&thins.length) { // onde a frente das plataformas finas encobre quem passa por trás
       const d=new Uint8Array(m.w*m.h); for (const [x0,x1,y] of thins) { const j=Math.round((y-1)/TS); for (let i=x0/TS;i<x1/TS;i++) d[j*m.w+i]=y-j*TS+32; }
       const mapa=new T.DataTexture(d,m.w,m.h,T.RedFormat); mapa.unpackAlignment=1; mapa.needsUpdate=true; finas={mapa,arte:fTex}; }
-    return {id:m.id, map:m, finas, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();finas?.mapa.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, finas, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();sandTex?.dispose();finas?.mapa.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
