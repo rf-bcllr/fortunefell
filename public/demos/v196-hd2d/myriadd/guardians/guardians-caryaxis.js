@@ -1626,16 +1626,16 @@
      (vfx/corr-*.webp: elos em three.js pixelizados pelo Codixel, .qa/ajudantes/_correntes.js). Quando ela se parte, ele força os elos,
      as correntes arrebentam e ele desce até o primeiro fosso. solta = quadros desde a ruptura; -1 = ainda preso. */
   const elos=['laco','rompe'].map(n=>{const i=new Image();i.src=new URL('../vfx/corr-'+n+'.webp?v=1',directory);return i;});
-  const LIVRE=14, DESCE=36, CHEGA=68;
+  const LIVRE=14, DESCE=36, CHEGA=68, PRESO=200; // PRESO: altura acima do chão; deixa o elmo à vista
   const corrente=(ctx,img,lado,q,x,y,a=1)=>{if(ready(img))FFVfx.liso(ctx,c=>{c.globalAlpha*=a;c.imageSmoothingEnabled=false;c.drawImage(img,q%4*lado*2,Math.floor(q/4)*lado*2,lado*2,lado*2,x-lado/2,y-lado/2,lado,lado)})};
   function drawHeldBurden(ctx,x,y,t,solta=-1) {
     if(solta>=CHEGA+16)return;
     const parado=quietHits.matches, tt=parado?30:t, livre=solta>=LIVRE, tremor=solta>=0&&!livre&&!parado?Math.sin(solta*2.4)*(.5+solta*.12):0;
-    let cx=x+tremor, cy=y-186+(solta<0?Math.sin(tt*.035)*1.4:0), k=.85*(1+.02*Math.sin(tt*.07));
+    let cx=x+tremor, cy=y-PRESO+(solta<0?Math.sin(tt*.035)*1.4:0), k=.85*(1+.02*Math.sin(tt*.07));
     if(solta>=0&&!livre)k*=1+.05*solta/LIVRE;
     if(livre){
       const u=ease(limit((solta-LIVRE)/10,0,1)), d=limit((solta-DESCE)/(CHEGA-DESCE),0,1)**2;k=(.89+.2*u)*(1-.8*d);
-      cx=mix(x,x-136,limit((solta-DESCE)/(CHEGA-DESCE),0,1)**1.3);cy=mix(y-186,y-45,d);
+      cx=mix(x,x-136,limit((solta-DESCE)/(CHEGA-DESCE),0,1)**1.3);cy=mix(y-PRESO,y-45,d);
     }
     if(solta<CHEGA){
       FFVfx.clareia(ctx,cx,cy,84*Math.max(.5,k),anilLuz,livre?.95:.55+.12*Math.sin(tt*.07));
@@ -1644,8 +1644,8 @@
     }else FFVfx.toca(ctx,'choque',x-136,y-45,solta-CHEGA,{size:110,tom:'anil',dur:16});
     if(!livre)corrente(ctx,elos[0],68,parado?0:Math.floor(tt/(solta<0?8:3))%16,cx,cy);
     else{
-      const q=Math.floor((solta-LIVRE)/3);if(q<12)corrente(ctx,elos[1],230,q,x,y-186,limit((12-q)/3,0,1));
-      if(solta-LIVRE<18)FFVfx.toca(ctx,'choque',x,y-186,solta-LIVRE,{size:150,tom:'anil',dur:18});
+      const q=Math.floor((solta-LIVRE)/3);if(q<12)corrente(ctx,elos[1],230,q,x,y-PRESO,limit((12-q)/3,0,1));
+      if(solta-LIVRE<18)FFVfx.toca(ctx,'choque',x,y-PRESO,solta-LIVRE,{size:150,tom:'anil',dur:18});
     }
   }
   /* O templo rui: depois que os dois abismos se abrem, de tempos em tempos a arena treme de leve e caem lascas em primeiro plano, fora de foco.

@@ -7,7 +7,7 @@ const ART = /\/atlas(-open)?\.webp(\?|$)/;
 const R = { ready: false };
 
 let loading;
-const FACES = ['atlas', 'atlas-open', 'nwyasach-braco'].map(n => new URL('../guardians/4x/' + n + '.webp?v=1', import.meta.url).href);
+const FACES = ['atlas', 'atlas-open', 'nwyasach-braco'].map(n => new URL('../guardians/4x/' + n + '.webp?v='+(n==='nwyasach-braco'?2:1), import.meta.url).href);
 if (ON) {
   hook();
   // As imagens chegam antes do encontro, sem disputar com a abertura do jogo.
@@ -116,6 +116,8 @@ async function build() {
     [[502.6,184], [496,197], [504.6,206], [504.8,218], [504.6,228], [493.4,235.6], [487.6,247], [486.8,265.6], [477,266.4], [461.4,272.4], [452.4,284.4], [449,298.4], [448.2,306.8], [439,302.8], [427.4,296.4], [416,297.6], [417.4,301.2], [425,318.4], [439,334.4], [455,345.6], [481,349.2], [481.5,368], [477,369], [477,400]]];
   const HOLLOWS = [[[190,265],[198,266],[226,292],[242,300],[238,316],[218,340],[194,353],[188,348],[183,332],[181,310],[183,286]],
     [[465,266],[459,266],[431,292],[411,296],[415,316],[435,338],[457,350],[465,347],[470,332],[471,310],[469,286]]]; // o escuro por dentro da ombreira, atrás do braço
+  // Borda de cima das ombreiras junto ao elmo, em unidades da arte: acima dela é auréola, abaixo é ombreira.
+  const RIM = [[0, 128], [17, 128], [20, 135.5], [23, 140.5], [28, 143.8], [36, 144.5]];
   const cut = (img, part = 'body') => {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = img.width; c.height = img.height;
     const trace = pts => { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); };
@@ -130,7 +132,8 @@ async function build() {
       x.globalCompositeOperation = 'source-atop'; trace(pts); x.lineWidth = 3; x.lineJoin = 'round'; x.strokeStyle = '#0a0912'; x.stroke();
     });
     // Na chapa da ombreira, que fica à frente do braço, não entra nada do tronco que passa por baixo dela.
-    if (part === 'shoulder') { x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 340, 172, 436); x.fillRect(481.5, 340, 146.5, 436); }
+    if (part === 'shoulder') { x.globalCompositeOperation = 'destination-out'; x.fillRect(0, 340, 172, 436); x.fillRect(481.5, 340, 146.5, 436);
+      for (const s of [-1, 1]) { const e = s < 0 ? 29 : 35.5; x.beginPath(); for (const [a, b] of [...RIM.slice(0, -1), [e, 144.2], [e, 200], [0, 200]]) x.lineTo((78.5 + s * a) * 4, (ART_H - b) * 4); x.closePath(); x.fill(); } } // nem a auréola
     return c;
   };
   const mArt = artMat(rawTex(cut(artImg))), mOpen = artMat(rawTex(cut(openImg)));
@@ -138,8 +141,9 @@ async function build() {
   // Braços: mesma arte, com alfa 0.9 no alvo de render (marca para o contorno da segunda camada).
   const mArm = artMat(rawTex(cut(artImg, 'shoulder'))); mArm.opacity = .9; mArm.blending = T.NoBlending;   // sem NoBlending o three força alfa 1 em material opaco
   // Braço de cima e cotovelo: a arte 2D não mostra essa parte (fica sob as ombreiras), então ela usa uma peça
-  // própria (nwyasach-braco.png, 24×52, gerada no Nano Banana a partir da arte e reduzida ao pixel do jogo).
+  // própria (nwyasach-braco.webp, 35,5×66 unidades em 4x), vestida numa superfície curva: quatro lâminas e a cotoveleira.
   const mHollow = artMat(rawTex(cut(artImg, 'hollow'))); mHollow.opacity = .9; mHollow.blending = T.NoBlending;
+  const mSpace = new T.MeshBasicMaterial({ map: mOpen.map, side: T.DoubleSide, color: 0xffffff, opacity: .9, blending: T.NoBlending });
   const mUpper = artMat(rawTex(upperImg)); mUpper.opacity = .9; mUpper.blending = T.NoBlending;
 
   const mesh = (geo, m, parent, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
@@ -163,7 +167,7 @@ async function build() {
   profile.push([0, 72]);
   const skirt = mesh(new T.LatheGeometry(profile.map(([x, y]) => new T.Vector2(x, y)), 32), mArt, G); skirt.rotation.y = Math.PI / 16;
   const torso = new T.Group(); torso.position.y = 64; body.add(torso);
-  mesh(plate([[-30, 0], [30, 0], [34, 40], [40, 64], [32, 78], [-32, 78], [-40, 64], [-34, 40]], 34, 3), mOpen, torso);
+  mesh(plate([[-30, 0], [30, 0], [34, 40], [36, 54], [29, 67], [-29, 67], [-36, 54], [-34, 40]], 34, 3), mOpen, torso);
   const MOTES = 28, motes = new T.InstancedMesh(new T.BoxGeometry(1.6, 1.6, 1.6), new T.MeshBasicMaterial({ color: 0xc9a8ff }), MOTES);
   motes.frustumCulled = false; motes.visible = false; torso.add(motes);
   const moteState = [...Array(MOTES)].map((_, i) => ({ a: i * 2.4, r: 30 + (i * 13) % 40, s: .6 + (i % 5) * .15 }));
@@ -174,26 +178,38 @@ async function build() {
     chest.push({ hinge, s });
   }
   const helm = new T.Group(); helm.position.set(1, 70, 2); torso.add(helm);
-  mesh(plate([[-20, 0], [20, 0], [22, 20], [12, 44], [0, 52], [-12, 44], [-22, 20]], 30, 2), mArt, helm);
   // Chapas internas recuadas sob o recorte da pintura. A cavidade frontal fica livre.
   const steel=mat(0x222142,{metalness:.56,roughness:.47});
   const ring=mat(0x886038,{metalness:.54,roughness:.46});
-  mesh(plate([[-26,-3],[26,-3],[33,59],[27,72],[-27,72],[-33,59]],10,2),steel,torso,0,0,-10);
-  mesh(new T.CylinderGeometry(13,18,24,12),steel,torso,1,70,-2);
-  mesh(new T.CylinderGeometry(15,16,3,12),ring,torso,1,74,-2);
+  mesh(plate([[-26,-3],[26,-3],[33,56],[27,67],[-27,67],[-33,56]],10,2),steel,torso,0,0,-10);
+  mesh(new T.CylinderGeometry(13,18,24,12),steel,torso,1,67,-10);
+  mesh(new T.CylinderGeometry(15,16,3,12),ring,torso,1,71,-10);
+  // Braço de cima: abaulado de lado a lado, e cada lâmina sai de baixo da anterior (alturas medidas na arte).
+  const ARM_W = 35.5, ARM_H = 66, ARM_TOP = 15, LAMES = [0, 25.5, 34.5, 42.5, 66];
+  const roundArm = new T.PlaneGeometry(ARM_W, ARM_H, 16, 66).translate(0, ARM_TOP - ARM_H / 2, 0);
+  { const q = roundArm.attributes.position;
+    for (let i = 0; i < q.count; i++) {
+      const u = q.getX(i) / (ARM_W / 2), t = ARM_TOP - q.getY(i), side = Math.sqrt(Math.max(0, 1 - u * u * .92));
+      const n = Math.min(3, LAMES.findLastIndex(y => t + 3.2 * (1 - u * u) >= y)), k = (t - LAMES[n]) / (LAMES[n + 1] - LAMES[n]);
+      q.setZ(i, (side - 1) * 9 + (n < 3 ? 1.6 * k : 4.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, k)))));
+    }
+    roundArm.computeVertexNormals(); }
   const arms = [-1, 1].map(side => {
     const sh = new T.Group(); sh.position.set(side * 31, 62, 0); torso.add(sh);
-    mesh(new T.SphereGeometry(22, 12, 8), mArm, sh).scale.set(1.05, .9, .95);
-    mesh(new T.SphereGeometry(17.5,12,8),steel,sh,0,0,-16);
+    mesh(new T.SphereGeometry(17.5,12,8),steel,sh,0,-4,-16);
     const upper = new T.Group(); sh.add(upper);
     mesh(new T.CylinderGeometry(7,6,40,12),steel,upper,0,-20,-11);
     for(const y of [-18,-33])mesh(new T.CylinderGeometry(7,7,2,12),ring,upper,0,y,-11);
-    mesh(new T.PlaneGeometry(24, 52), mUpper, upper, 0, -26, 2); // a peça inteira, com a própria silhueta: braço e cotovelo
+    mesh(roundArm, mUpper, upper, 0, 0, 2); // a peça inteira, com a própria silhueta: braço e cotovelo
     const elbow = new T.Group(); elbow.position.y = -40; upper.add(elbow);
     const fore = new T.Group(); elbow.add(fore);
     mesh(plate([[-12,0],[12,0],[15,42],[13,55],[8,62],[-8,62],[-14,52],[-15,34]], 13, 1), mGlove, fore);
-    // Por dentro da manopla, a mesma armadura do braço de cima: fecha o vão entre o cotovelo e o punho.
-    mesh(new T.CylinderGeometry(11, 8, 46, 14), mUpper, fore, side * 4, 23, -9).userData.tube = true;
+    // Por dentro da manopla, a mesma armadura do braço de cima, na largura do punho: o antebraço não afina atrás do estandarte.
+    const sleeve = mesh(new T.CylinderGeometry(14.5, 13, 46, 20), mUpper, fore, 0, 24, -10); sleeve.userData.tube = true; sleeve.scale.z = .75;
+    // O espaço que vive dentro da armadura aparece na dobra do braço: três pontos (cotovelo, punho, ombreira) com o céu pintado do peito dele.
+    const space = new T.Mesh(new T.BufferGeometry(), mSpace); space.frustumCulled = false; sh.add(space);
+    space.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3));
+    space.geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array([288, 443, 374, 443, 331, 312].map((n, i) => i % 2 ? 1 - n / 776 : n / 628)), 2));
     mesh(new T.SphereGeometry(9,12,8),steel,elbow,0,0,-11);
     mesh(new T.CylinderGeometry(6,5,60,12),steel,fore,0,30,-11);
     mesh(new T.CylinderGeometry(7,7,3,12),ring,fore,0,57,-11);
@@ -201,7 +217,7 @@ async function build() {
     mesh(new T.BoxGeometry(30, 14, 16), mGlove, hand, 0, 7, 0);
     for (let f = 0; f < 4; f++) mesh(new T.BoxGeometry(6, 20, 7), mGlove, hand, side * (-10 + f * 7), 22 - Math.abs(f - 1.5) * 2, 0);
     mesh(new T.BoxGeometry(6, 14, 7), mGlove, hand, -side * 16, 12, 2).rotation.z = side * .5;
-    return { sh, upper, fore, hand, side };
+    return { sh, upper, fore, hand, side, space };
   });
   const REST = .8;
   const linkG = new T.TorusGeometry(4.5, 1.6, 5, 10);
@@ -212,12 +228,23 @@ async function build() {
   G.updateMatrixWorld(true);
   // Chapas finas atrás das peças: trazem de volta o que a arte tem e o volume não alcança (halo, dedos, pontas
   // das ombreiras, faixas da cintura, borda da base). Limites em pixels do jogo, na pose de descanso.
-  const sheet = (parent, m, z, x0, x1, y0, y1) => {
+  const slope = (x, a, b, z0, z1) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return z0 + (z1 - z0) * t * t * (3 - 2 * t); };
+  const sheet = (parent, m, z, x0, x1, y0, y1, bend) => { // bend(|x|): profundidade de cada coluna, para a folha ser curva
     const o = parent.getWorldPosition(new T.Vector3());
-    const g = new T.PlaneGeometry(x1 - x0, y1 - y0); g.translate((x0 + x1) / 2 - o.x, (y0 + y1) / 2 - o.y, 0);
+    const g = new T.PlaneGeometry(x1 - x0, y1 - y0, bend ? 36 : 1, 1);
+    if (bend) for (let i = 0, q = g.attributes.position; i < q.count; i++) q.setZ(i, bend(Math.abs(q.getX(i) + (x0 + x1) / 2)));
+    g.translate((x0 + x1) / 2 - o.x, (y0 + y1) / 2 - o.y, 0);
     return mesh(g, m, parent, 0, 0, z);
   };
-  sheet(helm, mArt, -12, -28, 36, 142, 187);
+  // Elmo e auréola numa folha só: em duas profundidades, a pintura aparecia duplicada quando ele se inclinava.
+  // Ela termina na borda de cima das ombreiras; a última fileira repete a de cima, para as hastes continuarem por trás delas.
+  { const top = helm.getWorldPosition(new T.Vector3()), g = new T.PlaneGeometry(64.5, 66, 72, 2).translate(3.25, 0, 0), q = g.attributes.position, n = 73;
+    const rim = x => { const i = Math.max(1, RIM.findIndex(r => r[0] >= x)), [a, b] = RIM[i - 1], [c, d] = RIM[i]; return b + (d - b) * (x - a) / (c - a); };
+    for (let i = 0; i < q.count; i++) {
+      const x = Math.abs(q.getX(i)), row = i / n | 0;
+      q.setXYZ(i, q.getX(i) - top.x, (row ? rim(x) - (row > 1 ? 4 : 0) : 194) - top.y, slope(x, 14, 34, 17, -4));
+    }
+    mesh(g, mArt, helm).userData.rim = n; }
   sheet(torso, mArt, -14, -36, 43, 66, 100);
   const hem = mesh(new T.PlaneGeometry(156.5, 72, 1, 18).translate(.25, 36, 0), mArt, G);
   // A base não é uma peça solta: a cintura segue o tronco e o pé fica no chão, com a passagem suave entre os dois.
@@ -236,7 +263,8 @@ async function build() {
     const L = A.side < 0;
     sheet(A.hand, mGlove, -2, L ? -78.5 : 31, L ? -36 : 78.5, 160, 194);
     sheet(A.fore, mGlove, -.5, L ? -78.5 : 43, L ? -43 : 78.5, 97, 162);
-    sheet(A.sh, mArm, 2.5, L ? -58 : 28, L ? -28 : 60, 95, 153);
+    sheet(A.sh, mArm, 0, L ? -58 : 28, L ? -28 : 60, 95, 153, x => slope(x, 37, 45, 20.6, 7.2)); // a ombreira acompanha a frente do tronco e recua até a ponta
+    sheet(A.sh, mArm, 0, L ? -28 : 16, L ? -16 : 28, 123, 147, () => 20.6); // e o canto dela junto ao pescoço, acima do peito aberto
     sheet(A.sh, mHollow, 0, L ? -58 : 17, L ? -17 : 60, 95, 153);
     sheet(torso, mArt, -10, L ? -58 : 28, L ? -28 : 60, 86, 112); // o pano da cintura, atrás do braço
   }
@@ -251,6 +279,7 @@ async function build() {
       front(tmpV.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
       uv[i * 2] = (tmpV.x + 78.5) / ART_W; uv[i * 2 + 1] = tmpV.y / ART_H;
     }
+    if (o.userData.rim) uv.copyWithin(o.userData.rim * 4, o.userData.rim * 2, o.userData.rim * 4);
     o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
   });
   // A peça do braço de cima é projetada de frente no espaço do próprio braço: acompanha o braço quando ele gira.
@@ -262,8 +291,8 @@ async function build() {
       const pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2), mw = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
       for (let i = 0; i < pos.count; i++) {
         tmpV.fromBufferAttribute(pos, i).applyMatrix4(mw);
-        uv[i * 2] = (tmpV.x + 12) / 24; uv[i * 2 + 1] = 1 + tmpV.y / 52;
-        if (o.userData.tube) { uv[i * 2] = .5 + pos.getX(i) / 38; uv[i * 2 + 1] = .5 + pos.getY(i) / 48; }
+        uv[i * 2] = tmpV.x / ARM_W + .5; uv[i * 2 + 1] = 1 + (tmpV.y - ARM_TOP) / ARM_H;
+        if (o.userData.tube) { uv[i * 2] = .5 + pos.getX(i) / 50; uv[i * 2 + 1] = .66 + pos.getY(i) / 100; }
       }
       o.geometry.setAttribute('uv', new T.BufferAttribute(uv, 2));
     });
@@ -391,6 +420,16 @@ async function build() {
       A.upper.rotation.z = A.side * up;
       A.fore.rotation.z = -A.side * p[i+2] - A.side * up;
       A.sh.rotation.x = breath * .02 + p[PITCH];
+      // Quando ele fecha as mãos junto ao elmo, os antebraços vêm para a frente dele.
+      const near = ease(Math.min(REST - p[i], -p[i+2]) / .11);
+      A.fore.position.z = 34 * near;
+      // Com o braço dobrado o céu enche a dobra; quando ele abre, recolhe para dentro do cotovelo.
+      const s = A.side, q = A.space.geometry.attributes.position, a = A.upper.rotation.z, f = a + A.fore.rotation.z;
+      const ex = 40 * Math.sin(a), ey = -40 * Math.cos(a), at = (x, y) => [ex + x * Math.cos(f) - y * Math.sin(f), ey + x * Math.sin(f) + y * Math.cos(f)];
+      const E = at(0, 6), F = at(-s * 12, 46), P = [s * 12, 14], k = 1 - ease((Math.hypot(F[0] - P[0], F[1] - P[1]) - 12) / 16);
+      A.space.visible = k > .01;
+      [E, F, P].forEach((v, j) => q.setXYZ(j, E[0] + (v[0] - E[0]) * k, E[1] + (v[1] - E[1]) * k, -22));
+      q.needsUpdate = true;
     }
     // Fase 3: a placa se partiu, as metades recolhem e fica o peito vazio (o núcleo é o do jogo, por cima).
     const open = S.open;
