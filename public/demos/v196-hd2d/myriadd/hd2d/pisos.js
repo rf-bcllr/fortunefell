@@ -12,7 +12,7 @@ const PLACES = {
   ed:{seam:'14,20,44', lip:'176,196,240', k:1, cracks:12, moss:['62,92,78','84,118,92','48,74,72'], wet:'168,192,240'},
   gc:{seam:'74,44,118', lip:'244,226,255', k:.7, cracks:4},
   ec:{seam:'16,24,50', lip:'170,190,236', k:.8, cracks:6},
-  castle:{},   // mármore branco inteiro, em marmore.js
+  castle:{}, mir:{},   // mármore branco inteiro, em marmore.js
 };
 export const has = id => id in PLACES;
 export const desenho = id => 'glass' in PLACES[id];   // o desenho se centra em cada piso
@@ -37,7 +37,7 @@ function ampulhetas(dot,P,R) {
   }
 }
 export function lajes(id) {
-  if (id==='castle') return window.FFMarmore.piso(W,ROWS);
+  if (id==='castle'||id==='mir') return window.FFMarmore.piso(W,ROWS);
   const P = PLACES[id], c = document.createElement('canvas'); c.width = W; c.height = ROWS; const x = c.getContext('2d'), salt = id.charCodeAt(0)*3+id.charCodeAt(1);
   const dot = (i,j,rgb,a,w=1) => { if (j<0||j>=ROWS) return; x.fillStyle = `rgba(${rgb},${a})`; i=((i%W)+W)%W; x.fillRect(i,j,w,1); if (i+w>W) x.fillRect(i-W,j,w,1); };
   const R = (n,s=0) => hash(n,s,salt);

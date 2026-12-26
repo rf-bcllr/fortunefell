@@ -53,6 +53,12 @@
       ui.append(table);
     } else if (!note.hidden && note.textContent && !Menu.items.grouped) list.append(el('p', 'vazio', esc(note.textContent)));
     Menu.items.forEach((it, i) => {
+      if(it.request){
+        const b=entry(i,'linha pedido'+(it.request.done?' feito':''));
+        b.innerHTML='<i class="marca">'+icon(i)+'</i><span>'+esc(it.label)+'</span>'+(it.sub?'<em>'+esc(it.sub)+'</em>':'');
+        b.onclick=()=>{Snd.unlock();if(Menu.sel===i)Menu.activate();else{Menu.sel=i;Menu.mark();}};
+        list.append(b);return;
+      }
       if (it.disabled || it.credit) {          // pedidos e créditos: para ler, não para escolher
         list.append(el('div', 'leitura', `${it.disabled ? icon(i) : ''}<div><b>${esc(it.label)}</b>${it.sub ? `<p>${window.FFTeclas.html(it.sub)}</p>` : ''}</div>`));
         return;
@@ -65,9 +71,11 @@
     });
     if (keys.length) list.classList.add('so-voltar');
     if (Menu.items.some(it => it.credit)) Menu.sel = Menu.items.length - 1;
+    list.classList.toggle('pedidos',!!list.querySelector('.pedido'));
     ui.append(list);
+    if(list.classList.contains('pedidos'))ui.append(el('aside','ficha ficha-pedido'));
     const cards = [...$('arcanaSide').querySelectorAll('.side-card')];
-    if (G.state === 'paused' && cards.length >= 4 && !keys.length) {
+    if (!list.classList.contains('pedidos') && G.state === 'paused' && cards.length >= 4 && !keys.length) {
       const [goal, requests, realm, stats] = cards, side = el('aside', 'resumo');
       side.innerHTML = `<section class="meta"><h3>${esc(goal.querySelector('h4').textContent)}</h3><p>${goal.querySelector('p').innerHTML}</p></section>
         <section><h3>${esc(requests.querySelector('h4').textContent)}</h3><p>${requests.querySelector('p').innerHTML}</p></section>
@@ -79,6 +87,23 @@
     foot(hint('↑↓', T('Escolher', 'Choose')), hint('E', T('Confirmar', 'Confirm')),
       hint('Esc', root ? T('Continuar', 'Resume') : T('Voltar', 'Back'), () => { I.pressedSet.pause = true; }));
     ui.classList.toggle('raiz', root); ui.classList.toggle('titulo', G.state === 'title'); ui.classList.toggle('cena', scene);
+  }
+  // Ficha do pedido em foco: quem pediu, objetivos, itens em mãos e recompensa.
+  let asked = null;
+  function drawRequest() {
+    const box = ui.querySelector('.ficha-pedido'); if (!box) return;
+    const it = Menu.items[Menu.sel], d = it?.request || asked, confirm = ui.querySelector('.dicas .dica:nth-child(2)');
+    // Em Voltar, a ficha continua mostrando o último pedido visto.
+    if (confirm) { const read = it?.request?.items.some(x => x.read); confirm.hidden = !!it?.request && !read; confirm.lastChild.textContent = read ? T('Ler o poema', 'Read the poem') : T('Confirmar', 'Confirm'); }
+    if (!d || box.dataset.de === String(Menu.items.findIndex(x => x.request === d))) return;
+    asked = d; box.dataset.de = Menu.items.findIndex(x => x.request === d); box.scrollTop = 0;
+    const title = Menu.items[box.dataset.de].label;
+    box.style.setProperty('--luz', d.color || '#f6d58d');
+    box.innerHTML = `<header>${d.portrait ? `<img class="rosto" src="${d.portrait}" alt="">` : ''}<div><h3>${esc(title)}</h3>${d.giver || d.realm ? `<p class="de">${esc([d.giver, d.realm].filter(Boolean).join(' · '))}</p>` : ''}</div></header>
+      ${d.quote ? `<blockquote>“${esc(d.quote)}”</blockquote>` : ''}
+      <section><h4>${T('Objetivos', 'Objectives')}</h4><ul class="metas">${d.goals.map(g => `<li class="${g.done ? 'ok' : ''}${g.inner ? ' dentro' : ''}"><i aria-hidden="true"></i><span>${esc(g.text)}${g.done ? `<span class="so-leitor">${T(' Feito.', ' Done.')}</span>` : ''}</span>${g.count ? `<b>${g.count}</b>` : ''}</li>`).join('')}</ul></section>
+      ${d.items.length ? `<section><h4>${T('Itens', 'Items')}</h4><ul class="itens">${d.items.map(x => `<li>${x.picture ? `<img src="${x.picture}" alt="">` : x.icon || ''}<span>${esc(x.label)}</span>${x.count ? `<b>×${x.count}</b>` : ''}</li>`).join('')}</ul></section>` : ''}
+      ${d.reward ? `<section class="paga"><h4>${d.done ? T('Recompensa recebida', 'Reward received') : T('Recompensa', 'Reward')}</h4><p>${coin()}<b>${d.reward}</b></p></section>` : ''}`;
   }
   const foot = (...hints) => { const f = el('footer', 'dicas'); f.append(...hints); ui.append(f); };
 
@@ -196,7 +221,7 @@
     }
     ui.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('foco', +b.dataset.i === Menu.sel));
     const now = ui.querySelector('.foco'); now?.focus({ preventScroll: true }); if (now?.closest('.lista')) now.scrollIntoView({ block: 'nearest' });
-    if (mode !== 'pausa') { setHold(0); drawDetail(); }
+    if (mode !== 'pausa') { setHold(0); drawDetail(); } else drawRequest();
   }
   // Rodapé de comandos das telas que continuam no menu do jogo.
   const keysBar = document.createElement('footer'); keysBar.id = 'tela-dicas'; keysBar.className = 'dicas'; keysBar.hidden = true; stage.append(keysBar);

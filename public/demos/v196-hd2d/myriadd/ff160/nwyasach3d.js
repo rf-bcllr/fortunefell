@@ -175,16 +175,28 @@ async function build() {
   }
   const helm = new T.Group(); helm.position.set(1, 70, 2); torso.add(helm);
   mesh(plate([[-20, 0], [20, 0], [22, 20], [12, 44], [0, 52], [-12, 44], [-22, 20]], 30, 2), mArt, helm);
+  // Chapas internas recuadas sob o recorte da pintura. A cavidade frontal fica livre.
+  const steel=mat(0x222142,{metalness:.56,roughness:.47});
+  const ring=mat(0x886038,{metalness:.54,roughness:.46});
+  mesh(plate([[-26,-3],[26,-3],[33,59],[27,72],[-27,72],[-33,59]],10,2),steel,torso,0,0,-10);
+  mesh(new T.CylinderGeometry(13,18,24,12),steel,torso,1,70,-2);
+  mesh(new T.CylinderGeometry(15,16,3,12),ring,torso,1,74,-2);
   const arms = [-1, 1].map(side => {
     const sh = new T.Group(); sh.position.set(side * 31, 62, 0); torso.add(sh);
     mesh(new T.SphereGeometry(22, 12, 8), mArm, sh).scale.set(1.05, .9, .95);
+    mesh(new T.SphereGeometry(17.5,12,8),steel,sh,0,0,-16);
     const upper = new T.Group(); sh.add(upper);
+    mesh(new T.CylinderGeometry(7,6,40,12),steel,upper,0,-20,-11);
+    for(const y of [-18,-33])mesh(new T.CylinderGeometry(7,7,2,12),ring,upper,0,y,-11);
     mesh(new T.PlaneGeometry(24, 52), mUpper, upper, 0, -26, 2); // a peça inteira, com a própria silhueta: braço e cotovelo
     const elbow = new T.Group(); elbow.position.y = -40; upper.add(elbow);
     const fore = new T.Group(); elbow.add(fore);
     mesh(plate([[-12,0],[12,0],[15,42],[13,55],[8,62],[-8,62],[-14,52],[-15,34]], 13, 1), mGlove, fore);
     // Por dentro da manopla, a mesma armadura do braço de cima: fecha o vão entre o cotovelo e o punho.
     mesh(new T.CylinderGeometry(11, 8, 46, 14), mUpper, fore, side * 4, 23, -9).userData.tube = true;
+    mesh(new T.SphereGeometry(9,12,8),steel,elbow,0,0,-11);
+    mesh(new T.CylinderGeometry(6,5,60,12),steel,fore,0,30,-11);
+    mesh(new T.CylinderGeometry(7,7,3,12),ring,fore,0,57,-11);
     const hand = new T.Group(); hand.position.y = 60; fore.add(hand);
     mesh(new T.BoxGeometry(30, 14, 16), mGlove, hand, 0, 7, 0);
     for (let f = 0; f < 4; f++) mesh(new T.BoxGeometry(6, 20, 7), mGlove, hand, side * (-10 + f * 7), 22 - Math.abs(f - 1.5) * 2, 0);
@@ -217,6 +229,9 @@ async function build() {
         transformed = (inverse(modelMatrix) * vec4(mix(at.xyz, (waist * at).xyz, w), 1.)).xyz; }
       #include <project_vertex>`); }; return f; };
   const mBase = follows(mArt), mBaseOpen = follows(mOpen);
+  // O forro fica inteiramente por dentro do rodapé e da aba de cintura na projeção da câmera.
+  mesh(new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x*.82,10+y*.75)),32),follows(steel),G);
+  mesh(new T.CylinderGeometry(25,29,21,24),steel,torso,0,-1,-14);
   for (const A of arms) {
     const L = A.side < 0;
     sheet(A.hand, mGlove, -2, L ? -78.5 : 31, L ? -36 : 78.5, 160, 194);

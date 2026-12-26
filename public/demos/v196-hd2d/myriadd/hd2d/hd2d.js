@@ -3,17 +3,17 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F, WELL_F} from './shaders.js?v=53';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=55';
 import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from './nature.js?v=22';
-import {createArena} from './arena.js?v=15';
+import {createArena} from './arena.js?v=16';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
-import * as pisos from './pisos.js?v=7';
+import * as pisos from './pisos.js?v=8';
 import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
 const DIST = 520, EYE = -34, FRONT = 13, BACK = -46, PAD = 16, MAXL = 10;
-const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, fundo:-73, ceu:-1400, vfx:-22.5, lume:-.5, frente:0, deco:-24, low:-23, room:-1, aura:-1, guardian:0, actors:0, front:7};
+const DEPTH = {sky:-1500, far:-620, mid:-260, street:-105, back:-74, fundo:-73, ceu:-1400, vfx:-22.5, lume:-.5, fino:-.5, frente:0, deco:-24, low:-23, room:-1, aura:-1, guardian:0, actors:0, front:7};
 const TRUE_SIZE = new Set(['deco','low','vfx']); // planos em tamanho real de mundo, com margem para a perspectiva
 const LISO = new Set(['ceu','fundo','vfx','lume','frente']); // efeitos de traço liso atrás dos personagens: densidade da tela final e cor própria, sem luz de cena
 
@@ -41,6 +41,7 @@ function start() {
     uFog:{value:new T.Color()}, uFogK:{value:new T.Vector2()}, uTime:{value:0},
     uLP:{value:Array.from({length:MAXL},()=>new T.Vector4(0,0,0,1))}, uLC:{value:Array.from({length:MAXL},()=>new T.Vector3())}, uLN:{value:0},
     uHeroX:{value:new T.Vector2(-9999,0)}, uActors:{value:null}, uLive:{value:null}, uAir:{value:1}, uLiveV:{value:new T.Vector4(0,0,1,1)}, uView:{value:new T.Vector4()}, uGloss:{value:0},
+    uThin:{value:null}, uFront:{value:null}, uThinSize:{value:new T.Vector2()},
   };
   const surface = (map, opt={}) => new T.ShaderMaterial({
     vertexShader:opt.vs||SURFACE_V, fragmentShader:LIT_F, side:T.DoubleSide,
@@ -124,18 +125,18 @@ function start() {
 
   /* ---- planos dinâmicos ---- */
   const planes = {};
-  const PARTES = new Set(['actors','back','low','front','aura','guardian','near']); // quase sempre vazios fora de um canto: sobem por azulejos
+  const PARTES = new Set(['actors','fino','back','low','front','aura','guardian','near']); // quase sempre vazios fora de um canto: sobem por azulejos
   function plane(name) {
     let p = planes[name];
     if (!p) {
-      const pad = TRUE_SIZE.has(name) ? PAD : 0, liso = LISO.has(name), d = liso ? 4 : 2, c = document.createElement('canvas');
+      const pad = TRUE_SIZE.has(name) ? PAD : 0, liso = LISO.has(name), d = liso||name==='fino' ? 4 : 2, c = document.createElement('canvas'); // fino: pixels da tela final com a luz dos personagens
       c.width = (W+pad*2)*d; c.height = (H+pad*2)*d; c.densidade = d; c.folga = pad; c.direto = liso;
-      const ctx = c.getContext('2d'), tex = texture(c), sharp = !liso&&(TRUE_SIZE.has(name)||['actors','aura','guardian'].includes(name)); if (sharp||liso) tex.minFilter = tex.magFilter = T.LinearFilter;
+      const ctx = c.getContext('2d'), tex = texture(c), sharp = !liso&&(TRUE_SIZE.has(name)||['actors','aura','guardian','fino'].includes(name)); if (sharp||liso) tex.minFilter = tex.magFilter = T.LinearFilter;
       const lit = liso ? 0 : {sky:0, far:.18, mid:.45, street:.8, back:.7, front:.25}[name] ?? 1;
       const z = DEPTH[name], near = name === 'near';
       const mat = near
         ? new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:NEAR_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false, uniforms:{uMap:{value:tex}, uTint:{value:new T.Color()}, uHero:{value:new T.Vector2()}}})
-        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0,ceu:0,vfx:0,lume:0,frente:0}[name] ?? 1, onTop:['actors','front','aura','guardian','lume','frente'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room'].includes(name)?1:0});
+        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(name==='actors'?{ATRAS:1}:{}), ...(['sky','far','mid','front','back'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0,ceu:0,vfx:0,lume:0,frente:0}[name] ?? 1, onTop:['actors','front','aura','guardian','lume','fino','frente'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room','fino'].includes(name)?1:0});
       if (mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1/c.width,1/c.height);
       p = planes[name] = {c, ctx, tex, mat, z, pad, d, used:false}; if (liso) { tex.flipY = false; p.az = azulejos(c,ctx); } else if (PARTES.has(name)) p.az = azulejos(c,ctx,6); // 6: alcance do contorno e da luz de borda
       if (!near) {
@@ -143,7 +144,7 @@ function start() {
         g.setAttribute('position', new T.BufferAttribute(new Float32Array(12),3));
         g.setAttribute('uv', new T.BufferAttribute(new Float32Array(liso ? [0,0, 1,0, 0,1, 1,1] : [0,1, 1,1, 0,0, 1,0]),2));
         g.setIndex([0,2,1,1,2,3]);
-        p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = {aura:15.5, guardian:18, lume:19, actors:20, front:30, frente:31}[name] ?? z; // personagens nunca somem atrás do bloco
+        p.mesh = new T.Mesh(g, mat); p.mesh.frustumCulled = false; p.mesh.renderOrder = {aura:15.5, guardian:18, lume:19, fino:19.5, actors:20, front:30, frente:31}[name] ?? z; // personagens nunca somem atrás do bloco
         scene.add(p.mesh);
         if (liso) mat.depthWrite = false;
         if (['back','street','low','fundo','vfx'].includes(name)) { // raios e brilhos translúcidos não contam como objeto próximo para o foco
@@ -153,7 +154,7 @@ function start() {
           const o = surface(tex,{lit,defines:{...(liso?{}:{SHARP:1}),OVER:1},soft:liso?0:1}); o.uniforms.uTexel.value.set(1/c.width,1/c.height); o.uniforms.uSolid={value:null}; o.uniforms.uSize={value:new T.Vector2(1,1)};
           p.over = new T.Mesh(g.clone(),o); p.over.frustumCulled=false; p.over.renderOrder = {deco:14,low:15,vfx:15.2}[name]; scene.add(p.over);
         }
-        if (['actors','deco'].includes(name)) { p.shadow = new T.Mesh(g, caster(tex)); p.shadow.frustumCulled = false; shadowScene.add(p.shadow); }
+        if (['actors','deco','fino'].includes(name)) { p.shadow = new T.Mesh(g, caster(tex)); p.shadow.frustumCulled = false; shadowScene.add(p.shadow); }
       }
     }
     if (!p.used) {
@@ -325,12 +326,6 @@ function start() {
     if (m.id==='highwoods_river') { // vão da roda: a superfície da água vai da margem da frente à de trás
       const y=E.MILL_WATER, g=new T.PlaneGeometry(4*TS+48,FRONT-BACK); g.rotateX(-Math.PI/2); g.translate(19*TS,-y,(FRONT+BACK)/2);
       const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},uniforms:U,side:T.DoubleSide,depthWrite:true,transparent:true})); a.frustumCulled=false; a.renderOrder=-53; group.add(a); }
-    const well = m.id==='id' && m.ents.find(e=>e.type==='door'&&e.label==='d_secret'); // boca do poço embaixo do balde
-    if (well) { const x=well.tx*TS+8, y=well.ty*TS, top=tops.find(t=>x>=t[0]&&x<=t[1]&&Math.abs(t[2]-y)<TS*2);
-      if (top) { const RX=35, RZ=19, ALTO=11, z=-25, base=-top[2]+.2, boca=new T.PlaneGeometry(RX*2+2,RZ*2+2), mureta=new T.CylinderGeometry(1,1,ALTO,64,1,true);
-        boca.rotateX(-Math.PI/2); boca.translate(x,base+ALTO,z); mureta.scale(RX,1,RZ); mureta.translate(x,base+ALTO/2,z);
-        [mureta,boca].forEach((g,i)=>{ const a=new T.Mesh(g,new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:WELL_F,defines:i?{MAXL}:{MAXL,MURETA:1},side:i?T.DoubleSide:T.FrontSide,
-          uniforms:{...U,uWell:{value:new T.Vector3(x,base+ALTO,z)},uBoca:{value:new T.Vector3(RX,RZ,ALTO)}}})); a.frustumCulled=false; a.renderOrder=-53+i*.1; group.add(a); }); } }
     let spikes=null; if (thorns.i.length) { const g=spikes=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(thorns.p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(thorns.u,2)); g.setIndex(thorns.i);
       const s=surface(tTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/pw,.5/ph); const a=new T.Mesh(g,s); a.frustumCulled=false; a.renderOrder=-50; group.add(a);
       const b=new T.Mesh(g,caster(tTex)); b.frustumCulled=false; dark.add(b); }
@@ -360,6 +355,17 @@ function start() {
       quina.translate(x-s*4.3,-(y0+y1)/2,FRONT-.05);
       for (const geo of [g,quina]) { const o=new T.Mesh(geo,mat); o.frustumCulled=false; o.renderOrder=-56; group.add(o); }
     }
+    let railTex = null, rail = null;
+    const railArt = m.id==='mir' && E.art('mirante_rail_2x');
+    if (railArt) { // balaustrada da Torre Branca: de pé na beirada de trás do piso, onde ele encontra o céu
+      const [x0,x1,y,el,er] = [...tops].sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0], w=railArt.width/2, h=railArt.height/2, a=x0-el, c=x1+er;
+      const tela=document.createElement('canvas'); tela.width=railArt.width; tela.height=railArt.height; tela.getContext('2d').drawImage(railArt,0,0);
+      railTex=texture(tela); railTex.wrapS=T.RepeatWrapping; railTex.magFilter=railTex.minFilter=T.LinearFilter;
+      const g=new T.PlaneGeometry(c-a,h), u=g.attributes.uv; for (let n=0;n<u.count;n++) u.setX(n,(a+u.getX(n)*(c-a))/w); g.translate((a+c)/2,h/2-y,BACK+.4);
+      const s=surface(railTex,{soft:1,defines:{SHARP:1}}); s.uniforms.uTexel.value.set(.5/tela.width,.5/tela.height);
+      rail=new T.Mesh(g,s); rail.frustumCulled=false; rail.renderOrder=BACK+.4; group.add(rail);
+      const r2=new T.Mesh(g,caster(railTex)); r2.frustumCulled=false; dark.add(r2);
+    }
     let tileTex = null, weeds = null;
     if (pisos.has(m.id)) { // lajes gastas e rachaduras sobre todos os chãos do lugar
       tileTex = texture(pisos.lajes(m.id)); tileTex.wrapS=T.RepeatWrapping; tileTex.magFilter=tileTex.minFilter=T.LinearFilter;
@@ -385,7 +391,10 @@ function start() {
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark); if(weeds)dark.add(weeds.dark);
-    return {id:m.id, map:m, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    let finas=null; if (natural&&thins.length) { // onde a frente das plataformas finas encobre quem passa por trás
+      const d=new Uint8Array(m.w*m.h); for (const [x0,x1,y] of thins) { const j=Math.round((y-1)/TS); for (let i=x0/TS;i<x1/TS;i++) d[j*m.w+i]=y-j*TS+32; }
+      const mapa=new T.DataTexture(d,m.w,m.h,T.RedFormat); mapa.unpackAlignment=1; mapa.needsUpdate=true; finas={mapa,arte:fTex}; }
+    return {id:m.id, map:m, finas, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();finas?.mapa.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -491,6 +500,7 @@ function start() {
     }
     lin(mood.fog,1,U.uFog.value); U.uFogK.value.set(mood.fogFar,mood.fogLow); U.uShade.value=mood.shade; U.uGloss.value=mood.gloss;
     U.uTime.value=E.still()?0:G.tick/60; U.uView.value.set(cx,cy,W,H); U.uActors.value=planes.actors?.tex||null; { const d=planes.deco, o=d?.at||{x:cx,y:cy}; U.uLive.value=d?.tex||null; if(d)U.uLiveV.value.set(o.x-d.pad,o.y-d.pad,W+2*d.pad,H+2*d.pad); }
+    { const f=ground?.finas; U.uThin.value=f?.mapa||null; U.uFront.value=f?.arte||null; U.uThinSize.value.set(f?m.w:0,m.h); }
     lights(m,cx,cy,mood); if(G.player)U.uHeroX.value.set(G.player.x,G.player.y);
 
     gl.setRenderTarget(shadowRT); gl.clear(); gl.render(shadowScene,sun);
@@ -530,9 +540,8 @@ function start() {
     const nada = new T.DataTexture(new Uint8Array(4),1,1), S = (defines,o={}) => surface(nada,{...o,defines}); nada.needsUpdate = true;
     const mistura = {transparent:true,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor};
     const G_ = (defines,o) => new T.ShaderMaterial({vertexShader:GRASS_V,fragmentShader:GRASS_F,side:T.DoubleSide,defines:{MAXL,...defines},...o});
-    const poco = (defines,side) => new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:WELL_F,defines,side});
     const claros = [S({BLOCK:1},{vs:PLANE_V,blend:false}), S({SHARP:1}), S({SHARP:1,ROCK:1}), S({FLAT:1,SHARP:1}), S({SIDE:1}), ...DEFINES.map(([d,o])=>G_(d,{...mistura,...o})),
-      new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},side:T.DoubleSide,transparent:true}), poco({MAXL},T.DoubleSide), poco({MAXL,MURETA:1},T.FrontSide)];
+      new T.ShaderMaterial({vertexShader:SURFACE_V,fragmentShader:POND_F,defines:{MAXL},side:T.DoubleSide,transparent:true})];
     const bloco = caster(nada,PLANE_V); bloco.defines = {BLOCK:1};
     const sombras = [caster(nada), bloco, G_({CARD:1,CAST:1},{})];
     const junta = l => { const s = new T.Scene(); for (const m of l) s.add(new T.Mesh(quad.geometry,m)); quentes.push(...l); return s; };

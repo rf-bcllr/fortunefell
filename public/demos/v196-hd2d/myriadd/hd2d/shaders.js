@@ -34,6 +34,18 @@ float solid(float up){ return texture2D(uSolid,vec2(vP.x/uSize.x,1.+(vP.y+up)/uS
 float wall(float dx){ return texture2D(uSolid,vec2(clamp(vP.x+dx,1.,uSize.x-1.)/uSize.x,1.+vP.y/uSize.y)).a; }
 #endif
 ${LIGHTING}
+#ifdef ATRAS
+// a metade da frente das plataformas finas de relva fica entre a câmera e os personagens (z 0 a 13, câmera em z 520)
+uniform sampler2D uThin,uFront; uniform vec2 uThinSize; uniform vec4 uView;
+bool encoberto(vec2 w){
+  if(uThinSize.x<1.)return false;
+  vec2 eye=vec2(uView.x+uView.z*.5,uView.y-34.), p=vec2(w.x,-w.y), f=eye+(p-eye)*(507./520.), px=uThinSize*16.;
+  for(int k=-1;k<=1;k++){ float j=floor(f.y/16.)+float(k);
+    for(int n=-1;n<=1;n++){ float d=texture2D(uThin,(vec2(floor((f.x+float(n)*5.)/16.),j)+.5)/uThinSize).r; if(d<.02)continue;
+      float top=j*16.+floor(d*255.+.5)-32.; if(p.y<top+3.||f.y>top+26.)continue;
+      if(n==0&&f.y<=top+1.||texture2D(uFront,vec2(f.x/px.x,1.-f.y/px.y)).a>.5)return true; } }
+  return false; }
+#endif
 #ifdef BLOCK
 uniform vec2 uSize; uniform sampler2D uActors; uniform vec4 uView; uniform float uGloss; varying vec4 vE; varying vec3 vN;
 float h1(float n){return fract(sin(n*91.7)*4373.1);}
@@ -67,6 +79,9 @@ void main(){
   vec2 uv=vUv;
 #endif
   vec4 t=texture2D(uMap,uv); if(t.a<uCut)discard;
+#ifdef ATRAS
+  if(encoberto(vP.xy))discard;
+#endif
 #ifdef OVER
   if(min(solid(0.),min(solid(6.),solid(11.)))<.6)discard;
   { float w=1.; for(int i=1;i<=4;i++){ float d=float(i)*7.; w=min(w,min(wall(d),wall(-d))); } if(w<.6)discard; } // perto da quina seria só um pedaço da peça que está lá dentro
@@ -230,25 +245,3 @@ void main(){ float u=floor(vP.x/3.)*3., t=uTime*30., row=floor((13.-vP.z+floor(t
   gl_FragColor=vec4(fogged(c*mix(vec3(1.),l,.6),vP,1.),.94); }`;
 /* Poço do santuário de Iomadh: mureta redonda de pedras (MURETA), borda, parede que desce, água funda, a luz do dia que cai pela abertura e as ondas do balde.
    uWell = centro da boca (y = altura da borda); uBoca = raio da boca em x e em z, altura da mureta. */
-export const WELL_F = `varying vec2 vUv; varying vec3 vP; uniform vec3 uWell,uBoca; ${LIGHTING}
-vec3 pedra(float s,float fila){ float n=floor(s), k=fract(sin(n*41.3+fila*17.7)*437.5); return mix(vec3(.58,.20,.08),vec3(.86,.38,.17),k); }
-const vec3 JUNTA=vec3(.21,.09,.08);
-void main(){ float X=floor((vP.x-uWell.x)*2.+.5)/2., t=uTime, sh; vec3 c;
-  #ifdef MURETA
-  float Z=vP.z-uWell.z, a=atan(Z/uBoca.y,X/uBoca.x), h=floor((uWell.y-vP.y)*2.)/2., fila=floor(h/(uBoca.z/2.)), v=mod(h,uBoca.z/2.), s=(a+3.14159)/6.28318*26.+fila*.5, f=fract(s);
-  vec3 n=normalize(vec3(cos(a),0.,sin(a))), l=lightAt(vP,n,.35,sh);
-  c=pedra(s,fila+3.); if(v<.9)c*=1.2; else if(v>uBoca.z/2.-1.1)c*=.62; if(f<.09||v<.4)c=JUNTA; if(h<.5)c=JUNTA*1.3; c*=mix(.62,1.,smoothstep(-.2,.9,n.z+n.x*.25)); c*=mix(.72,1.,smoothstep(uBoca.z,uBoca.z-3.,h));
-  c=pow(c,vec3(2.2))*l;
-  #else
-  float Z=floor((vP.z-uWell.z)/1.5+.5)*1.5; vec2 q=vec2(X/uBoca.x,Z/uBoca.y); float r=length(q), a=atan(q.y,q.x); if(r>1.)discard;
-  vec3 l=lightAt(vP,vec3(0.,1.,0.),.1,sh);
-  if(r>.83){ float s=(a+3.14159)/6.28318*26., f=fract(s); // lajes da borda, uma a uma
-    c=pedra(s,0.)*1.08; if(r>.965)c*=.7; else if(r<.865)c*=.5; else if(q.y<0.)c*=1.12; if(f<.08)c=JUNTA; c=pow(c,vec3(2.2))*l; }
-  else { vec2 w=vec2(q.x,q.y-.30)/.83; float fundo=length(w); // a água fica abaixo da borda: ao fundo aparece a parede de dentro
-    if(fundo>1.){ float s=(a+3.14159)/6.28318*22., d=(fundo-1.)/.36, f=fract(s+(d>.5?.5:0.)); c=pedra(s,d>.5?5.:7.)*mix(.30,.62,clamp(d,0.,1.)); if(f<.1||abs(d-.5)<.07)c=JUNTA*.7; c=pow(c,vec3(2.2))*mix(vec3(1.),l,.6); }
-    else { float d=length(vec2(X,Z*1.25)), wv=sin(d*.95-t*2.4)*exp(-d*.075), dp=.5+.5*sin(X*.26+Z*.4+t*.8);
-      c=mix(vec3(.03,.13,.20),vec3(.08,.32,.42),clamp(dp*.45+(1.-fundo)*.6,0.,1.)); if(fundo>.9&&w.y<0.)c*=.5;
-      float sky=1.-length(vec2(X-1.,Z-5.)/vec2(12.5,7.)); if(sky>0.)c=mix(c,vec3(.55,.78,.80),step(.14,sky+wv*.16)*.62); // recorte do céu refletido
-      if(wv>.40)c=mix(c,vec3(.80,.93,.92),.75); c=pow(c,vec3(2.2))*mix(vec3(1.),l,.35)*1.25; } }
-  #endif
-  gl_FragColor=vec4(fogged(c,vP,1.),1.); }`;

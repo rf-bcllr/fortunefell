@@ -167,3 +167,30 @@
 #stage #wmap .wh { white-space:pre; } #tela .teclas dd { align-items:center; }
 #stage #tela-dicas.no-codice, #tela:not(.pausa) .dicas { left:calc(var(--u)*24); } /* alinhadas ao título da tela */
 #stage#stage#stage#stage:has(#menu:not([hidden])) #prompt { display:none; } /* com um menu aberto, só valem as teclas do menu */
+
+/* ---------- Pedidos: lista à esquerda, ficha do pedido em foco à direita ---------- */
+#tela.pausa:not(.raiz) .lista.pedidos { width:calc(var(--u)*196); max-height:calc(var(--u)*126); scrollbar-width:thin; scrollbar-color:#f6d58d66 transparent; overscroll-behavior:contain; }
+#tela .pedido { align-items:center; gap:calc(var(--u)*4); font-size:calc(var(--u)*8.4); }
+#tela .pedido span { flex:1; min-width:0; text-wrap:balance; }
+#tela .pedido em { flex:none; font-size:calc(var(--u)*6.6); font-variant-numeric:lining-nums tabular-nums; }
+#tela .pedido .marca { width:calc(var(--u)*10); height:calc(var(--u)*10); color:var(--ouro); } #tela .pedido .marca .gi { font-size:calc(var(--u)*9); }
+#tela .pedido.feito:not(.foco) { color:#a99dbb; } #tela .pedido.feito:not(.foco) .marca { opacity:.6; }
+#tela .ficha-pedido { left:calc(var(--u)*240); top:calc(var(--u)*34); bottom:calc(var(--u)*24); gap:calc(var(--u)*6); overflow:hidden auto; scrollbar-width:thin; scrollbar-color:#f6d58d66 transparent; }
+#tela .ficha-pedido header { display:flex; align-items:flex-start; gap:calc(var(--u)*6); }
+#tela .rosto { flex:none; width:calc(var(--u)*32); height:calc(var(--u)*32); image-rendering:pixelated; border-radius:calc(var(--u)*2); background:color-mix(in srgb,var(--luz) 26%,#151026); }
+#tela .ficha-pedido .de { margin-top:calc(var(--u)*1.6); font-size:calc(var(--u)*6.6); line-height:1.2; color:var(--calmo); }
+#tela .ficha-pedido blockquote { margin:0; font:italic 500 calc(var(--u)*6.8)/1.34 var(--ff-body); color:#d9cfe4; text-wrap:pretty; }
+#tela .ficha-pedido h4 { margin:0 0 calc(var(--u)*2.4); font:600 calc(var(--u)*7)/1.1 var(--ff-display); color:var(--ouro); }
+#tela .ficha-pedido ul { margin:0; padding:0; list-style:none; display:grid; gap:calc(var(--u)*2.4); font-size:calc(var(--u)*7.2); line-height:1.25; }
+#tela .ficha-pedido li { display:flex; align-items:baseline; gap:calc(var(--u)*4); } #tela .ficha-pedido li > span { text-wrap:pretty; }
+#tela .ficha-pedido li b { margin-left:auto; font:700 1em/1 var(--ff-body); font-variant-numeric:lining-nums tabular-nums; color:var(--ouro); }
+#tela .metas i { flex:none; width:calc(var(--u)*3.4); height:calc(var(--u)*3.4); margin-inline:calc(var(--u)*.8); rotate:45deg; translate:0 calc(var(--u)*-.4); box-sizing:border-box; border:calc(var(--u)*.6) solid var(--ouro); }
+#tela .metas .ok i { background:var(--ouro); } #tela .metas .ok { color:#a99dbb; }
+#tela .metas .dentro { padding-left:calc(var(--u)*9); font-size:.94em; }
+#tela .itens li { align-items:center !important; } #tela .itens img { width:calc(var(--u)*16); height:calc(var(--u)*16); object-fit:contain; image-rendering:pixelated; } #tela .itens .gi { flex:none; width:calc(var(--u)*16); height:calc(var(--u)*12); color:var(--ouro); }
+#tela .paga p { display:flex; align-items:center; gap:calc(var(--u)*2.4); font:700 calc(var(--u)*8)/1 var(--ff-body); font-variant-numeric:lining-nums; } #tela .paga .gi { font-size:calc(var(--u)*9); color:var(--ouro); }
+#tela .so-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#tela .dica[hidden] { display:none; }
+
+/* O aviso de pedido espera a pausa acabar; não aparece por trás da ficha. */
+#stage:has(#menu:not([hidden])) #caption.notice172 { visibility:hidden; }
