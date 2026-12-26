@@ -110,7 +110,7 @@
   /* ---------- Oficina ---------- */
   // Os detalhes dos aposentos só existem na página de encomenda; ela é aberta e fechada no mesmo quadro para lê-los.
   function readRooms() {
-    const ids = ['royal_bed', 'royal_kitchen'], sel = Menu.sel, count = Menu.items.length;
+    const ids = ['royal_bed', 'royal_kitchen', 'irlyn_room'], sel = Menu.sel, count = Menu.items.length;
     rooms = {};
     for (let i = 2; i < count - 1; i++) {
       Menu.items[i].act();

@@ -1,7 +1,7 @@
 /* Interface em tela inteira (pausa e oficina) e HUD solto sobre a cena.
    Regras do sistema: o mundo continua atrás, escurecido; nenhuma caixa em volta de lista; foco = luz, não barra;
    um dourado para o que está ativo, papel para ler, lilás apagado para o que espera. */
-#stage#stage.com-tela :is(#menu,#arcanaSide,#gold,#arcanaVault,#arcanaHud,#obj,#screen178) { visibility:hidden !important; }
+#stage#stage.com-tela :is(#menu,#arcanaSide,#gold,#arcanaVault,#arcanaHud,#obj,#screen178,#sporranBag) { visibility:hidden !important; }
 #stage#stage.com-tela #arcanaVeil { opacity:0 !important; }
 #tela {
   --ouro:#f6d58d; --papel:#fbf1de; --calmo:#b9aecb; --luz:var(--ouro);
@@ -89,18 +89,20 @@
 #tela .no.forjado .disco { animation:forjado .6s cubic-bezier(.2,0,0,1); }
 @keyframes forjado { 0% { background:#fff; box-shadow:0 0 0 0 #fff; scale:1.34; } 45% { box-shadow:0 0 0 calc(var(--u)*12) #ffe9b800, 0 0 calc(var(--u)*26) var(--luz); } }
 
-#tela .ramo.largo { grid-template-columns:1fr 1fr; grid-template-rows:auto; align-content:center; }
-#tela .largo .disco { width:calc(var(--u)*46); height:calc(var(--u)*46); } #tela .largo .disco > .gi { font-size:calc(var(--u)*24); }
-#tela .largo .no { width:calc(var(--u)*110); gap:calc(var(--u)*7); } #tela .largo .no > span { font:600 calc(var(--u)*8.4)/1.1 var(--ff-display); }
+#tela .ramo.largo { grid-template-columns:repeat(3,1fr); grid-template-rows:auto; align-content:center; }
+#tela .largo .disco { width:calc(var(--u)*42); height:calc(var(--u)*42); } #tela .largo .disco > .gi { font-size:calc(var(--u)*22); }
+#tela .largo .no { width:calc(var(--u)*76); gap:calc(var(--u)*7); } #tela .largo .no > span { font:600 calc(var(--u)*8.4)/1.1 var(--ff-display); }
 
 #tela .ficha { position:absolute; left:calc(var(--u)*268); right:calc(var(--u)*24); top:calc(var(--u)*40); bottom:calc(var(--u)*29); display:flex; flex-direction:column; }
 #tela .vitrine { position:relative; display:grid; place-items:center; height:calc(var(--u)*50); margin-bottom:calc(var(--u)*7); color:var(--luz); font-size:calc(var(--u)*42); background:radial-gradient(closest-side,color-mix(in srgb,var(--luz) 26%,transparent),transparent); }
 #tela .vitrine.foto { height:calc(var(--u)*60); overflow:hidden; background:none; }
 #tela .vitrine img { width:100%; height:100%; object-fit:cover; -webkit-mask:linear-gradient(#000 62%,transparent); mask:linear-gradient(#000 62%,transparent); }
+#tela .vitrine.foto:has([src*="irlyn_room"]) { grid-template-rows:100%; }
+#tela .vitrine img[src*="irlyn_room"] { object-position:50% 90%; }
 #tela .ficha h3 { font:600 calc(var(--u)*11.5)/1.05 var(--ff-display); text-wrap:balance; }
 #tela .nivel { margin-top:calc(var(--u)*2) !important; color:var(--luz); font:600 calc(var(--u)*6.8)/1.2 var(--ff-body); font-variant-numeric:lining-nums; }
 #tela .efeito { margin-top:calc(var(--u)*4) !important; font-size:calc(var(--u)*7.4); line-height:1.32; text-wrap:pretty; }
-#tela .ganho { margin-top:calc(var(--u)*3) !important; font-size:calc(var(--u)*6.8); line-height:1.3; color:var(--ouro); }
+#tela .ganho { margin-top:calc(var(--u)*3) !important; margin-bottom:calc(var(--u)*6) !important; font-size:calc(var(--u)*6.8); line-height:1.3; color:var(--ouro); }
 #tela .pronto { margin-top:auto !important; color:var(--ouro); font:600 calc(var(--u)*7.4)/1 var(--ff-display); }
 #tela .forjar { position:relative; overflow:hidden; margin-top:auto; display:flex; align-items:center; gap:calc(var(--u)*3); padding:calc(var(--u)*3.4) calc(var(--u)*4); border-radius:calc(var(--u)*2.4); background:#f6d58d24; isolation:isolate; font:600 calc(var(--u)*7)/1.1 var(--ff-body); }
 #tela .forjar > i { position:absolute; inset:0; z-index:-1; background:#f6d58d8f; transform:scaleX(var(--carga,0)); transform-origin:left; }
@@ -194,3 +196,33 @@
 
 /* O aviso de pedido espera a pausa acabar; não aparece por trás da ficha. */
 #stage:has(#menu:not([hidden])) #caption.notice172 { visibility:hidden; }
+
+/* ---------- Sporran: a colmeia de itens, no canto de baixo à direita ---------- */
+#stage #sporranBag { --cell:calc(var(--u)*14); position:absolute; z-index:5; right:calc(var(--u)*7); bottom:calc(var(--u)*7); display:grid; justify-items:center; pointer-events:none; }
+#stage #sporranBag[hidden] { display:none; }
+#stage #sporranBag .hr { display:flex; gap:calc(var(--u)*.8); }
+#stage #sporranBag .hr + .hr { margin-top:calc(var(--cell)*-.235); }
+#stage #sporranBag.even .hr:first-child { margin-right:calc(var(--cell) + var(--u)*.8); }
+#stage #sporranBag .hx { position:relative; width:var(--cell); height:calc(var(--cell)*1.1547); display:grid; place-items:center; filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) #04061399); }
+#stage #sporranBag .hx::before, #stage #sporranBag .hx::after { content:""; position:absolute; inset:0; clip-path:polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#stage #sporranBag .hx::before { background:#d9b46a77; }
+#stage #sporranBag .hx::after { inset:calc(var(--u)*.6); background:#0d1230d9; }
+#stage #sporranBag .hx.full::before { background:#e8c987; }
+#stage #sporranBag .hx.full::after { background:linear-gradient(160deg, #232a55, #11173a 80%); }
+#stage #sporranBag img { position:relative; z-index:1; width:var(--w,calc(var(--u)*9)); height:auto; }
+#stage #sporranBag b { position:absolute; z-index:2; right:calc(var(--u)*1.6); bottom:calc(var(--u)*2.6); font:700 calc(var(--u)*5.4)/1 Alegreya, serif; font-variant-numeric:lining-nums; color:#fff3d1; text-shadow:0 0 calc(var(--u)*1) #0d1230, 0 calc(var(--u)*.3) 0 #0d1230; }
+#stage #sporranBag .new { animation:sporran-item 320ms cubic-bezier(.2,0,0,1); }
+@keyframes sporran-item { from { scale:.8; opacity:0; } }
+@media (prefers-reduced-motion:reduce) { #stage #sporranBag .new { animation:none; } }
+#stage.arcana.with-bag #arcanaToasts { bottom:calc(var(--u)*40); }
+#stage:has(#arcanaEnd) #sporranBag { display:none; }
+
+/* ---------- Amor Fraternal: o coração que segura Idhrí quando os outros acabam ---------- */
+#stage#stage#stage#stage #arcanaHud .palace-buffs .brother-197 time { display:none; }
+#stage#stage#stage#stage #arcanaHud .hearts .gi.brother { fill:#ff8fa9 !important; stroke:#ffe3ea !important; opacity:1 !important; filter:drop-shadow(0 0 calc(var(--u)*1.4) #ff7d9cb3) !important; }
+@media (prefers-reduced-motion:no-preference) {
+  #stage#stage#stage#stage #arcanaHud .hearts .gi.brother { animation:hud-pulso .8s ease-in-out infinite; }
+  #stage#stage#stage#stage #arcanaHud .brother-197.holding img { animation:hud-pulso .8s ease-in-out infinite; }
+}
+/* Aviso com coração: "Nimbus lembrará disso". */
+#stage #caption .keepsake-197 { display:inline-block; width:.95em; height:.95em; margin-right:.35em; vertical-align:-.1em; fill:#ffb6c6; }
