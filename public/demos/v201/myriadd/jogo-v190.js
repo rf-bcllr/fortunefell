@@ -3254,6 +3254,29 @@ for(const [key,file,width,height] of [
   ART_PNG[key]=(key==='heroMotion155'?'ff156/':'ff155/')+file;
   ASSET_SPEC[key]={width,height,alpha:true,required:true,category:'sprite'};
 }
+// Todos os estados de Idhrí numa folha por cabelo, na escala do parado: células 144×140, pé na base, p.x no centro.
+const heroKeys200=['run0','run1','run2','run3','sprint0','sprint1','sprint2','sprint3','sprint4','sprint5','jump','fall','hurt','melee0','melee1','melee2',
+  'dash','gripReach','gripHang','gripPull','swim0','swim1','swim2','swim3','swim4','swim5','tread0','tread1','tread2','tread3'];
+const heroPairs200=new Map();
+for(const hair of ['0','v','o','ov']){
+  ART_PNG['idhri200_'+hair]='ff200/idhri-'+hair+'.webp';
+  ASSET_SPEC['idhri200_'+hair]={width:1152,height:560,alpha:true,required:true,category:'sprite'};
+}
+function heroPair200(frame,rings){
+  const index=heroKeys200.indexOf(frame),hair=artHairState(rings.slice(0,2));
+  if(index<0||!hair)return null;
+  const key=hair+index;
+  if(!heroPairs200.has(key)){
+    const detail=Art.cell(hair.replace('idhri','idhri200'),index,144,140,8);
+    if(!detail)return null;
+    const logical=mkc(72,70),ctx=logical.getContext('2d');
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(detail,0,0,72,70);
+    const pair=FA_pair(logical);
+    attachSpriteDetail(pair,detail);
+    heroPairs200.set(key,pair);
+  }
+  return heroPairs200.get(key);
+}
 function movementPair155(frame,rings) {
   const sprint=/^sprint([0-5])$/.exec(frame);
   const index=sprint?Number(sprint[1]):movementKeys155.keys.indexOf(frame);
@@ -3716,7 +3739,7 @@ function meleeSwing(p) {
   }
 }
 function playerFrame(p) {
-  if(p.swimming)return (p.treading?'tread':'swim')+(Math.floor((p.swimStroke||0)/7)%3);
+  if(p.swimming)return p.treading?'tread'+(Math.floor((p.swimStroke||0)/9)%4):'swim'+(Math.floor((p.swimStroke||0)/5)%6);
   let frame = window.HIB?.on && window.HIB.sprite('idhri_idle8_2x') ? 'idle' + (Math.floor(G.tick / 12) % 8) : 'idle' + ((G.tick >> 5) & 1);
   if (!p.onGround) frame = p.vy < 0 ? 'jump' : 'fall';
   else if (Math.abs(p.vx) > .3) frame = 'run' + (Math.floor(p.anim) % 4);
@@ -3761,9 +3784,7 @@ function restingHero057(){
 function playerPose(p, cx, cy) {
   const frame = playerFrame(p);
   const s = (frame.startsWith('idle') && restingHero057()) || idhriSprite(frame, G.rings), f = p.face > 0 ? 0 : 1, px = Math.round(p.x - cx), py = Math.round(p.y - cy);
-  const lift=frame.startsWith('sprint')?sprintLift172(+frame[6]):
-    !quietWeather.matches&&!p.climb148&&(frame==='run1'||frame==='run3')?1:0;
-  const img=s[f], left=px-Math.floor(img.width/2), top=py-img.height+(p.swimming?15:0)-lift;
+  const img=s[f], left=px-Math.floor(img.width/2), top=py-img.height+(p.swimming?15:0);
   return { img, left, top, px, py };
 }
 function drawPlayer(x,p) {
@@ -5599,7 +5620,7 @@ function paintMirante(x, t, drift) {
   // Moldura em primeiro plano: pilar à esquerda e Idhrí no parapeito
   const pil = memo('mPil', () => spr(46, 225, P => { P('#b3a3bd', 0, 0, 30, 225); P('#e8dfe2', 0, 0, 18, 225); P('#fff4e8', 0, 0, 5, 225); P('#82708f', 25, 0, 5, 225); for (let j = 0; j < 225; j += 15) P('#82708f', 0, j, 30, 1); P('#fff4e8', 0, 150, 46, 5); P('#ecb54a', 0, 155, 46, 2); P('#c9b4cc', 0, 157, 40, 8); P('#82708f', 0, 165, 34, 60); }));
   const px = -14 + Math.round(Math.sin(t * .012) * 2); x.drawImage(pil, px, 0);
-  const hero = idhriSprite('idle' + ((t >> 5) & 1), G.rings)[0]; x.drawImage(hero, px + 9, 150 - 37);
+  const hero = (restingHero057() || idhriSprite('idle' + ((t >> 5) & 1), G.rings))[0]; x.drawImage(hero, px + 9, 153 - hero.height);
 }
 function drawArchipelagoLayer(x, t, pos0, c, drift, cut) {
   // Éhrein fica no alto do anel: afastar-se de Myriadd é subir e diminuir, esticando as pontes vizinhas.
@@ -6008,6 +6029,8 @@ function FA_installCharacters() {
   idhriSprite = function (frame, rings) {
     if (/^idle[2-7]$/.test(frame)) frame = 'idle' + (Number(frame[4]) >= 4 ? 1 : 0);
 
+    const hero=heroPair200(frame,rings);
+    if(hero)return hero;
     const motion=movementPair155(frame,rings);
     if(motion)return motion;
     if(frame.startsWith('sprint'))frame='run'+(Number(frame[6])%4);
@@ -6553,7 +6576,7 @@ function FA_installBosses() {
 function FA_installScenes() {
   paintMirante = function (x, t, drift) {
     const img = Art.get('scene_mirante'); if (!img) { Art.noteFallback('scene_mirante', 'cinematic'); return FA_oldPaintMirante(x, t, drift); }
-    x.drawImage(img, 0, 0, W, H); const hero = idhriSprite('idle' + ((t >> 5) & 1), G.rings)[0]; x.drawImage(hero, 10, 113);
+    x.drawImage(img, 0, 0, W, H); const hero = (restingHero057() || idhriSprite('idle' + ((t >> 5) & 1), G.rings))[0]; x.drawImage(hero, 10, 153 - hero.height);
   };
   paintFall = function (x, t) {
     const img = Art.get('ehrein_finale_fall') || Art.get('scene_fall'); if (!img) { Art.noteFallback('scene_fall', 'cinematic'); return FA_oldPaintFall(x, t); }
@@ -7436,7 +7459,7 @@ function drawIronGrip(ctx,p) {
   const lipX=Math.round(g.x-G.cam.x);
   const lipY=Math.round(g.y-G.cam.y);
   const release=rising?clamp((g.climb-5)/8,0,1):0;
-  const handLeft=lipX-(g.direction>0?36:12);
+  const handLeft=lipX-(g.direction>0?48:24);
   const left=Math.round(lerp(handLeft,x-pose.width/2,release*release));
   const bottom=rising?FA_bounds(pose):null;
   const lift=bottom?bottom.y+bottom.h-21:0;
@@ -10011,7 +10034,7 @@ const WMAP = {
       const bob = Math.round(Math.sin(t * .1) * 2); x.fillStyle = OUTLINE; x.fillRect(px - 3, py - 30 + bob, 7, 7); x.fillStyle = col; x.fillRect(px - 2, py - 29 + bob, 5, 5); x.fillStyle = '#ffffff'; x.fillRect(px - 1, py - 28 + bob, 1, 1);
     }
     { // Idhrí está em Myriadd: retrato pequeno com seta dourada
-      const hero = idhriSprite('idle' + ((t >> 5) & 1), G.rings)[0], bob = Math.round(Math.sin(t * .07) * 1.5);
+      const hero = (restingHero057() || idhriSprite('idle' + ((t >> 5) & 1), G.rings))[0], bob = Math.round(Math.sin(t * .07) * 1.5);
       x.drawImage(hero, Math.round(c[0] - hero.width / 2), c[1] - hero.height - 14 + bob);
       x.fillStyle = OUTLINE; x.fillRect(c[0] - 3, c[1] - 12 + bob, 7, 4); x.fillStyle = '#f5cb55'; x.fillRect(c[0] - 2, c[1] - 12 + bob, 5, 2); x.fillRect(c[0] - 1, c[1] - 10 + bob, 3, 1);
     }
@@ -13993,6 +14016,8 @@ function companionLanding(entity,goal,goalY){
 ART_PNG.llewlas_detail_2x = 'ff132/llewlas-2x.webp';
 ASSET_SPEC.llewlas_detail_2x = {width:2040,height:104,alpha:true,required:true,category:'sprite'};
 const llewActionCells = {0:0,1:7,2:8,3:9,12:10,13:11,14:0,15:12,16:13,17:14};
+// Dano e arremesso na altura em que foram desenhados: esticados até 86, a cabeça crescia.
+const llewActionHeight201={3:70,15:74,16:79,17:81};
 ENT.moorCompanion = e => Object.assign(e,{
   id:'llewlas', h:29,w:12,vx:0,vy:0,face:1,pose:0,cool:0,stun:0,throwing:0,
   interact(){ run(Talk.llewlas()); },
@@ -14145,7 +14170,7 @@ ENT.moorCompanion = e => Object.assign(e,{
       c.drawImage(idleSheet,i%8*144,Math.floor(i/8)*140,144,140,-36,-70,72,70);
     } else if (revised) {
       const cell=frame===-1 ? 1+this.motion : (llewActionCells[frame]??0);
-      const height=frame===2?80:frame>=12&&frame<=13?76:86;
+      const height=llewActionHeight201[frame]??(frame===2?80:frame>=12&&frame<=13?76:86);
       drawLlewFrame159(c,revised,'actions',cell,136,104,0,height);
     } else {
       const legacyFrame=frame===-1 ? (this.running?8:4)+Math.floor(this.motion*4/6) : frame;
@@ -19708,7 +19733,9 @@ function drawMyriaddCanalSurface(ctx, x, y, width, tick, depth = 21, structure, 
       const px = Math.round(player.x - camera.x);
       const py = Math.round(player.y - camera.y);
       if (px + 32 >= left && px - 32 < right && py - 52 < bottom && py > top) {
-        const sprite = idhriSprite(playerFrame(player), G.rings)[player.face > 0 ? 0 : 1];
+        // o reflexo usa a mesma imagem que está no chão
+        const reflected = playerFrame(player);
+        const sprite = ((reflected.startsWith('idle') && restingHero057()) || idhriSprite(reflected, G.rings))[player.face > 0 ? 0 : 1];
         sample.save();
         sample.setTransform(scale, 0, 0, scale, 0, -top * scale);
         sample.globalAlpha *= damageOpacity(player);
@@ -24449,8 +24476,8 @@ function escChoice148() {
       }
       return yield* tail148(1,escortBefore148.apply(this, arguments));
     }
-    yield* sayAt148(0,'riverEscortGuard', 'Majestade! Pódhraic saiu tão depressa que deixou cair isto perto da trilha. Não tem selo. Achei melhor entregar ao senhor do que mandar atrás dele.',
-      'Your Majesty! Pódhraic left in such a hurry that he dropped this by the trail. It has no seal. I thought it best to hand it to you rather than send it after him.');
+    yield* sayAt148(0,'riverEscortGuard', ...semVocativo201('Majestade! Pódhraic saiu tão depressa que deixou cair isto perto da trilha. Não tem selo. Achei melhor entregar ao senhor do que mandar atrás dele.',
+      'Your Majesty! Pódhraic left in such a hurry that he dropped this by the trail. It has no seal. I thought it best to hand it to you rather than send it after him.'));
     if (!bagHasRoom()) { yield* sayEnd('idhri', ...bagFullLine); return; }
     setFlag('podhraic_letter_found'); saveGame();
     yield* tail148(0,readPodhraicLetter());
@@ -24749,14 +24776,14 @@ function escChoice148() {
     const escort = R.ents.find(e => e.id === 'riverEscortGuard');
     const loadBefore148 = loadMap;
     loadMap = function (id) {
-      if (id === 'highwoods_river' && escort) Object.assign(escort, riverFunded() ? { tx: 110, ty: 17, face: -1 } : { tx: 11, ty: 20, face: -1 });
+      if (id === 'highwoods_river' && escort) Object.assign(escort, riverFunded() && !letterPending201() ? { tx: 110, ty: 17, face: -1 } : { tx: 11, ty: 20, face: -1 });
       return loadBefore148.apply(this, arguments);
     };
     const escortTalk148 = Talk.riverEscortGuard;
     Talk.riverEscortGuard = function* () {
       if (riverFunded() && !flag('river_bridge_thanked')) {
-        yield* sayAt148(0,'riverEscortGuard', 'Majestade! Com a ajuda de Myriadd, a obra da ponte começou. Os andaimes já chegam até a ponta quebrada. Em nome do Conselho, obrigado.',
-          'Your Majesty! With Myriadd’s help, work on the bridge has begun. The scaffolding already reaches the broken end. On behalf of the Council, thank you.');
+        yield* sayAt148(0,'riverEscortGuard', ...semVocativo201('Majestade! Com a ajuda de Myriadd, a obra da ponte começou. Os andaimes já chegam até a ponta quebrada. Em nome do Conselho, obrigado.',
+          'Your Majesty! With Myriadd’s help, work on the bridge has begun. The scaffolding already reaches the broken end. On behalf of the Council, thank you.'));
         setFlag('river_bridge_thanked'); saveGame();
       }
       yield* tail148(1,escortTalk148.apply(this, arguments));
@@ -27554,7 +27581,8 @@ installFinalArt=function(){
   const before=idhriSprite;
   idhriSprite=function(frame,rings){
     // A folha completa precede a respiração antiga de idle1 e já vem registrada.
-    const hib = hibHeroPair(frame, rings);
+    // As poses novas já nascem na escala do parado: nada de esticar.
+    const hib = heroPair200(frame, rings) || hibHeroPair(frame, rings);
     if (hib) return hib;
     const pair=before.call(this,frame,rings);
     // Todas as poses com a cabeça do tamanho da do quadro parado (alturas em px de arte 2x, medidas pose a pose).
@@ -29919,19 +29947,12 @@ function drawBag(){
    (centro da fivela em px de arte 2x). A mão que cruza o corpo e os braços ao lado ficam na frente. */
 ART_PNG.sporrans197='ff197/sporrans.png';
 ASSET_SPEC.sporrans197={width:48,height:16,alpha:true,required:true,category:'sprite'};
-const beltFrames=['run0','run1','run2','run3','jump','fall','hurt','melee0','melee1','melee2','sprint0','sprint1','sprint2','sprint3','sprint4','sprint5','dash','swim0','swim1','swim2','tread0','tread1','tread2','gripReach','gripHang','gripPull'];
-const belts=Object.fromEntries(Object.entries({
-  idhri_0:'62,42 62,43 61,42 56,44 60,40 57,43 53,44 55,40 52,44 55,44 48,77 49,77 50,76 48,78 47,77 50,77 - 62,68 67,67 59,70 58,67 57,65 55,67 49,73 50,72 54,53',
-  idhri_v:'60,44 61,45 63,45 57,43 59,43 58,43 54,43 55,41 49,43 52,40 50,75 45,75 44,75 44,75 44,75 47,74 - 62,69 61,64 59,74 55,65 56,65 55,66 49,76 51,77 55,53',
-  idhri_o:'62,43 62,44 61,46 57,45 59,40 58,42 53,42 54,40 52,43 52,38 49,77 49,75 50,72 49,76 45,76 45,77 - 59,72 61,67 58,73 55,64 55,66 55,68 46,70 51,73 57,51',
-  idhri_ov:'61,45 60,47 61,47 58,46 60,43 58,42 54,48 57,41 51,46 55,40 48,77 49,75 47,76 45,78 45,76 49,75 - 59,74 61,69 57,75 60,68 60,67 58,69 49,73 52,75 53,53'
-}).map(([hair,row])=>[hair,Object.fromEntries(row.split(' ').map((at,i)=>[beltFrames[i],at==='-'?null:at.split(',').map(Number)]))]));
+// Centro do cinto em cada quadro. Os quatro cabelos têm o mesmo corpo, então a medida é uma só.
+const belts=Object.fromEntries('run0:78,104 run1:79,103 run2:79,104 run3:78,104 sprint0:79,103 sprint1:78,103 sprint2:74,99 sprint3:74,101 sprint4:77,101 sprint5:74,100 jump:77,95 fall:75,101 hurt:72,100 melee0:75,103 melee1:78,103 melee2:78,103 dash:76,114 gripReach:70,74 gripHang:78,80 gripPull:77,45 swim0:68,86 swim1:65,86 swim2:69,86 swim3:72,85 swim4:72,85 swim5:70,84 tread0:75,84 tread1:74,84 tread2:75,84 tread3:74,84'
+  .split(' ').map(entry=>{const [frame,at]=entry.split(':');return [frame,at.split(',').map(Number)];}));
 const beltRest={idhri_0:[58,40],idhri_v:[58,41],idhri_o:[58,40],idhri_ov:[59,41]};
 const beltBreath=[0,0,0,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0];
-// Em movimento o corpo vira de lado: a bolsa recua com o quadril e sobe com o cinto.
-const hipShift={run0:[-2,-2],run1:[-3,-2],run2:[-3,-2],run3:[-2,-4],jump:[-2,-2],fall:[-1,-2],hurt:[-1,-2],melee0:[0,-1],melee1:[-1,-1],melee2:[0,0],
-  sprint0:[-1,-2],sprint1:[-1,-2],sprint2:[-2,-2],sprint3:[-1,-3],sprint4:[-1,-2],sprint5:[-2,-2],swim0:[-2,-2],swim1:[-2,-2],swim2:[-2,-2],tread0:[-1,-1],tread1:[-1,-1],tread2:[-1,-1],gripReach:[-1,-2],gripHang:[-1,-2],gripPull:[-1,-1]};
-const handOverBelt=new Set(['run1','run2','melee2']);
+const handOverBelt=new Set(['hurt','swim2','gripPull']);
 const wornBags=new WeakMap();
 function wearSporran(pair,frame,at){
   const source=pair&&at&&spriteDetail.get(pair[0]);
@@ -29941,7 +29962,7 @@ function wearSporran(pair,frame,at){
   if(worn[look])return worn[look];
   const bag=Art.cell('sporrans197',look,16,16,3);
   if(!bag)return pair;
-  const w=source.width,h=source.height,[bx,by]=at,[backX,upY]=hipShift[frame]||[0,0];
+  const w=source.width,h=source.height,[bx,by]=at,backX=0,upY=-5; // a bolsa ocupa o lugar da fivela
   const detail=mkRead(w,h),ctx=detail.getContext('2d');ctx.drawImage(source,0,0);
   const cloth=mkRead(16,16),bagCtx=cloth.getContext('2d');bagCtx.drawImage(bag,0,0);
   const image=ctx.getImageData(0,0,w,h),out=image.data,old=new Uint8ClampedArray(out),art=bagCtx.getImageData(0,0,16,16).data;
@@ -29995,7 +30016,7 @@ installFinalArt=function(...args){
   const heroBeforeBag=idhriSprite,restBeforeBag=restingHero057;
   idhriSprite=function(frame,rings,...rest){
     const pair=heroBeforeBag.call(this,frame,rings,...rest),hair=artHairState(rings);
-    return hair?wearSporran(pair,frame,frame.startsWith('idle')?beltRest[hair]:belts[hair][frame]):pair;
+    return hair?wearSporran(pair,frame,frame.startsWith('idle')?beltRest[hair]:belts[frame]):pair;
   };
   restingHero057=function(){
     const pair=restBeforeBag(),hair=pair&&artHairState(G.rings);
@@ -30008,7 +30029,7 @@ installFinalArt=function(...args){
   syncHud=function(...a){const r=hudBeforeBag.apply(this,a);drawBag();return r;};
   return result;
 };
-if(window.__ff)Object.assign(window.__ff,{hurtPlayer,questBreak,hipShift,belts,spriteDetail,wornIdhri:(...a)=>idhriSprite(...a),bagItems,bagSlots,bagHasRoom,sporranLook});
+if(window.__ff)Object.assign(window.__ff,{hurtPlayer,questBreak,belts,spriteDetail,wornIdhri:(...a)=>idhriSprite(...a),bagItems,bagSlots,bagHasRoom,sporranLook});
 
 /* Falas por reputação: uma fria e uma calorosa por pessoa, no arquivo hd2d/reputacao.js.
    Tocam uma vez quando a aprovação do reino muda de faixa, sempre depois de pedidos e notícias. */
@@ -30048,6 +30069,78 @@ installFinalArt=function(){
 };
 if(window.__ff)Object.assign(window.__ff,{regardNews,regardLine,npcMarker});
 
+/* Falas programadas (v201): alguém chama, a exclamação salta sobre a cabeça de Idhrí,
+   ele se vira para quem chamou e a conversa segue. Cada entrada de CALLS_201 diz quem chama,
+   em que mapa, enquanto o quê estiver pendente, e por qual porta Idhrí sairia sem ouvir. */
+const letterPending201=()=>flag('podhraic_returned')&&!flag('podhraic_letter_found');
+let alert201=0, calling201=false;
+const ALERT_201=46; // o ícone fica pouco menos de um segundo
+function semVocativo201(...texts){
+  return calling201?texts.map(text=>text.replace(/^(?:Majestade|Your Majesty)! /,'')):texts;
+}
+function* calledScene201(speaker,scene,call){
+  const p=pl();
+  p.vx=0;
+  if('dirFace' in speaker)speaker.dirFace=p.x>speaker.x?1:-1;else speaker.face=p.x>=speaker.x?1:-1;
+  if(call)yield* sayAt148(0,speaker.id,...call);
+  alert201=ALERT_201;Snd.fx('text');
+  yield 16;
+  p.face=speaker.x>=p.x?1:-1;
+  yield ALERT_201-16;
+  calling201=!!call;
+  try{yield* scene;}finally{calling201=false;}
+}
+const CALLS_201=[{
+  id:'riverEscortGuard',map:'highwoods_river',door:'im',once:'river_guard_called',pending:letterPending201,
+  call:['Majestade! Um instante, antes de ir!','Your Majesty! A moment, before you go!'],
+}];
+function startCall201(entry,speaker){
+  setFlag(entry.once);saveGame();
+  run(calledScene201(speaker,Talk[entry.id](speaker),entry.call));
+}
+function pendingCall201(){
+  const entry=CALLS_201.find(c=>c.map===G.map?.id&&c.pending()&&!flag(c.once));
+  const speaker=entry&&G.ents.find(e=>e.id===entry.id&&!e.dead);
+  return speaker?{entry,speaker}:null;
+}
+{
+  const updateBeforeCalls=update;
+  update=function(...args){
+    const result=updateBeforeCalls.apply(this,args);
+    if(alert201>0)alert201--;
+    const p=pl(),found=p&&pendingCall201();
+    if(!found)return result;
+    // Conta como saída passar por quem chama, vindo de dentro do mapa, e seguir para a porta.
+    const door=G.ents.find(e=>e.type==='door'&&e.to===found.entry.door);
+    if(!door)return result;
+    const side=Math.sign(door.x-found.speaker.x),past=(p.x-found.speaker.x)*side;
+    if(past<0)found.speaker.inside201=true;
+    if(found.speaker.inside201&&past>34&&p.vx*side>0&&p.onGround&&!G.lock&&!G.dead&&!G.overlay&&!G.fade&&!G.fadeTo&&!Dlg.active&&!Menu.active&&!Script.gen)
+      startCall201(found.entry,found.speaker);
+    return result;
+  };
+  const useDoorBeforeCalls=Story.useDoor;
+  Story.useDoor=function(d,...rest){
+    const found=pendingCall201();
+    if(found&&d.to===found.entry.door)return startCall201(found.entry,found.speaker);
+    return useDoorBeforeCalls.call(this,d,...rest);
+  };
+  const alertPath=new Path2D('M-3 -17 L3 -17 L1.3 -6 L-1.3 -6 Z M0 -4.6 L2.7 -1.9 L0 .8 L-2.7 -1.9 Z');
+  const drawWorldBeforeCalls=drawWorld;
+  drawWorld=function(ctx,...args){
+    const result=drawWorldBeforeCalls.call(this,ctx,...args),p=pl();
+    if(alert201<=0||!p)return result;
+    const age=ALERT_201-alert201,grow=quietWeather.matches?1:age<4?[.45,.95,1.25,1.12][age]:1;
+    ctx.save();
+    ctx.translate(Math.round(p.x-G.cam.x),Math.round(p.y-G.cam.y)-44);
+    ctx.scale(grow,grow);
+    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#221a2b';ctx.stroke(alertPath);
+    ctx.fillStyle='#f5cb55';ctx.fill(alertPath);
+    ctx.restore();
+    return result;
+  };
+}
+
 // Llewlás pelos reinos: um comentário por lugar, na primeira visita dos dois, e as cenas com Írlyn e do cochilo.
 function llewBeside(){
   return !!G.map&&llewTravelsWithPlayer(G.map.id)&&llewPresentInScene()&&
@@ -30073,7 +30166,7 @@ function* llewScene(id){
       if(calm<calmNeeded)return result;
       calm=0;setFlag('llew_place_'+id);saveGame();
       this.face=p.x>=this.x?1:-1;
-      run(llewScene(id));
+      run(calledScene201(this,llewScene(id)));
       return result;
     };
     return llew;
@@ -30086,7 +30179,7 @@ function* llewScene(id){
     setFlag(scene==='irlyn'?'llew_met_irlyn':'llew_irlyn_again');saveGame();
   };
 }
-if(window.__ff)Object.assign(window.__ff,{llewBeside,llewScene});
+if(window.__ff)Object.assign(window.__ff,{llewBeside,llewScene,calledScene201,CALLS_201,alert201:()=>alert201});
 
 // Capítulos de teste: três atalhos para avaliar o que muda com mais frequência.
 CHAPTERS.push({
