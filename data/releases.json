@@ -256,5 +256,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v201.zip",
     "summary": "Idhrí redesenhado em todos os movimentos, com os três sporrans e os quatro cabelos, e tutoriais regravados com ele. Falas programadas: quem tem algo a dizer chama Idhrí, uma exclamação aparece sobre a cabeça dele e ele se vira para ouvir. O guarda do rio chama antes da saída para entregar a carta que Pódhraic deixou cair, e Llewlás faz o mesmo ao comentar os lugares. Llewlás com o tamanho certo ao levar dano e ao arremessar a lança.",
     "checks": "Chromium: a fala do guarda do rio vista ao passar por ele, ao usar a porta, vindo a nado e com a obra da ponte já paga, em português e inglês; não dispara ao entrar, antes de Pódhraic partir nem depois da carta. Comentário de Llewlás visto no Campo dos Mausoléus. Sprites de Idhrí e Llewlás vistos em movimento. Sem partida completa, sem teste em celular real nem com controle."
+  },
+  {
+    "version": "v202",
+    "entry": "demos/v202/myriadd/jogo.html",
+    "commit": "212d6bacc0b96f948287f810c2a5dbd5399a31db",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v202.zip",
+    "summary": "Os créditos finais ganharam Tuitarìgh (Cai, meu rei), canção com orquestra gravada e os temas do jogo. A tela de Créditos ficou em duas colunas, com o fundo esfumado nas bordas. A exclamação aparece sobre Idhrí antes dos comentários espontâneos e quando ele para diante de uma porta por lembrar de algo: o Santuário de Iomadh sem Pódhraic, os aposentos reais antes da Torre Branca e a saída da corte de Éhrein sem entregar o conselho. Sombra no fundo do Santuário de Éhrein, ampulhetas no estrado de Niobhán e chão dos Arquivos sem papéis soltos.",
+    "checks": "Chromium: as três portas com a exclamação antes da fala, e a de Iomadh abrindo depois da volta de Pódhraic; vídeo dos créditos tocando com a música e os nomes em português e inglês; telas de Créditos e Opções. Vídeo com a imagem idêntica à anterior. Música conferida por medição. QA completo a cargo do autor."
   }
 ]
