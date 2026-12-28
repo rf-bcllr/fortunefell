@@ -138,7 +138,8 @@
 #stage#stage#stage#stage #obj#obj .oc .ot { font-size:calc(var(--u)*7.2); }
 
 /* ---------- Submenus: pedidos, controles, opções e créditos ---------- */
-#tela.pausa.titulo { background:radial-gradient(90% 100% at 34% 56%,#1a142ab8,#0b0916eb 78%); }
+/* O esfumado das bordas da arte é o mesmo do título (moldura.css): a camada do título some quando um submenu abre. */
+#tela.pausa.titulo { background:radial-gradient(90% 100% at 34% 56%,#1a142ab8,#0b0916eb 78%),linear-gradient(90deg,#110c22 1%,#110c22d9 14%,#110c2273 30%,transparent 41%,transparent 58%,#110c228c 65%,#110c22 75%),linear-gradient(#110c22 12%,transparent 34%,transparent 66%,#110c22b3 78%,#110c22 87%); }
 #tela.pausa:not(.raiz) .lista { max-height:calc(var(--u)*128); overflow:hidden auto; scrollbar-width:none; }
 #tela .leitura { display:flex; gap:calc(var(--u)*5); align-items:flex-start; padding:calc(var(--u)*3.4) calc(var(--u)*12); }
 #tela .leitura > .gi { flex:none; font-size:calc(var(--u)*12); color:var(--ouro); }
@@ -244,11 +245,9 @@
 @keyframes tut-entra { from { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { #tutorial { animation:none; } }
 
-/* Créditos: a lista inteira cabe na tela, em duas colunas. */
-#tela.pausa:not(.raiz) .lista.creditos { width:calc(var(--u)*352); max-height:none; overflow:visible; grid-template-columns:1fr 1fr; column-gap:calc(var(--u)*16); }
-#tela .lista.creditos > :first-child, #tela .lista.creditos > :last-child { grid-column:1/-1; }
-#tela .lista.creditos > :last-child { justify-self:start; width:calc(var(--u)*170); }
-#tela.pausa:not(.raiz) .lista.creditos { top:calc(var(--u)*60); }
-#tela .lista.creditos .leitura { padding-block:calc(var(--u)*1.7); }
+/* Créditos: duas colunas soltas, com o mesmo espaço entre os itens; o Voltar fica na altura padrão dos outros menus. */
+#tela.pausa:not(.raiz) .lista.creditos { width:calc(var(--u)*352); max-height:none; overflow:visible; bottom:calc(var(--u)*28); grid-template-columns:1fr 1fr; align-items:start; column-gap:calc(var(--u)*16); }
+#tela .lista.creditos .coluna { display:grid; gap:calc(var(--u)*3.4); }
+#tela .lista.creditos .leitura { padding-block:0; }
 #tela .lista.creditos .leitura p { margin-top:0; line-height:1.24; }
-#tela .lista.creditos .leitura + button { margin-top:calc(var(--u)*2); }
+#tela .lista.creditos > button { position:absolute; left:0; bottom:0; width:calc(var(--u)*170); }

@@ -70,7 +70,10 @@
       list.append(b);
     });
     if (keys.length) list.classList.add('so-voltar');
-    if (Menu.items.some(it => it.credit)) { Menu.sel = Menu.items.length - 1; list.classList.add('creditos'); }
+    if (Menu.items.some(it => it.credit)) { Menu.sel = Menu.items.length - 1; list.classList.add('creditos');
+      // duas colunas soltas: a altura de um item não empurra o vizinho do outro lado
+      const cols = [el('div', 'coluna'), el('div', 'coluna')];
+      [...list.querySelectorAll(':scope > .leitura')].forEach((n, i) => cols[i % 2].append(n)); list.prepend(...cols); }
     list.classList.toggle('pedidos',!!list.querySelector('.pedido'));
     ui.append(list);
     if(list.classList.contains('pedidos'))ui.append(el('aside','ficha ficha-pedido'));

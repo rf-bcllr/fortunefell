@@ -8,7 +8,7 @@ import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from 
 import {createArena} from './arena.js?v=16';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
-import * as pisos from './pisos.js?v=8';
+import * as pisos from './pisos.js?v=9';
 import {moodFor} from './moods.js?v=28';
 
 const E = window.FFHD2DEngine, {W, H, TS, G, T_SOLID, T_ONEWAY} = E, T_SPIKE = 3;
@@ -379,13 +379,17 @@ function start() {
       rail=new T.Mesh(g,s); rail.frustumCulled=false; rail.renderOrder=BACK+.4; group.add(rail);
       const r2=new T.Mesh(g,caster(railTex)); r2.frustumCulled=false; dark.add(r2);
     }
-    let tileTex = null, weeds = null;
+    let weeds = null;
+    const tileTex = [];
     if (pisos.has(m.id)) { // lajes gastas e rachaduras sobre todos os chãos do lugar
-      tileTex = texture(pisos.lajes(m.id)); tileTex.wrapS=T.RepeatWrapping; tileTex.magFilter=tileTex.minFilter=T.LinearFilter;
-      const p=[],u=[],q=[]; for (const [x0,x1,y,el,er] of [...tops,...steps.map(s=>[s.x,s.x+s.w,s.y,0,0])]) { const b=p.length/3, a=x0-el, c=x1+er, yy=-y+.2; p.push(a,yy,BACK, c,yy,BACK, a,yy,FRONT, c,yy,FRONT); const s=pisos.desenho(m.id)?16-(a+c)/2:y*3; u.push((a+s)*2/pisos.W,1,(c+s)*2/pisos.W,1,(a+s)*2/pisos.W,0,(c+s)*2/pisos.W,0); q.push(b,b+2,b+1,b+1,b+2,b+3); }
-      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(u,2)); g.setIndex(q);
-      const mat=surface(tileTex,{depthWrite:false,defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(1/pisos.W,1/pisos.ROWS);
-      const floor=new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-55; group.add(floor);
+      const chaos=[...tops,...steps.map(s=>[s.x,s.x+s.w,s.y,0,0])], porPiso=new Map(); for (const t of chaos) { const k=pisos.estrado(m.id,t[2]); porPiso.has(k)?porPiso.get(k).push(t):porPiso.set(k,[t]); }
+      for (const [k,lista] of porPiso) {
+        const tex = texture(pisos.lajes(k)); tex.wrapS=T.RepeatWrapping; tex.magFilter=tex.minFilter=T.LinearFilter; tileTex.push(tex);
+        const p=[],u=[],q=[]; for (const [x0,x1,y,el,er] of lista) { const b=p.length/3, a=x0-el, c=x1+er, yy=-y+.2; p.push(a,yy,BACK, c,yy,BACK, a,yy,FRONT, c,yy,FRONT); const s=pisos.desenho(k)?16-(a+c)/2:y*3; u.push((a+s)*2/pisos.W,1,(c+s)*2/pisos.W,1,(a+s)*2/pisos.W,0,(c+s)*2/pisos.W,0); q.push(b,b+2,b+1,b+1,b+2,b+3); }
+        const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p,3)); g.setAttribute('uv',new T.Float32BufferAttribute(u,2)); g.setIndex(q);
+        const mat=surface(tex,{depthWrite:false,defines:{FLAT:1,SHARP:1}}); mat.uniforms.uTexel.value.set(1/pisos.W,1/pisos.ROWS);
+        const floor=new T.Mesh(g,mat); floor.frustumCulled=false; floor.renderOrder=-55; group.add(floor);
+      }
       if (m.id==='id') { weeds=plant({map:m,realm,deco:dTex,size:new T.Vector2(pw,ph),fields:tops.map(([a,b,y])=>[a,b,y,false]),uniforms:U,shaders:{V:GRASS_V,F:GRASS_F,LIGHTS:MAXL},crevices:true}); if(weeds)group.add(weeds.group); } // brotos entre as lajes
     }
     const RUGS = {castle:tapete, ic:tapeteIomadh, gc:pisos.tapeteGilead, ec:pisos.tapeteEhrein};
@@ -407,7 +411,7 @@ function start() {
     let finas=null; if (natural&&thins.length) { // onde a frente das plataformas finas encobre quem passa por trás
       const d=new Uint8Array(m.w*m.h); for (const [x0,x1,y] of thins) { const j=Math.round((y-1)/TS); for (let i=x0/TS;i<x1/TS;i++) d[j*m.w+i]=y-j*TS+32; }
       const mapa=new T.DataTexture(d,m.w,m.h,T.RedFormat); mapa.unpackAlignment=1; mapa.needsUpdate=true; finas={mapa,arte:fTex}; }
-    return {id:m.id, map:m, finas, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();sandTex?.dispose();finas?.mapa.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex?.dispose();weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, finas, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();sandTex?.dispose();finas?.mapa.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex.forEach(t=>t.dispose());weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {

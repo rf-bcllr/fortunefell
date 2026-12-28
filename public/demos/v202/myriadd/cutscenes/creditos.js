@@ -11,7 +11,8 @@ window.FFCreditos = (() => {
     [42.4, 57.0, 'c', ['Imagens', 'Images'], ['ChatGPT|OpenAI', 'Gemini|Google', 'Codixel|mankidev, MIT', 'Pixelcore|Shikhar']],
     // Fiódhor
     [67.6, 78.4, 'c', ['Efeitos', 'Effects'], ['PixelFX|Patch, Hugo Duprez, MIT', 'Sprite Fusion|Hugo Duprez, MIT']],
-    [84.0, 100.6, 'f', ['Vozes e sons', 'Voices and sound'], ['Gemini TTS|Google', 'FFmpeg', 'Nosferatu thunderclap|Richard Humphries, CC BY 4.0']],
+    [84.0, 90.4, 'f musica', ['Música', 'Music'], ['Tuitarìgh'], ['Cai, meu rei', 'Fall, my king']],
+    [91.2, 100.6, 'f', ['Vozes e sons', 'Voices and sound'], ['Gemini TTS|Google', 'ACE-Step|voz cantada por IA, MIT|AI singing voice, MIT', 'FFmpeg', 'Nosferatu thunderclap|Richard Humphries, CC BY 4.0']],
     // Gileád
     [108.8, 118.6, 'c', ['Ícones', 'Icons'], ['game-icons.net|Lorc, Delapouite, Sbed e outros, CC BY 3.0|Lorc, Delapouite, Sbed and others, CC BY 3.0']],
     // Iomadh
@@ -43,6 +44,7 @@ window.FFCreditos = (() => {
 #creditos .donos{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:1.4cqh 0}
 #creditos h2 i{display:block;font-size:2.9cqh;font-style:normal;font-weight:400;line-height:1.25;color:#f1e6d3}
 #creditos .f h2{font-size:5cqh}#creditos .f h2 span{margin:0 1cqw}
+#creditos .musica h2{font-size:8.6cqh}#creditos .musica .com{font-size:4.2cqh;margin-top:.6cqh}
 #creditos .nome h2{font-size:14.5cqh}
 #creditos .nome .com{font-size:4.2cqh}
 #creditos h2 span{display:inline-block;white-space:nowrap;opacity:var(--n);filter:blur(calc((1 - var(--n))*.7cqh));transform:translateY(calc((1 - var(--n))*2.4cqh))}

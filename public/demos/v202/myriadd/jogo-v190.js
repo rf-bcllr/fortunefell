@@ -5119,7 +5119,7 @@ const Story = {
   },
   headAuto(e) {
     setFlag('headSeen_' + e.k);
-    if (brokenBridge()) { run(say('idhri', 'Esta ponte ainda está de pé. É a última até Éhrein.', 'This bridge still stands. It is the last one to Éhrein.')); return; }
+    if (brokenBridge()) { run(noticed201(say('idhri', 'Esta ponte ainda está de pé. É a última até Éhrein.', 'This bridge still stands. It is the last one to Éhrein.'), e)); return; }
     run(cutBridge(e));
   },
   headUse(e) {
@@ -16030,12 +16030,12 @@ const ARCANA_PODHRAIC_LINE = ['Pódhraic deve estar no Rio Jörmadhra. Preciso c
 const useDoorBeforeArcanaC = Story.useDoor;
 Story.useDoor = function (d) {
   if (G.map && G.map.id !== 'id' && d.to === 'id' && podhraicSearchPending())
-    return run(say('idhri','Antes de entrar, preciso encontrar Pódhraic no moinho.','Before I enter, I need to find Pódhraic at the mill.'));
+    return run(noticed201(say('idhri','Antes de entrar, preciso encontrar Pódhraic no moinho.','Before I enter, I need to find Pódhraic at the mill.')));
   const adviser=requestedEhreinAdviser();
   if(G.map?.id==='ec'&&d.to!=='ec'&&['oracle','hag'].includes(adviser)&&
       flag('consulted_'+adviser)&&!flag('auth_ehrein')&&!flag('evacuation_decided')&&!flag('e_won')){
-    return run(say('idhri','Já tenho o conselho que Lúgham me pediu. Preciso entregá-lo antes de sair.',
-      'I have the counsel Lúgham asked for. I should deliver it before I leave.'));
+    return run(noticed201(say('idhri','Já tenho o conselho que Lúgham me pediu. Preciso entregá-lo antes de sair.',
+      'I have the counsel Lúgham asked for. I should deliver it before I leave.')));
   }
   return useDoorBeforeArcanaC.call(this, d);
 };
@@ -16043,7 +16043,7 @@ function arcanaStoryTick() { // chamado a cada quadro pelo HUD
   if (G.state !== 'play' || !G.map || G.lock || Dlg.active || Menu.active || G.fade > 0.05) return;
   if (G.map.id === 'im' && !flag('woods_podhraic_hint') && podhraicSearchPending()) {
     run(function* () {
-      yield* sayAt148(1,'idhri', ...ARCANA_PODHRAIC_LINE);
+      yield* noticed201(sayAt148(1,'idhri', ...ARCANA_PODHRAIC_LINE));
       setFlag('woods_podhraic_hint'); saveGame();
     }());
   }
@@ -20348,8 +20348,8 @@ function royalDestinations(map){
 function openRoyalRooms() {
   if(remindOfDesk())return;
   if(G.map.id==='castle'&&!firstRouteDeparted()&&!flag('audienceDone')){
-    return run(say('idhri','Os aposentos podem esperar. Primeiro preciso sair do palácio, subir à Torre Branca e escolher por qual ponte seguirei para Éhrein.',
-      'The apartments can wait. First I must leave the palace, climb the White Tower and decide which bridge will take me to Éhrein.'));
+    return run(noticed201(say('idhri','Os aposentos podem esperar. Primeiro preciso sair do palácio, subir à Torre Branca e escolher por qual ponte seguirei para Éhrein.',
+      'The apartments can wait. First I must leave the palace, climb the White Tower and decide which bridge will take me to Éhrein.')));
   }
   const destinations=royalDestinations(G.map.id);
   const roomIcons={castle:'r_stairs',royal_bed:'r_bed',royal_kitchen:palaceServiceIcons.kitchen,irlyn_room:'r_toy',chancery_room:palaceServiceIcons.chancery};
@@ -23762,7 +23762,8 @@ function installV119() {
     { label: TR('Programação', 'Programming'), sub: 'Claude Code (Anthropic) · three.js (Ricardo Cabello ' + TR('e colaboradores', 'and contributors') + ', MIT)' },
     { label: TR('Imagens', 'Images'), sub: 'ChatGPT (OpenAI) · Gemini (Google) · Codixel (mankidev, MIT) · Pixelcore (Shikhar)' },
     { label: TR('Efeitos', 'Effects'), sub: 'PixelFX (Patch, Hugo Duprez, MIT) · Sprite Fusion (Hugo Duprez, MIT)' },
-    { label: TR('Vozes e sons', 'Voices and sound'), sub: 'Gemini TTS (Google) · “Nosferatu thunderclap” (Richard Humphries, CC BY 4.0) · FFmpeg' },
+    { label: TR('Música', 'Music'), sub: '“Tuitarìgh” · ' + TR('Cai, meu rei', 'Fall, my king') },
+    { label: TR('Vozes e sons', 'Voices and sound'), sub: 'Gemini TTS (Google) · ACE-Step (' + TR('voz cantada por IA', 'AI singing voice') + ', MIT) · “Nosferatu thunderclap” (Richard Humphries, CC BY 4.0) · FFmpeg' },
     { label: TR('Ícones', 'Icons'), sub: 'game-icons.net · Lorc, Delapouite, Sbed ' + TR('e outros', 'and others') + ' · CC BY 3.0' },
     { label: TR('Fontes', 'Fonts'), sub: TR('Alegreya e Alegreya SC', 'Alegreya and Alegreya SC') + ' · Juan Pablo del Peral, Huerta Tipográfica · SIL OFL' },
   ];
@@ -23950,7 +23951,7 @@ function pomboDaPlaca(prop){
   const ave=ENT.carrierPigeon({x:prop.x,y:prop.y,offset:31});
   prop.update=function(){
     const p=pl();
-    if(!flag('warned')&&!G.lock&&p?.onGround&&Math.abs(p.x-this.x)<30&&Math.abs(p.y-this.y)<8){setFlag('warned');run(falaDoPombo());return;}
+    if(!flag('warned')&&!G.lock&&p?.onGround&&Math.abs(p.x-this.x)<30&&Math.abs(p.y-this.y)<8){setFlag('warned');run(noticed201(falaDoPombo(),this));return;}
     nearestReadable(this,26);
   };
   prop.draw=function(ctx){
@@ -24219,8 +24220,8 @@ function escChoice148() {
   const royalRoomsBefore148 = openRoyalRooms;
   openRoyalRooms = function () {
     if (G.map.id === 'castle' && !firstRouteDeparted()) {
-      return run(say('idhri', 'Os aposentos podem esperar. Primeiro preciso sair do palácio, subir à Torre Branca e escolher por qual ponte seguirei para Éhrein.',
-        'The apartments can wait. First I must leave the palace, climb the White Tower and decide which bridge will take me to Éhrein.'));
+      return run(noticed201(say('idhri', 'Os aposentos podem esperar. Primeiro preciso sair do palácio, subir à Torre Branca e escolher por qual ponte seguirei para Éhrein.',
+        'The apartments can wait. First I must leave the palace, climb the White Tower and decide which bridge will take me to Éhrein.')));
     }
     return royalRoomsBefore148.apply(this, arguments);
   };
@@ -24892,8 +24893,8 @@ function escChoice148() {
         const p = pl();
         if (!flag('goldenNuvelhoSeen') && p && Math.abs(p.x - this.x) < 170 && Math.abs(p.y - this.y) < 60 && !G.lock) {
           setFlag('goldenNuvelhoSeen');saveGame();
-          run(say('idhri', 'Ali está o Nuvelho de Ouro, no meio do algodão-nuvem dos armazéns. Se flechas não o ferem, a flecha de Tempo pode ao menos segurá-lo no chão.',
-            'There is the Golden Cloudcattle, in the middle of the warehouse cloud-cotton. If arrows can’t hurt it, a Time arrow can at least hold it on the ground.'));
+          run(noticed201(say('idhri', 'Ali está o Nuvelho de Ouro, no meio do algodão-nuvem dos armazéns. Se flechas não o ferem, a flecha de Tempo pode ao menos segurá-lo no chão.',
+            'There is the Golden Cloudcattle, in the middle of the warehouse cloud-cotton. If arrows can’t hurt it, a Time arrow can at least hold it on the ground.'), this));
         }
         if (this.hurtT > 0) { this.hurtT--; if (!this.hurtT) { this.state = 'rise'; this.t = 0; } }
         if (this.frozenT > 0) { // suspenso: cai até o chão e fica ali
@@ -28344,10 +28345,19 @@ function drawArenaPanorama(ctx,camera,art){
     ctx.translate(x+i*w+(i%2?w:0),0);
     if(i%2)ctx.scale(-1,1);
     ctx.drawImage(art,0,y);
-    if(y>0)ctx.drawImage(art,0,0,w,1,0,0,w,y);
-    if(y+h<H)ctx.drawImage(art,0,h-1,w,1,0,y+h,w,H-y-h);
     ctx.restore();
   }
+  // Onde a pintura acaba, o teto e o fosso somem na sombra. A sombra termina antes da janela e da fenda.
+  arenaShade(ctx,0,y,y+34);
+  arenaShade(ctx,H,y+h,y+h-22);
+}
+function arenaShade(ctx,edge,solid,clear){
+  const up=clear>solid;
+  if(up?clear<=0:clear>=H)return;
+  const fade=ctx.createLinearGradient(0,solid,0,clear);
+  for(let i=0;i<=8;i++){const t=i/8;fade.addColorStop(t,`rgba(10,12,26,${(1-t*t*(3-2*t)).toFixed(3)})`);}
+  ctx.fillStyle=fade;
+  ctx.fillRect(0,Math.min(edge,clear),W,Math.abs(clear-edge));
 }
 
 const arenaMountCache=new Map();
@@ -29343,7 +29353,7 @@ function remindOfDesk(){
   const pending=npc&&pieActive()&&qState(pieId).item==='pigeon'&&poemUntaken()&&G.rings.includes('tempo');
   if(!pending||npc.leaving||npc.deskReminder&&npc.frozenT>0)return false;
   run(function*(){
-    if(!npc.deskReminder)yield* say('idhri','Hm... Talvez este anel do Tempo me permita dar uma olhada na mesa de Pódhraic antes de sair.','Hm… Perhaps this ring of Time would let me take a look at Pódhraic’s desk before I leave.');
+    if(!npc.deskReminder)yield* noticed201(say('idhri','Hm... Talvez este anel do Tempo me permita dar uma olhada na mesa de Pódhraic antes de sair.','Hm… Perhaps this ring of Time would let me take a look at Pódhraic’s desk before I leave.'),npc);
     npc.deskReminder=true;
     const frozen=npc.frozenT>0;
     const pick=yield* choose('idhri','O que fazer?','What should I do?',[
@@ -29370,10 +29380,10 @@ ENT.npc=function(def){
       run(sayEnd('podhraic','Curioso. Eu jurava que eram dois.','Curious. I could have sworn there were two.'));return;
     }
     if(thawed&&pieActive()&&pie.n===0){ // o efeito passou antes de pegar o pombo: falar com o pombo oferece a flecha outra vez
-      run(sayEnd('idhri','Droga. O tempo acabou. Vou precisar de outra flecha se ainda quiser aquele pombo.','Damn. Out of time. I’ll need another arrow if I still want that pigeon.'));return;
+      run(noticed201(sayEnd('idhri','Droga. O tempo acabou. Vou precisar de outra flecha se ainda quiser aquele pombo.','Damn. Out of time. I’ll need another arrow if I still want that pigeon.'),this));return;
     }
     if(!this.offeredTime&&G.rings.includes('tempo')&&(pieActive()&&pie.n===0||poemUntaken())){
-      this.offeredTime=true;run(stopChancellor(this));return;
+      this.offeredTime=true;run(noticed201(stopChancellor(this),this));return;
     }
     update.call(this);
   };
@@ -30083,12 +30093,19 @@ function* calledScene201(speaker,scene,call){
   p.vx=0;
   if('dirFace' in speaker)speaker.dirFace=p.x>speaker.x?1:-1;else speaker.face=p.x>=speaker.x?1:-1;
   if(call)yield* sayAt148(0,speaker.id,...call);
-  alert201=ALERT_201;Snd.fx('text');
-  yield 16;
-  p.face=speaker.x>=p.x?1:-1;
-  yield ALERT_201-16;
   calling201=!!call;
-  try{yield* scene;}finally{calling201=false;}
+  try{yield* noticed201(scene,speaker);}finally{calling201=false;}
+}
+// Idhrí repara em algo sem ninguém chamar: a exclamação vem antes do comentário espontâneo dele.
+// Também vale quando ele para diante de uma porta porque se lembrou de algo pendente.
+// O que o jogador pede com um botão e recebe na hora (examinar, ler) não leva exclamação.
+function* noticed201(scene,target){
+  const p=pl();
+  p.vx=0;alert201=ALERT_201;Snd.fx('text');
+  yield 16;
+  if(target&&Math.abs(target.x-p.x)>4)p.face=target.x>p.x?1:-1;
+  yield ALERT_201-16;
+  yield* scene;
 }
 const CALLS_201=[{
   id:'riverEscortGuard',map:'highwoods_river',door:'im',once:'river_guard_called',pending:letterPending201,

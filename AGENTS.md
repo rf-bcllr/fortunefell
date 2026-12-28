@@ -18,7 +18,7 @@
 
 ## Jogo e história
 
-- A versão atual do jogo é a HD-2D, em `public/demos/v201/`.
+- A versão atual do jogo é a HD-2D, em `public/demos/v202/`.
 - As decisões mais recentes do autor prevalecem; o que está em aberto na história não se inventa. A Bíblia tem spoilers e nunca entra em `public/`.
 
 ## Arte

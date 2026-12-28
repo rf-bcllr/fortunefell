@@ -8,13 +8,15 @@ const SEAMS = [0,13,26,39], CELL = [[96,88,120,80,104,92,112,100,120,112],[112,1
 const PLACES = {
   id:{seam:'54,20,14', lip:'255,176,104', k:1, cracks:15, moss:['110,106,34','146,134,40','84,84,30'], leaf:['226,152,42','190,96,36','244,196,86']},
   gd:{seam:'44,26,84', lip:'226,204,255', k:1, cracks:9, glass:1, dust:'214,190,255'},
-  ga:{seam:'70,42,112', lip:'240,222,255', k:.8, cracks:2, pages:9, glass:1},
+  ga:{seam:'70,42,112', lip:'240,222,255', k:.8, cracks:2, glass:1},
   ed:{seam:'14,20,44', lip:'176,196,240', k:1, cracks:12, moss:['62,92,78','84,118,92','48,74,72'], wet:'168,192,240'},
   gc:{seam:'74,44,118', lip:'244,226,255', k:.7, cracks:4},
+  'gc-estrado':{seam:'74,44,118', lip:'244,226,255', k:.8, cracks:2, glass:1},   // as ampulhetas sob o trono de Niobhán
   ec:{seam:'16,24,50', lip:'170,190,236', k:.8, cracks:6},
   castle:{}, mir:{},   // mármore branco inteiro, em marmore.js
 };
 export const has = id => id in PLACES;
+export const estrado = (id,y) => id==='gc'&&y<12*16 ? 'gc-estrado' : id;   // o estrado pode ter piso próprio
 export const desenho = id => 'glass' in PLACES[id];   // o desenho se centra em cada piso
 
 /* Ampulhetas entalhadas na pedra, nos dois pisos de Gileád. Nenhuma cor nova: cada peça é a própria laje,
@@ -63,9 +65,6 @@ export function lajes(id) {
   if (P.dust) for (let n=0;n<60;n++) dot(Math.floor(R(n,22)*W),1+Math.floor(R(n,23)*36),P.dust,.12+R(n,24)*.2,2);
   if (P.wet) for (let n=0;n<7;n++) { const i=R(n,25)*W, j=5+Math.floor(R(n,26)*28), a=22+R(n,27)*34; // lâminas rasas de chuva que entrou pelas janelas
     for (let q=-3;q<=3;q++) { const half=a*Math.sqrt(1-q*q/12)*(.86+R(n*9+q,28)*.2); dot(Math.round(i-half),j+q,'8,14,34',.3,Math.round(half*2)); if (q===-3||q===-1) dot(Math.round(i-half*.6),j+q,P.wet,.22,Math.round(half*(q===-3?1.1:.5))); } }
-  // folhas soltas do arquivo: pergaminho com linhas de escrita e um canto dobrado
-  if (P.pages) for (let n=0;n<P.pages;n++) { const i=Math.floor((n+.2+R(n,30)*.6)*W/P.pages), j=(n%3===1?33:3)+Math.floor(R(n,31)*3), s=R(n,32)<.5?-1:1;
-    for (let q=0;q<4;q++) { dot(i+q*s*2,j+q,'250,232,196',1,13); if (q&&q<3) dot(i+q*s*2+2,j+q,'150,106,88',.7,q===1?8:6); } dot(i+8*s,j+4,P.seam,.35,13); dot(i+(s>0?11:0),j,'214,184,146',1,2); }
   return c;
 }
 
