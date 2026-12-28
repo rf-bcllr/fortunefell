@@ -3739,10 +3739,10 @@ function meleeSwing(p) {
     break;
   }
 }
-// O braço volta sempre pela frente da cabeça: no quadro 2 ele dobrava para trás como um gancho.
-const swimCycle200=[0,1,5,3,4,5];
+// Um braço estica e desliza, puxa; depois o outro. Os quadros 2 e 5, de braço dobrado, não entram.
+const swimCycle200=[0,0,1,3,3,4];
 function playerFrame(p) {
-  if(p.swimming)return p.treading?'tread'+(Math.floor((p.swimStroke||0)/9)%4):'swim'+swimCycle200[Math.floor((p.swimStroke||0)/5)%6];
+  if(p.swimming)return p.treading?'tread'+(Math.floor((p.swimStroke||0)/9)%4):'swim'+swimCycle200[Math.floor((p.swimStroke||0)/10)%6];
   let frame = window.HIB?.on && window.HIB.sprite('idhri_idle8_2x') ? 'idle' + (Math.floor(G.tick / 12) % 8) : 'idle' + ((G.tick >> 5) & 1);
   if (!p.onGround) frame = p.vy < 0 ? 'jump' : 'fall';
   else if (Math.abs(p.vx) > .3) frame = 'run' + (Math.floor(p.anim) % 4);
