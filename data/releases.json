@@ -260,9 +260,9 @@
   {
     "version": "v202",
     "entry": "demos/v202/myriadd/jogo.html",
-    "commit": "212d6bacc0b96f948287f810c2a5dbd5399a31db",
+    "commit": "f5dd1af1429c12ce4d190cd806d39457adba14d0",
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v202.zip",
-    "summary": "Os créditos finais ganharam Tuitarìgh (Cai, meu rei), canção com orquestra gravada e os temas do jogo. A tela de Créditos ficou em duas colunas, com o fundo esfumado nas bordas. A exclamação aparece sobre Idhrí antes dos comentários espontâneos e quando ele para diante de uma porta por lembrar de algo: o Santuário de Iomadh sem Pódhraic, os aposentos reais antes da Torre Branca e a saída da corte de Éhrein sem entregar o conselho. Sombra no fundo do Santuário de Éhrein, ampulhetas no estrado de Niobhán e chão dos Arquivos sem papéis soltos.",
-    "checks": "Chromium: as três portas com a exclamação antes da fala, e a de Iomadh abrindo depois da volta de Pódhraic; vídeo dos créditos tocando com a música e os nomes em português e inglês; telas de Créditos e Opções. Vídeo com a imagem idêntica à anterior. Música conferida por medição. QA completo a cargo do autor."
+    "summary": "Os créditos finais ganharam Tuitarìgh (Cai, meu rei), canção com orquestra gravada e os temas do jogo. A tela de Créditos ficou em duas colunas, com o fundo esfumado nas bordas. A exclamação aparece sobre Idhrí antes dos comentários espontâneos e quando ele para diante de uma porta por lembrar de algo: o Santuário de Iomadh sem Pódhraic, os aposentos reais antes da Torre Branca e a saída da corte de Éhrein sem entregar o conselho. Sombra no fundo do Santuário de Éhrein, ampulhetas no estrado de Niobhán e chão dos Arquivos sem papéis soltos. Atualização: personagens sempre na frente da relva das plataformas altas; exclamação redesenhada, nítida, com animação e som; a chave do Santuário de Éhrein é usada na barreira das Charnecas e sai do sporran; carta sem selo e poema se releem clicando neles no sporran.",
+    "checks": "Chromium: as três portas com a exclamação antes da fala, e a de Iomadh abrindo depois da volta de Pódhraic; vídeo dos créditos tocando com a música e os nomes em português e inglês; telas de Créditos e Opções. Vídeo com a imagem idêntica à anterior. Música conferida por medição. QA completo a cargo do autor. Atualização, no Chromium: Idhrí e Llewlás em pé, pulando e descendo por plataformas das Charnecas e da clareira; chave usada dos dois lados e em saves antigos; leitura da carta e do poema em português e inglês."
   }
 ]
