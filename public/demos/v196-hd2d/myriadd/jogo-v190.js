@@ -525,7 +525,7 @@ function room(id, w, h, theme, music) {
   r.up(9).flat(14);
   carve(m, sx, 8, sx + 6, 23);
   r.put('checkpoint', 1).dec('torch', 4, {}, -5).flat(6);
-  r.put('warn', 4, { key: 'shrineWarn' }).flat(6);
+  r.put('courierPost', 2, { id: 'courierShrine', placa: true, density: .34 }).flat(6); // último pombo antes do Guardião
   r.down(9); carve(m, r.x, 8, r.x, 23);
   const ax = r.x + 1;
   carve(m, ax, 2, ax + 39, 23);
@@ -3151,12 +3151,15 @@ function palaceActivate(category,id){
   benefits[category]={id,frames:palaceSeconds(category)*60};
   const action=!prev?['Benefício ativado','Benefit active']:prev.id===id?['Duração renovada','Duration refreshed']:
     ['Substitui '+PALACE_BENEFITS[prev.id].name[0],'Replaces '+PALACE_BENEFITS[prev.id].name[1]];
-  palaceNotice(id,action);saveGame();return true;
+  palaceNotice(id,action);
+  if(category==='food'&&!flag('primeira_refeicao')){setFlag('primeira_refeicao');G.mealHint=1;}
+  saveGame();return true;
 }
 function palaceTick(){
   const benefits=G.flags.palaceHome?.benefits;
   if(!benefits||document.hidden||G.lock||G.dead||Dlg.active||Script.gen||G.overlay||G.fade>0||G.fadeTo>0||
       G.skippable)return;
+  if(G.mealHint&&!Menu.active&&$('caption').hidden){delete G.mealHint;caption(TR('Cada prato dá um benefício por tempo limitado','Each dish grants a benefit for a limited time'),300,TR('Ele aparece no alto da tela. Comer outro prato troca o benefício.','It shows at the top of the screen. Eating another dish replaces it.'));}
   if(timePaused153())return;
   for(const category of ['rest','food']){
     const effect=benefits[category];
@@ -3904,7 +3907,6 @@ ENT.gate = e => Object.assign(e, {
 ENT.trigger = e => Object.assign(e, {
   update() { if (this.once && flag(this.id)) return; const p = pl(); if (!G.lock && p && Math.abs(p.x - this.x) < this.w * TS / 2 && p.y <= this.y + 2 && p.y > this.y - this.h * TS) { if (this.once) setFlag(this.id); Story.trigger(this.id, this); } },
 });
-ENT.warn = e => Object.assign(e, { update() { const p = pl(); if (!G.lock && !flag('warned') && p && Math.abs(p.x - this.x) < 12) Story.shrineWarn(this); } });
 ENT.head = e => Object.assign(e, {
   update() { if (!G.lock && near(this, 22)) { G.near = this; if ((!brokenBridge() || !flag('headSeen_' + this.k)) && !flag('cut_' + this.k)) { Story.headAuto(this); } } },
   label() { return flag('cut_' + this.k) ? TR('Examinar a ponte destruída', 'Examine the destroyed bridge') : TR('Atravessar até Éhrein', 'Cross to Éhrein'); },
@@ -4867,24 +4869,43 @@ const nameOf = k => (NAMES[k] ? NAMES[k][G.lang === 'en' ? 1 : 0] : '');
 const KNAME = { gilead: 'Gileád', iomadh: 'Iomadh', ehrein: 'Éhrein', airgead: 'Airgeád', nemet: 'Nemet', fiodhor: 'Fiódhor', morgwang: 'Morgwang' };
 const K2 = { gilead: 'iomadh', iomadh: 'gilead' };
 const KEYS = () => ({ aim: I.mouse.on ? TR('mouse', 'mouse') : TR('setas', 'arrows') });
+// [1] é o arco comum; os anéis ocupam [2] e [3] na ordem em que Idhrí os ganhou.
+const ringKey = ring => '[' + (G.rings.includes(ring) ? G.rings.indexOf(ring) + 2 : G.rings.length + 2) + ']';
+// Placa que tem gravação: abre sozinha na primeira visita e, depois, com [E].
+function signTutorial(sign) {
+  const id = window.FFTutorial?.of(sign.key);
+  if (!id || G.lock || Dlg.active || G.fade > .05 || G.state !== 'play') return;
+  const open = () => openTutorial(id);
+  if (!flag('tutorial_' + id)) return open();
+  G.near ||= { x: sign.x, y: sign.y, label: () => TR('Ver a gravação', 'Watch the clip'), interact: open };
+}
+function openTutorial(id, done) { setFlag('tutorial_' + id); window.FFTutorial.open(id, { lang: G.lang, key: ringKey, done }); }
+// Tutorial que não nasce de uma placa: espera o jogo voltar à mão de quem joga e abre uma vez só.
+let tutorialNext = null;
+const queueTutorial = id => { if (id && window.FFTutorial && !flag('tutorial_' + id)) tutorialNext = id; };
+function tickTutorial() {
+  if (!tutorialNext || G.state !== 'play' || G.lock || G.dead || G.paint || Dlg.active || Menu.active || Script.gen || G.fade > .05) return;
+  const id = tutorialNext; tutorialNext = null; openTutorial(id);
+}
 const HINTS = {
-  s_move: () => TR('Mova-se com [A] e [D] ou [←] [→]. Pule com [Espaço] ou [Z].', 'Move with [A] and [D] or [←] [→]. Jump with [Space] or [Z].'),
+  s_move: () => TR('Mova-se com [A] e [D] ou [←] [→]. Pule com [Espaço] ou [Z]. Segure [Shift] para correr.', 'Move with [A] and [D] or [←] [→]. Jump with [Space] or [Z]. Hold [Shift] to run.'),
   s_jump: () => TR('Segure o pulo para ir mais alto.', 'Hold jump to go higher.'),
   s_aim: () => TR('Mire com o mouse ou as setas e dispare com [Clique] ou [X]. O arco de luz mostra onde a flecha vai acertar. Cada flecha doura o inimigo; todo dourado, ele vira estátua.', 'Aim with the mouse or arrow keys and fire with [Click] or [X]. The bow of light shows where the arrow will land. Each arrow gilds an enemy; fully gilded, it turns to a statue.'),
   s_melee: () => TR('Quebre a estátua antes que a barra dourada acabe: golpeie com [Botão direito] ou [C]. Três flechas também quebram, mas rendem menos ouro. O golpe derruba inimigos vivos sem dourar.', 'Break the statue before the gold bar runs out: strike with [Right click] or [C]. Three arrows also break it, for less gold. A strike takes down living enemies without gilding them.'),
+  s_swim: () => TR('Dá para nadar. Na água, suba com [↑] e mergulhe com [↓]. Para sair, pule com [Espaço].', 'You can swim here. In the water, rise with [↑] and dive with [↓]. To get out, jump with [Space].'),
   s_ida: () => TR('Estes mecanismos não respondem a flechas comuns. Volte quando tiver o anel que os desperta.', 'These mechanisms ignore ordinary arrows. Come back when you hold the ring that wakes them.'),
-  s_tempo: () => TR('Escolha um anel com [1], [2] ou [Q]; o arco de luz muda de cor. A flecha de Tempo suspende o objeto atingido. Golpear volta ao modo normal.', 'Pick a ring with [1], [2] or [Q]; the bow of light changes color. A Time arrow suspends the object it hits. Striking returns to normal mode.'),
+  s_tempo: () => TR(`Escolha o anel com ${ringKey('tempo')} ou [Q]; o arco de luz muda de cor. A flecha de Tempo suspende o objeto atingido. Golpear volta ao modo normal.`, `Pick the ring with ${ringKey('tempo')} or [Q]; the bow of light changes color. A Time arrow suspends the object it hits. Striking returns to normal mode.`),
   s_t1: () => TR('Suspenda o pêndulo no alto. Parado embaixo, ele bloqueia a passagem. Outra flecha o solta.', 'Suspend the pendulum up high. Stopped low, it blocks the way. Another arrow releases it.'),
   s_t2: () => TR('Suspenda a plataforma à altura da borda e salte em duas etapas.', 'Freeze the platform level with the ledge, then cross in two jumps.'),
   s_t3: () => TR('Suspenda o contrapeso no alto para manter a porta aberta.', 'Suspend the counterweight up high to keep the door open.'),
   s_t4: () => TR('Só um objeto fica suspenso por vez. Suspenda um, passe, suspenda o outro.', 'Only one object stays suspended at a time. Suspend one, pass, suspend the next.'),
-  s_perc: () => TR('Escolha um anel com [1], [2] ou [Q]; o arco de luz muda de cor. A flecha de Percepção revela o que está oculto na área. Golpear volta ao modo normal.', 'Pick a ring with [1], [2] or [Q]; the bow of light changes color. A Perception arrow reveals what is hidden in its area. Striking returns to normal mode.'),
+  s_perc: () => TR(`Escolha o anel com ${ringKey('perc')} ou [Q]; o arco de luz muda de cor. A flecha de Percepção revela o que está oculto na área. Golpear volta ao modo normal.`, `Pick the ring with ${ringKey('perc')} or [Q]; the bow of light changes color. A Perception arrow reveals what is hidden in its area. Striking returns to normal mode.`),
   s_p1: () => TR('Dispare no vazio. As plataformas reveladas ficam sólidas até o círculo sumir.', 'Fire into the void. Revealed platforms stay solid until the circle fades.'),
   s_p2: () => TR('Revele a inscrição na parede. Depois acione com [E] a alavanca de mesmo símbolo.', 'Reveal the wall inscription. Then press [E] on the lever with the same symbol.'),
   s_p3: () => TR('Revele as moitas antes de passar. Algumas mordem.', 'Reveal the bushes before you pass. Some of them bite.'),
   s_p4: () => TR('O caminho é mais longo que o círculo. Dispare de novo no meio do trajeto.', 'The path is longer than the circle. Fire again halfway across.'),
   s_paths: () => TR('Dois caminhos levam adiante: as copas por cima, as raízes por baixo.', 'Two paths lead onward: the canopy above, the roots below.'),
-  s_ehr: () => TR('Daqui em diante, alterne entre Tempo e Percepção com [1] e [2].', 'From here on, switch between Time and Perception with [1] and [2].'),
+  s_ehr: () => TR('Daqui em diante, alterne entre os anéis com [2] e [3].', 'From here on, switch between the rings with [2] and [3].'),
   s_e1: () => TR('Revele o traçado da ponte. Depois suspenda os fragmentos que caem.', 'Reveal the bridge’s trace. Then suspend the falling fragments.'),
   s_e2: () => TR('Há um contrapeso oculto. Revele-o e suspenda-o no alto.', 'A counterweight is hidden here. Reveal it and suspend it up high.'),
   s_e3: () => TR('Uma plataforma oculta percorre o poço. Revele-a e suspenda-a no alto.', 'A hidden platform travels the shaft. Reveal it and suspend it up high.'),
@@ -4952,7 +4973,7 @@ function* playCutscene(name, chores = []) {
 setInterval(() => {
   const C = window.FFCutscene; if (!C || G.cutscene) return;
   const m = G.map && G.map.id, title = !$('title').hidden || Menu.active && !G.player;
-  const next = title ? 'prologo' : m === 'gd' && !flag('g_won') ? 'tempo' : m === 'id' && !flag('i_won') ? 'percepcao'
+  const next = title ? 'prologo' : G.arrivalFilm ? G.arrivalFilm : m === 'gd' && !flag('g_won') ? 'tempo' : m === 'id' && !flag('i_won') ? 'percepcao'
     : (m === 'gm' || m === 'im') && !brokenBridge() ? 'ponte-' + (m === 'gm' ? 'gilead' : 'iomadh')
     : m === 'ed' && !flag('e_won') ? (llewPresentInScene() ? 'queda-llewlas' : 'queda') : null;
   C.prepare(next && next + (G.lang === 'en' ? '-en' : '-pt'));
@@ -5073,13 +5094,6 @@ const Story = {
       return run(bossIntro(boss));
     }
   },
-  shrineWarn(w) {
-    run(function* () {
-      const r = yield* tail148(0,choose(null, 'Quem entra no Santuário não volta por este caminho. Se precisar da oficina de Halberk, passe por Myriadd antes.', 'Once inside the Shrine, there is no way back along this path. If you need Halberk’s Workshop, visit Myriadd first.', [['Entrar no Santuário', 'Enter the Shrine'], ['Voltar por enquanto', 'Go back for now']]));
-      if (r === 0) setFlag('warned'); else { pl().x -= 40; }
-    }());
-    void w;
-  },
   headAuto(e) {
     setFlag('headSeen_' + e.k);
     if (brokenBridge()) { run(say('idhri', 'Esta ponte ainda está de pé. É a última até Éhrein.', 'This bridge still stands. It is the last one to Éhrein.')); return; }
@@ -5095,9 +5109,18 @@ const Story = {
   bossWon(k, boss) { run(resonanceScene(k, boss)); },
   finale(boss) { run(finaleScene(boss)); },
 };
+// Na primeira vez que Idhrí chega a um reino pela ponte, ele conta que terra é aquela.
+const ARRIVALS = {
+  gh: {film: 'chegada-gilead', known: () => G.rings.includes('tempo')},
+  ih: {film: 'chegada-iomadh', known: () => G.rings.includes('perc')},
+  eh: {film: 'chegada-ehrein', known: () => flag('e_won')},
+};
 function travel(map, spawn) {
   Snd.fx('door');
   run(function* () {
+    const film = spawn === 'bridge' && ARRIVALS[map] && !flag('arrival_' + map) && !ARRIVALS[map].known() ? ARRIVALS[map].film : null;
+    G.arrivalFilm = film;
+    if (film) window.FFCutscene?.prepare(film + (G.lang === 'en' ? '-en' : '-pt'));
     yield fadeTo(1, 16);
     Snd.music('bridge');
     const paintCrossing = x => paintBridgeRun(x, G.paintT);
@@ -5106,6 +5129,11 @@ function travel(map, spawn) {
     yield fadeTo(0, 12);
     yield 120;
     yield fadeTo(1, 14);
+    if (film) {
+      yield* playCutscene(film, [() => { if (window.FFHD2D) hd2dMapParts(LEVELS[map]); }]);
+      setFlag('arrival_' + map);
+      G.arrivalFilm = null;
+    }
     setPaint(null);
     loadMap(map, spawn);
     yield 6;
@@ -5165,6 +5193,7 @@ function* bossIntro(b) {
   yield* sayAt148(0,'idhri', line[0], line[1]);
   if(k==='e'&&llewPresentInScene())yield* sayAt148(1,'llewlas','Conheço este chão, Idhrí. Até passarmos a Roda, tereis a minha lança a vosso lado.','I know this ground, Idhrí. Till we be past the Wheel, thou shalt have my spear at thy side.');
   G.camFocus = null;
+  if(window.FFTutorial&&!flag('tutorial_guardiao')){openTutorial('guardiao');yield 1;}
   b.begin();
 }
 function* guardianDefeat(boss) {
@@ -5390,6 +5419,9 @@ const Talk = {
 function* villageTopic(id,lines){
   const cursor=G.flags.villageTopics??={};
   const n=cursor[id]??(flag('talk_v_'+id)?1:0);
+  // Enquanto o reino estiver frio ou caloroso, essa fala entra no rodízio.
+  const mood=regardLine(id);
+  if(mood)lines=[...lines,mood];
   yield* sayAt148(1,id,...lines[n%lines.length]);
   cursor[id]=n+1;
   setFlag('talk_v_'+id);
@@ -5431,7 +5463,7 @@ for (const id of Object.keys(VILLAGERS)) Talk[id] = () => villageTopic(id,VILLAG
 const cottonTitle172 = ['A Origem do Algodão-Nuvem', 'The Origin of Cloud-Cotton'];
 const QUESTS = {
   hides: { giver: 'artificer', kind: 'boar', by: 'melee', need: 3, reward: 25, cont: true,
-    name: ['Couros de javali-das-nuvens', 'Cloudboar hides'],
+    name: ['Foles para Halberk', 'Cloudboar hides'],
     offer: [['Os foles da forja rasgaram. Preciso de couro de três javalis-das-nuvens.', 'Derrube no golpe: couro dourado não presta.'], ['The forge bellows are torn. I need the hides of three cloudboars.', 'Take them down with strikes: gilded hide is useless.']],
     active: ['Ainda preciso de couro. Procure javalis nos arredores do palácio ou nos Terraços de Nuvens e use golpes corpo a corpo para não dourar o couro.', 'I still need hides. Look for boars on the palace grounds or the Cloud Terraces and use melee strikes to keep the hides from turning to gold.'],
     done: ['Os três couros servem. Tome o seu pagamento. Vou fechar a oficina por um tempo para trocar os foles e melhorar a forja.', 'These three hides will do. Here is your pay. I’ll close the workshop for a while to fit the bellows and improve the forge.'] },
@@ -5456,7 +5488,7 @@ QUESTS.witch_scarecrows={
   name:['Três Espantalhos Foram Passear...', 'Three Little Scarecrows Went Out One Day...'],
   returnHint:['Volte à Bruxa para ouvir o conselho','Return to the Witch for her counsel'],
 };
-QUESTS.ehrein_herbs={giver:'healer',need:1,name:['Ervas para Éhrein','Herbs for Éhrein']};
+QUESTS.ehrein_herbs={giver:'healer',need:1,name:['Abre-caminho, patchuli','Water-willow, patchouli']};
 const qState = id => (G.quests[id] = G.quests[id] || { state: 'none', n: 0 });
 const qName = q => TR(q.name[0], q.name[1]);
 function questProgress(id) {
@@ -5575,6 +5607,7 @@ function drawArchipelagoLayer(x, t, pos0, c, drift, cut) {
   island(x, c[0], c[1], 28, ['#a8d05a', '#8a6f62', '#4c3452'], castleDeco('#fff4e0', '#d8c0c0'));
 }
 function paintBridgeRunner(x, t) {
+  if (pigeonOnBridge) return paintBridgePigeon(x, t);
   const frame = 'run' + (Math.floor(t / 6) % 4);
   const sprite = idhriSprite(frame, G.rings)[0];
   const center = Math.round(W / 2 + lerp(-12, 12, clamp(t / 148, 0, 1)));
@@ -6594,7 +6627,7 @@ function loadMap(id, spawn, wx, wy) {
   G.lights = m._lights || (m._lights = mapLights(m));
   // Morrer na luta reabre a arena: o Guardião recomeça do zero quando o jogador entrar de novo.
   for (const e of m.ents) if (e.type === 'boss' && !flag(e.kind + '_won')) delete G.flags[e.kind + '_start'];
-  const presentEntities = m.ents.filter(e => (e.type !== 'cloudPiglet' || e.place === palaceNimbusPlace()) && irlynIsPresent(e,id) && (!e.podhraicAt || e.podhraicAt === (flag('podhraic_returned') ? 'castle' : 'river')));
+  const presentEntities = m.ents.filter(e => (e.type !== 'cloudPiglet' || e.place === palaceNimbusPlace()) && irlynIsPresent(e,id) && !(e.id === 'courtierP' && G.flags.poemDate === 'waiting') && (!e.podhraicAt || e.podhraicAt === (flag('podhraic_returned') ? 'castle' : 'river')));
   G.ents = presentEntities.map(makeEnt).filter(e => !(e.type === 'boss' && flag(e.kind + '_won')) || (e.done = true));
   G.reveals = []; G.fx = []; contacts171.length=0; clearResourceEffects(); G.frozen = null; G.solids = []; G.goldT = 0; G.goldHold = 0;
   let x = wx, y = wy;
@@ -6661,7 +6694,7 @@ function resetRun() {
   discoveries.length=0;$('arcanaToasts')?.querySelector('.discovery')?.remove();
   clearResourceEffects();
   _capT = 0; $('caption').hidden = true;
-  Script.gen = null; Script.wait = null; Script.queue = []; Dlg.close(); G.lock = false; G.fadeTo = G.fade; G.paintMotes = null; G.flash = 0; G.skippable = false; G.skip = false; $('skip').hidden = true; window.FFCutscene?.stop(); G.cutscene = null;
+  Script.gen = null; Script.wait = null; Script.queue = []; Dlg.close(); G.lock = false; G.fadeTo = G.fade; G.paintMotes = null; G.flash = 0; G.skippable = false; G.skip = false; $('skip').hidden = true; window.FFCutscene?.stop(); G.cutscene = null; G.arrivalFilm = null;
   Object.assign(G, { flags: {}, rings: [], res: 'gold', lastRing: null, gold: 0, hp: 5, maxHp: 5, up: { life: 0, draw: 0, rec: 0 }, picked: 0, route: { first: null }, quests: {}, cp: null, playFrames: 0, deaths: 0, dead: false, paint: null, overlay: null, camFocus: null });
 }
 
@@ -6930,6 +6963,7 @@ function folioCells(tab,entry){
   return {cells,ticks,density,x:x0,y:y0,w:x1-x0,h:y1-y0};
 }
 // Figura do verbete: retrato do diálogo, prato do livro de receitas ou criatura animada.
+let smoothPortrait=()=>null;
 function folioFigure(host,tab,entry,thumb=false){
   if(!thumb)cancelAnimationFrame(folioMotion);
   const pt=entry[1], still=thumb||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6937,7 +6971,7 @@ function folioFigure(host,tab,entry,thumb=false){
   if(person){
     const c=document.createElement('canvas');
     if(thumb){
-      const img=person[0]==='idhri'?heroPortrait(G.rings):portrait(person[0],G.rings);
+      const img=smoothPortrait(person[0])||(person[0]==='idhri'?heroPortrait(G.rings):portrait(person[0],G.rings));
       if(!img?.width)return false;
       c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);c.className='cookbook-thumb';
     }else{
@@ -7240,6 +7274,7 @@ function openPause() {
       $('menuItems').lastElementChild?.classList.add('requestBack172');
       $('menuItems').scrollTop=0;
     } },
+    ...(window.FFTutorial?.ids.some(id=>flag('tutorial_'+id)) ? [{ label: TR('Tutoriais','Tutorials'), act: openTutorials }] : []),
     { label: TR('Controles','Controls'), act: () => {
       Menu.show(TR('Controles','Controls'), [{label:TR('Voltar','Back'),act:openPauseMenu}], {onClose:resumePlay});
       const bindings = [
@@ -7261,6 +7296,14 @@ function openPause() {
     { label: langLabel(), act: () => { G.lang = G.lang === 'pt' ? 'en' : 'pt'; saveOpts(); openPauseMenu(); } },
     { label: TR('Voltar ao título', 'Back to title'), act: () => { saveGame(); openTitle(); } },
   ];
+  function openTutorials(sel = 0) {
+    const T = window.FFTutorial;
+    Menu.show(TR('Tutoriais','Tutorials'), [
+      ...T.ids.filter(id=>flag('tutorial_'+id)).map((id,i) => ({ label:T.title(id,G.lang), icon:'m_play', act:()=>openTutorial(id,()=>openTutorials(i)) })),
+      { label: TR('Voltar','Back'), act: openPauseMenu },
+    ], { onClose: resumePlay });
+    if (typeof sel === 'number') { Menu.sel = sel; Menu.mark(); }
+  }
   const openPauseMenu = () => Menu.show(TR('Pausa', 'Paused'), items(), { sub: objectiveNow() || '', onClose: resumePlay });
   openPauseMenu();
 }
@@ -7324,6 +7367,7 @@ function catchIronGrip(p, direction, previousX, previousY) {
     Object.assign(p,{x:hangX,y:hangY,vx:0,vy:0,face:direction,buffer:0,coyote:0,jumpHeld:false});
     footContact171(p,'grip',-direction,.86,lip.x,lip.y);
     Snd.fx('tink');
+    queueTutorial('borda');
     return;
   }
 }
@@ -7486,8 +7530,11 @@ function* palaceBed() {
     TR(`Bem Descansado · Metade do dano de ataques comuns por ${minutes} min de expedição.`, `Well Rested · Halves ordinary attack damage for ${minutes} min on expedition.`),
     [['Descansar', 'Rest'], ['Voltar', 'Back']]));
   if (answer !== 0) return;
-  yield* tail148(1,palaceRestTransition());
+  const llewNap = llewBeside() && !flag('llew_nap');
+  if (llewNap) yield* tail148(0,llewScene('bed'));
+  yield* tail148(llewNap ? 0 : 1,palaceRestTransition());
   palaceActivate('rest', 'rest');
+  if (llewNap) { setFlag('llew_nap'); saveGame(); yield* tail148(1,llewScene('wake')); }
 }
 function palaceRecipePrice(id) {
   return PALACE_RECIPES[id].price + (id === 'cloud' && Number(G.flags.petition) === 3 ? 2 : 0);
@@ -7573,6 +7620,7 @@ function openWorkshop(abilitiesClosed = false) {
     const forge = () => {
       if (level(u) !== current || current >= u.max || G.gold < cost || u.available?.()===false) return inspect(u);
       G.gold -= cost; G.up[u.k] = current + 1; u.apply(); Snd.fx('gilded'); saveGame();
+      queueTutorial(window.FFTutorial?.ofUpgrade(u.k));
       catalog(TR(u.pt, u.en) + TR(' · melhoria aplicada', ' · upgrade forged'));
     };
     Menu.show(TR(u.pt,u.en), [
@@ -7663,6 +7711,8 @@ function update() {
   pollPad();
   tickDiscoveries();
   if(folio){folio();I.flush();return;}
+  if(window.FFTutorial?.update(I))return;
+  tickTutorial();
   if (I.pressed('pause') && G.skippable) { G.skip = true; G.skippable = false; $('skip').hidden = true; if (Dlg.active) Dlg.close(); I.pressedSet.pause = false; }
   if (I.pressed('pause') && (beans150.cancelHarp() || (!Menu.active && escChoice148()))) I.pressedSet.pause = false;
   if (I.pressed('pause') && !WMAP.active) {
@@ -9004,11 +9054,17 @@ function plume171(ctx,s,age,side,ink){
   });
   ctx.restore();
 }
-function drawTread171(ctx,p){
+// Na ponte coberta do Rio Jörmadhra a poeira fica atrás da balaustrada, como quem passa por ela.
+function poeiraNaPonte(ctx,x,y){
+  return G.map.id==='highwoods_river'&&x>41*TS-18&&x<41*TS+228&&y>18*TS&&y<=20*TS+2?FFVfx.sob(ctx):ctx;
+}
+function drawTread171(alvo,p){
   if(quietWeather.matches)return;
+  let ctx=alvo;
   for(const s of p.footMarks171||[]){
     const age=G.tick-s.at;
     if(age<0||age>=17)continue;
+    ctx=poeiraNaPonte(alvo,s.x,s.y);
     ctx.save();ctx.translate(Math.round(s.x-G.cam.x),Math.round(s.y-G.cam.y));
     plume171(ctx,s,age,s.dir,tread171[s.material]);
     if(s.kind==='land'||s.kind==='jump')plume171(ctx,s,age,-s.dir,tread171[s.material]);
@@ -9016,6 +9072,8 @@ function drawTread171(ctx,p){
   }
   const trail=p.wake171;
   if(!trail)return;
+  ctx=poeiraNaPonte(alvo,trail.start,trail.y);
+  if(ctx===alvo)ctx=poeiraNaPonte(alvo,trail.end,trail.y);
   const dt=G.tick-trail.last;
   if(dt<0||dt>=46)return;
   const length=Math.abs(trail.end-trail.start);
@@ -11700,7 +11758,7 @@ installFinalArt = function(){
     for(let i=0;i<14;i++)x.fillRect(((i*37-p*1.4)%W+W)%W,141+(i%7)*2,4,1);
     x.fillStyle='rgba(40,16,70,.35)';x.fillRect(0,154,W,3);
     const runner=paintBridgeRunner(x,t);
-    for(let i=0;i<8;i++){x.fillStyle=cols[i%7];const k=((t*2+i*9)%44);x.fillRect(runner-10-k,138-(i%3)-k*.1,2,1);}
+    if(!pigeonOnBridge)for(let i=0;i<8;i++){x.fillStyle=cols[i%7];const k=((t*2+i*9)%44);x.fillRect(runner-10-k,138-(i%3)-k*.1,2,1);}
     strip(x,cloudStrip('br_'+realm,THEMES[realm]?.clouds||['#fff5f5','#e8bcd8','#b888c0'],186,234,14,26,7),p*.9);
   };
   if(window.__ff)Object.assign(window.__ff,{npcSprite,portrait,paintBridgeRun});
@@ -12763,7 +12821,7 @@ function* inysCarriageScene() {
     if (G.rings.includes('tempo') && G.rings.includes('perc')) {
       yield* sayAt148(0,'idhri', 'Você mudou o cabelo dele outra vez? Até as mechas estão na ordem certa!', 'Did you change his hair again? Even the streaks are in the right order!');
       if (dollCoachBuilt()) yield* sayAt148(0,'inys', 'Pintei quando você voltou com o outro anel. Esperei a tinta secar antes de pôr ele na carruagem.', 'I painted it when you came back with the other ring. I waited for the paint to dry before putting him in the carriage.');
-      else yield* sayAt148(0,'inys', 'Pintei quando você voltou com o outro anel. Esperei a tinta secar antes de pôr ele para dormir.', 'I painted it when you came back with the other ring. I waited for the paint to dry before putting him to bed.');
+      else yield* sayAt148(0,'inys', 'Pintei quando você voltou com o outro anel. Esperei a tinta secar antes de brincar com ele.', 'I painted it when you came back with the other ring. I waited for the paint to dry before playing with him.');
       yield* sayAt148(0,'idhri', 'Espero que ele esteja cuidando dos brinquedos enquanto estou fora.', 'I hope he is looking after the toys while I am away.');
     } else if (G.rings.length) {
       yield* sayAt148(0,'idhri', 'Írlyn, você pintou o cabelo dele? Agora até parece com o meu.', 'Írlyn, did you paint his hair? Now it looks just like mine.');
@@ -13493,6 +13551,7 @@ ent(LEVELS.vault, 'treasuryDisplay', 0, 12);
   ent(river, 'door', 4, 20, { to: 'im', spawn: 'riverReturn', label: 'd_highwoods', kind: 'arch', _style: 'gate' });
   ent(river, 'riverMill', 28, 20);
   ent(river, 'npc', 38, 20, { id: 'podhraic', look: 'podhraic', face: -1, podhraicAt: 'river' });
+  ent(river, 'sign', 39, 20, { key: 's_swim' });
   LEVELS.highwoods_river = river;
   ent(LEVELS.castle, 'npc', 62, 12, { id: 'podhraic', look: 'podhraic', face: -1, podhraicAt: 'castle' });
   ZONES.highwoods_river = ['Iomadh · Rio Jörmadhra', 'Iomadh · The Jörmadhra River'];
@@ -13569,7 +13628,7 @@ ENT.npc = function (entity) {
   npc.rastroNoChao = function (context) { // chamado pelo desenho final dos NPCs
     if (!this.poeira || quietWeather.matches) return;
     const ink = tread171[surface171({x: this.x, y: 20 * TS})] || tread171.stone;
-    for (const p of this.poeira) FFVfx.rastro(context, 'poeira', p.ini - G.cam.x, p.fim - G.cam.x, 20 * TS - G.cam.y + 1, G.tick - p.at,
+    for (const p of this.poeira) FFVfx.rastro([p.ini, p.fim].map(x => poeiraNaPonte(context, x, 20 * TS)).find(c => c !== context) || context, 'poeira', p.ini - G.cam.x, p.fim - G.cam.x, 20 * TS - G.cam.y + 1, G.tick - p.at,
       {tom: [ink[0], ink[1], ink[3], null], dur: 58, indo: p === this.poeira.at(-1) ? PASSADA_PODHRAIC : 0});
   };
   return npc;
@@ -14803,7 +14862,8 @@ const ARCANA_ICONS = {
 // Ring avatar by Delapouite, Game-icons.net (CC BY 3.0).
 ARCANA_ICONS.r_collection = "M255.157 123c-68.66 0-137.1 18.922-182.867 55.275.234 14.35 1.818 35.624 9.332 48.23 110.634-60.336 236.436-60.336 347.07 0 7.513-12.606 9.098-33.88 9.332-48.23C392.257 141.922 323.817 123 255.157 123zm199.81 76.057c-.324 2.98-.718 6.02-1.246 9.082-2.226 12.93-6.213 26.458-15.99 35.98-14.436 18.637-40.806 30.462-72.858 38.603C332.392 290.973 293.79 295 255.157 295c-38.632 0-77.235-4.028-109.715-12.277-31.907-8.104-58.17-19.868-72.648-38.36-11.983-11.982-16.234-28.786-17.77-43.857-13.73 27.256-11.503 62.122.672 98.648C69.988 342.03 129.406 389 255.156 389c125.75 0 185.17-46.97 199.462-89.846l.1-.297.12-.287c15.134-36.712 15.61-71.983.13-99.513z";
 // Folded paper by Lorc, Game-icons.net, CC BY 3.0 (leitura da carta sem selo).
-// Pena, pata e rei: game-icons.net (Lorc), CC BY 3.0, como os demais.
+// Besta, pena, pata e rei: game-icons.net (Lorc), CC BY 3.0, como os demais.
+ARCANA_ICONS.p_beast='M35.31 22.3C27.498 42.766 22.138 64.643 20 87.378l103.705 27.79-4.838 18.052-99.873-26.763c-.012.954-.035 1.905-.035 2.86a245.24 245.24 0 0 0 3.48 41.23h94.146v18.687H26.393a241.526 241.526 0 0 0 13.29 38.547l79.184-21.216 4.838 18.05-75.64 20.27a243.25 243.25 0 0 0 20.396 31.636l61.933-35.756 9.343 16.183-59.22 34.192a242.998 242.998 0 0 0 25.132 24.4l44.73-44.726 13.214 13.215-43.055 43.052a240.34 240.34 0 0 0 28.186 17.357l28.734-49.772 16.186 9.346-27.987 48.472a237.318 237.318 0 0 0 39.156 12.87c.99 3.566 2.08 7.103 3.25 10.593-12.36 9.993-24.163 20.49-35.12 31.728a33.73 33.73 0 0 0-14.75-3.373c-18.707 0-33.874 15.164-33.874 33.873 0 1.715.13 3.402.377 5.05 2.02-11.514 12.06-20.265 24.153-20.265 3.103 0 6.068.582 8.8 1.633-10.103 12.102-19.193 25.08-26.906 39.23 13.897-7.544 27.684-15.755 41.15-24.764a24.533 24.533 0 0 1 1.485 8.43c0 12.122-8.796 22.184-20.352 24.168a34.14 34.14 0 0 0 5.168.393c18.71 0 33.873-15.168 33.873-33.875 0-4.17-.757-8.16-2.134-11.848 10.033-7.467 19.823-15.43 29.26-23.984 2.978 5.705 6.203 11.034 9.65 15.818l-43.53 87.17c48.267 22.47 115.7 22.76 157.872 0l-42.13-84.36c3.722-4.81 7.21-10.25 10.426-16.14 8.577 7.617 17.428 14.77 26.483 21.508a33.778 33.778 0 0 0-2.13 11.836c0 18.707 15.165 33.873 33.874 33.873 1.758 0 3.486-.132 5.172-.39-11.56-1.983-20.355-12.045-20.355-24.168 0-2.964.525-5.805 1.49-8.435 13.464 9.006 27.247 17.223 41.143 24.767-7.71-14.148-16.78-27.136-26.877-39.238a24.457 24.457 0 0 1 8.775-1.623c12.09 0 22.13 8.75 24.15 20.262.246-1.647.377-3.332.377-5.047 0-18.71-15.166-33.873-33.875-33.873a33.755 33.755 0 0 0-14.72 3.355c-10.007-10.27-20.74-19.908-31.946-29.12a208.561 208.561 0 0 0 5.132-16.886 237.88 237.88 0 0 0 23.2-8.283l-28.497-49.356 16.186-9.346 29.34 50.816c9.98-5.11 19.555-10.9 28.672-17.308l-44.146-44.147 13.215-13.216 45.926 45.922a242.752 242.752 0 0 0 25.666-24.6l-60.95-35.19 9.343-16.182 63.748 36.804a242.85 242.85 0 0 0 20.87-32.07l-77.93-20.883 4.837-18.05 81.534 21.847a241.674 241.674 0 0 0 13.584-39.178h-92.836v-18.687h96.777a245.44 245.44 0 0 0 3.48-41.23c0-1.19-.025-2.376-.044-3.563L397.652 133.22l-4.836-18.054L499.09 86.69c-2.18-22.49-7.52-44.13-15.254-64.39h-.004c-26.517 41.51-83.592 73.934-154.764 87.02 12.67 15.603 20.442 35.52 20.442 57.233 0 31.196-15.723 58.718-39.604 75-21.27-12.407-42.907-28.878-45.52-43.814l17.653-3.81-2.235-10.352c15.67-11.335 33.936-9.138 53.433-.01l-18.302-40.414-41.903 9.04-2.846-13.188V139l-80.87 17.453 20.458 30.266c-8.595 19.678-2.717 41.68 5.45 58.56-27.204-15.57-45.592-44.998-45.592-78.73 0-21.713 7.772-41.63 20.44-57.232C118.904 96.234 61.83 63.81 35.312 22.3zm216.45 132.567c5.244-.056 9.98 3.573 11.13 8.9 1.312 6.085-2.557 12.084-8.644 13.397-6.087 1.313-12.085-2.556-13.398-8.643-1.314-6.085 2.556-12.086 8.642-13.4.76-.163 1.52-.245 2.27-.253z';
 ARCANA_ICONS.c_quill='M496.938 14.063c-95.14 3.496-172.297 24.08-231.282 55.812l-29.47 49.28-4.967-28.093c-10.535 7.402-20.314 15.222-29.314 23.407l-14.687 45.06-5.032-25.155c-40.65 45.507-60.41 99.864-58.938 155.906 47.273-93.667 132.404-172.727 211.97-221.155l9.717 15.97c-75.312 45.838-156.387 121.202-202.187 208.25h12.156c19.78-12.02 39.16-26.858 58.406-43.44l-30.28 1.595 54.218-23.094c46.875-43.637 93.465-94.974 143.313-138.28l-24.47-5.19 56.5-21.03c26.853-20.485 54.8-37.844 84.344-49.843zM59.53 312.03v30.408H194V312.03H59.53zm20.376 49.095L47.25 389.813 24.97 474.78l14.53 15.876h177.22l14.56-15.875L209 389.814l-30.906-28.688H79.906z';
 ARCANA_ICONS.b_paw='M258.53 16.727l-7.553 10.367s-14.79 20.28-29.64 44.75c-7.424 12.236-14.9 25.517-20.622 38.108-5.722 12.588-9.965 24.188-9.965 35.076 0 37.323 30.458 67.783 67.78 67.783 37.327 0 67.784-30.46 67.784-67.782 0-10.888-4.242-22.488-9.964-35.076-5.723-12.59-13.162-25.872-20.586-38.108-14.85-24.47-29.676-44.75-29.676-44.75l-7.557-10.367zm0 32.778c4.848 6.853 10.65 14.592 21.245 32.05 7.185 11.838 14.33 24.617 19.565 36.133 5.235 11.518 8.285 22.092 8.285 27.34 0 14.03-5.816 26.627-15.172 35.553 1.712-4.232 2.662-8.853 2.662-13.698 0-20.197-36.57-70.364-36.57-70.364s-36.572 50.167-36.572 70.364c0 4.86.955 9.492 2.675 13.734-9.377-8.928-15.21-21.54-15.21-35.588 0-5.248 3.087-15.822 8.322-27.34 5.234-11.516 12.38-24.295 19.564-36.133 10.594-17.457 16.36-25.195 21.207-32.05zM60.66 79.365l-3.285 12.374s-6.49 24.27-11.496 52.45c-2.503 14.09-4.652 29.19-5.44 42.998-.786 13.807-.538 26.13 3.395 36.28 13.484 34.803 52.873 52.214 87.676 38.73 34.803-13.486 52.21-52.913 38.728-87.713-3.933-10.153-12.09-19.383-21.974-29.055-9.884-9.67-21.653-19.38-32.996-28.105C92.578 99.875 71.463 86.3 71.463 86.3l-10.805-6.936zm394.725 0L444.578 86.3s-21.114 13.574-43.8 31.025c-11.344 8.726-23.114 18.434-33 28.105-9.883 9.672-18.002 18.902-21.936 29.055-13.483 34.8 3.888 74.227 38.69 87.713 34.804 13.484 74.23-3.927 87.714-38.73 3.934-10.15 4.145-22.473 3.358-36.28-.787-13.807-2.935-28.907-5.438-42.998-5.006-28.18-11.498-52.45-11.498-52.45l-3.285-12.376zm-11.826 30.55c2.042 8.137 4.64 17.446 8.213 37.56 2.42 13.636 4.46 28.142 5.18 40.772.72 12.63-.255 23.576-2.15 28.47-5.067 13.076-15.038 22.716-26.98 27.66 3.116-3.325 5.666-7.28 7.412-11.788 7.298-18.834-8.68-78.824-8.68-78.824s-52.227 33.564-59.523 52.395c-1.75 4.516-2.533 9.164-2.467 13.725-5.504-11.706-6.38-25.56-1.31-38.648 1.897-4.893 8.553-13.598 17.595-22.445 9.042-8.85 20.34-18.203 31.316-26.647 16.206-12.465 24.41-17.6 31.393-22.23zm-371.035.037c6.997 4.64 15.17 9.745 31.355 22.193 10.977 8.444 22.276 17.798 31.318 26.647 9.042 8.847 15.696 17.552 17.592 22.445 5.068 13.082 4.197 26.932-1.3 38.635.063-4.557-.722-9.2-2.47-13.71-7.295-18.832-59.523-52.396-59.523-52.396s-15.975 59.99-8.678 78.823c1.748 4.508 4.298 8.466 7.415 11.79-11.945-4.942-21.92-14.583-26.988-27.663-1.896-4.894-2.872-15.84-2.152-28.47.72-12.63 2.797-27.137 5.22-40.772 3.568-20.096 6.167-29.375 8.212-37.523zm184.294 122.39c-43.658 0-79.31 28.473-87.347 66.686-22.89 8.593-43.324 19.73-57.71 34.275-15.516 15.688-25.112 34.84-25.112 55.518 0 30.856 20.97 57.578 52.124 75.997 31.154 18.418 73.17 29.38 119.322 29.38s87.99-10.95 118.994-29.38c31.004-18.43 51.832-45.18 51.832-75.996 0-20.867-9.736-40.188-25.48-55.99-14.613-14.672-35.395-25.875-58.692-34.423-8.38-37.994-44.513-66.066-87.932-66.066zm0 18.686c37.094 0 66.64 24.44 71.178 54.936l.838 5.656 5.44 1.832c23.44 7.892 42.783 19.37 55.92 32.557 13.136 13.187 20.04 27.7 20.04 42.817 0 14.93-6.83 29.376-19.52 42.178 3.65-7.606 5.618-15.66 5.618-24.004 0-25.25-31.607-64.705-89.514-79.745.172-1.57.26-3.162.26-4.774 0-25.574-22.076-46.31-49.308-46.31-27.233 0-49.31 20.736-49.31 46.31 0 1.543.085 3.065.24 4.568-58.223 14.926-89.483 54.81-89.483 79.953h-.002c0 8.25 1.937 16.215 5.533 23.743-12.622-12.743-19.41-27.096-19.41-41.916 0-14.955 6.777-29.303 19.71-42.38C137.982 333.37 157.032 321.95 180.09 314l5.402-1.868.805-5.694c4.324-30.847 33.236-55.41 70.52-55.41z';
 ARCANA_ICONS.p_king='M257.408 22.127l-23.082 62.035-31.017-57.707-11.542 59.15-44.002-55.543L154.26 110c27.263 27.263 178.638 27.663 206.3 0l5.772-79.936-44.002 55.543-11.54-59.15-31.02 56.986-22.36-61.313h-.002zm.45 129.094c-18.725 0-36.08 9.108-49.06 25.696-12.977 16.588-21.023 40.493-21.023 66.578 0 27.678 9.47 52.137 23.946 68.914l10.512 11.682-15.185 3.504c-40.28 9.177-59.512 28.283-70.666 57.818-10.383 27.496-12.014 65.42-12.263 110.38H393.35c-.047-45.15-.35-84.062-9.928-112.134-10.28-30.13-29.122-49.348-72.418-57.816l-15.186-2.92 9.928-12.266c13.574-16.684 22.193-40.46 22.193-67.162 0-26.085-8.048-49.99-21.026-66.578s-30.332-25.695-49.057-25.695z';
@@ -15144,7 +15204,7 @@ function arcanaIconFor(label, fallback = 'd_star') {
     [/^continuar$|^continue$|^resume$/, 'm_play'], [/novo jogo|new game|jogar novamente|jogar de novo|play again/, 'm_new'], [/cap[ií]tulos|chapters/, 'm_chapters'],
     [/idioma|language/, 'm_lang'], [/^som|^sound/, /desligado|off/.test(t) ? 'm_sound_off' : 'm_sound_on'], [/tremor|shake/, 'm_shake'], [/assistido|assist/, 'm_assist'],
     [/velocidade do texto|text speed/, 'm_text_speed'],
-    [/controles|controls/, 'm_controls'],
+    [/controles|controls/, 'm_controls'], [/^tutoriais|^tutorials/, 'c_scroll'],
     [/caçada ao rei oco|hunt for the hollow king/, 'quest_hunt'],
     [/entregar|hand in|deliver/, 'm_requests'],
     [/recusar|decline/, 'c_cancel'],
@@ -16464,8 +16524,8 @@ function riverLife(x, top, rows, px, py) {
   if (--river.nextFish <= 0 && rows > 8) { river.fish.push({ x: camX + 30 + Math.random() * (W - 60), dir: Math.random() < 0.5 ? -1 : 1, t: 0, dur: 52 + Math.random() * 20, h: 14 + Math.random() * 12 }); river.nextFish = 150 + Math.random() * 210; }
   river.fish = river.fish.filter(f => {
     f.t++; const k = f.t / f.dur; if (k > 1.15) return false;
-    const fx = Math.round(f.x - camX + f.dir * k * 26), fy = Math.round(top - Math.sin(Math.min(1, k) * Math.PI) * f.h + 2);
-    if (f.t === 1 || Math.abs(k - 1) < 0.02) { const rx = f.x + f.dir * Math.min(1, k) * 26; river.ripples.push({ x: rx, y: top + 2, t: 0 }); if (!quietWeather.matches) FFVfx.solta('respingo', rx, top - 3 + G.cam.y, t, { size: 34, tom: ESPUMA_RIO, dur: 20 }); }
+    const fx = Math.round(f.x - camX + f.dir * k * 26), fy = Math.round(top - Math.sin(Math.min(1, k) * Math.PI) * f.h + 7); // sai e volta já dentro da água, no mesmo ponto do anel e do respingo
+    if (f.t === 1 || Math.abs(k - 1) < 0.02) { const rx = f.x + f.dir * Math.min(1, k) * 26; river.ripples.push({ x: rx, y: top + 7, t: 0 }); if (!quietWeather.matches) FFVfx.solta('respingo', rx, top + 7 + G.cam.y, t, { size: 34, tom: ESPUMA_RIO, dur: 20 }); }
     if (k <= 1) {
       const up = k < 0.45 ? -1 : k > 0.55 ? 1 : 0; // nariz para cima, reto, para baixo
       const body = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [-1, 0]], belly = [[1, 1], [2, 1], [3, 1]], tail = [[-2, -1], [-2, 1], [-1, -1], [-1, 1]];
@@ -16732,7 +16792,7 @@ update=function(){
         const distance = Math.abs(this.x - G.player.x);
         const closer = G.ents.some(other => other.type === 'sign' && other !== this && near(other, 44) &&
           (Math.abs(other.x - G.player.x) < distance || Math.abs(other.x - G.player.x) === distance && other.x < this.x));
-        if (!closer) G.signText = HINTS[this.key]?.() || null;
+        if (!closer) { G.signText = HINTS[this.key]?.() || null; signTutorial(this); }
       };
       entity.draw = function (ctx) {
         // A estela é só da entrada de um reino ou santuário; as dicas do caminho usam a placa baixa.
@@ -16955,6 +17015,7 @@ function metNpc(id) {
     id==='oracle'&&flag('consulted_oracle') || id==='hag'&&flag('consulted_hag');
 }
 function hasDialogueNews(id,map=G.map?.id){
+  if(id==='courtierP'&&courtierStoodUp())return true;
   if(id==='childI'&&!flag('rumor_childI'))return true;
   const topicCount=G.flags.villageTopics?.[id];
   if(topicCount && topicCount<(VILLAGERS[id]||GARDEN_LINES[id])?.length)return true;
@@ -18616,6 +18677,8 @@ function showMemoryNotice(icon,pt,en) {
 }
 {
   const castle=LEVELS.castle, court=LEVELS.gc,mir=LEVELS.mir;
+  // O cortesão loiro fica só no jardim.
+  castle.ents=castle.ents.filter(e=>(e.id||e.look)!=='courtierB');
   const woman=castle.ents.find(e=>(e.id||e.look)==='courtierA');
   const learned=court.ents.find(e=>(e.id||e.look)==='keeper');
   const old=castle.ents.find(e=>(e.id||e.look)==='chronicler');
@@ -20074,6 +20137,10 @@ const roomPlates = {
 // Primeira linha visível das artes na escala lógica de 400×225.
 const roomArtTops={witchhut:70,workshop:85,vault:90,royal_bed:77,royal_kitchen:67,chancery_room:82,irlyn_room:86,oracle_tower:38};
 ART_PNG.oracle_tower_windows = 'terrenos/canone-gilead/torre-sala.webp';
+for (const [n,width,height] of [['a',460,1096],['b',476,1096]]) {
+  ART_PNG['record_cords_'+n] = `terrenos/canone-gilead/cordoes-${n}.png`;
+  ASSET_SPEC['record_cords_'+n] = {width,height,alpha:true,category:'decoration'};
+}
 ASSET_SPEC.oracle_tower_windows = {width:1024,height:1024,alpha:true,category:'decoration'};
 // The exported plates carry a black matte outside the room silhouette.
 const roomSilhouettes = new WeakMap();
@@ -20518,7 +20585,7 @@ Art.preload=async function(){
   coachScenes.doll_garden_scene = 'boneco-jardim';
   for (const hair of ['0','v','o','ov']) coachScenes['doll_bedroom_' + hair] = 'boneco-quarto-' + hair;
   for (const [key,file] of Object.entries(coachScenes)) {
-    ART_PNG[key] = 'terrenos/polimento-prologo/' + file + '.webp';
+    ART_PNG[key] = 'terrenos/polimento-prologo/' + file + (/^boneco-quarto/.test(file) ? '.webp?v=2' : '.webp');
     ASSET_SPEC[key] = {width:800,height:450,alpha:false,category:'scene'};
   }
   for (const color of ['vermelho','laranja','amarelo','verde','azul','anil','violeta']) {
@@ -22620,10 +22687,15 @@ function installV119() {
   /* Expressão do retrato em cada fala. retratos/falas.js diz qual; cada personagem tem uma prancha de
      células de 128 px. Sem prancha carregada ou sem fala marcada, vale o retrato de sempre. */
   const FACES={
-    idhri:['atento','determinado','preocupado','pensativo','surpreso','chocado','sorriso','riso','semgraca','cumplice','irritado','triste'],
+    idhri:['atento','determinado','preocupado','pensativo','surpreso','chocado','sorriso','riso','semgraca','cumplice','irritado','triste','alto'],
+    explorer:['confiante','divertida','decidida','surpresa'],
+    healer:['gentil','tocada','confusa','preocupada'],
+    apprentice:['curiosa','radiante','confusa','sonhadora'],
+    gardenGuard:['seria','timida','confusa','grata'],
+    courtierP:['neutro','encantado','ofendido','magoado'],
     inys:['alegre','curiosa','rindo','orgulhosa','saudade','encantada'],
     podhraic:['neutro','chocado','ironico','panico','desconfiado','semgraca','terno'],
-    vaultkeeper:['desconfiada','surpresa','comovida','sorriso','severa','pensativa'],
+    vaultkeeper:['desconfiada','surpresa','comovida','sorriso','severa','pensativa','calma','emocionada','divertida','solene','distante','inquieta'],
     artificer:['tranquilo','curioso','rindo','concentrado','orgulhoso','preocupado'],
     brygdel:['neutro','cumplice','semgraca','satisfeito','preocupado','surpreso'],
     queen:['solene','atenta','compreensiva','ultrajada','desarmada','sorrindo'],
@@ -22635,7 +22707,7 @@ function installV119() {
     hag:['enigmatica','atenta','rindo','severa','contrariada','surpresa'],
   };
   // A cara de quem só conversa, quando não é a primeira da prancha.
-  const CALM_FACE={vaultkeeper:'pensativa'};
+  const CALM_FACE={vaultkeeper:'calma'};
   const faceSheets=new Map();
   const faceKey=text=>text.toLowerCase().replace(/[“”"'’]/g,'').replace(/\s+/g,' ').trim();
   function faceSheetOf(who){
@@ -22652,7 +22724,7 @@ function installV119() {
         sheet.ready=true;
         if(Dlg.active&&dialogue.classList.contains('speech'))drawCard(Dlg.who);
       });
-      sheet.image.src='retratos/'+name+'.webp';
+      sheet.image.src='retratos/'+name+'.webp?v=4';
     }
     return sheet;
   }
@@ -22674,14 +22746,17 @@ function installV119() {
     if(!sheet.ready)return null;
     const cut=i=>{
       if(sheet.cells[i])return sheet.cells[i];
-      const cell=mkc(128,128);
-      cell.getContext('2d').drawImage(sheet.image,i%6*128,Math.floor(i/6)*128,128,128,0,0,128,128);
+      const size=sheet.image.width/6,cell=mkc(size,size); // 128 nas pranchas em pixel, 512 nas de nanquim liso
+      cell.getContext('2d').drawImage(sheet.image,i%6*size,Math.floor(i/6)*size,size,size,0,0,size,size);
+      cell.smooth=size>128;
       return sheet.cells[i]=cell;
     };
     const face=cut(index);
     face.neutral=cut(calm);
     return face;
   }
+  // No Códice, quem já tem retrato em nanquim liso aparece com ele, de cara calma.
+  smoothPortrait=who=>{const face=expressivePortrait(who,'');return face?.smooth?face:null;};
   window.__ff&&Object.assign(window.__ff,{expressivePortrait,faceOf,FACES});
   // As pranchas chegam antes da primeira conversa: o retrato antigo nunca aparece e depois troca.
   const loadFaces=()=>{for(const who in FACES)faceSheet(faceSheetOf(who));for(const name of ['idhri_0','idhri_v','idhri_o','idhri_ov','brygdel','brygdel_nimbus'])faceSheet(name);};
@@ -22689,7 +22764,7 @@ function installV119() {
   function drawCard(who,target=null,livery=null) {
     if(!who)return;
     const canvas=target||$('dlgP');
-    const image=(target?null:Dlg.speechPresentation?.portrait??expressivePortrait(who,Dlg.full)) ?? (who==='idhri'?heroPortrait(G.rings):portrait(who,G.rings));
+    const image=(target?smoothPortrait(who):Dlg.speechPresentation?.portrait??expressivePortrait(who,Dlg.full)) ?? (who==='idhri'?heroPortrait(G.rings):portrait(who,G.rings));
     if(!image?.width)return;
     if(canvas.width!==CW*SS||canvas.height!==CH*SS){canvas.width=CW*SS;canvas.height=CH*SS;}
     canvas.style.aspectRatio=`${CW} / ${CH}`;
@@ -22710,13 +22785,12 @@ function installV119() {
     const unit=PORTRAIT_UNIT_148*(PORTRAIT_SCALE_148[who]||1);
     let scale=unit*128/Math.max(image.width,image.height);
     const epilogueBust=!target&&who==='inys'&&Dlg.speechPresentation?.portrait===image;
-    if(!epilogueBust)scale=Math.max(1,Math.round(scale*SS))/SS;
+    if(!epilogueBust&&!image.smooth)scale=Math.max(1,Math.round(scale*SS))/SS;
     const cx=(PORTRAIT_CENTER_148[who]??(bounds.x+bounds.w/2));
     const left=Math.round((CW/2-cx*scale)*SS)/SS;
     const top=Math.round((win.y+win.h-(bounds.y+bounds.h)*scale+(PORTRAIT_DROP_148[who]||0)*PORTRAIT_UNIT_148)*SS)/SS;
-    ctx.imageSmoothingEnabled=epilogueBust;
+    ctx.imageSmoothingEnabled=epilogueBust||!!image.smooth;ctx.imageSmoothingQuality='high';
     if(epilogueBust){
-      ctx.imageSmoothingQuality='high';
       const mask=mkc(image.width,image.height),m=mask.getContext('2d');
       m.drawImage(image,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#201324';m.fillRect(0,0,image.width,image.height);
       for(let i=0;i<12;i++)ctx.drawImage(mask,left+2*Math.cos(i*Math.PI/6),top+2*Math.sin(i*Math.PI/6),image.width*scale,image.height*scale);
@@ -23477,7 +23551,12 @@ function installV119() {
       drawNearRiverWheel(ctx,cam);
     }else {
     ctx.fillStyle=ink;
-    if(id==='mir'){
+    if(id==='ga'){ // cordões de registro pendurados no teto dos Arquivos: 4 px de arte por unidade
+      for(const [n,x,y] of [['a',196,-44],['b',552,0]]){
+        const cords=Art.get('record_cords_'+n);
+        if(cords)put(cords,x,y,cords.width/4,cords.height/4);
+      }
+    }else if(id==='mir'){
       if(!window.HIB?.drawNear(ctx,map,cam))
         for(let x=0;x<span;x+=160)put(viaduct180(),x,207,160,67);
     }else if(royalNear185[id]){
@@ -23581,12 +23660,18 @@ function installV119() {
 
   /* ---------- Tela inicial: créditos num item próprio e "Demo I" discreto ----------
      A linha de créditos do rodapé sai; os créditos ganham uma tela própria (cabe acrescentar outros depois). */
-  const CREDITS = [
-    { label: TR('Ícones', 'Icons'), sub: 'game-icons.net · Lorc, Delapouite ' + TR('e outros', 'and others') + ' · CC BY 3.0' },
-    { label: TR('Fontes', 'Fonts'), sub: 'Alegreya e Alegreya SC · Juan Pablo del Peral, Huerta Tipográfica · SIL OFL' },
+  // TR depende da língua escolhida, então a lista é montada quando a tela abre.
+  const CREDITS = () => [
+    { label: 'Rafael Bacellar', sub: TR('Criação, roteiro, design, arte, trilha e direção', 'Creation, writing, design, art, music and direction') },
+    { label: TR('Programação', 'Programming'), sub: 'Claude Code (Anthropic) · three.js (Ricardo Cabello ' + TR('e colaboradores', 'and contributors') + ', MIT)' },
+    { label: TR('Imagens', 'Images'), sub: 'ChatGPT (OpenAI) · Gemini (Google) · Codixel (mankidev, MIT) · Pixelcore (Shikhar)' },
+    { label: TR('Efeitos', 'Effects'), sub: 'PixelFX (Patch, Hugo Duprez, MIT) · Sprite Fusion (Hugo Duprez, MIT)' },
+    { label: TR('Vozes e sons', 'Voices and sound'), sub: 'Gemini TTS (Google) · “Nosferatu thunderclap” (Richard Humphries, CC BY 4.0) · FFmpeg' },
+    { label: TR('Ícones', 'Icons'), sub: 'game-icons.net · Lorc, Delapouite, Sbed ' + TR('e outros', 'and others') + ' · CC BY 3.0' },
+    { label: TR('Fontes', 'Fonts'), sub: TR('Alegreya e Alegreya SC', 'Alegreya and Alegreya SC') + ' · Juan Pablo del Peral, Huerta Tipográfica · SIL OFL' },
   ];
   function openCredits() {
-    const items = CREDITS.map(c => ({ label: c.label, sub: c.sub, credit: true, act: () => {} }));
+    const items = CREDITS().map(c => ({ label: c.label, sub: c.sub, credit: true, act: () => {} }));
     items.push({ label: TR('Voltar', 'Back'), act: () => openTitle(TR('Créditos', 'Credits')) });
     Menu.show(TR('Créditos', 'Credits'), items, {titleBack: items.at(-1).act});
     $('menu').classList.add('ff-credits');
@@ -23744,11 +23829,12 @@ ENT.courierPost = e => {
     if(G.lock)return;
     run((function*(){
       while(true){
-        const choice=yield* tail148(0,chooseService('courierPost',...NAMES.courierPost,[
+        const choice=yield* tail148(0,chooseService(null,...NAMES.courierPost,[
           ['Cartas da Chancelaria','Chancellery letters'],['Oficina de Halberk','Halberk’s Workshop'],
-          ['Cozinha Real','Royal Kitchen'],['Tesouro Real','Royal Treasury'],['Voltar','Back'],
+          ['Cozinha Real','Royal Kitchen'],['Tesouro Real','Royal Treasury'],['Serviço de Entregas','Delivery Service','c_finch'],['Voltar','Back'],
         ]));
         if(choice===0)yield* tail148(0,chancelleryDesk());
+        else if(choice===4)yield* tail148(0,deliveryDesk());
         else if(choice===1){
           const hides=qState('hides');
           openWorkshop(hides.state === 'done' && bellowsAvailable());
@@ -23760,8 +23846,31 @@ ENT.courierPost = e => {
       }
     })());
   };
+  if(e.placa)pomboDaPlaca(prop);
   return prop;
 };
+// O pombo pousado na placa, logo antes da descida sem volta até o Guardião de Éhrein.
+function pomboDaPlaca(prop){
+  const ave=ENT.carrierPigeon({x:prop.x,y:prop.y,offset:31});
+  prop.update=function(){
+    const p=pl();
+    if(!flag('warned')&&!G.lock&&p?.onGround&&Math.abs(p.x-this.x)<30&&Math.abs(p.y-this.y)<8){setFlag('warned');run(falaDoPombo());return;}
+    nearestReadable(this,26);
+  };
+  prop.draw=function(ctx){
+    const image=Art.cell('realm_sign_post_hi',SIGN_K.ehrein,80,80,4);
+    if(!image)return;
+    const b=FA_bounds(image),scale=.4,size=Math.round(image.width*scale);
+    ctx.drawImage(image,Math.round(this.x-(b.x+b.w/2)*scale-G.cam.x),Math.round(this.y-(b.y+b.h)*scale+1-G.cam.y),size,size);
+    ave.y=this.y-Math.round(b.h*scale)+2;
+    ave.draw(ctx);
+  };
+}
+function* falaDoPombo(){
+  yield* sayAt148(0,'idhri','Um pombo da Chancelaria, pousado logo aqui. Pódhraic pensa em tudo.','A Chancellery pigeon, perched right here. Pódhraic thinks of everything.');
+  yield* sayAt148(0,'idhri','Daqui para baixo não há volta. É melhor eu aproveitar para pedir melhorias a Halberk e comer alguma coisa antes de seguir.','There is no way back once I go down. I’d better have Halberk improve what he can, and eat something, before I go on.');
+  saveGame();
+}
 const courierLanding = { x: 56*TS+8, y: 14*TS };
 ent(LEVELS.witchclearing,'courierPost',(courierLanding.x-8)/TS,courierLanding.y/TS,{id:'courierPost',art:'ff120_pigeonhouse',density:.5});
 ent(LEVELS.witchclearing,'carrierPigeon',(courierLanding.x-16-8)/TS,(courierLanding.y-34)/TS,{offset:9});
@@ -26340,6 +26449,27 @@ function endingStats151() {
       G.quests[id]?.state==='done'||(id==='golden_nuvelho_hunt'&&!!golden)||(id==='hollow_king_hunt'&&defeated&&G.quests[id]?.state!=='declined')),
   ];
 }
+// Segunda página: o que Idhrí cuidou pelo caminho.
+function endingStatsReino() {
+  const home=G.flags.palaceHome, log=guideLog(), data=chanceryData();
+  const conta=(icon,label,done,total,value='')=>({icon,label,done,total,state:done===total?'feito':done?'visto':'',value});
+  const uso=UPGRADES.map(u=>[Math.min(G.up[u.k]||0,u.max),u.max]);
+  const achados=rows=>[...new Set(rows.map(row=>row[1]))];
+  const venceu=title=>Object.entries(guardians).some(([k,name])=>name===title&&G.flags[k+'_won'])||title==='Rei Oco'&&G.flags.hollow_king_defeated
+    ||title==='Nuvelho de Ouro'&&G.flags.goldenNuvelho||title==='Gansa dos ovos de ouro'&&G.flags.beanStory?.metGoose;
+  const paginas=achados(fortunePages), feras=achados(fortuneCreatures.concat(FOLIO_FAUNA));
+  const quartos=Object.keys(PALACE_ROOMS);
+  const [reino,valor]=APPROVAL_REALMS.map(k=>[k,data.approval[k]]).sort((a,b)=>b[1]-a[1])[0], empate=APPROVAL_REALMS.filter(k=>data.approval[k]===valor).length>1;
+  return [
+    conta('f_anvil',TR('Melhorias da oficina','Workshop upgrades'),uso.reduce((n,[v])=>n+v,0),uso.reduce((n,[,m])=>n+m,0)),
+    conta('r_bed',TR('Aposentos melhorados','Rooms improved'),quartos.filter(id=>(home?.levels?.[id]||1)>1).length,quartos.length),
+    conta('c_letter',TR('Cartas atendidas','Letters fulfilled'),CHANCELLERY_LETTERS.filter(l=>data.letters[l.id]==='attended').length,CHANCELLERY_LETTERS.length),
+    conta('c_scroll',TR('Verbetes do Códice','Codex entries'),paginas.filter(t=>log[t]).length,paginas.length),
+    conta('b_paw',TR('Criaturas do Bestiário','Bestiary creatures'),feras.filter(t=>log[t]||venceu(t)).length,feras.length),
+    {icon:empate?'c_approval':ARCANA_REALM_ICON[reino],label:TR('Maior aprovação','Highest approval'),state:valor>50?'feito':'visto',
+      value:empate?TR('Vários reinos','Several realms')+' · '+valor+'%':arcanaRealmName(reino)+' · '+valor+'%'},
+  ];
+}
 // Um arco dourado por item encontrado, à volta do emblema.
 function endingRing(done,total) {
   const point=a=>(50+44*Math.sin(a)).toFixed(2)+' '+(50-44*Math.cos(a)).toFixed(2), step=2*Math.PI/total, gap=Math.min(.07,step*.16);
@@ -26377,21 +26507,33 @@ function ending151(end,leave) {
   stats.className='end-stats-151';
   stats.id='end-stats-151';
   stats.hidden=true;
-  stats.innerHTML='<header><h2>'+TR('Estatísticas da partida','Run statistics')+'</h2></header><dl>'+items.map(endingCard).join('')+'</dl>';
+  const pagina=(titulo,cartas)=>'<header><h2>'+titulo+'</h2></header><dl style="grid-template-columns:repeat('+cartas.length+',minmax(0,1fr));column-gap:calc(var(--u)*'+(cartas.length>6?1:5)+')">'+cartas.map(endingCard).join('')+'</dl>';
+  stats.innerHTML=pagina(TR('Estatísticas da partida','Run statistics'),items);
+  const reino=document.createElement('section');
+  reino.className='end-stats-151';reino.id='end-stats-reino';reino.hidden=true;
+  reino.innerHTML=pagina(TR('O que Idhrí cuidou','What Idhrí tended to'),endingStatsReino());
   if(mainStats) stats.insertBefore(mainStats,stats.querySelector('dl'));
   stats.querySelectorAll('canvas').forEach((canvas,i)=>endingFigure(canvas,items.filter(item=>item.beast)[i]));
   const next=document.createElement('button');
   next.type='button';next.className='ending-continue-154';
   next.textContent=TR('Continuar','Continue');
   next.setAttribute('aria-controls',stats.id);
-  end.append(stats,next);
+  end.append(stats,reino,next);
+  let vista=0;
   next.onclick=()=>{
     if(!end.isConnected||G.state!=='end')return;
-    if(stats.hidden){
+    if(vista===0){
+      vista=1;
       for(const item of choices)item.hidden=true;
       stats.hidden=false;
       end.classList.add('stats-open-151');
       if(!quietWeather.matches)stats.querySelectorAll('.stats b').forEach(countUp);
+      next.setAttribute('aria-controls',reino.id);
+      return;
+    }
+    if(vista===1){
+      vista=2;stats.hidden=true;reino.hidden=false;
+      if(!quietWeather.matches)reino.querySelectorAll('dd b').forEach(countUp);
       next.setAttribute('aria-controls','vault-epilogue-152');
       return;
     }
@@ -26606,6 +26748,20 @@ function drawHarpNotes153(ctx,x,y,age){
   });
 }
 
+const pausa=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function filmeFinal(file,pula,aoAbrir){
+  const C=window.FFCutscene;if(!C||G.state!=='end')return;
+  Snd.music(null);G.cutscene=file;G.skippable=pula;G.skip=false;
+  if(pula){window.FFTeclas.por($('skip'),TR('[Esc] Pular','[Esc] Skip'));$('skip').hidden=false;}
+  C.start(file,G.opts.sound);aoAbrir?.(C.video.parentElement,C.video);
+  while(G.cutscene===file&&G.state==='end'&&!G.skip&&C.state!=='ended'&&C.state!=='failed')await pausa(50);
+  if(G.cutscene!==file)return; // o jogador saiu por outro caminho
+  if(C.state==='failed')console.error('Cutscene não abriu: '+file);
+  G.skippable=false;G.skip=false;$('skip').hidden=true;
+  C.fade();while(!C.done())await pausa(30);
+  C.stop();G.cutscene=null;
+}
+
 async function vaultEpilogue153(end,leave){
   const hair=artHairState(G.rings.slice(0,2));
   const orange=hair==='idhri_ov'||(!hair&&G.route.first==='iomadh');
@@ -26642,6 +26798,7 @@ async function vaultEpilogue153(end,leave){
   }
   film();
   Snd.music(null);
+  window.FFCutscene?.prepare('creditos');
   const music=new Audio('ff150/harpa.mp3');music.volume=.54;
   if(G.opts.sound) music.play().catch(()=>{});
   setTimeout(()=>{
@@ -26650,16 +26807,23 @@ async function vaultEpilogue153(end,leave){
       portrait:portrait.naturalWidth?portrait:undefined,anchor:{x:.257,y:.345,feet:.93},onClose:showActions,
     });
   },3100);
-  function showActions(){
+  // Fecho do jogo: créditos (Esc pula) e a cena de Ayse (não pula), depois o título.
+  async function showActions(){
     if(!scene.isConnected||G.state!=='end') return;
-    Menu.show('',[
-      {label:TR('Jogar de novo','Play again'),icon:'m_new',act:close(leave(startNew))},
-      {label:TR('Voltar ao título','Back to title'),icon:'m_back',act:close(leave(openTitle))},
-    ], {palacePage:'epilogue'});
-    $('menu').classList.add('ending','end-actions-151');
-    $('menu').classList.remove('onTitle','centered');
+    await pausa(1600);
+    if(!scene.isConnected||G.state!=='end') return;
+    const veu=document.createElement('div');veu.id='veu-final';$('stage').append(veu);
+    const v0=music.volume,t0=performance.now();
+    while(performance.now()-t0<900){const k=(performance.now()-t0)/900;veu.style.opacity=k;music.volume=v0*Math.max(0,1-k);await pausa(30);}
+    veu.style.opacity=1;cancelAnimationFrame(frame);music.pause();scene.remove();
+    try {
+      await filmeFinal('creditos',true,(caixa,video)=>window.FFCreditos?.abrir(caixa,G.lang,()=>video.currentTime));
+      await filmeFinal('ayse-'+(G.lang==='en'?'en':'pt'),false);
+    } finally {
+      window.FFCreditos?.fechar();veu.remove();
+      if(G.state==='end') leave(openTitle)();
+    }
   }
-  function close(action){return ()=>{cancelAnimationFrame(frame);music.pause();scene.remove();action();};}
 }
 
 const vault153=LEVELS.vault;
@@ -28660,7 +28824,12 @@ const poemSuitors={
     ['vaultkeeper','O senhor escreveu isto. O senhor.','You wrote this. You.'],
     ['vaultkeeper','Conheço esta letra. Confiro a conta dela todo mês. E a sua, Majestade, nem cabe na linha.','I know this hand. I check its accounts every month. Yours, Your Majesty, won’t even stay on the line.']]},
   lupin:{lines:[
-    ['lupin','P-para mim? Hei de pô-lo na minha pilha de leituras.','F-for me? I shall put it on my reading pile.'],
+    ['lupin','P-para mim?','F-for me?'],
+    ['lupin','“Passas, e a sala inteira desperta.” Majestade, eu passo rente à parede para que ninguém me veja.','“The hall wakes to hear.” Majesty, I keep close to the wall so that none may see me.'],
+    ['idhri','É que... a sala desperta. E não vê ninguém. E estranha.','Well… the hall wakes up. And sees nobody. And wonders.'],
+    ['lupin','Isso soa a assombração.','That soundeth like a ghost.'],
+    ['idhri','Uma assombração muito bonita.','A very handsome ghost.'],
+    ['lupin','Hei de... hei de pôr isto na minha pilha de leituras.','I shall… I shall put this on my reading pile.'],
     ['lupin','No alto da pilha. Digo... no meio. Perto do alto. Tende um bom dia, Majestade!','At the top of the pile. I mean… the middle. Near the top. Good day to you, Majesty!']]},
   llewlas:{get lines(){return [bagSlots()>=6
     ?['llewlas','A julgar pelo sporran, Majestade, essa gaita há de acordar o castelo inteiro! E ainda me trazeis versos? Bem sei que os mereço.','Judging by that sporran, Majesty, thy bagpipe must wake the whole castle! And verses besides? Well, I do deserve them.']
@@ -28671,10 +28840,30 @@ const poemSuitors={
     ['explorer','Já subi em árvore com menos garantia. Aceito.','I’ve climbed trees on less. I accept.']]},
   healer:{lines:[
     ['healer','Que mimo, senhor! Há muito que só me trazem febres.','What a kindness, sir! For so long folk have brought me naught but fevers.'],
+    ['healer','“Guardas a sete voltas o que é caro.” Senhor, a minha porta nem tranca tem.','“You turn the key seven times.” Sir, my door hath not so much as a latch.'],
+    ['idhri','As voltas são... na casa. Você dá sete voltas na casa.','You turn… around the house. Seven times around the house.'],
+    ['healer','Para quê?','To what end?'],
+    ['idhri','Para guardar.','To guard it.'],
     ['healer','Mas não me sobra hora para cortejos enquanto periga o reino. Guardai-me a pergunta para dia mais manso.','Yet I have no hour for courting while the realm is in peril. Keep thy question for a gentler day.']]},
   apprentice:{lines:[
     ['apprentice','Para mim? Aqui as pessoas só trazem livro atrasado!','For me? People here only ever bring me overdue books!'],
-    ['apprentice','Quando você vem me buscar? Os Arquivos fecham... ao pôr do sol. Hoje. Fecham a partir de hoje.','When will you come for me? The Archives close at… sunset. Today. As of today, they do.']]}
+    ['apprentice','“Ouvindo a entrada do teu metal.” Que metal? Eu ando de meia para não acordar os leitores.','“The ring of metal in your light footfall.” What metal? I walk in socks so I won’t wake the readers.'],
+    ['idhri','O fecho. O fecho da sua roupa.','The clasp. The clasp on your clothes.'],
+    ['apprentice','Ele faz barulho?','It makes a noise?'],
+    ['idhri','Para quem presta atenção, faz.','It does if you’re listening for it.'],
+    ['apprentice','Quando você vem me buscar? Os Arquivos fecham... ao pôr do sol. Hoje. Fecham a partir de hoje.','When will you come for me? The Archives close at… sunset. Today. As of today, they do.']]},
+  courtierP:{lines:[
+    ['courtierP','Para mim? O rei... escreveu um poema... para mim?','For me? The king… wrote a poem… for me?'],
+    ['courtierP','Tem até “alvorada”! Majestade, eu sabia que este casaco um dia ia dar certo!','It even has “dawn” in it! Your Majesty, I knew this coat would pay off one day!'],
+    ['courtierP','Preciso correr para casa. Tenho de arejar a sala e escolher outro casaco! Espero o senhor lá!','I must run home. I have to air the parlor and pick out another coat! I’ll be waiting for you!']]},
+  gardenGuard:{lines:[
+    ['gardenGuard','Para mim, Majestade? Eu... obrigada. Até hoje só me escreveram escala de guarda.','For me, Your Majesty? I… thank you. Until today, all anyone ever wrote me was a duty roster.'],
+    ['gardenGuard','“Trazes o cor-de-rosa da alvorada.” Onde, Majestade?','“You wear the rose of dawn.” Where, Your Majesty?'],
+    ['idhri','No elmo. Por dentro.','In your helmet. On the inside.'],
+    ['gardenGuard','Por dentro é couro.','The inside is leather.'],
+    ['idhri','Couro de manhã cedo.','Leather, first thing in the morning.'],
+    ['gardenGuard','É que o senhor é meu patrão. Não sei se acho certo.','It’s just that you’re my employer. I’m not sure I think it’s right.'],
+    ['gardenGuard','Mas o papel eu guardo, se puder. Dobrado. Por causa do vento.','I’ll keep the paper, though, if I may. Folded. Because of the wind.']]}
 };
 const giftLines={
   lupin:['Você deu o poema a Llúpin.','You gave the poem to Llúpin.'],
@@ -28682,6 +28871,8 @@ const giftLines={
   inys:['Você deu o poema a Írlyn.','You gave the poem to Írlyn.'],
   explorer:['Você deu o poema à exploradora de Iomadh.','You gave the poem to the explorer in Iomadh.'],
   healer:['Você deu o poema à curandeira de Éhrein.','You gave the poem to the healer in Éhrein.'],
+  courtierP:['Você deu o poema ao cortesão do jardim.','You gave the poem to the courtier in the garden.'],
+  gardenGuard:['Você deu o poema à guarda do portão leste.','You gave the poem to the guard at the east gate.'],
   apprentice:['Você deu o poema à aprendiz dos Arquivos.','You gave the poem to the Archives apprentice.'],
   nuvelho:['O Nuvelho de Ouro comeu a torta.','The Golden Cloudcattle ate the pie.'],
   nimbus:['Nimbus comeu a torta.','Nimbus ate the pie.']
@@ -28701,11 +28892,23 @@ function* offerPoem(who){
   const suitor=poemSuitors[who],lines=suitor.lines;
   yield* say('idhri','Escrevi isto. Para você.','I wrote this. For you.');
   for(const [i,line] of lines.entries())yield* (i<lines.length-1?say:sayEnd)(...line);
+  if(who==='courtierP')return yield* courtierGoesHome();
   if(!suitor.refuses)return closeGift(poemId,who);
   setFlag('poem_refused_'+who);
   if(who==='vaultkeeper')approvalChange('myriadd',-1,['Fingiu ser o autor do poema','Pretended to be the poem’s author']);
   saveGame();
 }
+// O cortesão vai para casa esperar o rei. Ele só volta ao jardim depois que Idhrí sai de Myriadd e retorna.
+function* courtierGoesHome(){
+  G.flags.poemDate='waiting';
+  closeGift(poemId,'courtierP');
+  yield fadeTo(1,24);
+  for(const e of G.ents)if(e.type==='npc'&&e.id==='courtierP')e.dead=true;
+  yield 26;
+  yield fadeTo(0,24);
+  yield* sayEnd('idhri','Eu nem perguntei onde ele mora.','I never asked where he lives.');
+}
+const courtierStoodUp=()=>G.flags.poemDate==='stood'&&!flag('poem_date_told');
 function* poemForIrlyn(){
   yield* say('idhri','Trouxe um poema para você.','I brought you a poem.');
   if(dollCoachBuilt())yield* say('inys','Um poema só para mim? Tem “alvorada”! Vou guardar na carruagem, do lado do boneco.','A poem all for me? It has “dawn” in it! I’ll keep it in the carriage, next to the doll.');
@@ -28728,6 +28931,15 @@ function installPoemSuitors(){
       yield* talk(...args);
     };
   }
+  const courtier=Talk.courtierP;
+  Talk.courtierP=function*(...args){
+    if(!courtierStoodUp())return yield* courtier(...args);
+    yield* say('courtierP','Majestade. Fiz jantar para dois naquela noite. Comi os dois.','Your Majesty. I made dinner for two that night. I ate both.');
+    yield* say('courtierP','As velas duraram até de manhã. Eram velas muito boas.','The candles lasted until morning. They were very good candles.');
+    yield* say('idhri','Eu não sabia onde você morava.','I didn’t know where you lived.');
+    yield* sayEnd('courtierP','Era só perguntar, Majestade. Todo mundo sabe.','You only had to ask, Your Majesty. Everyone knows.');
+    setFlag('poem_date_told');saveGame();
+  };
   const child=Talk.childI;
   Talk.childI=function*(...args){
     if(G.quests[poemId]?.given!=='explorer'||flag('childI_poem'))return yield* child(...args);
@@ -28790,6 +29002,7 @@ const nuvelhoSulks=()=>(G.flags.goldenNuvelhoSulk||0)>0;
   };
   const visitBeforeSulk=visitNimbus;
   visitNimbus=function(mapId){
+    if(G.flags.poemDate==='waiting'&&!myriaddMaps.has(mapId))G.flags.poemDate='stood';
     const away=!!G.flags.goldenNuvelhoAway;
     visitBeforeSulk.apply(this,arguments);
     if(away&&!G.flags.goldenNuvelhoAway&&nuvelhoSulks())G.flags.goldenNuvelhoSulk--;
@@ -28817,8 +29030,9 @@ const nuvelhoSulks=()=>(G.flags.goldenNuvelhoSulk||0)>0;
     };
     n.draw=function(ctx){
       draw.call(this,ctx);
-      if(!hungry()||Dlg.active||Menu.active||G.lock)return;
-      const lift=this.place==='shoulder'?64:36+(this.lift||0);
+      // O coração só chama para a torta quando Nimbus está sozinho e acordado; no ombro de Brygdel, nada aparece.
+      if(!hungry()||this.place==='shoulder'||Dlg.active||Menu.active||G.lock)return;
+      const lift=36+(this.lift||0);
       drawNpcBadge(ctx,'heart',Math.round(this.x-G.cam.x)-7,Math.round(this.y-G.cam.y-lift),'heart');
     };
     return n;
@@ -29469,6 +29683,74 @@ function bagItems(){
   return list;
 }
 const bagHasRoom=()=>bagItems().length<bagSlots();
+/* ---------- SERVIÇO DE ENTREGAS ----------
+   O pombo leva o que já está completo a quem pediu, mesmo sem ponte. O que é pessoal, Idhrí entrega em mãos. */
+ARCANA_ICONS.c_finch='M382.9 28.65c-26.2 5.22-39 13.71-50.8 30.5-10.8 15.13-20.5 38.34-34.2 70.05 6.5-.2 13.2-.3 19.3-.2l-.4 19.4c-117.1-3-193.1 77-275.08 115.1C67.89 303 115.5 326.6 169 322.8c57.3-4.1 121.9-39.7 173.2-123.4l16.5 10c-54 87.8-124 127.9-188.4 132.6-21.1 1.6-41.6-.8-60.6-6.5-19.4 15-47.3 31.4-88.69 44.5 58.12 28 136.09-1.8 191.19-18.6 39.9 5.4 69.7 5.8 103.6 1-1.3-6.8-.4-14 1-22.6 3.8-21 13.6-48.4 27.6-74.4 14.2-26 32.2-50.4 54.5-63.8 15.3-7.6 27.7-12 42.6-8.8-7.1-12.9-14.1-22.1-23.3-31.6l9.2-42.5c-5.4-2.8-10.2-6.3-14.1-10.4-3.2-3.6-6-7.7-6.8-12.9-.8-5.14.8-11.27 4.6-15.44 5.4-5.92 11.9-11.58 17.9-17.07 5-4.62 9.5-9.17 12.2-12.58-10-14.66-29.4-22.31-46.5-22.61-4-.12-8.4.31-11.8.95zm-1.8 18.13c9.4 0 17 7.69 17 17.11 0 9.42-7.6 17.09-17 17.13-9.5 0-17.1-7.67-17.1-17.13 0-9.46 7.6-17.12 17.1-17.11zm72 19.3c-8.6 9.66-18.8 17.14-27.4 26.53 3.2 5.61 11.4 9.49 16.6 11.39L491 87.48zM408.7 217.9c-16.9 10.5-34.3 32.5-47.2 56.7-13.3 24.1-22.5 50.6-25.6 68.4-1.3 7.1-1.3 12.8-1.1 15.8 60.9-13.6 95.6-43.9 110.3-77.5 9.1-20.7 10.6-43.1 5.5-64.4-13.3-8.2-29.1-6.5-41.9 1zm-70.6 159.7c-6.1 1.4-12.5 2.7-19 3.6l10.8 46.1-24 42.4 8.7 6.2 20.9-24.4 13.5 30.6 9.1-2.6-3.7-33 31.8 8.6 2.5-8.1-40-23.8zm-99.1 7-4.5 44.2-38.3 28 2.7 6.4 33.3-11.4.8 32.5 8.7-1 9.8-30.5 28.5 20.8 4.9-7.3-31.1-36.7 4.5-44.1c-6.7-.1-13.1-.4-19.3-.9z'; // delapouite/finch
+const DELIVERY_COST=5;
+const DELIVERIES={
+  hide:{quest:'hides',realm:'myriadd',to:['Para Halberk','To Halberk'],note:['Bilhete de Halberk','A note from Halberk'],text:()=>QUESTS.hides.done},
+  tablet:{quest:'tablet',realm:'gilead',to:['Para os Arquivos','To the Archives'],note:['Bilhete dos Arquivos','A note from the Archives'],text:()=>QUESTS.tablet.done},
+  herbs:{quest:'ehrein_herbs',realm:'ehrein',to:['Para a curandeira de Éhrein','To the healer of Éhrein'],note:['Bilhete da curandeira','A note from the healer'],
+    text:()=>['Secas, com tamanha chuva! Agradeço-vos, Majestade. Com estas folhas farei chá para os feridos.','Dry, in all this rain! I thank thee, my liege. With these leaves I shall brew tea for the wounded.']},
+};
+function finishDelivery(id){
+  const st=qState(id),q=QUESTS[id];
+  st.state='done';
+  if(id==='ehrein_herbs'){approvalChange('ehrein',6,['Ervas entregues aos feridos','Herbs delivered to the wounded']);return;}
+  G.gold+=q.reward;
+  const rule=ARCANA_APPROVAL_RULES.quests[id];
+  if(rule)approvalChange(rule[0],rule[1],[`Pedido concluído: ${q.name[0]}`,`Request complete: ${q.name[1]}`]);
+}
+function* deliveryDesk(){
+  const title=TR('Serviço de Entregas','Delivery Service');
+  while(true){
+    const items=bagItems(),ready=items.filter(i=>DELIVERIES[i.id]&&qState(DELIVERIES[i.id].quest).n>=QUESTS[DELIVERIES[i.id].quest].need);
+    if(!ready.length){
+      yield* tail148(1,serviceChoice(title,items.length
+        ?TR('Nada do que você carrega pode ir pelo pombo agora.','The pigeon can’t take anything you are carrying right now.')
+        :TR('Você não carrega nada para entregar.','You have nothing to deliver.'),[['Voltar','Back']]));
+      return;
+    }
+    const pick=yield* tail148(0,serviceChoice(title,TR(`O pombo leva o item a quem pediu. Cada entrega custa ${DELIVERY_COST} de ouro.`,`The pigeon takes the item to whoever asked for it. Each delivery costs ${DELIVERY_COST} gold.`),
+      [...ready.map(i=>[`${i.name[0]} · ${DELIVERIES[i.id].to[0]}`,`${i.name[1]} · ${DELIVERIES[i.id].to[1]}`]),['Voltar','Back']]));
+    const item=ready[pick];
+    if(!item)return;
+    if(G.gold<DELIVERY_COST){
+      yield* tail148(0,serviceChoice(title,TR(`Faltam ${DELIVERY_COST-G.gold} de ouro para esta entrega.`,`You need ${DELIVERY_COST-G.gold} more gold for this delivery.`),[['Voltar','Back']]));
+      continue;
+    }
+    const job=DELIVERIES[item.id];
+    G.gold-=DELIVERY_COST;
+    yield* pigeonCrossing(job.realm);
+    finishDelivery(job.quest);saveGame();
+    const reward=QUESTS[job.quest].reward,text=TR(...job.text().map(t=>[].concat(t).join(' ')));
+    yield* tail148(0,serviceChoice(TR(...job.note),text+(reward?TR(` Recebido: ${reward} de ouro.`,` Received: ${reward} gold.`):''),[['Guardar o bilhete','Keep the note']]));
+  }
+}
+// A mesma travessia da ponte de arco-íris, com o pombo e a trouxa no lugar de Idhrí.
+let pigeonOnBridge=false;
+ART_PNG.pigeon_delivery='hib/spr/pombo_entrega.png';
+ASSET_SPEC.pigeon_delivery={width:480,height:80,alpha:true,required:true,category:'sprite'};
+function paintBridgePigeon(x,t){
+  const sheet=Art.get('pigeon_delivery'),center=Math.round(W/2+lerp(-12,12,clamp(t/148,0,1)));
+  if(!sheet)return center;
+  const frame=Math.floor(t/5)%6,y=78+Math.round(Math.sin(t*.06)*3);
+  x.globalAlpha=.22;x.fillStyle='#120b1a';x.fillRect(center-13,141,26,2);x.globalAlpha=1;
+  x.drawImage(sheet,frame*80,0,80,80,center-40,y-40,80,80);
+  return center;
+}
+function* pigeonCrossing(realm){
+  yield fadeTo(1,16);
+  const visual=G.bridgeVisualRealm;
+  const paint=x=>{G.bridgeVisualRealm=realm;pigeonOnBridge=true;try{paintBridgeRun(x,G.paintT);}finally{pigeonOnBridge=false;G.bridgeVisualRealm=visual;}};
+  paint.highResolution=true;
+  Snd.music('bridge');setPaint(paint);
+  yield fadeTo(0,12);
+  yield 120;
+  yield fadeTo(1,14);
+  setPaint(null);Snd.music(G.map.music);
+  yield fadeTo(0,16);
+}
 UPGRADES.push({
   k:'sporran',max:3,cost:l=>[20,30,50][l],
   get pt(){return (G.up.sporran||0)>=2?'Semi-Dress Sporran':'Day Sporran';},get en(){return this.pt;},
@@ -29482,6 +29764,17 @@ UPGRADES.push({
 });
 /* A colmeia no canto de baixo, à direita: fileira de baixo maior, a de cima encaixada nos vãos. */
 const bagWidth={beans:' style="--w:calc(var(--u)*7);image-rendering:pixelated"',pigeon:' style="--w:calc(var(--u)*11);image-rendering:pixelated"',tablet:' style="--w:calc(var(--u)*6)"'};
+const bagDetails={
+  key:['Abre o Santuário de Éhrein.','Opens the Éhrein Shrine.'],
+  letter:['O guarda de Iomadh disse que caiu do bolso de Pódhraic.','The Iomadh guard said it fell from Pódhraic’s pocket.'],
+  herbs:['A curandeira de Éhrein espera por elas.','The Éhrein healer is waiting for them.'],
+  tablet:['Pertence aos Arquivos de Gileád.','It belongs to the Archives of Gileád.'],
+  hide:['Halberk pediu três para a oficina.','Halberk asked for three for the workshop.'],
+  beans:['O que cresce daqui, só plantando para saber.','Plant them to find out what grows.'],
+  pigeon:['Brygdel espera por ele na Cozinha Real.','Brygdel is waiting for it in the Royal Kitchen.'],
+  pie:['Érculla espera por ela.','Érculla is waiting for it.'],
+  poem:['Falta descobrir para quem foi escrito.','Who it was written for is still a mystery.'],
+};
 let bagDrawn='',bagKnown=null;
 function drawBag(){
   const host=$('sporranBag');if(!host)return;
@@ -29494,7 +29787,7 @@ function drawBag(){
   const below=Math.ceil(slots/2),rows=[slots-below,below];
   const cell=i=>{const it=items[i];if(!it)return '<span class="hx"></span>';
     const src=it.picture();
-    return `<span class="hx full${bagKnown&&!bagKnown.has(it.id)?' new':''}" title="${arcanaEsc(TR(...it.name))}">${src?`<img alt="${arcanaEsc(TR(...it.name))}" src="${src}"${bagWidth[it.id]||''}>`:''}${it.count>1?`<b>${it.count}</b>`:''}</span>`;};
+    return `<span class="hx full${bagKnown&&!bagKnown.has(it.id)?' new':''}" aria-describedby="bag-tip-${it.id}">${src?`<img alt="${arcanaEsc(TR(...it.name))}" src="${src}"${bagWidth[it.id]||''}>`:''}${it.count>1?`<b>${it.count}</b>`:''}<span class="bag-tip" role="tooltip" id="bag-tip-${it.id}">${arcanaEsc(TR(...it.name))} · ${arcanaEsc(TR(...bagDetails[it.id]))}</span></span>`;};
   // Os itens enchem primeiro a fileira de baixo.
   host.innerHTML=`<div class="hr">${Array.from({length:rows[0]},(_,i)=>cell(below+i)).join('')}</div><div class="hr">${Array.from({length:below},(_,i)=>cell(i)).join('')}</div>`;
   host.classList.toggle('even',rows[0]===rows[1]);
@@ -29535,7 +29828,7 @@ function wearSporran(pair,frame,at){
   const line=(x,y)=>{const i=p(x,y);return i<0||old[i+3]<200||old[i]+old[i+1]+old[i+2]<215;};
   // Mão de verdade tem corpo: um pontinho solto da cor da pele não segura a bolsa.
   const palm=(x,y)=>{if(!skin(x,y))return false;let n=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++)n+=skin(x+u,y+v);return n>=5;};
-  const front=new Set(),laid=[];
+  const front=new Set(),laid=[],moving=/^(run|sprint|jump|fall|dash)/.test(frame);
   if(handOverBelt.has(frame)){
     const hand=[];
     for(let v=-7;v<=6;v++)for(let u=-7;u<=7;u++)if(skin(bx+u,by+v))hand.push([bx+u,by+v]);
@@ -29547,6 +29840,11 @@ function wearSporran(pair,frame,at){
         if(front.has(i)||line(x,y)||Math.hypot(x-cx,y-cy)>7.5)continue;
         front.add(i);open.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
       }
+      // O antebraço vem junto com a mão: sem ele, a bolsa deixava a mão solta no ar.
+      for(let v=-9;v<=5;v++)for(let u=-13;u<=0;u++){
+        const x=Math.round(cx)+u,y=Math.round(cy)+v,along=Math.max(0,Math.min(1,(-10*u-4*v)/116));
+        if(p(x,y)>=0&&Math.hypot(u+10*along,v+4*along)<=3.8)front.add(y*w+x);
+      }
       for(const i of [...front]){const x=i%w,y=(i-x)/w;for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(line(x+u,y+v))front.add((y+v)*w+x+u);}
     }
   }
@@ -29554,6 +29852,8 @@ function wearSporran(pair,frame,at){
     const from=(y*16+x)*4;if(!art[from+3])continue;
     const X=bx+x-9+backX,Y=by+y+upY,to=p(X,Y),side=x-9;
     if(to<0||front.has(to/4))continue;
+    // Correndo, a cordinha some atrás do quadril; cortada pelo braço, ela virava pontinhos soltos.
+    if(moving&&side<-4)continue;
     if((side<-3||side>4)&&y<12&&palm(X,Y))continue;
     if(side<-3&&old[to+3]>200&&line(X,Y)&&(palm(X+1,Y)||palm(X-1,Y)||palm(X,Y+1)||palm(X,Y-1)))continue;
     out.set(art.subarray(from,from+4),to);if(side>-6)laid.push([X,Y]);
@@ -29586,7 +29886,85 @@ installFinalArt=function(...args){
   syncHud=function(...a){const r=hudBeforeBag.apply(this,a);drawBag();return r;};
   return result;
 };
-if(window.__ff)Object.assign(window.__ff,{hurtPlayer,questBreak,hipShift,belts,bagItems,bagSlots,bagHasRoom,sporranLook});
+if(window.__ff)Object.assign(window.__ff,{hurtPlayer,questBreak,hipShift,belts,spriteDetail,wornIdhri:(...a)=>idhriSprite(...a),bagItems,bagSlots,bagHasRoom,sporranLook});
+
+/* Falas por reputação: uma fria e uma calorosa por pessoa, no arquivo hd2d/reputacao.js.
+   Tocam uma vez quando a aprovação do reino muda de faixa, sempre depois de pedidos e notícias. */
+function regardOf(id){
+  const entry=window.FFReputacao?.[id],approval=entry&&G.flags.chancellery?.approval?.[entry.realm];
+  return !Number.isFinite(approval)?null:approval<45?'fria':approval>=60?'calorosa':null;
+}
+function regardLine(id){const mood=regardOf(id);return mood&&window.FFReputacao[id][mood];}
+function regardNews(id){
+  const mood=regardOf(id);
+  return !!mood&&!!G.flags.regardMet?.[id]&&G.flags.regardHeard?.[id]!==mood&&
+    !npcMainDialogueIsPending(id,npcRequests.get(id));
+}
+const newsBeforeRegard=hasDialogueNews;
+hasDialogueNews=function(id,...rest){return newsBeforeRegard.call(this,id,...rest)||regardNews(id);};
+const installBeforeRegard=installFinalArt;
+installFinalArt=function(){
+  const result=installBeforeRegard.apply(this,arguments);
+  for(const id of Object.keys(window.FFReputacao||{})){
+    const talk=Talk[id];
+    if(!talk)continue;
+    // Quem abre roda, oficina ou serviço comenta e segue para a conversa de sempre.
+    const goesOn=['artificer','podhraic','brygdel','vaultkeeper'].includes(id);
+    Talk[id]=function*(...args){
+      const kind=npcMarker(id);
+      if(regardNews(id)&&!newsBeforeRegard(id)&&(kind===null||kind==='news')){
+        const mood=regardOf(id);
+        if(goesOn)yield* sayAt148(0,id,...regardLine(id));else yield* sayEnd(id,...regardLine(id));
+        (G.flags.regardHeard??={})[id]=mood;saveGame();
+        if(!goesOn)return;
+      }
+      yield* talk.apply(this,args);
+      (G.flags.regardMet??={})[id]=1;
+    };
+  }
+  return result;
+};
+if(window.__ff)Object.assign(window.__ff,{regardNews,regardLine,npcMarker});
+
+// Llewlás pelos reinos: um comentário por lugar, na primeira visita dos dois, e as cenas com Írlyn e do cochilo.
+function llewBeside(){
+  return !!G.map&&llewTravelsWithPlayer(G.map.id)&&llewPresentInScene()&&
+    G.ents.some(e=>e.type==='moorCompanion'&&!e.dead&&e.hp159!==0);
+}
+function* llewScene(id){
+  const lines=window.FFLlewlas.places[id]||window.FFLlewlas[id];
+  for(const [i,[who,,pt,en]] of lines.entries())yield* sayAt148(i===lines.length-1?1:0,who,pt,en);
+}
+{
+  const calmNeeded=45; // o nome do lugar some primeiro, e nenhuma briga por perto
+  const companionBeforeRealms=ENT.moorCompanion;
+  ENT.moorCompanion=definition=>{
+    const llew=companionBeforeRealms(definition),update=llew.update;
+    let calm=0;
+    llew.update=function(...args){
+      const result=update.apply(this,args),id=G.map?.id,p=pl();
+      if(!window.FFLlewlas.places[id]||flag('llew_place_'+id))return result;
+      const quiet=p&&p.onGround&&!p.swimming&&!G.lock&&!G.dead&&!G.overlay&&!G.fade&&!G.fadeTo&&!Dlg.active&&!Script.gen&&!Menu.active&&$('caption').hidden&&$('zone').hidden&&
+        this.onGround&&llewBeside()&&
+        !G.ents.some(e=>e.type==='enemy'&&!e.dead&&Math.abs(e.x-p.x)<110&&Math.abs(e.y-p.y)<80||e.type==='boss'&&e.active&&!e.done);
+      calm=quiet?calm+1:0;
+      if(calm<calmNeeded)return result;
+      calm=0;setFlag('llew_place_'+id);saveGame();
+      this.face=p.x>=this.x?1:-1;
+      run(llewScene(id));
+      return result;
+    };
+    return llew;
+  };
+  const inysBeforeLlew=Talk.inys;
+  Talk.inys=function*(...args){
+    const scene=G.map.id!=='irlyn_room'||!llewBeside()?null:!flag('llew_met_irlyn')?'irlyn':!flag('llew_irlyn_again')?'irlynAgain':null;
+    if(!scene){yield* inysBeforeLlew.apply(this,args);return;}
+    yield* llewScene(scene);
+    setFlag(scene==='irlyn'?'llew_met_irlyn':'llew_irlyn_again');saveGame();
+  };
+}
+if(window.__ff)Object.assign(window.__ff,{llewBeside,llewScene});
 
 // Capítulos de teste: três atalhos para avaliar o que muda com mais frequência.
 CHAPTERS.push({

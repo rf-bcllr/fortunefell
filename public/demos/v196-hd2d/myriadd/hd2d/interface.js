@@ -70,7 +70,7 @@
       list.append(b);
     });
     if (keys.length) list.classList.add('so-voltar');
-    if (Menu.items.some(it => it.credit)) Menu.sel = Menu.items.length - 1;
+    if (Menu.items.some(it => it.credit)) { Menu.sel = Menu.items.length - 1; list.classList.add('creditos'); }
     list.classList.toggle('pedidos',!!list.querySelector('.pedido'));
     ui.append(list);
     if(list.classList.contains('pedidos'))ui.append(el('aside','ficha ficha-pedido'));

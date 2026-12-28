@@ -210,12 +210,16 @@
 #stage #sporranBag .hx.full::before { background:#e8c987; }
 #stage #sporranBag .hx.full::after { background:linear-gradient(160deg, #232a55, #11173a 80%); }
 #stage #sporranBag img { position:relative; z-index:1; width:var(--w,calc(var(--u)*9)); height:auto; }
+#stage #sporranBag .hx.full { pointer-events:auto; }
+#stage #sporranBag .hx.full:hover { z-index:3; }
+#stage #sporranBag .bag-tip { position:absolute; right:0; bottom:calc(100% + 6px); z-index:12; width:max-content; max-width:min(250px,44vw); padding:.65em .78em; border:1px solid #aa8961; border-radius:6px; background:#201729; color:#faf0db; font:400 16px/1.3 Alegreya, serif; text-align:left; box-shadow:0 4px 12px #0e081bb0; visibility:hidden; pointer-events:none; }
+#stage #sporranBag .hx:hover > .bag-tip { visibility:visible; }
 #stage #sporranBag b { position:absolute; z-index:2; right:calc(var(--u)*1.6); bottom:calc(var(--u)*2.6); font:700 calc(var(--u)*5.4)/1 Alegreya, serif; font-variant-numeric:lining-nums; color:#fff3d1; text-shadow:0 0 calc(var(--u)*1) #0d1230, 0 calc(var(--u)*.3) 0 #0d1230; }
 #stage #sporranBag .new { animation:sporran-item 320ms cubic-bezier(.2,0,0,1); }
 @keyframes sporran-item { from { scale:.8; opacity:0; } }
 @media (prefers-reduced-motion:reduce) { #stage #sporranBag .new { animation:none; } }
 #stage.arcana.with-bag #arcanaToasts { bottom:calc(var(--u)*40); }
-#stage:has(#arcanaEnd) #sporranBag { display:none; }
+#stage:has(#arcanaEnd, #menu:not([hidden])) #sporranBag { visibility:hidden; }
 
 /* ---------- Amor Fraternal: o coração que segura Idhrí quando os outros acabam ---------- */
 #stage#stage#stage#stage #arcanaHud .palace-buffs .brother-197 time { display:none; }
@@ -225,3 +229,26 @@
   #stage#stage#stage#stage #arcanaHud .brother-197.holding img { animation:hud-pulso .8s ease-in-out infinite; }
 }
 /* Aviso com coração: "Nimbus lembrará disso". */
+
+/* ---------- Tutorial com gravação ---------- */
+#tutorial { position:absolute; inset:0; z-index:9; display:grid; place-items:center; color:#fbf1de; font-family:var(--ff-body); background:radial-gradient(80% 90% at 50% 46%,#120e20d9,#0b0916f2 80%); animation:tut-entra .22s cubic-bezier(.2,0,0,1); }
+#tutorial .tut { width:calc(var(--u)*268); display:grid; gap:calc(var(--u)*8); margin-bottom:calc(var(--u)*12); }
+#tutorial video { display:block; width:100%; aspect-ratio:2/1; object-fit:cover; border-radius:calc(var(--u)*3); background:#120e20; box-shadow:0 calc(var(--u)*4) calc(var(--u)*18) #0009; }
+#tutorial .tut-texto { display:grid; grid-template-columns:calc(var(--u)*78) 1fr; gap:calc(var(--u)*10); align-items:start; }
+#tutorial h2 { margin:0; font:600 calc(var(--u)*11)/1.08 var(--ff-display); color:#f6d58d; text-wrap:balance; }
+#tutorial ol { margin:0; padding:0; list-style:none; display:grid; gap:calc(var(--u)*2.6); counter-reset:p; }
+#tutorial li { counter-increment:p; position:relative; padding-left:calc(var(--u)*9); font-size:calc(var(--u)*7.2); line-height:1.3; }
+#tutorial li::before { content:counter(p); position:absolute; left:0; color:#f6d58d; font-weight:700; font-variant-numeric:lining-nums; }
+#tutorial .tut-sair { position:absolute; left:calc(var(--u)*34); bottom:calc(var(--u)*11); appearance:none; border:0; background:none; padding:0; color:#d9cfe4; font:500 calc(var(--u)*6.4)/1 var(--ff-body); cursor:pointer; }
+#tutorial .tut-sair:hover { color:#fff; }
+@keyframes tut-entra { from { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { #tutorial { animation:none; } }
+
+/* Créditos: a lista inteira cabe na tela, em duas colunas. */
+#tela.pausa:not(.raiz) .lista.creditos { width:calc(var(--u)*352); max-height:none; overflow:visible; grid-template-columns:1fr 1fr; column-gap:calc(var(--u)*16); }
+#tela .lista.creditos > :first-child, #tela .lista.creditos > :last-child { grid-column:1/-1; }
+#tela .lista.creditos > :last-child { justify-self:start; width:calc(var(--u)*170); }
+#tela.pausa:not(.raiz) .lista.creditos { top:calc(var(--u)*60); }
+#tela .lista.creditos .leitura { padding-block:calc(var(--u)*1.7); }
+#tela .lista.creditos .leitura p { margin-top:0; line-height:1.24; }
+#tela .lista.creditos .leitura + button { margin-top:calc(var(--u)*2); }

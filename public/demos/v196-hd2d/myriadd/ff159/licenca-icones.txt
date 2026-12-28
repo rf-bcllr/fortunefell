@@ -14,3 +14,5 @@ steam — Delapouite — https://game-icons.net/1x1/delapouite/steam.html
 heavy-timer — Lorc — https://game-icons.net/1x1/lorc/heavy-timer.html
 water-drop — Sbed — https://game-icons.net/1x1/sbed/water-drop.html
 electric — Sbed — https://game-icons.net/1x1/sbed/electric.html
+
+finch — Delapouite — https://game-icons.net/1x1/delapouite/finch.html
