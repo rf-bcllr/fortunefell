@@ -1,6 +1,6 @@
 # Fortune Fell — demo e desenvolvimento
 
-O endereço principal leva a `/jogar`, a última versão da demo de Fortune Fell para quem testa, sem ferramentas de avaliação. `/dev` abre a versão do autor e `/portal` traz os atalhos para jogar e baixar o ZIP. `tools/build_portal.py` gera as três páginas. A fila de desenvolvimento fica no repositório.
+O endereço principal leva a `/jogar`, a última versão da demo de Fortune Fell para quem testa, sem ferramentas de avaliação. `/dev` traz a versão do autor, com o número da versão, o jogo completo e o ZIP. `tools/build_portal.py` gera essas páginas. A fila de desenvolvimento fica no repositório.
 
 ## Rodar o portal
 

@@ -101,8 +101,8 @@ def testers_page(root, releases):
     return start + game.replace(SAVE, 'fortune-fell-jogar')
 
 
-def dev_page(entry):
-    """/dev: o jogo completo, com capítulos de avaliação e modo assistido.
+def dev_page(release):
+    """/dev: a versão do autor, com o número da versão, o jogo completo e o ZIP.
 
     A senha só evita que um testador caia aqui por acaso; não protege nada, porque o repositório é público.
     """
@@ -114,10 +114,14 @@ def dev_page(entry):
 <title>Fortune Fell: versão do autor</title>
 <style>
 body { margin:0; min-height:100vh; display:grid; place-items:center; background:#14101f; color:#fbf1de; font:18px/1.4 Georgia,serif; }
-form { display:grid; gap:12px; width:min(300px,86vw); }
+h1 { margin:0; font-size:28px; }
+a { box-sizing:border-box; padding:11px 14px; border:1px solid #f6d58d; border-radius:6px; color:#f6d58d; text-align:center; text-decoration:none; }
+a.principal { background:#f6d58d; color:#1b1628; }
+[hidden] { display:none !important; }
+form,main { display:grid; gap:12px; width:min(300px,86vw); }
 input,button { box-sizing:border-box; width:100%; min-height:46px; padding:0 14px; border:1px solid #8d7fa6; border-radius:6px; background:#0c0a18; color:inherit; font:inherit; }
 button { border-color:#f6d58d; background:#f6d58d; color:#1b1628; cursor:pointer; }
-:is(input,button):focus-visible { outline:2px solid #f6d58d; outline-offset:2px; }
+:is(input,button,a):focus-visible { outline:2px solid #f6d58d; outline-offset:2px; }
 p { margin:0; min-height:1.4em; color:#ffb7a1; }
 </style>
 <form hidden>
@@ -126,9 +130,14 @@ p { margin:0; min-height:1.4em; color:#ffb7a1; }
 <button>Entrar</button>
 <p role="alert"></p>
 </form>
+<main hidden>
+<h1>Fortune Fell @VERSAO@</h1>
+@LINKS@
+</main>
 <script>
 const marca = 'fortune-fell-dev', certa = '@HASH@', form = document.querySelector('form');
-const entra = () => location.replace(@ALVO@ + location.search);
+const menu = document.querySelector('main');
+const entra = () => { form.hidden = true; menu.hidden = false; menu.querySelector('a').focus(); };
 let lembrada = false;
 try { lembrada = localStorage.getItem(marca) === certa; } catch {}
 if (lembrada) entra(); else { form.hidden = false; form.senha.focus(); }
@@ -145,7 +154,27 @@ form.addEventListener('submit', async e => {
 </script>
 </html>
 '''
-    return page.replace('@HASH@', DEV_HASH).replace('@ALVO@', json.dumps('../' + entry))
+    links = f'<a class="principal" href="../{esc(release["entry"])}">Jogar</a>'
+    if release.get('archive_url'):
+        links += f'\n<a href="{esc(release["archive_url"])}">Baixar ZIP</a>'
+    return page.replace('@HASH@', DEV_HASH).replace('@VERSAO@', esc(release['version'])).replace('@LINKS@', links)
+
+
+def root_page(actions):
+    """Endereço principal: leva aos testadores, sem mostrar versão nem ZIP.
+
+    A conferência da publicação procura nesta página os links da demo e do ZIP; por isso eles ficam escondidos aqui.
+    """
+    return f'''<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Fortune Fell</title>
+<script>location.replace('jogar/')</script>
+<p><a href="jogar/">Jogar Fortune Fell</a></p>
+<div hidden>{actions}</div>
+</html>
+'''
 
 
 def build(root=ROOT, output=None, commit='local'):
@@ -178,14 +207,11 @@ def build(root=ROOT, output=None, commit='local'):
 ''')
     testers = testers_page(root, releases)
     if testers:
-        # A raiz leva ao jogo dos testadores; a página com o ZIP fica em /portal.
         (output / 'jogar').mkdir(exist_ok=True)
         (output / 'jogar/index.html').write_text(testers)
-        (output / 'portal').mkdir(exist_ok=True)
-        (output / 'portal/index.html').write_text('<!doctype html>\n<base href="../">\n' + re.sub(r'^\s*<!doctype html>\s*', '', page, flags=re.I))
         (output / 'dev').mkdir(exist_ok=True)
-        (output / 'dev/index.html').write_text(dev_page(releases[-1]['entry']))
-    (output / 'index.html').write_text(re.sub('<head>', "<head>\n  <script>location.replace('jogar/')</script>", page, count=1) if testers else page)
+        (output / 'dev/index.html').write_text(dev_page(releases[-1]))
+    (output / 'index.html').write_text(root_page(demo_actions(releases)) if testers else page)
     (output / 'build.json').write_text(json.dumps({'portal_commit': commit, 'demo_versions': [r['version'] for r in releases]}, indent=2))
     return page
 

@@ -71,7 +71,9 @@ class PortalTest(unittest.TestCase):
         self.assertTrue((self.root / 'site/jogar/comentarios.js').is_file())
         self.assertIn('../' + entry, (self.root / 'site/dev/index.html').read_text())
         self.assertIn(portal.SAVE, (self.root / 'site' / entry).read_text())
-        self.assertIn('.zip', (self.root / 'site/portal/index.html').read_text())
+        self.assertIn('.zip', (self.root / 'site/dev/index.html').read_text())
+        self.assertNotIn('.zip', root_page.split('<div hidden>')[0])
+        self.assertFalse((self.root / 'site/portal').exists())
 
     def test_task_reservation_and_done_evidence(self):
         tasks = json.loads((self.root / 'data/tasks.json').read_text())
