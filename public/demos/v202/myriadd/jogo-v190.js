@@ -29270,9 +29270,11 @@ const heartResults={
   pie:['Entregou a torta','Delivered the pie'],poem:['Entregou o poema','Delivered the poem'],
   both:['Entregou os dois','Delivered both'],neither:['Guardou segredo','Kept the secret']
 };
+// Heart Key by Delapouite, Game-icons.net (CC BY 3.0).
+ARCANA_ICONS.heart_key='M190.4 39.83c-14.4.16-28.1 4.81-39.9 12.2-26.9 17.04-42.2 48.27-30.8 74.77l6.8 15.9-15.9-6.8c-21.54-9.3-46.22-.9-63.82 17-4.03 4.2-7.78 8.8-10.96 13.8-16.97 27-19.45 63.9 13.15 96.5C72.23 286.4 118 291.5 164 290.4c23.1-.6 45.9-2.5 65.9-3.7 5-.3 9.8-.6 14.4-.8l186.3 186.3 25.4-25.4-.1-.1 32.6-32.5-25.4-25.4-32.6 32.5-18.4-18.4 21.2-21.2-25.4-25.4-21.2 21.2-17-17 55.1-55.2-25.4-25.4-55.1 55.2-74.6-74.6c.2-4.6.5-9.4.8-14.4 1.2-20 3.1-42.8 3.7-65.9 1-45.9-4-91.75-27.2-115.02-18.3-18.34-38.1-25.55-56.6-25.35z';
 function heartCard(){
   const result=G.flags.ercullaGift;
-  return {icon:result==='pie'?'pie_icon':'poem_icon',label:TR('O coração de Érculla','Érculla’s Heart'),
+  return {icon:'heart_key',label:TR('O coração de Érculla','Érculla’s Heart'),
     state:result?'feito':'',value:TR(...(heartResults[result]||['Não descoberto','Undiscovered']))};
 }
 function* heartConversation(result){
@@ -30149,10 +30151,8 @@ if(window.__ff)Object.assign(window.__ff,{regardNews,regardLine,npcMarker});
 const letterPending201=()=>flag('podhraic_returned')&&!flag('podhraic_letter_found');
 let alert201=0, calling201=false;
 const ALERT_201=46; // o ícone fica pouco menos de um segundo
-// Lâmina de pena lapidada sobre a estrela de quatro pontas do HUD: metade na luz, metade na sombra.
-const alertShape=new Path2D('M0 -21 C1.1 -19.2 3.5 -18.1 3.5 -15.6 C3.5 -12.4 1.5 -10.2 .95 -6.6 L0 -5.5 L-.95 -6.6 C-1.5 -10.2 -3.5 -12.4 -3.5 -15.6 C-3.5 -18.1 -1.1 -19.2 0 -21 Z M0 -4.5 Q.55 -1.9 3.1 -1.2 Q.55 -.5 0 2.1 Q-.55 -.5 -3.1 -1.2 Q-.55 -1.9 0 -4.5 Z');
-const alertShade=new Path2D('M0 -21 C1.1 -19.2 3.5 -18.1 3.5 -15.6 C3.5 -12.4 1.5 -10.2 .95 -6.6 L0 -5.5 Z M0 -4.5 Q.55 -1.9 3.1 -1.2 L0 -1.2 Z M0 -1.2 L-3.1 -1.2 Q-.55 -.5 0 2.1 Z');
-const alertGlint=new Path2D('M-1.9 -16.6 Q-2.1 -14.4 -1.2 -12.2');
+// Lâmina afilada sobre um losango, em ouro chapado com contorno escuro e cantos arredondados.
+const alertShape=new Path2D('M0 -21.4 Q.35 -21.4 .8 -21 L2.5 -19 Q2.75 -18.7 2.7 -18.2 L1 -6.7 Q.75 -5.3 0 -5.3 Q-.75 -5.3 -1 -6.7 L-2.7 -18.2 Q-2.75 -18.7 -2.5 -19 L-.8 -21 Q-.35 -21.4 0 -21.4 Z M0 -3.3 Q.3 -3.3 .55 -3.05 L2.45 -1.15 Q2.95 -.65 2.45 -.15 L.55 1.75 Q0 2.3 -.55 1.75 L-2.45 -.15 Q-2.95 -.65 -2.45 -1.15 L-.55 -3.05 Q-.3 -3.3 0 -3.3 Z');
 // Desenhada na tela final, fora das camadas do cenário, para nunca pegar desfoque nem luz.
 // Salta esticada, assenta com um quique, balança e some encolhendo; com movimento reduzido, só aparece.
 function drawAlert201(ctx){
@@ -30169,23 +30169,10 @@ function drawAlert201(ctx){
   }
   ctx.save();
   ctx.translate(Math.round(p.x-G.cam.x),Math.round(p.y-G.cam.y)-44-lift);
-  ctx.rotate(tilt);ctx.scale(wide,tall);
+  ctx.rotate(tilt);ctx.scale(wide*.9,tall*.9);
   ctx.lineJoin=ctx.lineCap='round';
-  ctx.save();ctx.shadowColor='#ffb84799';ctx.shadowBlur=14;ctx.lineWidth=2.2;ctx.strokeStyle='#221a2b';ctx.stroke(alertShape);ctx.restore();
-  const gold=ctx.createLinearGradient(0,-21,0,2);gold.addColorStop(0,'#fff3c9');gold.addColorStop(.45,'#f9d583');gold.addColorStop(1,'#efb04c');
-  ctx.fillStyle=gold;ctx.fill(alertShape);
-  ctx.fillStyle='#b8702f9c';ctx.fill(alertShade);
-  ctx.lineWidth=.6;ctx.strokeStyle='#fffdf0';ctx.stroke(alertGlint);
-  // Três riscos de luz se abrem de cada lado quando ela assenta.
-  const burst=(age-9)/11;
-  if(!quietWeather.matches&&burst>0&&burst<1){
-    ctx.globalAlpha=1-burst;ctx.lineWidth=.9*(1-burst*.5);ctx.strokeStyle='#ffe3a0';ctx.beginPath();
-    for(const a of [-.55,0,.55])for(const side of [-1,1]){
-      const near=6+5*burst,far=near+3.2*(1-burst*.6),x=Math.cos(a)*side,y=Math.sin(a);
-      ctx.moveTo(x*near,-12+y*near);ctx.lineTo(x*far,-12+y*far);
-    }
-    ctx.stroke();
-  }
+  ctx.lineWidth=1.9;ctx.strokeStyle='#1c1424';ctx.stroke(alertShape);
+  ctx.fillStyle='#f4c65f';ctx.fill(alertShape);
   ctx.restore();
 }
 function semVocativo201(...texts){
