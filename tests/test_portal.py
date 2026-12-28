@@ -35,27 +35,27 @@ class PortalTest(unittest.TestCase):
 
     def test_only_latest_demo_and_matching_zip_are_linked(self):
         releases = json.loads((self.root / 'data/releases.json').read_text())
-        entry = 'demos/v200/index.html'
+        entry = 'demos/v900/index.html'
         target = self.root / 'public' / entry
         target.parent.mkdir(parents=True)
         target.write_text('<title>Fixture</title>')
-        zip_url = portal.ARCHIVE_BASE + 'v200.zip'
-        releases.append(dict(version='v200', entry=entry, commit='test-origin', checks='fixture', summary='Teste', archive_url=zip_url))
+        zip_url = portal.ARCHIVE_BASE + 'v900.zip'
+        releases.append(dict(version='v900', entry=entry, commit='test-origin', checks='fixture', summary='Teste', archive_url=zip_url))
         self.write('releases.json', releases)
         page = portal.build(self.root)
         self.assertEqual(page.count('<a '), 2)
         self.assertIn(f'href="{entry}?v=test-origin"', page)
         self.assertIn(f'href="{zip_url}"', page)
         self.assertNotIn(releases[-2]['entry'], page)
-        asset_url = portal.RELEASE_BASE + 'v200/fortune-fell-v200.zip'
+        asset_url = portal.RELEASE_BASE + 'v900/fortune-fell-v900.zip'
         releases[-1]['archive_url'] = asset_url
         self.write('releases.json', releases)
         self.assertIn(f'href="{asset_url}"', portal.build(self.root))
-        releases[-1]['archive_url'] = portal.RELEASE_BASE + 'v200/fortune-fell-v199.zip'
+        releases[-1]['archive_url'] = portal.RELEASE_BASE + 'v900/fortune-fell-v899.zip'
         self.write('releases.json', releases)
         with self.assertRaises(AssertionError):
             portal.validate(self.root)
-        releases[-1]['archive_url'] = portal.ARCHIVE_BASE + 'v199.zip'
+        releases[-1]['archive_url'] = portal.ARCHIVE_BASE + 'v899.zip'
         self.write('releases.json', releases)
         with self.assertRaises(AssertionError):
             portal.validate(self.root)
@@ -87,23 +87,23 @@ class PortalTest(unittest.TestCase):
             portal.validate(self.root)
 
     def test_archived_demo_keeps_download_at_its_original_address(self):
-        for number in (200, 201):
+        for number in (900, 901):
             folder = self.root / 'public/demos' / f'v{number}'
             folder.mkdir(parents=True)
             (folder / 'index.html').write_text('Playable')
             (folder / 'sample.js').write_text('const example = true;')
-        old = {'version': 'v200', 'entry': 'demos/v200/index.html', 'commit': 'old', 'checks': 'fixture',
-               'archive_url': portal.ARCHIVE_BASE + 'v200.zip'}
-        recent = {'version': 'v201', 'entry': 'demos/v201/index.html', 'commit': 'recent', 'checks': 'fixture'}
+        old = {'version': 'v900', 'entry': 'demos/v900/index.html', 'commit': 'old', 'checks': 'fixture',
+               'archive_url': portal.ARCHIVE_BASE + 'v900.zip'}
+        recent = {'version': 'v901', 'entry': 'demos/v901/index.html', 'commit': 'recent', 'checks': 'fixture'}
         self.write('releases.json', [old, recent])
         portal.build(self.root)
         old['archive_only'] = True
         self.write('releases.json', [old, recent])
-        self.assertIn('Jogar v201', portal.build(self.root))
-        previous = self.root / 'site/demos/v200'
+        self.assertIn('Jogar v901', portal.build(self.root))
+        previous = self.root / 'site/demos/v900'
         self.assertIn(old['archive_url'], (previous / 'index.html').read_text())
         self.assertFalse((previous / 'sample.js').exists())
-        self.assertTrue((self.root / 'public/demos/v200/sample.js').is_file())
+        self.assertTrue((self.root / 'public/demos/v900/sample.js').is_file())
 
     def test_duplicate_ids_rejected(self):
         tasks = json.loads((self.root / 'data/tasks.json').read_text())
