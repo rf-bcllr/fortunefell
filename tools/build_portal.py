@@ -13,6 +13,10 @@ ARCHIVE_BASE = 'https://github.com/rf-bcllr/fortunefell/archive/refs/tags/'
 RELEASE_BASE = 'https://github.com/rf-bcllr/fortunefell/releases/download/'
 
 
+DEV_HASH = '35033c6ac0bbbfcf66d32dbef97a4fc38c285534249e66e8766ade7f62f7e29c'
+SAVE = 'fortune-fell-myriadd-terreno-previa-v1'
+
+
 def esc(value):
     return html.escape(str(value), quote=True)
 
@@ -82,6 +86,68 @@ def demo_actions(releases):
     return play
 
 
+def testers_page(root, releases):
+    """/jogar: o jogo atual para quem testa, sem as ferramentas do autor. Usa os arquivos da demo, sem copiar nada."""
+    if not releases:
+        return None
+    entry = releases[-1]['entry']
+    game = (root / 'public' / entry).read_text()
+    if SAVE not in game:
+        return None
+    # O endereço perde os parâmetros antes de o jogo ler ?teste, ?mapa e os outros atalhos.
+    start = (f'<base href="../{esc(posixpath.dirname(entry))}/">\n'
+             "<script>window.FF_JOGAR=true;if(location.search)history.replaceState(null,'',location.pathname)</script>\n"
+             '<script src="../../../jogar/comentarios.js?v=1" defer></script>\n')
+    return start + game.replace(SAVE, 'fortune-fell-jogar')
+
+
+def dev_page(entry):
+    """/dev: o jogo completo, com capítulos de avaliação e modo assistido.
+
+    A senha só evita que um testador caia aqui por acaso; não protege nada, porque o repositório é público.
+    """
+    page = '''<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Fortune Fell: versão do autor</title>
+<style>
+body { margin:0; min-height:100vh; display:grid; place-items:center; background:#14101f; color:#fbf1de; font:18px/1.4 Georgia,serif; }
+form { display:grid; gap:12px; width:min(300px,86vw); }
+input,button { box-sizing:border-box; width:100%; min-height:46px; padding:0 14px; border:1px solid #8d7fa6; border-radius:6px; background:#0c0a18; color:inherit; font:inherit; }
+button { border-color:#f6d58d; background:#f6d58d; color:#1b1628; cursor:pointer; }
+:is(input,button):focus-visible { outline:2px solid #f6d58d; outline-offset:2px; }
+p { margin:0; min-height:1.4em; color:#ffb7a1; }
+</style>
+<form hidden>
+<label for="senha">Senha</label>
+<input id="senha" type="password" autocomplete="current-password" required>
+<button>Entrar</button>
+<p role="alert"></p>
+</form>
+<script>
+const marca = 'fortune-fell-dev', certa = '@HASH@', form = document.querySelector('form');
+const entra = () => location.replace(@ALVO@ + location.search);
+let lembrada = false;
+try { lembrada = localStorage.getItem(marca) === certa; } catch {}
+if (lembrada) entra(); else { form.hidden = false; form.senha.focus(); }
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const texto = form.senha.value.trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)));
+  if ([...bytes].map(b => b.toString(16).padStart(2, '0')).join('') !== certa) {
+    form.querySelector('p').textContent = 'Senha errada. Tente de novo.'; form.senha.select(); return;
+  }
+  try { localStorage.setItem(marca, certa); } catch {}
+  entra();
+});
+</script>
+</html>
+'''
+    return page.replace('@HASH@', DEV_HASH).replace('@ALVO@', json.dumps('../' + entry))
+
+
 def build(root=ROOT, output=None, commit='local'):
     output = output or root / 'site'
     _, releases = validate(root)
@@ -110,7 +176,16 @@ def build(root=ROOT, output=None, commit='local'):
 <p><a href="{esc(portal)}">Abrir a página da demo atual</a></p>
 </html>
 ''')
-    (output / 'index.html').write_text(page)
+    testers = testers_page(root, releases)
+    if testers:
+        # A raiz leva ao jogo dos testadores; a página com o ZIP fica em /portal.
+        (output / 'jogar').mkdir(exist_ok=True)
+        (output / 'jogar/index.html').write_text(testers)
+        (output / 'portal').mkdir(exist_ok=True)
+        (output / 'portal/index.html').write_text('<!doctype html>\n<base href="../">\n' + re.sub(r'^\s*<!doctype html>\s*', '', page, flags=re.I))
+        (output / 'dev').mkdir(exist_ok=True)
+        (output / 'dev/index.html').write_text(dev_page(releases[-1]['entry']))
+    (output / 'index.html').write_text(re.sub('<head>', "<head>\n  <script>location.replace('jogar/')</script>", page, count=1) if testers else page)
     (output / 'build.json').write_text(json.dumps({'portal_commit': commit, 'demo_versions': [r['version'] for r in releases]}, indent=2))
     return page
 

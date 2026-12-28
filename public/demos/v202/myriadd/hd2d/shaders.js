@@ -34,19 +34,6 @@ float solid(float up){ return texture2D(uSolid,vec2(vP.x/uSize.x,1.+(vP.y+up)/uS
 float wall(float dx){ return texture2D(uSolid,vec2(clamp(vP.x+dx,1.,uSize.x-1.)/uSize.x,1.+vP.y/uSize.y)).a; }
 #endif
 ${LIGHTING}
-#ifdef ATRAS
-// a metade da frente das plataformas finas de relva cobre só as solas de quem está de pé nelas; quem está embaixo passa pela frente
-uniform sampler2D uThin,uFront; uniform vec2 uThinSize; uniform vec4 uView; uniform vec2 uPes[8];
-bool emcima(vec2 p,float top){ for(int i=0;i<8;i++) if(abs(p.x-uPes[i].x)<26.&&abs(uPes[i].y-top)<8.)return true; return false; }
-bool encoberto(vec2 w){
-  if(uThinSize.x<1.)return false;
-  vec2 eye=vec2(uView.x+uView.z*.5,uView.y-34.), p=vec2(w.x,-w.y), f=eye+(p-eye)*(507./520.), px=uThinSize*16.;
-  for(int k=-1;k<=1;k++){ float j=floor(f.y/16.)+float(k);
-    for(int n=-1;n<=1;n++){ float d=texture2D(uThin,(vec2(floor((f.x+float(n)*5.)/16.),j)+.5)/uThinSize).r; if(d<.02)continue;
-      float top=j*16.+floor(d*255.+.5)-32.; if(p.y<top+3.||f.y>top+26.||!emcima(p,top))continue;
-      if(n==0&&f.y<=top+1.||texture2D(uFront,vec2(f.x/px.x,1.-f.y/px.y)).a>.5)return true; } }
-  return false; }
-#endif
 #ifdef BLOCK
 uniform vec2 uSize; uniform sampler2D uActors; uniform vec4 uView; uniform float uGloss; varying vec4 vE; varying vec3 vN;
 float h1(float n){return fract(sin(n*91.7)*4373.1);}
@@ -80,9 +67,6 @@ void main(){
   vec2 uv=vUv;
 #endif
   vec4 t=texture2D(uMap,uv); if(t.a<uCut)discard;
-#ifdef ATRAS
-  if(encoberto(vP.xy))discard;
-#endif
 #ifdef OVER
   if(min(solid(0.),min(solid(6.),solid(11.)))<.6)discard;
   { float w=1.; for(int i=1;i<=4;i++){ float d=float(i)*7.; w=min(w,min(wall(d),wall(-d))); } if(w<.6)discard; } // perto da quina seria só um pedaço da peça que está lá dentro

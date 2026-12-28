@@ -141,7 +141,8 @@ export function plant({map,realm,deco,size,fields,uniforms,shaders:{V,F,LIGHTS},
     const {at,kind,box,n}=bed(row,clear?list.filter(f=>!stony(f)):list); if(!n)continue;
     const g=new T.InstancedBufferGeometry(); g.index=card.index; g.setAttribute('position',card.attributes.position); g.setAttribute('uv',card.attributes.uv); g.instanceCount=n;
     g.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(at),3)); g.setAttribute('kind',new T.InstancedBufferAttribute(new Float32Array(kind),4)); g.setAttribute('box',new T.InstancedBufferAttribute(new Float32Array(box),3));
-    add(group,g,cardMat,row.z>0?25+row.z*.01:row.z); if(row.z<0)add(dark,g,castMat,0);
+    add(group,g,cardMat,row.z>0?19.6+row.z*.01:row.z); // sempre antes dos personagens (20): a relva nunca passa na frente de quem anda
+     if(row.z<0)add(dark,g,castMat,0);
   }
   // folhas e pétalas soltas, presas ao espaço do mapa e repetidas em torno da câmera
   if(crevices)junk.push(lawn); else {

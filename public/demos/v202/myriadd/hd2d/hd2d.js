@@ -3,9 +3,9 @@
 // A lente é deslocada (off-axis): o plano z=0 cai exatamente na grade 400×225, então mira,
 // colisão e sprites não mudam, enquanto tudo fora dele ganha paralaxe e perspectiva reais.
 import * as T from '../guardians/three.module.min.js';
-import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=56';
-import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from './nature.js?v=22';
-import {createArena} from './arena.js?v=16';
+import {SURFACE_V, PLANE_V, LIT_F, SHADOW_F, NEAR_F, QUAD_V, GRASS_V, GRASS_F, HALF_F, BLUR_F, BRIGHT_F, GAUSS_F, RAYS_F, FINAL_F, POND_F} from './shaders.js?v=57';
+import {meadow, trim, plant, shore, slab, STEPS, ragged, adianta, DEFINES} from './nature.js?v=23';
+import {createArena} from './arena.js?v=17';
 import {tapete, tapeteIomadh, ROWS as RUG_ROWS, MODULE as RUG_MODULE, FRINGE as RUG_FRINGE} from './tapete.js?v=2';
 import * as adro from './piso.js?v=5';
 import * as pisos from './pisos.js?v=9';
@@ -41,7 +41,6 @@ function start() {
     uFog:{value:new T.Color()}, uFogK:{value:new T.Vector2()}, uTime:{value:0},
     uLP:{value:Array.from({length:MAXL},()=>new T.Vector4(0,0,0,1))}, uLC:{value:Array.from({length:MAXL},()=>new T.Vector3())}, uLN:{value:0},
     uHeroX:{value:new T.Vector2(-9999,0)}, uActors:{value:null}, uLive:{value:null}, uAir:{value:1}, uLiveV:{value:new T.Vector4(0,0,1,1)}, uView:{value:new T.Vector4()}, uGloss:{value:0},
-    uThin:{value:null}, uFront:{value:null}, uThinSize:{value:new T.Vector2()}, uPes:{value:Array.from({length:8},()=>new T.Vector2(-9999,0))},
   };
   const surface = (map, opt={}) => new T.ShaderMaterial({
     vertexShader:opt.vs||SURFACE_V, fragmentShader:LIT_F, side:T.DoubleSide,
@@ -136,7 +135,7 @@ function start() {
       const z = DEPTH[name], near = name === 'near';
       const mat = near
         ? new T.ShaderMaterial({vertexShader:QUAD_V, fragmentShader:NEAR_F, transparent:true, premultipliedAlpha:true, depthTest:false, depthWrite:false, uniforms:{uMap:{value:tex}, uTint:{value:new T.Color()}, uHero:{value:new T.Vector2()}}})
-        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(name==='actors'?{ATRAS:1}:{}), ...(['sky','far','mid','front','back','palacio'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0,ceu:0,vfx:0,lume:0,frente:0}[name] ?? 1, onTop:['actors','front','aura','guardian','lume','fino','frente'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room','fino'].includes(name)?1:0});
+        : surface(tex, {lit, defines:{...(sharp||name==='actors'?{SHARP:1}:{}), ...(['sky','far','mid','front','back','palacio'].includes(name)?{NOLAMP:1}:{}), ...(name==='front'?{VEIL:1}:{}), ...(name==='sky'?{AIR:1}:{})}, cut:name==='front'?.003:.02, fog:{sky:0,front:0,ceu:0,vfx:0,lume:0,frente:0}[name] ?? 1, onTop:['actors','front','aura','guardian','lume','fino','frente'].includes(name), depthWrite:name!=='front', soft:['actors','low','deco','room','fino'].includes(name)?1:0});
       if (mat.uniforms.uTexel) mat.uniforms.uTexel.value.set(1/c.width,1/c.height);
       p = planes[name] = {c, ctx, tex, mat, z, pad, d, used:false}; if (liso) { tex.flipY = false; p.az = azulejos(c,ctx); } else if (PARTES.has(name)) p.az = azulejos(c,ctx,6); // 6: alcance do contorno e da luz de borda
       if (!near) {
@@ -408,10 +407,7 @@ function start() {
     const b2 = new T.Mesh(block,caster(tTex,PLANE_V)); b2.material.defines={BLOCK:1}; b2.frustumCulled=false;
     const d2 = new T.Mesh(deco.geometry,caster(decoTex)); d2.frustumCulled=false;
     const f2 = new T.Mesh(face0.geometry,caster(tTex)); f2.frustumCulled=false; dark.add(b2,d2,f2); if(turf)dark.add(turf.dark); if(weeds)dark.add(weeds.dark);
-    let finas=null; if (natural&&thins.length) { // onde a frente das plataformas finas encobre quem passa por trás
-      const d=new Uint8Array(m.w*m.h); for (const [x0,x1,y] of thins) { const j=Math.round((y-1)/TS); for (let i=x0/TS;i<x1/TS;i++) d[j*m.w+i]=y-j*TS+32; }
-      const mapa=new T.DataTexture(d,m.w,m.h,T.RedFormat); mapa.unpackAlignment=1; mapa.needsUpdate=true; finas={mapa,arte:fTex}; }
-    return {id:m.id, map:m, finas, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();sandTex?.dispose();finas?.mapa.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex.forEach(t=>t.dispose());weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
+    return {id:m.id, map:m, face0, tex:tTex, size:new T.Vector2(pw,ph), lamps:guardados.find(g=>g.map===m.hd2dBase)?.lamps??lampsIn(parts.deco), group, dark, free(){rugTex?.dispose();sandTex?.dispose();railTex?.dispose();rail?.geometry.dispose();for(const t of sideTex)t.dispose();tileTex.forEach(t=>t.dispose());weeds?.free();stepTex?.dispose();puffs?.dispose();decoTex.dispose();turf?.free();for(const g of [block,face0.geometry,deco.geometry])g.dispose(); spikes?.dispose();tTex.dispose();fTex.dispose();dTex.dispose();}};
   }
   // Fontes de luz lidas da própria arte: aglomerados de pixels quentes e claros (janelas, lanternas, velas, brasas).
   function lampsIn(c) {
@@ -517,9 +513,6 @@ function start() {
     }
     lin(mood.fog,1,U.uFog.value); U.uFogK.value.set(mood.fogFar,mood.fogLow); U.uShade.value=mood.shade; U.uGloss.value=mood.gloss;
     U.uTime.value=E.still()?0:G.tick/60; U.uView.value.set(cx,cy,W,H); U.uActors.value=planes.actors?.tex||null; { const d=planes.deco, o=d?.at||{x:cx,y:cy}; U.uLive.value=d?.tex||null; if(d)U.uLiveV.value.set(o.x-d.pad,o.y-d.pad,W+2*d.pad,H+2*d.pad); }
-    { const f=ground?.finas; U.uThin.value=f?.mapa||null; U.uFront.value=f?.arte||null; U.uThinSize.value.set(f?m.w:0,m.h);
-      if (f) { let n=0; const pe=(x,y)=>{ if(n<8) U.uPes.value[n++].set(x,y); }; if(G.player)pe(G.player.x,G.player.y); // solas de quem está em cena
-        for (const e of G.ents) if (e.draw&&(e.type==='npc'||e.type==='enemy'||e.type==='moorCompanion')&&e.x>cx-20&&e.x<cx+W+20&&Number.isFinite(e.y)) pe(e.x,e.y); while(n<8)U.uPes.value[n++].set(-9999,0); } }
     lights(m,cx,cy,mood); if(G.player)U.uHeroX.value.set(G.player.x,G.player.y);
 
     gl.setRenderTarget(shadowRT); gl.clear(); gl.render(shadowScene,sun);

@@ -60,6 +60,19 @@ class PortalTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             portal.validate(self.root)
 
+    def test_root_opens_testers_game_and_dev_opens_author_game(self):
+        portal.build(self.root)
+        entry = json.loads((self.root / 'data/releases.json').read_text())[-1]['entry']
+        root_page = (self.root / 'site/index.html').read_text()
+        self.assertIn("location.replace('jogar/')", root_page)
+        testers = (self.root / 'site/jogar/index.html').read_text()
+        self.assertIn('window.FF_JOGAR=true', testers)
+        self.assertNotIn(portal.SAVE, testers)
+        self.assertTrue((self.root / 'site/jogar/comentarios.js').is_file())
+        self.assertIn('../' + entry, (self.root / 'site/dev/index.html').read_text())
+        self.assertIn(portal.SAVE, (self.root / 'site' / entry).read_text())
+        self.assertIn('.zip', (self.root / 'site/portal/index.html').read_text())
+
     def test_task_reservation_and_done_evidence(self):
         tasks = json.loads((self.root / 'data/tasks.json').read_text())
         for t in tasks[:2]:

@@ -2840,6 +2840,7 @@ const Snd = {
       coin: () => this.tone(1400, .05, 'square', .035), hurt: () => { this.tone(200, .22, 'sawtooth', .12, -120); this.noise(.12, .1); }, tink: () => this.tone(2200, .04, 'square', .04),
       tempo: () => this.tone(520, .4, 'sine', .14, -300), perc: () => { this.tone(660, .3, 'sine', .1, 660); this.tone(990, .3, 'sine', .06, 660, .05); }, swap: () => this.tone(620, .06, 'square', .05, 200),
       slam: () => { this.tone(90, .35, 'sawtooth', .22, -50); this.noise(.3, .24); }, check: () => [523, 659, 784].forEach((f, i) => this.tone(f, .16, 'triangle', .09, 0, i * .08)), text: () => this.tone(520, .02, 'square', .012),
+      notice: () => { this.tone(740, .07, 'triangle', .11, 380); this.tone(1480, .26, 'triangle', .1, 0, .07); this.tone(2220, .2, 'sine', .04, 0, .07); },
       door: () => this.tone(180, .2, 'triangle', .1, 120), ring: () => [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, .5, 'triangle', .1, 0, i * .12)), boom: () => { this.tone(60, 1.2, 'sawtooth', .3, -30); this.noise(1, .3); },
     };
     if (m[k]) m[k]();
@@ -5316,6 +5317,7 @@ function* finaleScene(boss) {
   yield* playCutscene(withLlewlas ? 'queda-llewlas' : 'queda');
   G.camFocus = null;
   clearSave();
+  if (JOGAR) window.FFComentarios?.fim(); // terminou a história: o formulário dos testadores fica liberado
   Snd.music('history');
   showRoyalEpilogue();
   yield fadeTo(0, 30);
@@ -6612,7 +6614,9 @@ function installFinalArt() {
 // Fortune Fell · laço principal, desenho, menus e salvamento.
 // ?teste abre um estado de teste com save próprio: o save de verdade não é lido nem escrito.
 const TESTE = new URLSearchParams(location.search).has('teste');
-const SAVE_KEY = 'fortune-fell-myriadd-terreno-previa-v1' + (TESTE ? '-teste' : '');
+// A página dos testadores (public/jogar) liga FF_JOGAR: sem capítulos, sem modo assistido e com save separado.
+const JOGAR = !!window.FF_JOGAR;
+const SAVE_KEY = JOGAR ? 'fortune-fell-jogar' : 'fortune-fell-myriadd-terreno-previa-v1' + (TESTE ? '-teste' : '');
 const canvas = $('game'), ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const _mapCache = {}, _bgCache = {};
@@ -6737,7 +6741,8 @@ function openTitle() {
   const sv = loadSave();
   const items = [{ label: TR('Novo jogo', 'New game'), act: () => { Menu.close(); startNew(); } }];
   if (sv) items.unshift({ label: TR('Continuar', 'Continue'), sub: sv.cp ? TR('Último ponto de controle', 'Last checkpoint') : '', act: () => { Menu.close(); continueRun(sv); } });
-  items.push({ label: TR('Capítulos para avaliação', 'Review chapters'), act: openChapters });
+  if (JOGAR && window.FFComentarios?.liberado()) items.push({ label: TR('Comentar o jogo', 'Share your thoughts'), icon: 'c_letter', act: () => window.FFComentarios.abrir() });
+  if (!JOGAR) items.push({ label: TR('Capítulos para avaliação', 'Review chapters'), act: openChapters });
   items.push({ label: langLabel(), act: () => { G.lang = G.lang === 'pt' ? 'en' : 'pt'; saveOpts(); openTitle(); } });
   items.push({ label: TR('Som: ', 'Sound: ') + (G.opts.sound ? TR('ligado', 'on') : TR('desligado', 'off')), act: () => { Snd.setOn(!G.opts.sound); saveOpts(); openTitle(); } });
   Menu.show('', items);
@@ -7321,7 +7326,7 @@ function openPause() {
     { label: TR('Som: ', 'Sound: ') + (G.opts.sound ? TR('ligado', 'on') : TR('desligado', 'off')), act: () => { Snd.setOn(!G.opts.sound); saveOpts(); openPauseMenu(); } },
     { label: TR('Velocidade do texto: ', 'Text speed: ') + TR(...({ calma: ['calma', 'calm'], normal: ['normal', 'normal'], rapida: ['rápida', 'fast'] }[G.opts.textSpeed || 'normal'])), act: () => { const order = ['calma', 'normal', 'rapida']; G.opts.textSpeed = order[(order.indexOf(G.opts.textSpeed || 'normal') + 1) % order.length]; saveOpts(); openPauseMenu(); } },
     { label: TR('Tremor de tela: ', 'Screen shake: ') + (G.opts.shake ? TR('ligado', 'on') : TR('desligado', 'off')), act: () => { G.opts.shake = !G.opts.shake; saveOpts(); openPauseMenu(); } },
-    { label: TR('Modo assistido: ', 'Assist mode: ') + (G.opts.assist ? TR('ligado', 'on') : TR('desligado', 'off')), sub: TR('Sem perda de vida', 'No health loss'), act: () => { G.opts.assist = !G.opts.assist; saveOpts(); openPauseMenu(); } },
+    ...(JOGAR ? [] : [{ label: TR('Modo assistido: ', 'Assist mode: ') + (G.opts.assist ? TR('ligado', 'on') : TR('desligado', 'off')), sub: TR('Sem perda de vida', 'No health loss'), act: () => { G.opts.assist = !G.opts.assist; saveOpts(); openPauseMenu(); } }]),
     { label: langLabel(), act: () => { G.lang = G.lang === 'pt' ? 'en' : 'pt'; saveOpts(); openPauseMenu(); } },
     { label: TR('Voltar ao título', 'Back to title'), act: () => { saveGame(); openTitle(); } },
   ];
@@ -8722,6 +8727,7 @@ function render() {
     }
     const collapse=arenaStorm?.boss.cavingIn();
     if(!collapse&&G.player&&typeof drawAimOverlay==='function')drawAimOverlay(x,G.player);
+    drawAlert201(x);
     if(!G.bar&&!collapse){x.save();x.translate(VIEW.x,VIEW.y);drawHud(x);x.restore();}
   }
   else { x.fillStyle = '#1c1023'; x.fillRect(0, 0, W, H); }
@@ -17215,7 +17221,7 @@ const chancellorRealmNotes={
     'The Morghara live in cities sunk in their own island’s sea and almost never receive visitors. Queen Naffanúa answers letters months late, and always with elegance. The bridge is sealed, but with Morgwang one hardly notices the difference.'],
 };
 const previousChancellorTalk=Talk.podhraic;
-/* Carta sem selo: Idhrí pode relê-la falando com Pódhraic até decidir mostrá-la a ele.
+/* Carta sem selo: Idhrí a relê no sporran até decidir mostrá-la a Pódhraic.
    Ao ser confrontado, Pódhraic dá uma desculpa e fica com a carta. */
 const podhraicLetterHeld=()=>flag('podhraic_letter_found')&&!flag('podhraic_letter_confronted');
 function* confrontPodhraicLetter(){
@@ -17243,10 +17249,8 @@ Talk.podhraic=function* (...args) {
     const choice=yield* tail148(0,choose('podhraic','Cartas, intrigas ou geografia, Majestade? Hoje tenho de tudo.','Letters, intrigue or geography, Your Majesty? Today I have it all.',[
       ['Abrir a Chancelaria Real','Open the Royal Chancellery'],
       ['Conversar com Pódhraic','Talk with Pódhraic'],
-      ...(podhraicLetterHeld()?[['Reler a carta sem selo','Reread the unsealed letter']]:[]),
       ['Despedir-se','Say goodbye'],
     ]));
-    if(podhraicLetterHeld()&&choice===2){yield* tail148(0,window.__ffLetter.read());continue;}
     if(choice===0)yield* tail148(0,previousChancellorTalk(...args));
     else if(choice===1){
       while(true){
@@ -23003,7 +23007,7 @@ function installV119() {
   const PAUSE_GROUPS = [
     { id: 'sound', icon: 'm_sound_on', name: ['Som e texto', 'Sound and text'], sub: ['Som, velocidade do texto e idioma', 'Sound, text speed and language'],
       test: it => /^(Som|Sound): |^(Velocidade do texto|Text speed): |Idioma|Language/.test(it.label || '') },
-    { id: 'access', icon: 'm_assist', name: ['Acessibilidade e controles', 'Accessibility and controls'], sub: ['Modo assistido e teclas', 'Assist mode and keys'],
+    { id: 'access', icon: 'm_assist', name: ['Acessibilidade e controles', 'Accessibility and controls'], sub: JOGAR ? ['Tremor de tela e teclas', 'Screen shake and keys'] : ['Modo assistido e teclas', 'Assist mode and keys'],
       test: it => it.post || /^(Tremor de tela|Screen shake): /.test(it.label || '') || /^(Modo assistido|Assist mode): |^(Controles|Controls)$/.test(it.label || '') },
   ];
   let reopen = null;
@@ -26967,7 +26971,7 @@ async function vaultEpilogue153(end,leave){
       await filmeFinal('ayse-'+(G.lang==='en'?'en':'pt'),false);
     } finally {
       window.FFCreditos?.fechar();veu.remove();
-      if(G.state==='end') leave(openTitle)();
+      if(G.state==='end') {leave(openTitle)();if(JOGAR) window.FFComentarios?.convidar();}
     }
   }
 }
@@ -27060,6 +27064,38 @@ ENT.gate=e=>{
   };
   return gate;
 };
+
+{
+  // A barreira do Santuário não abre sozinha: Idhrí usa a chave de Lúgham nela, de qualquer um dos lados.
+  const gateBeforeKey=ENT.gate;
+  ENT.gate=e=>{
+    const gate=gateBeforeKey(e);
+    if(gate.id!=='ehreinShrineKeyBlock')return gate;
+    const update=gate.update;
+    if(flag('auth_ehrein')&&!shrineKeyHeld())gate.open=1;
+    return Object.assign(gate,{
+      isOpen(){return !!flag('auth_ehrein')&&!shrineKeyHeld();},
+      update(){
+        update.call(this);
+        const p=pl();
+        if(!G.lock&&p?.onGround&&shrineKeyHeld()&&Math.abs(p.x-this.x)<28&&Math.abs(p.y-this.y)<8)G.near=this;
+      },
+      label(){return TR('Usar a chave do Santuário','Use the Shrine key');},
+      interact(){
+        if(!shrineKeyHeld())return;
+        const p=pl();p.vx=0;p.face=this.x>p.x?1:-1;
+        setFlag('shrine_key_used');Snd.fx('door');Snd.fx('check');saveGame();
+        caption(TR('O caminho do Santuário se abriu','The way to the Shrine has opened'),150);
+      },
+    });
+  };
+  // Quem já está no Santuário (saves antigos e capítulos) passou pela barreira: a chave ficou nela.
+  const loadMapBeforeKey=loadMap;
+  loadMap=function(id,...rest){
+    if(id==='ed'&&flag('auth_ehrein'))setFlag('shrine_key_used');
+    return loadMapBeforeKey.call(this,id,...rest);
+  };
+}
 
 function llewStandingX153(player,dir){
   for(const dx of [-43,-33,43,33].map(n=>n*(dir||1))){
@@ -29830,18 +29866,20 @@ for(const key of ['key','letter','herbs','hide']){
   ASSET_SPEC[bagSprite(key)]={width:64,height:64,alpha:true,required:true,category:'object'};
 }
 function bagItems(){
-  const list=[],q=id=>G.quests[id],put=(id,name,picture,count)=>list.push({id,name,picture,count});
-  if(flag('auth_ehrein')&&!flag('e_won'))put('key',['Chave do Santuário de Éhrein','Éhrein Shrine key'],()=>requestPicture(bagSprite('key')));
-  if(podhraicLetterHeld())put('letter',['Carta sem selo','Unsealed letter'],()=>requestPicture(bagSprite('letter')));
+  const list=[],q=id=>G.quests[id],put=(id,name,picture,count,read)=>list.push({id,name,picture,count,read});
+  if(shrineKeyHeld())put('key',['Chave do Santuário de Éhrein','Éhrein Shrine key'],()=>requestPicture(bagSprite('key')));
+  if(podhraicLetterHeld())put('letter',['Carta sem selo','Unsealed letter'],()=>requestPicture(bagSprite('letter')),0,()=>window.__ffLetter.read());
   if(q('ehrein_herbs')?.state==='active'&&q('ehrein_herbs').n)put('herbs',['Folhas de febre','Feverleaf'],()=>requestPicture(bagSprite('herbs')));
   if(q('tablet')?.state==='active'&&q('tablet').n)put('tablet',['Tábua de crônica','Chronicle tablet'],()=>requestPicture('gilead_chronicle_tablet'));
   if(q('hides')?.state==='active'&&q('hides').n)put('hide',['Couro de javali-das-nuvens','Cloudboar hide'],()=>requestPicture(bagSprite('hide')),q('hides').n);
   if(beans150.carrying())put('beans',beans150.sackName,()=>requestPicture('beans150_sack'));
   if(q(pieId)?.item==='pigeon')put('pigeon',['Pombo','Pigeon'],()=>requestPicture('chancery_pigeon_2x',4));
   if(q(pieId)?.item==='pie')put('pie',['Torta de pombo','Pigeon pie'],()=>'ff120/pie_served.png');
-  if(q(poemId)?.item==='poem')put('poem',['Poema sem destinatário','Unaddressed poem'],()=>'ff120/poem_icon.png');
+  if(q(poemId)?.item==='poem')put('poem',['Poema sem destinatário','Unaddressed poem'],()=>'ff120/poem_icon.png',0,readCourtPoem);
   return list;
 }
+// A chave sai do sporran quando Idhrí a usa na barreira das Charnecas.
+function shrineKeyHeld(){return !!flag('auth_ehrein')&&!flag('shrine_key_used')&&!flag('e_won');}
 const bagHasRoom=()=>bagItems().length<bagSlots();
 /* ---------- SERVIÇO DE ENTREGAS ----------
    O pombo leva o que já está completo a quem pediu, mesmo sem ponte. O que é pessoal, Idhrí entrega em mãos. */
@@ -29947,7 +29985,8 @@ function drawBag(){
   const below=Math.ceil(slots/2),rows=[slots-below,below];
   const cell=i=>{const it=items[i];if(!it)return '<span class="hx"></span>';
     const src=it.picture();
-    return `<span class="hx full${bagKnown&&!bagKnown.has(it.id)?' new':''}" aria-describedby="bag-tip-${it.id}">${src?`<img alt="${arcanaEsc(TR(...it.name))}" src="${src}"${bagWidth[it.id]||''}>`:''}${it.count>1?`<b>${it.count}</b>`:''}<span class="bag-tip" role="tooltip" id="bag-tip-${it.id}">${arcanaEsc(TR(...it.name))} · ${arcanaEsc(TR(...bagDetails[it.id]))}</span></span>`;};
+    const tag=it.read?'button':'span',does=it.read?` ${TR('Clique para ler.','Click to read.')}`:'';
+    return `<${tag}${it.read?` type="button" data-read="${it.id}"`:''} class="hx full${bagKnown&&!bagKnown.has(it.id)?' new':''}" aria-describedby="bag-tip-${it.id}">${src?`<img alt="${arcanaEsc(TR(...it.name))}" src="${src}"${bagWidth[it.id]||''}>`:''}${it.count>1?`<b>${it.count}</b>`:''}<span class="bag-tip" role="tooltip" id="bag-tip-${it.id}">${arcanaEsc(TR(...it.name))} · ${arcanaEsc(TR(...bagDetails[it.id]))}${does}</span></${tag}>`;};
   // Os itens enchem primeiro a fileira de baixo.
   host.innerHTML=`<div class="hr">${Array.from({length:rows[0]},(_,i)=>cell(below+i)).join('')}</div><div class="hr">${Array.from({length:below},(_,i)=>cell(i)).join('')}</div>`;
   host.classList.toggle('even',rows[0]===rows[1]);
@@ -30035,6 +30074,15 @@ installFinalArt=function(...args){
     return wearSporran(pair,'idle',[x,y+4+beltBreath[breath057(false)]]);
   };
   const bag=document.createElement('div');bag.id='sporranBag';bag.hidden=true;$('stage').append(bag);
+  // Cartas e papéis se leem direto do sporran. O foco não fica no botão, para as teclas do jogo não o acionarem de novo.
+  bag.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
+  bag.addEventListener('click',e=>{
+    const button=e.target.closest('button[data-read]'),item=button&&bagItems().find(i=>i.id===button.dataset.read);
+    if(!item)return;
+    e.stopPropagation();button.blur();
+    if(G.state!=='play'||G.lock||G.dead||G.overlay||G.fade||G.fadeTo||Menu.active||Dlg.active||Script.gen)return;
+    pl().vx=0;run(item.read());
+  });
   const hudBeforeBag=syncHud;
   syncHud=function(...a){const r=hudBeforeBag.apply(this,a);drawBag();return r;};
   return result;
@@ -30085,6 +30133,45 @@ if(window.__ff)Object.assign(window.__ff,{regardNews,regardLine,npcMarker});
 const letterPending201=()=>flag('podhraic_returned')&&!flag('podhraic_letter_found');
 let alert201=0, calling201=false;
 const ALERT_201=46; // o ícone fica pouco menos de um segundo
+// Lâmina de pena lapidada sobre a estrela de quatro pontas do HUD: metade na luz, metade na sombra.
+const alertShape=new Path2D('M0 -21 C1.1 -19.2 3.5 -18.1 3.5 -15.6 C3.5 -12.4 1.5 -10.2 .95 -6.6 L0 -5.5 L-.95 -6.6 C-1.5 -10.2 -3.5 -12.4 -3.5 -15.6 C-3.5 -18.1 -1.1 -19.2 0 -21 Z M0 -4.5 Q.55 -1.9 3.1 -1.2 Q.55 -.5 0 2.1 Q-.55 -.5 -3.1 -1.2 Q-.55 -1.9 0 -4.5 Z');
+const alertShade=new Path2D('M0 -21 C1.1 -19.2 3.5 -18.1 3.5 -15.6 C3.5 -12.4 1.5 -10.2 .95 -6.6 L0 -5.5 Z M0 -4.5 Q.55 -1.9 3.1 -1.2 L0 -1.2 Z M0 -1.2 L-3.1 -1.2 Q-.55 -.5 0 2.1 Z');
+const alertGlint=new Path2D('M-1.9 -16.6 Q-2.1 -14.4 -1.2 -12.2');
+// Desenhada na tela final, fora das camadas do cenário, para nunca pegar desfoque nem luz.
+// Salta esticada, assenta com um quique, balança e some encolhendo; com movimento reduzido, só aparece.
+function drawAlert201(ctx){
+  const p=pl();
+  if(alert201<=0||!p)return;
+  const age=ALERT_201-alert201;
+  let wide=1,tall=1,lift=0,tilt=0;
+  if(!quietWeather.matches){
+    if(age<3){wide=[.5,.8,.86][age];tall=[.4,1.1,1.36][age];lift=[0,3,6][age];}
+    else if(age<11){const t=(age-3)/8;lift=6*(1-t*t);wide=.9+.1*t;tall=1.24-.24*t;}
+    else if(age<15){wide=[1.24,1.14,1.05,1][age-11];tall=[.76,.88,.97,1][age-11];}
+    else if(age<29)tilt=Math.sin((age-15)/14*Math.PI*4)*.13*(1-(age-15)/14);
+    if(alert201<6)wide=tall=alert201/6;
+  }
+  ctx.save();
+  ctx.translate(Math.round(p.x-G.cam.x),Math.round(p.y-G.cam.y)-44-lift);
+  ctx.rotate(tilt);ctx.scale(wide,tall);
+  ctx.lineJoin=ctx.lineCap='round';
+  ctx.save();ctx.shadowColor='#ffb84799';ctx.shadowBlur=14;ctx.lineWidth=2.2;ctx.strokeStyle='#221a2b';ctx.stroke(alertShape);ctx.restore();
+  const gold=ctx.createLinearGradient(0,-21,0,2);gold.addColorStop(0,'#fff3c9');gold.addColorStop(.45,'#f9d583');gold.addColorStop(1,'#efb04c');
+  ctx.fillStyle=gold;ctx.fill(alertShape);
+  ctx.fillStyle='#b8702f9c';ctx.fill(alertShade);
+  ctx.lineWidth=.6;ctx.strokeStyle='#fffdf0';ctx.stroke(alertGlint);
+  // Três riscos de luz se abrem de cada lado quando ela assenta.
+  const burst=(age-9)/11;
+  if(!quietWeather.matches&&burst>0&&burst<1){
+    ctx.globalAlpha=1-burst;ctx.lineWidth=.9*(1-burst*.5);ctx.strokeStyle='#ffe3a0';ctx.beginPath();
+    for(const a of [-.55,0,.55])for(const side of [-1,1]){
+      const near=6+5*burst,far=near+3.2*(1-burst*.6),x=Math.cos(a)*side,y=Math.sin(a);
+      ctx.moveTo(x*near,-12+y*near);ctx.lineTo(x*far,-12+y*far);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 function semVocativo201(...texts){
   return calling201?texts.map(text=>text.replace(/^(?:Majestade|Your Majesty)! /,'')):texts;
 }
@@ -30101,7 +30188,7 @@ function* calledScene201(speaker,scene,call){
 // O que o jogador pede com um botão e recebe na hora (examinar, ler) não leva exclamação.
 function* noticed201(scene,target){
   const p=pl();
-  p.vx=0;alert201=ALERT_201;Snd.fx('text');
+  p.vx=0;alert201=ALERT_201;Snd.fx('notice');
   yield 16;
   if(target&&Math.abs(target.x-p.x)>4)p.face=target.x>p.x?1:-1;
   yield ALERT_201-16;
@@ -30141,20 +30228,6 @@ function pendingCall201(){
     const found=pendingCall201();
     if(found&&d.to===found.entry.door)return startCall201(found.entry,found.speaker);
     return useDoorBeforeCalls.call(this,d,...rest);
-  };
-  const alertPath=new Path2D('M-3 -17 L3 -17 L1.3 -6 L-1.3 -6 Z M0 -4.6 L2.7 -1.9 L0 .8 L-2.7 -1.9 Z');
-  const drawWorldBeforeCalls=drawWorld;
-  drawWorld=function(ctx,...args){
-    const result=drawWorldBeforeCalls.call(this,ctx,...args),p=pl();
-    if(alert201<=0||!p)return result;
-    const age=ALERT_201-alert201,grow=quietWeather.matches?1:age<4?[.45,.95,1.25,1.12][age]:1;
-    ctx.save();
-    ctx.translate(Math.round(p.x-G.cam.x),Math.round(p.y-G.cam.y)-44);
-    ctx.scale(grow,grow);
-    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#221a2b';ctx.stroke(alertPath);
-    ctx.fillStyle='#f5cb55';ctx.fill(alertPath);
-    ctx.restore();
-    return result;
   };
 }
 
