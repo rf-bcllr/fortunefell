@@ -2,7 +2,10 @@
 // O progresso, o rascunho e o "já enviei" ficam no navegador da pessoa, como o save.
 (() => {
   // Para onde vai o que a pessoa escreve. Sem endereço, o convite não aparece.
-  const DESTINO = window.FF_COMENTARIOS || { url: '', campos: { opiniao: '', problema: '', nome: '', estatisticas: '' } };
+  const DESTINO = window.FF_COMENTARIOS || {
+    url: 'https://docs.google.com/forms/d/e/1FAIpQLScx8naTS8lsi6ahnXNxGetFEbc5M39NSffjiFhN6AFJQsr5SQ/formResponse',
+    campos: { opiniao: 'entry.731834581', problema: 'entry.544719351', nome: 'entry.843399338', estatisticas: 'entry.940158128' },
+  };
   const FIM = 'fortune-fell-jogar-fim', RASCUNHO = 'fortune-fell-jogar-comentario', ENVIADO = 'fortune-fell-jogar-enviado';
   const le = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const poe = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
