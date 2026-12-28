@@ -248,5 +248,13 @@
     "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v200.zip",
     "summary": "Retratos padronizados, com a mesma altura de olhos e o mesmo tamanho de cabeça, também no Códice. Llewlás ganhou nado novo, e a água dos rios agora cobre quem nada em vez de abrir um vão no cenário. Inimigos dos santuários, obreiros da ponte e guarda-corpos refeitos. Minigame da harpa no padrão das outras telas. Quedas d’água, vitral de Gileád nos créditos e tema do Oráculo na chegada a Gileád refeitos. Textos revisados em português e inglês.",
     "checks": "Chromium: nado, harpa em português e inglês, Códice, créditos, inimigos dos santuários, ponte e Arquivos vistos em cena; todos os mapas abertos e desenhados sem erro. Sem partida completa, sem teste em celular real nem com controle."
+  },
+  {
+    "version": "v201",
+    "entry": "demos/v201/myriadd/jogo.html",
+    "commit": "002e8389ddc6900e164a9e75883762ef185cd6f9",
+    "archive_url": "https://github.com/rf-bcllr/fortunefell/archive/refs/tags/v201.zip",
+    "summary": "Idhrí redesenhado em todos os movimentos, com os três sporrans e os quatro cabelos, e tutoriais regravados com ele. Falas programadas: quem tem algo a dizer chama Idhrí, uma exclamação aparece sobre a cabeça dele e ele se vira para ouvir. O guarda do rio chama antes da saída para entregar a carta que Pódhraic deixou cair, e Llewlás faz o mesmo ao comentar os lugares. Llewlás com o tamanho certo ao levar dano e ao arremessar a lança.",
+    "checks": "Chromium: a fala do guarda do rio vista ao passar por ele, ao usar a porta, vindo a nado e com a obra da ponte já paga, em português e inglês; não dispara ao entrar, antes de Pódhraic partir nem depois da carta. Comentário de Llewlás visto no Campo dos Mausoléus. Sprites de Idhrí e Llewlás vistos em movimento. Sem partida completa, sem teste em celular real nem com controle."
   }
 ]
