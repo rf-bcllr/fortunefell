@@ -97,7 +97,7 @@ def testers_page(root, releases):
     # O endereço perde os parâmetros antes de o jogo ler ?teste, ?mapa e os outros atalhos.
     start = (f'<base href="../{esc(posixpath.dirname(entry))}/">\n'
              "<script>window.FF_JOGAR=true;if(location.search)history.replaceState(null,'',location.pathname)</script>\n"
-             '<script src="../../../jogar/comentarios.js?v=1" defer></script>\n')
+             '<script src="../../../jogar/comentarios.js?v=2" defer></script>\n')
     return start + game.replace(SAVE, 'fortune-fell-jogar')
 
 

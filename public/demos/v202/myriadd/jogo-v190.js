@@ -5317,7 +5317,7 @@ function* finaleScene(boss) {
   yield* playCutscene(withLlewlas ? 'queda-llewlas' : 'queda');
   G.camFocus = null;
   clearSave();
-  if (JOGAR) window.FFComentarios?.fim(); // terminou a história: o formulário dos testadores fica liberado
+  if (JOGAR) window.FFComentarios?.fim(endingReport()); // terminou a história: o formulário dos testadores fica liberado
   Snd.music('history');
   showRoyalEpilogue();
   yield fadeTo(0, 30);
@@ -26619,6 +26619,22 @@ function endingStatsReino() {
     {icon:empate?'c_approval':ARCANA_REALM_ICON[reino],label:TR('Maior aprovação','Highest approval'),state:valor>50?'feito':'visto',
       value:empate?TR('Vários reinos','Several realms')+' · '+valor+'%':arcanaRealmName(reino)+' · '+valor+'%'},
   ];
+}
+// As mesmas estatísticas do encerramento, em texto e em português, para acompanhar o comentário dos testadores.
+function endingReport() {
+  const lang=G.lang;
+  try {
+    G.lang='pt';
+    const s=Math.round(G.playFrames/60), linha=i=>i.label+': '+(i.total?i.done+'/'+i.total:i.value);
+    return [
+      'Tempo: '+Math.floor(s/3600)+' h '+Math.floor(s/60)%60+' min',
+      'Derrotas: '+G.deaths, 'Ouro: '+G.gold,
+      ...arcanaEndingCards().map(c=>c.title+': '+c.choice+(c.note?' ('+c.note+')':'')),
+      ...endingStats151().map(linha), ...endingStatsReino().map(linha),
+      'Idioma: '+(lang==='en'?'inglês':'português'),
+    ].join('\n');
+  } catch { return ''; } // sem estatísticas, o comentário segue mesmo assim
+  finally { G.lang=lang; }
 }
 // Um arco dourado por item encontrado, à volta do emblema.
 function endingRing(done,total) {

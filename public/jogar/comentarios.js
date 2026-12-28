@@ -2,17 +2,17 @@
 // O progresso, o rascunho e o "já enviei" ficam no navegador da pessoa, como o save.
 (() => {
   // Para onde vai o que a pessoa escreve. Sem endereço, o convite não aparece.
-  const DESTINO = window.FF_COMENTARIOS || { url: '', campos: { opiniao: '', problema: '', nome: '' } };
+  const DESTINO = window.FF_COMENTARIOS || { url: '', campos: { opiniao: '', problema: '', nome: '', estatisticas: '' } };
   const FIM = 'fortune-fell-jogar-fim', RASCUNHO = 'fortune-fell-jogar-comentario', ENVIADO = 'fortune-fell-jogar-enviado';
   const le = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const poe = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
-  let acabou = false, caixa = null;
+  let acabou = false, caixa = null, partida = '';
 
   const estilo = document.createElement('style');
   estilo.textContent = `
 #comentario { --ouro:#f6d58d; --papel:#fbf1de; --calmo:#b9aecb; position:absolute; inset:0; z-index:30; overflow:auto; display:grid; padding:calc(var(--u)*10);
   color:var(--papel); font:500 calc(var(--u)*7.4)/1.35 var(--ff-body); background:radial-gradient(90% 100% at 50% 50%,#1a142af2,#0b0916fa 78%); }
-#comentario form { margin:auto; width:min(100%,calc(var(--u)*230)); display:grid; gap:calc(var(--u)*6); }
+#comentario form { margin:auto; width:min(100%,calc(var(--u)*230)); display:grid; gap:calc(var(--u)*4.6); }
 #comentario h2 { margin:0; font:600 calc(var(--u)*15)/1.05 var(--ff-display); }
 #comentario p { margin:0; text-wrap:pretty; }
 #comentario .intro { color:#d9cfe4; }
@@ -43,7 +43,7 @@
     caixa.id = 'comentario'; caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.setAttribute('aria-labelledby', 'comentario-titulo');
     caixa.innerHTML = `<form>
       <h2 id="comentario-titulo">${T('O que você achou?', 'What did you think?')}</h2>
-      <p class="intro">${T('Você chegou ao fim de Fortune Fell. Seu comentário vai direto para quem fez o jogo.', 'You reached the end of Fortune Fell. Your comment goes straight to the person who made it.')}</p>
+      <p class="intro">${T('Você chegou ao fim de Fortune Fell. Seu comentário vai direto para quem fez o jogo, junto com as estatísticas da sua partida.', 'You reached the end of Fortune Fell. Your comment goes straight to the person who made it, along with your run statistics.')}</p>
       <label>${T('Sua opinião sobre o jogo', 'Your thoughts on the game')}<textarea name="opiniao" rows="3" maxlength="4000" required></textarea></label>
       <label><span>${T('Algo travou ou confundiu você?', 'Did anything break or confuse you?')} <small>${T('opcional', 'optional')}</small></span><textarea name="problema" rows="2" maxlength="4000"></textarea></label>
       <label><span>${T('Seu nome', 'Your name')} <small>${T('opcional', 'optional')}</small></span><input name="nome" maxlength="120" autocomplete="name" aria-describedby="comentario-nome"></label>
@@ -61,6 +61,8 @@
       if (!texto('opiniao')) { aviso.textContent = T('Escreva sua opinião antes de enviar.', 'Write your thoughts before sending.'); form.elements.opiniao.focus(); return; }
       const dados = new URLSearchParams();
       for (const n of nomes) dados.append(DESTINO.campos[n], texto(n));
+      const guardado = le(FIM);
+      dados.append(DESTINO.campos.estatisticas, partida || (guardado && guardado !== '1' ? guardado : ''));
       envia.disabled = true; envia.textContent = T('Enviando…', 'Sending…');
       try {
         await fetch(DESTINO.url, { method: 'POST', mode: 'no-cors', body: dados });
@@ -88,7 +90,7 @@
   }
 
   window.FFComentarios = {
-    fim() { acabou = true; poe(FIM, '1'); },
+    fim(estatisticas) { acabou = true; partida = estatisticas || ''; poe(FIM, partida || '1'); },
     liberado, abrir,
     convidar() { if (!le(ENVIADO)) abrir(); },
   };
